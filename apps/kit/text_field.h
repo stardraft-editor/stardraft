@@ -104,6 +104,8 @@ public:
     std::function<void(size_t start)> onLink;
     // Escape, when set (else Escape goes on to the parents).
     std::function<void()> onEscape;
+    // The wheel with Ctrl over the field, when set (a code pane: its text size); it does not scroll then.
+    std::function<void(const draw::MouseEvent&)> onZoom;
     // The focus goes elsewhere.
     std::function<void()> onFocusLost;
     // The mouse left the field (the field gets that event itself; a parent that draws over the field needs it too).

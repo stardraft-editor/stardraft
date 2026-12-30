@@ -46,6 +46,12 @@ void drawMatched(stardraft::draw::Canvas& c, stardraft::draw::Rect r, const std:
     c.popClip();
 }
 
+// The dot of what the user never used: a block and its category (TRG-193), a new choice of a block's list (TRG-251).
+inline void paintUnseenDot(draw::Canvas& c, int x, int y) {
+    const int d = scale(3);
+    c.ellipse({x - d, y - d, x + d, y + d}, kAccent, draw::kNone);
+}
+
 // The words of a search, in lower case (a word: what is between spaces).
 inline std::vector<std::wstring> listPickWords(const std::wstring& typed) {
     std::wstring low = typed;
@@ -200,6 +206,14 @@ public:
         std::vector<std::wstring> out;
         for (const int idx : rows_.shown)
             if (idx >= 0 && size_t(idx) < items_.size()) out.push_back(items_[size_t(idx)].label);
+        return out;
+    }
+
+    // The labels of the rows with a dot (TRG-251), for a snapshot's check.
+    std::vector<std::wstring> freshLabels() const {
+        std::vector<std::wstring> out;
+        for (const ListPickItem& it : items_)
+            if (it.fresh) out.push_back(it.label);
         return out;
     }
 
@@ -455,7 +469,8 @@ private:
             const int cs = scale(16), cx = r.right - scale(8) - cs;
             c.icon({cx, (r.top + r.bottom - cs) / 2, cx + cs, (r.top + r.bottom + cs) / 2}, int(UiIcon::Check), kAccent, cs);
         }
-        const int right = r.right - scale(10) - checkW;
+        if (it.fresh) paintUnseenDot(c, r.right - checkW - scale(14), (r.top + r.bottom) / 2);
+        const int right = r.right - scale(10) - checkW - (it.fresh ? scale(14) : 0);
         drawMatched(c, {x, r.top, right, r.bottom}, it.label, words_, kitpaint::rowText(now));
         if (const int dx = x + c.measure(tr(it.label)) + scale(10); !it.detail.empty() && dx < right) drawMatched(c, {dx, r.top, right, r.bottom}, it.detail, words_, kDim);
     }

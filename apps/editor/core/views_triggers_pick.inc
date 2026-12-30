@@ -96,6 +96,88 @@ void markBlockSeen(const std::string& id) {
     prefs::setList(L"SeenBlocks", l);
 }
 
+// The choices of a block's lists that StarDraft itself gives (TRG-251): a type's choices ("AtLeast"), a structure's properties
+// and a created unit's properties. Empty: the type has no such list (its values are the map's, the project's or the game's).
+inline std::vector<std::string> builtInChoices(const std::string& type) {
+    std::vector<std::string> out;
+    const TriggerType* t = triggerType(type);
+    if (type == "UnitProperties")
+        for (const UnitPropField& f : unitPropFields()) out.push_back(f.key);
+    else if (t && t->picker == TriggerPicker::Choice)
+        for (const TriggerChoice& c : t->choices) out.push_back(c.code);
+    else if (t && t->picker == TriggerPicker::Property)
+        for (const TriggerProperty& p : triggerProperties(t->of)) out.push_back(p.code);
+    return out;
+}
+
+// The choices that are not new, by the type of the list (the setting KnownChoices: for each type its name and its choices,
+// with tabs between them). The first start with this setting keeps all choices of that version, so a new user, or one who
+// comes from a version without it, has no dots; the choices that a later version adds are not in it until the user takes them.
+struct KnownChoices {
+    bool loaded = false;  // (not in a test run with no settings file: nothing is new)
+    std::map<std::string, std::set<std::string>> types;
+};
+inline KnownChoices& knownChoices() {
+    static KnownChoices k;
+    return k;
+}
+inline void saveKnownChoices() {
+    std::vector<std::wstring> l;
+    for (const auto& [type, codes] : knownChoices().types) {
+        std::string line = type;
+        for (const std::string& c : codes) line += "\t" + c;
+        l.push_back(widen(line));
+    }
+    prefs::setList(L"KnownChoices", l);
+}
+// At the start of the program. `save`: the lists that the setting does not have yet go into it.
+void loadKnownChoices(bool save) {
+    KnownChoices& k = knownChoices();
+    k.loaded = true;
+    if (std::vector<std::wstring> l; prefs::list(L"KnownChoices", l))
+        for (const std::wstring& line : l) {
+            std::istringstream in(narrow(line));
+            std::string type;
+            std::getline(in, type, '\t');
+            std::set<std::string>& codes = k.types[type];
+            for (std::string c; std::getline(in, c, '\t');) codes.insert(c);
+        }
+    // Each list of the blocks, and of the values that follow a property or a variable's type. A list that is new itself has
+    // no dots: its block has one.
+    std::set<std::string> lists;
+    for (const TriggerDef& d : TriggerDef::all())
+        for (const TriggerParam& p : d.params) {
+            lists.insert(p.type);
+            const TriggerType* t = triggerType(p.type);
+            if (t && t->picker == TriggerPicker::Property)
+                for (const TriggerProperty& pr : triggerProperties(t->of)) lists.insert(pr.type);
+            else if (p.type == "VarType")
+                for (const std::string& of : builtInChoices(p.type)) lists.insert(of);
+        }
+    bool added = false;
+    for (const std::string& type : lists)
+        if (!k.types.count(type))
+            if (const std::vector<std::string> codes = builtInChoices(type); !codes.empty()) k.types[type] = {codes.begin(), codes.end()}, added = true;
+    if (added && save) saveKnownChoices();
+}
+// The new choices of a list of the type get their dot; the value that is there now is not new.
+inline void markNewChoices(std::vector<ListPickItem>& items, const std::string& type, const std::string& now) {
+    const auto known = knownChoices().types.find(type);
+    if (!knownChoices().loaded || known == knownChoices().types.end()) return;
+    const std::vector<std::string> all = builtInChoices(type);
+    for (ListPickItem& it : items)
+        it.fresh = it.value != now && !known->second.count(it.value) && std::find(all.begin(), all.end(), it.value) != all.end();
+}
+// The user took the choice: it has no dot any more.
+inline void choiceTaken(const std::string& type, const std::string& code) {
+    const auto known = knownChoices().types.find(type);
+    if (!knownChoices().loaded || known == knownChoices().types.end() || known->second.count(code)) return;
+    const std::vector<std::string> all = builtInChoices(type);
+    if (std::find(all.begin(), all.end(), code) == all.end()) return;
+    known->second.insert(code);
+    if (!gSettingsOff) saveKnownChoices();
+}
+
 // The blocks the user added to the picker's Favorites (the setting FavoriteBlocks, by id; TRG-235). Not a project's own blocks:
 // their ids are the project's.
 inline std::set<std::string>& favoriteBlocks() {
@@ -435,7 +517,7 @@ private:
             if (std::any_of(listed_.begin(), listed_.end(), [&](const TriggerDef* d) {
                     return !d->own && (cn.empty() || d->category == cn) && !seenBlocks().count(d->id);
                 }))
-                unseenDot(c, r.right - c.measure(count) - scale(12), (r.top + r.bottom) / 2);
+                paintUnseenDot(c, r.right - c.measure(count) - scale(12), (r.top + r.bottom) / 2);
             c.setFont(of);
         }
     }
@@ -457,10 +539,6 @@ private:
         if (on) return c.smoothPolygon(p, 10, ink);
         for (int k = 0; k < 10; ++k) c.smoothLine(p[k], p[(k + 1) % 10], ink, float(std::max(1, scale(1))));
     }
-    static void unseenDot(draw::Canvas& c, int x, int y) {
-        const int d = scale(3);
-        c.ellipse({x - d, y - d, x + d, y + d}, kAccent, draw::kNone);
-    }
     // A block: its title (the typed words in the accent), then the sentence with its values' types in place.
     void paintBlock(draw::Canvas& c, int i, draw::Rect row, stardraft::kit::RowState s) {
         if (i < 0 || i >= int(shown_.size())) return;
@@ -469,7 +547,7 @@ private:
         const TriggerDef& def = *shown_[size_t(i)];
         const bool favorite = isFavoriteBlock(def);
         if (!def.own && (favorite || s.hot || s.selected)) paintStar(c, starRect(r), favorite, favorite ? kAccentBright : kDim);
-        if (!def.own && !seenBlocks().count(def.id)) unseenDot(c, r.right - scale(6), r.top + scale(14));
+        if (!def.own && !seenBlocks().count(def.id)) paintUnseenDot(c, r.right - scale(6), r.top + scale(14));
         const int mark = def.own ? scale(22) : 0;  // (an own block's icon before its name)
         if (mark) c.icon({r.left, r.top + scale(6), r.left + scale(16), r.top + scale(22)}, int(trigOwnIcon(def)), kDim, scale(16));
         drawMatched(c, {r.left + mark, r.top + scale(4), def.own ? r.right : starRect(r).left, r.top + scale(24)}, def.own ? widen(def.title) : tr(widen(def.title)), words(), kText);  // (on the pill too)

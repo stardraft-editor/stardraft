@@ -728,6 +728,10 @@ bool TextField::mouse(const draw::MouseEvent& e) {
         }
         return true;
     case MouseKind::Wheel: {
+        if (onZoom && !e.horizontal && (e.mods & draw::kCtrl)) {
+            onZoom(e);
+            return true;
+        }
         if (e.exact) {  // the system's own distance on both axes (macOS's trackpad: its direction, its speed, momentum)
             if (!multiline()) return false;
             const int oldX = scrollX_, oldY = scrollY_;

@@ -1014,6 +1014,7 @@ void sdlInputLine(const std::string& what) {
         std::string s;
         for (size_t i = 0; i < rows.size() && i < 12; ++i) s += (i ? ", " : "") + narrow(rows[i]);
         std::printf("  picker: search \"%s\", %zu rows: %s\n", narrow(gListPickShown->searchField().text()).c_str(), rows.size(), s.c_str());
+        for (const std::wstring& l : gListPickShown->freshLabels()) std::printf("  picker: a dot at %s\n", narrow(l).c_str());  // (TRG-251)
     }
 }
 

@@ -28,7 +28,8 @@ case's options, {map}, {project}, {install} (the --install folder), {maps} (the 
 {newdir} (a new empty folder in --out), {kodir} (a new empty folder in --out with Korean letters and spaces in its
 name), {wav} (a short sound that the script writes in --out), {musicwav} and {dotpng} (a music track and a dot image for the Assets cases), {wirepng} (a picture for a wireframe), {photojpg} and {photopng} (a JPEG, and an opaque PNG like a photo), {e2s} (an EUD Editor 2 project of --map: IMPORT_E2S), {timers} (a project of --map with timers and no EUD Turbo: write_timer_project), {snapmap} (the map of --compare), {release} (GitHub's answer for the newest release, with a
 download for each system: RELEASE_JSON), {htmlpage} (the HTML view's test page HTML_PAGE, with its image), {oldsettings} (the settings file of an older release), {keyssettings} (saved keys, two of them fixed keys), {nosnapsettings} (a settings file with
-Options > Units > Snap buildings to tiles off), {setting:<name>=<number>} (a settings file with that one setting)
+Options > Units > Snap buildings to tiles off), {setting:<name>=<number>} (a settings file with that one setting),
+{knownchoices:<type>=<codes, with commas>} (a settings file of a version whose list of that type has only these choices)
 and {legacyhive} (Windows: a registry file with the settings of the releases before the settings file) are paths, and
 {script:<name>} is the path of the input script SCRIPTS[name] (main_sdl.cpp's --script), written into --out with the
 same paths in it. A run also fails when its output has "(WRONG)", or when the
@@ -268,6 +269,8 @@ CASES += [
     ("map-classictext-menu", ["--workspace", "classictriggers", "--size", "1600x950", "--classictext", "--click", "1566,154", "--wait", "300"], "map"),
     ("map-classictext-plain", ["--workspace", "classictriggers", "--size", "1600x950", "--classictext-plain"], "map"),
     ("map-classictext-plus", ["--workspace", "classictriggers", "--size", "1600x950", "--classictext-plus", "--check", "classicrows"], "map"),
+    # TRG-252: Ctrl+wheel over the text, and over its line numbers: one size.
+    ("map-classictext-zoom", ["--workspace", "classictriggers", "--size", "1600x950", "--classictext", "--wheel", "1300,478,0,3:Ctrl", "--wheel", "1190,478,0,1:Ctrl"], "map"),
     ("map-classictext-check", ["--workspace", "classictriggers", "--check", "classictext"], "map"),
     ("map-dialog-unitprops", ["--dialog", "unitprops"], "map"),
     ("map-dialog-locprops", ["--dialog", "locprops"], "map"),
@@ -6592,6 +6595,19 @@ CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
           ("typed-code-closed", TIMERS + ["--trig", "2:1", "--trigcode", "--key", "Ctrl+K", "--key", "X", "--check", "menus", "{typed}"], "map"),
           ("typed-code-menu", TIMERS + ["--trig", "2:1", "--trigcode", "--click", "757,122", "--wait", "300", "{typed}"], "map"),
           ("typed-code-lines-off", TIMERS + ["--trig", "2:1", "--trigcode", "--click", "757,122:Pick3", "--check", "codepane", "{typed}"], "map"),
+          # TRG-252: Ctrl+wheel over the code changes its text size, not the blocks'; Ctrl+0 there resets it, and over the blocks theirs.
+          ("typed-code-zoom", TIMERS + ["--trig", "2:1", "--trigcode", "--wheel", "1000,400,0,5:Ctrl", "--check", "codepane", "{typed}"], "map"),
+          ("typed-code-zoom-reset", TIMERS + ["--trig", "2:1", "--trigcode", "--wheel", "1000,400,0,5:Ctrl", "--wheel", "600,400,0,2:Ctrl",
+                                              "--move", "1000,400", "--key", "Ctrl+0", "--check", "codepane", "{typed}"], "map"),
+          ("typed-code-zoom-blocks", TIMERS + ["--trig", "2:1", "--trigcode", "--wheel", "1000,400,0,5:Ctrl", "--wheel", "600,400,0,2:Ctrl",
+                                               "--move", "600,400", "--key", "Ctrl+0", "--check", "codepane", "{typed}"], "map"),
+          # TRG-251: a list with choices that an update added (the settings have only some of them): a dot at each, not at the value
+          # there now; it goes when the user takes the choice; with no such setting (a new user, or an update from before it) none.
+          ("typed-new-choice", ["--settings", "{knownchoices:VarModifier=SetTo,Subtract}"] + TIMERS + ["--trig", "2:1", "--trigsel", "0", "--trigpop", "1", "{typed}"], "map"),
+          ("typed-new-choice-now", ["--settings", "{knownchoices:VarModifier=Subtract}"] + TIMERS + ["--trig", "2:1", "--click", "547,348", "--key", "Esc", "{typededit}"], "map"),
+          ("typed-new-choice-taken", ["--settings", "{knownchoices:VarModifier=SetTo,Subtract}"] + TIMERS + ["--trig", "2:1", "--click", "547,348", "--key", "Down", "--key", "Enter",
+                                      "--click", "540,348", "--key", "Esc", "{typededit}"], "map"),
+          ("typed-new-choice-none", ["--settings", "{knownchoices:=}"] + TIMERS + ["--trig", "2:1", "--click", "547,348", "--key", "Esc", "{typededit}"], "map"),
           ("typed-local-rename", TIMERS + ["--trig", "2:0", "--trigsel", "0", "--click", "534,377", "--key", "Ctrl+A", "--type", "total", "--key", "Enter", "{typededit}"], "map")]
 # A unit variable with one unit for each player (TRG-237): its form, its choice, and its names in a block and in the list of units.
 CASES += [("heroes-form", TIMERS + ["--trig", "0:0", "{heroes}"], "map"),
@@ -8179,6 +8195,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "cmbw-est-colors": check_est_colors, "cmbw-est-own-font": check_est_own_font,
           "map-help-no-undo": lambda o: None if re.search(r"^history: .*Delete", o, re.M) and " units=0 " in o.rsplit("history", 1)[0] else "the units came back",
           "map-classictext-apply": lambda o: None if re.search(r"^layout: .* as the map, note 1 trigger, text Trigger\(.Player 2.\)", o, re.M) else "the new text is not the map's triggers",
+          "map-classictext-zoom": lambda o: None if "Text size 130%" in o and "Text size 140%" in o else "Ctrl+wheel over the text or its line numbers did not change the text size",
           "map-classictext-error": lambda o: None if re.search(r"^layout: .* changed, note Line 1: .*, text Trigger\(.Player 2.\)\{Conditions: Alwys", o, re.M) and not re.search(r"^map: .*Victory", o, re.M) else "the text with the error went",
           "map-classictext-focus": lambda o: None if re.search(r"^layout: .* changed, note .*//more", o, re.M) else "the pane lost the keyboard after Apply",
           "map-classictext-save": lambda o: None if re.search(r"^history: 1 done, .*: Change the triggers", o, re.M) and "is not in the map" not in o else "the Save left the text out",
@@ -8461,6 +8478,13 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "typed-code-closed": lambda o: check_code_pane_item(o, False), "map-classictrig-code-check": lambda o: check_code_pane_item(o, True),
           "map-dyntrig-code-check": lambda o: check_code_pane_item(o, False),
           "typed-code-lines-off": lambda o: None if re.search(r"^code pane: shown, \d+ lines, line numbers off", o, re.M) else "the code pane still has line numbers",
+          "typed-new-choice-now": lambda o: None if re.findall(r"picker: a dot at (.*)", o) == ["add"] else "the new choice has no dot, or another one has",
+          "typed-new-choice-taken": lambda o: None if "act.setvar(Add," in states(o)[-1][1] and "a dot at" in o and "a dot at" not in o[o.rindex("  picker: search"):]
+          else "the choice was not taken, or it still has a dot",
+          "typed-new-choice-none": lambda o: None if "  picker: search" in o and "a dot at" not in o else "a user with no such setting gets dots",
+          "typed-code-zoom": lambda o: None if re.search(r"^code pane: text 150%, a line (2[3-9]|3\d) px, .*; the blocks 100%", o, re.M) else "Ctrl+wheel did not make the code's text larger",
+          "typed-code-zoom-reset": lambda o: None if re.search(r"^code pane: text 100%, .*; the blocks 110%", o, re.M) else "Ctrl+0 over the code did not reset its text size only",
+          "typed-code-zoom-blocks": lambda o: None if re.search(r"^code pane: text 150%, .*; the blocks 100%", o, re.M) else "Ctrl+0 over the blocks did not reset their zoom only",
           "typed-code-samename": lambda o: None if re.search(r"^trigger code: // [^|]* / Again / Noted \| function ", o, re.M) else "the code pane does not show the function of the second trigger with that name",
           "typed-local-rename": lambda o: None if "act.setvar(Add,1,total)" in states(o)[-1][1] and "act.createunit(total," in states(o)[-1][1]
           else f"the actions do not follow the new name: {states(o)[-1][1]}",
@@ -10695,12 +10719,18 @@ def main():
             path = os.path.join(a.out, f"{m.group(1).replace('/', '-')}-{m.group(2)}-settings.json")
             write_once(path, write_text(path, json.dumps({m.group(1): int(m.group(2))})))
             return path.replace("{", "{{").replace("}", "}}")
+        def knownchoices(m):  # {knownchoices:<type>=<codes>}: the setting KnownChoices with that type's choices (no codes: with none)
+            path = os.path.join(a.out, f"knownchoices-{m.group(1) or 'none'}-{m.group(2).replace(',', '-')[:60]}-settings.json")
+            lists = ["\t".join([m.group(1)] + m.group(2).split(","))] if m.group(1) else []
+            write_once(path, write_text(path, json.dumps({"KnownChoices": lists} if lists else {})))
+            return path.replace("{", "{{").replace("}", "}}")
         def recentgrid(m):  # {recentgrid:<rows>}: 12 of the maps folder's maps as the recent maps, as cards in that many rows
             path = os.path.join(a.out, f"recentgrid-{m.group(1)}-settings.json")
             found = sorted(os.path.join(maps, f) for f in os.listdir(maps) if f.lower().endswith((".scm", ".scx")))[:12] if os.path.isdir(maps) else []
             write_once(path, write_text(path, json.dumps({"RecentMaps": found, "Layout/RecentList": 0, "Layout/RecentRows": int(m.group(1))})))
             return path.replace("{", "{{").replace("}", "}}")
         args = [re.sub(r"\{recentgrid:(\d+)\}", recentgrid, x) for x in args]
+        args = [re.sub(r"\{knownchoices:(\w*)=([^}]*)\}", knownchoices, x) for x in args]
         args = [re.sub(r"\{setting:([\w/]+)=(\d+)\}", setting, x) for x in args]
         args = [re.sub(r"\{leftwidth:(\d+)\}", leftwidth, re.sub(r"\{script:(\w+)\}", script, x)).format(**paths) for x in args]
         # The mining controls write preferences. Never let a snapshot change the user's settings.

@@ -1103,7 +1103,7 @@ int main(int argc, char** argv) {
         // The dock layout (core/dock_prefs.inc), the recent lists, the working folder and the unit limits in the
         // settings, as the Win32 program at its start (snapshots: the defaults).
         // (--settings: a snapshot reads the file's, and still saves nothing)
-        if (!gSilent || settingsArg) loadDock(), loadRecentLists(), loadUnitLimits();
+        if (!gSilent || settingsArg) loadDock(), loadRecentLists(), loadUnitLimits(), loadKnownChoices(!gSilent && gMcpSession.empty());
         gSettingsOff = gSilent && !settingsArg;
         if (loadSettingsTable()) shellRendererGraphics(gState.quality, gState.carbot);  // the menus' options (core/app_settings.inc)
         keymapLoad();  // the keys that the user changed (core/keymap.inc; a test: the defaults and --bind's)

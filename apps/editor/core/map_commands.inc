@@ -772,7 +772,9 @@ void registerMapCommands() {
         mapZoomGlideTo(shellState(), w / 2.0f, h / 2.0f, 0.8f, 16.0f);
     });
     addCommand(ID_VIEW_ZOOM100, "view.actualSize", L"&Actual size", "View", [] {
-        if (gWorkspace == Workspace::Triggers) return trigZoomReset();  // the trigger pane back to its normal size
+        bool codeZoomReset();  // (views_classic_text.inc)
+        if (codeZoomReset()) return;  // the code pane under the mouse
+        if (gWorkspace == Workspace::Triggers || gWorkspace == Workspace::ClassicTriggers) return trigZoomReset();  // the trigger pane back to its normal size
         AppState& app = shellState();
         int w, h;
         viewSize(w, h);

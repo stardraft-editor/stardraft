@@ -259,9 +259,12 @@ void trigEditParam(TrigParamHit h) {
         auto fields = unitPropsRead(value);
         for (;;) {
             std::string pick;
-            const bool picked = trigPopList(tr(L"Unit properties"), unitPropsItems(fields), "", at, pick);
+            std::vector<ListPickItem> items = unitPropsItems(fields);
+            markNewChoices(items, typeName, "");
+            const bool picked = trigPopList(tr(L"Unit properties"), items, "", at, pick);
             if (const int dir = trigPopAdvance()) return trigPopSetAdvance(dir);  // (Tab, Shift+Tab: the next value, nothing picked)
             if (!picked) return;
+            choiceTaken(typeName, pick);
             unitPropsPicked(fields, pick);
             finish(unitPropsValue(fields));  // (each change at once: Esc keeps them)
             trigPanePaintNow();
@@ -325,7 +328,9 @@ void trigEditParam(TrigParamHit h) {
         for (const auto& pn : t->params)
             if (TriggerSet::paramType(pn) == typeName) params.push_back({widen(pn.name), L"Parameters", TriggerDef::kOwnParam + pn.name});
         items.insert(items.begin(), params.begin(), params.end());
+        markNewChoices(items, typeName, value);
         got = trigPopList(tr(L"Search ") + widen(triggerStructureLabel(type->of)) + tr(L"'s properties"), items, value, at, picked);
+        if (got) choiceTaken(typeName, picked);
         if (got && picked != value) {
             // The values whose type follows this property start over when their type changes.
             if (TriggerCall* c = trigHitCall(h)) {
@@ -390,7 +395,9 @@ void trigEditParam(TrigParamHit h) {
             items.push_back({L"Type number or expression\x2026", L"Other", "\x01type"});
             items.push_back({L"A value from the game\x2026", L"Other", "\x01game"});
         }
+        markNewChoices(items, typeName, value);
         got = trigPopList(trigLabelText(type->label), items, value, at, picked);
+        if (got) choiceTaken(typeName, picked);
         break;
     }
     case TriggerPicker::UnitType:

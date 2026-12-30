@@ -1143,7 +1143,7 @@ public:
             if (!triggers_ && !e.horizontal && (e.mods & draw::kCtrl)) {  // Ctrl+wheel: the zoom of the conditions and actions
                 const int z = std::clamp(gDock.triggerZoom + (e.wheel > 0 ? 10 : -10), 70, 200);
                 if (z != gDock.triggerZoom) gDock.triggerZoom = z, saveDock(), invalidate();
-                setMessage(tr(L"Zoom ") + std::to_wstring(z) + L"%");
+                setMessage(tr(L"Zoom ") + std::to_wstring(z) + tr(L"% (Ctrl+0 resets it)"));
                 return true;
             }
             // Over a value chip when the wheel's gesture allows it (draw::wheelMayStep; a scroll past a chip changes

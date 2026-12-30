@@ -519,6 +519,7 @@ void sdlTrigPopShot(int n) {
 // --check codepane (after the inputs): the Triggers workspace's code pane and its line numbers.
 void sdlTrigCodePaneCheck() {
     std::printf("code pane: %s, %d lines, line numbers %s\n", gSdlTrigCode.visible() ? "shown" : "hidden", gSdlTrigCode.lineCount(), gSdlTrigCode.numbersWidth() > 0 ? "on" : "off");
+    std::printf("code pane: text %d%%, a line %d px, the numbers %d px; the blocks %d%%\n", gDock.codeZoom, gSdlTrigCode.field().lineHeight(), gSdlTrigCode.numbersWidth(), gDock.triggerZoom);
 }
 
 // --check trigblocks: the selected trigger's actions (and those in its containers), each chosen one with a *.

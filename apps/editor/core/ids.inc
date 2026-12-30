@@ -269,6 +269,7 @@ struct Dock {
     bool recentList = false;                           // the Start page lists the recent maps and projects as rows (else a grid of cards)
     int recentRows = 1;                                // the cards' rows: 1, one row that pages sideways; 4, a full grid of up to 4 rows
     int triggerZoom = 100;                             // the trigger pane's size, percent (Ctrl+mouse wheel)
+    int codeZoom = 100;                                // the text size of the code panes, percent (Ctrl+mouse wheel over one)
     int unitWinX = 0, unitWinY = 0, unitWinW = 0, unitWinH = 0;  // the Unit properties window: its place (screen points) and size (pixels); W 0: none kept
     int volume = 100;                                  // every sound StarDraft plays, percent (Program options, an SFX entry)
     int unitNames = 2;  // how lists name a unit with a custom name: 0 game, 1 game (custom), 2 custom (game), 3 custom

@@ -125,6 +125,10 @@ Users:
   selected trigger brighter. Line numbers in the menu of the arrow beside `</>` turns them off and on. It is one choice with
   Line numbers of Classic triggers (TRG-230), on by default and kept in the settings. A copy of the code has no numbers.
   Tests: `typed-code-comment`, `typed-code-lines-off`, `map-dyntrig-tour-trigger`.
+- TRG-252: Ctrl+wheel over a code pane changes the size of its text and its line numbers, 70 to 200 %, 10 % a notch; the line
+  at the top stays. It is one size for the code panes of the triggers pages and the text of the IScript tab, apart from the
+  zoom of the blocks, and kept in the settings (CodeZoom). Ctrl+0 with the mouse over a code pane resets it; elsewhere on a
+  triggers page it resets the zoom of the blocks. Tests: `typed-code-zoom`, `typed-code-zoom-reset`, `map-classictext-zoom`.
 - TRG-189: The details of a classic action have its text in place, in a game text box of several lines (Enter makes a line; the
   Preview in the game's colors and Raw, the color swatches, the alignment), not in a one-line field. What is typed goes into the
   map half a second after the last key, as one undo step, or at once when another row or trigger is selected, at Save and
@@ -198,6 +202,11 @@ Users:
   applies), and show on as many.
 - TRG-193: In the block picker a block that the user never selected or added has a dot, and so has each category with such a
   block. The setting SeenBlocks keeps the others, so the new blocks of an update have a dot.
+- TRG-251: In the lists of a block's values, a choice that an update added has the same dot until the user takes it. This is for
+  the choices that StarDraft gives (comparisons, player groups, properties and so on), not for the map's or the game's own
+  (units, locations, sounds). The setting KnownChoices has the choices that are not new. The first start with it keeps all
+  choices of that version, so a new user has no dots. A list that is new itself has none: its block has one. The value that is
+  there now has none. Tests: `typed-new-choice`, `typed-new-choice-taken`, `typed-new-choice-none`.
 - TRG-235: Favorites is a category of the block picker, after Everything, with the blocks that the user added. A click on a
   block's star, the right-click menu (Add to favorites, Remove from favorites) or Ctrl+D adds or removes the block. The star
   shows on a favorite, and on the row at the mouse and the selected row. The setting FavoriteBlocks keeps them, for all

@@ -162,16 +162,81 @@ inline std::vector<stardraft::kit::Span> classicPlusSpans(std::wstring_view t, b
     return out;
 }
 
+// The text size of the code panes (gDock.codeZoom, TRG-252): one for all of them, apart from the zoom of the blocks. Ctrl+wheel
+// over a pane changes it, Ctrl+0 resets it. A pane has one of these for its field, and asks `apply` at each paint.
+class CodeZoom {
+public:
+    CodeZoom(draw::View& pane, stardraft::kit::TextField& field) : pane_(pane), field_(field) {
+        field_.onZoom = [this](const draw::MouseEvent& e) { wheel(e); };
+        panes().push_back(this);
+    }
+    ~CodeZoom() { std::erase(panes(), this); }
+    CodeZoom(const CodeZoom&) = delete;
+    CodeZoom& operator=(const CodeZoom&) = delete;
+
+    static draw::FontDesc font() {  // (100 %: the font as it is with no zoom)
+        return gDock.codeZoom == 100 ? draw::FontDesc{draw::Face::Mono, 0}
+                                     : draw::FontDesc{draw::Face::Mono, MulDiv(stardraft::kit::px(15), gDock.codeZoom, 100), false, false, false, true};
+    }
+    // The field's font at the size now; the line at the top stays there.
+    void apply() {
+        if (shown_ == gDock.codeZoom) return;
+        if (shown_ && field_.lineHeight() > 0) field_.scrollToLine(size_t(field_.scrollY() / field_.lineHeight()));
+        shown_ = gDock.codeZoom;
+        field_.setFont(font());
+    }
+    // Ctrl+wheel: 10 % a notch (the parts of a notch of a smooth wheel or a trackpad add up).
+    bool wheel(const draw::MouseEvent& e) {
+        if (e.kind != draw::MouseKind::Wheel || e.horizontal || !(e.mods & draw::kCtrl)) return false;
+        part_ += e.exact ? e.panY / float(stardraft::kit::px(40)) : e.wheel;
+        const int steps = int(part_);
+        part_ -= float(steps);
+        if (steps) set(gDock.codeZoom + 10 * steps);
+        return true;
+    }
+    static void set(int percent) {
+        const int z = std::clamp(percent, 70, 200);
+        if (z != gDock.codeZoom) {
+            gDock.codeZoom = z, saveDock();
+            for (CodeZoom* p : panes()) p->pane_.invalidate();
+        }
+        setMessage(tr(L"Text size") + (L" " + std::to_wstring(z)) + (z == 100 ? std::wstring(L"%") : std::wstring(tr(L"% (Ctrl+0 resets it)"))));
+    }
+    // The pane is under the mouse (as for Ctrl+wheel: elsewhere Ctrl+0 is the zoom of the blocks, or the map's).
+    bool underMouse() const {
+        draw::Host* h = pane_.host();
+        if (!h || !pane_.shown()) return false;
+        const draw::Point at = h->mouse(pane_);
+        return at.x >= 0 && at.y >= 0 && at.x < pane_.width() && at.y < pane_.height();
+    }
+    static std::vector<CodeZoom*>& panes() {
+        static std::vector<CodeZoom*> all;
+        return all;
+    }
+
+private:
+    draw::View& pane_;
+    stardraft::kit::TextField& field_;
+    int shown_ = 0;    // the size that the field has (0: not painted yet)
+    float part_ = 0;
+};
+// Ctrl+0 (View > Actual size): false when no code pane is under the mouse.
+bool codeZoomReset() {
+    if (std::none_of(CodeZoom::panes().begin(), CodeZoom::panes().end(), [](const CodeZoom* p) { return p->underMouse(); })) return false;
+    CodeZoom::set(100);
+    return true;
+}
+
 // The line numbers beside a code pane's text (the setting gDock.triggerLines, one for the triggers pages): the width that
 // they need for `lines` lines in the text's font, and number `line` (from 0) in the row at `y`, its right edge at `right`.
 inline int codeLineNumbersWidth(draw::Canvas& c, int lines) {
-    const draw::Font prev = c.setFont(c.font(draw::FontDesc{draw::Face::Mono, 0}));
+    const draw::Font prev = c.setFont(c.font(CodeZoom::font()));
     const int w = c.measure(std::to_wstring(lines)) + scale(14);
     c.setFont(prev);
     return w;
 }
 inline void paintCodeLineNumber(draw::Canvas& c, int line, int right, int y, int lineH, bool bright) {
-    const draw::Font prev = c.setFont(c.font(draw::FontDesc{draw::Face::Mono, 0}));
+    const draw::Font prev = c.setFont(c.font(CodeZoom::font()));
     c.text({0, y, right - scale(8), y + lineH}, std::to_wstring(line + 1), bright ? kText : kFaint, draw::kRight | draw::kMiddle);
     c.setFont(prev);
 }
@@ -182,7 +247,6 @@ public:
     CtClassicTextView() {
         field_.setMultiline(true);
         field_.setWrap(false);
-        field_.setFont(draw::FontDesc{draw::Face::Mono, 0});
         note_.setWrap(true);
         note_.setTone(stardraft::kit::LabelTone::Dim);
         add(field_, {0, 0, 0, 0});
@@ -217,7 +281,9 @@ public:
         field_.setFrame({gutter_, 0, width(), std::max(scale(40), height() - noteH - gap)});
         note_.setFrame({0, height() - noteH, std::max(1, width() - noteRoom), height()});
     }
+    bool mouse(const draw::MouseEvent& e) override { return zoom_.wheel(e); }  // (over the line numbers; the text's own: TextField::onZoom)
     void paint(draw::Canvas& c) override {
+        zoom_.apply();
         c.fill({0, 0, width(), height()}, kPanel);
         if (const ColorKey now{field_.model().revision(), gLightTheme, kFaint, syntax, gDock.triggerColors}; !(now == colored_)) {  // (the text or the theme changed)
             colored_ = now;
@@ -251,6 +317,7 @@ public:
 
 private:
     stardraft::kit::TextField field_;
+    CodeZoom zoom_{*this, field_};
     stardraft::kit::Label note_;
     int gutter_ = 0;  // the line numbers' width (paintOver)
     struct ColorKey {

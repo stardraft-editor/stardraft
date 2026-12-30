@@ -19,6 +19,7 @@ struct ListPickItem {
     std::function<std::string(const std::string& typed)> fromSearch;
     std::wstring searchLabel;  // the words before what is typed (empty: the label's, without its dots)
     bool typedNumber = false;  // a typed number or text in quotes selects this entry, not one that has it in its name
+    bool fresh = false;  // an update added it and the user never used it: it has a dot (TRG-251)
 };
 // The row of an entry with a number (a unit type, a .dat entry, a location, a switch) in the trigger lists: "0 • Terran
 // Marine" (TRG-231). The name is translated here: the list looks a whole row up, and a row with its number is in no table.

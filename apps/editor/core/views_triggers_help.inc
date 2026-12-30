@@ -258,7 +258,6 @@ public:
         field_.setWrap(false);
         field_.setReadOnly(true);
         field_.setCopyWhole(true);
-        field_.setFont({draw::Face::Mono, 0});
         add(field_, {0, 0, 0, 0});
     }
     stardraft::kit::TextField& field() { return field_; }
@@ -310,7 +309,9 @@ public:
         const int left = std::max(gutter_, scale(22) - stardraft::kit::px(2));  // (2: the field's own padding)
         field_.setFrame({left, scale(10), std::max(left + 1, width() - scale(6)), height()});
     }
+    bool mouse(const draw::MouseEvent& e) override { return zoom_.wheel(e); }  // (over the line numbers; the text's own: TextField::onZoom)
     void paint(draw::Canvas& c) override {
+        zoom_.apply();
         c.fill({0, 0, width(), height()}, kPanel);
         // (the numbers' width, before the text is painted beside them)
         if (const int want = gDock.triggerLines ? codeLineNumbersWidth(c, lineCount()) : 0; want != gutter_) gutter_ = want, resized();
@@ -339,6 +340,7 @@ public:
 
 private:
     stardraft::kit::TextField field_;
+    CodeZoom zoom_{*this, field_};
     std::string shown_;
     bool colors_ = true;
     int gutter_ = 0;  // the line numbers' width (paint)
