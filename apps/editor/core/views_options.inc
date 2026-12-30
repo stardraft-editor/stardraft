@@ -619,10 +619,10 @@ void OptionsView::sync(const OptionsValues& v) {
         for (const auto& [choice, name] : v.languages) items.push_back({name}), langChoices_.push_back(choice);
         language_.setItems(items);
     }
-    if (themeIds_.size() != (v.systemTheme ? 3u : 2u) + (devFeatures() ? 3u : 0u)) {
+    if (themeIds_.size() != (v.systemTheme ? 3u : 2u) + (features10() ? 3u : 0u)) {
         std::vector<stardraft::kit::DropdownItem> items{{L"Dark"}, {L"Light"}};
         themeIds_ = {ID_THEME_DARK, ID_THEME_LIGHT};
-        if (devFeatures())  // (the themed looks: not in the public builds yet, SHL-150)
+        if (features10())  // (the themed looks: from 1.0, SHL-150)
             for (const wchar_t* name : {L"Dominion", L"Templar", L"Swarm"}) items.push_back({name}), themeIds_.push_back(ID_THEME_SKIN + int(themeIds_.size()) - 2);
         if (v.systemTheme) items.insert(items.begin(), {L"Automatic"}), themeIds_.insert(themeIds_.begin(), ID_THEME_SYSTEM);
         theme_.setItems(items);

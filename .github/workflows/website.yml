@@ -16,6 +16,10 @@ on:
       - tools/help_build.py
       - src/data/dat_schema.inc
       - .github/workflows/website.yml
+  # A release (not an alpha or a preview): from 1.0, the help pages have the parts about its features (docs/spec/shell.md SHL-150).
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -24,11 +28,15 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  # (an alpha's or a preview's Release run makes nothing here: it does not take the place of a run that waits)
+  group: ${{ github.event_name == 'workflow_run' && contains(github.event.workflow_run.head_branch, '-') && 'pages-none' || 'pages' }}
   cancel-in-progress: false
 
 jobs:
   build:
+    if: >-
+      github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' &&
+      startsWith(github.event.workflow_run.head_branch, 'v') && !contains(github.event.workflow_run.head_branch, '-'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +46,13 @@ jobs:
       - name: Build the site
         run: python -I website/build.py --out _site
       - name: Build the help pages
-        run: python -I tools/help_build.py --site _site/help
+        run: |
+          set -euo pipefail
+          newest=$(git ls-remote --tags --refs origin 'v*' | sed -nE 's#.*refs/tags/v([0-9]+(\.[0-9]+)*)$#\1#p' | sort -V | tail -n 1)
+          echo "Newest release: $newest"
+          since=()
+          if [ "${newest%%.*}" -ge 1 ]; then since=(--since-1.0); fi
+          python -I tools/help_build.py --site _site/help "${since[@]}"
       - name: Add the domain
         run: |
           printf 'stardraft.app\n' > _site/CNAME

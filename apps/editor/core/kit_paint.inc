@@ -559,8 +559,13 @@ inline int dropIndex(const std::vector<draw::Rect>& rows, int y) {
 // A slider: the track from x0 to x1 at cy, lit to `frac` (0..1), and its knob (ui_kit.inc's sliderFace).
 inline void drawSliderFace(draw::Canvas& c, int x0, int x1, int cy, float frac, bool over, bool enabled = true) {
     const draw::Rect track{x0, cy - scale(2), x1, cy + scale(2)};
-    c.roundBox(track, kCtl, kBorder, float(scale(2)));
     const int kx = x0 + int(std::lround(std::clamp(frac, 0.0f, 1.0f) * float(x1 - x0)));
+    if (c.skin("track", {x0 - scale(3), cy - scale(4), x1 + scale(3), cy + scale(4)})) {  // (as the kit's slider, slider.cpp)
+        if (enabled && kx > x0) c.skin("trackFill", {x0 - scale(3), cy - scale(4), kx + scale(3), cy + scale(4)});
+        c.skin(enabled && over ? "knobHot" : "knob", {kx - scale(7), cy - scale(8), kx + scale(7), cy + scale(8)});
+        return;
+    }
+    c.roundBox(track, kCtl, kBorder, float(scale(2)));
     c.fill({x0, cy - scale(2), kx, cy + scale(2)}, enabled ? kAccent : kFaint);
     c.smoothRoundOutline({kx - scale(7), cy - scale(7), kx + scale(7), cy + scale(7)}, float(scale(7)), !enabled ? kFaint : over ? kAccentBright : kAccent,
                          2.0f);

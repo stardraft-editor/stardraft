@@ -78,11 +78,14 @@ What 1.0 needs: a stable program, and no work lost.
 
   Until 1.0, StarDraft's own files change with no migration (TRADEOFFS.md, TRD-5). From 1.0, a change to a format reads
   the old files too. Keep a sample of each file from 1.0 as a test, and open it in each build.
-- [ ] **R77 New themes.** *Tag:* UI.
+- [x] **R77 New themes.** *Tag:* UI.
   Dominion, Templar and Swarm: three themes that give StarDraft 2 the look of the Terran, the Protoss and the Zerg.
 
   The themes and Immersive mode are in the development builds only (SHL-150). Both are part of 1.0 (the owner,
   2026-12-30). A public build shows them only when its version is 1.0 or higher, so that master can ship at any time.
+
+  Done (2026-12-30): the version flag (`cmake/features.cmake`), the help texts and a check of each workspace. The changelog
+  of 1.0 must name them: the earlier ones do not.
 
   Done (2026-12-30): the list of the files and the rules (formats.md, FMT-87 and FMT-99 to FMT-104), a sample of each file
   (`tools/tests/data/formats/1.0`), and `formats_test` in each build. Layers, a mod's name and its screens that a newer

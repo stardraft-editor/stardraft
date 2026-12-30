@@ -2111,7 +2111,7 @@ CASES += [
     # The main window's Tab order (CHECKS: check_main_tab): from the map, Tab goes round the whole window (86 stops in Units
     # mode: the right side bar, the Log's bar, the menu bar, the tabs, the top bar's parts and the modes, the rail, the left
     # side bar) and back to the map; Shift+Tab goes the same way back; Esc on a part gives the keyboard to the map.
-    # (--public: the Tab stops that users have, without the Timeline button, SHL-150)
+    # (--public: the Tab stops that users have, SHL-150)
     ("map-tab-focus", ["--public", "--mode", "units", "--click", "800,500"] + ["--key", "Tab"] * 100 + ["--key", "Shift+Tab"] * 100 +
      ["--key", "Tab", "--key", "Tab", "--key", "Esc"], "map"),
     # Enter and Space press the part with the focus, and the focus stays on it: Tab from the map to the modes in the top
@@ -2250,7 +2250,7 @@ CASES += [
     ("map-undo-history", ["--script", "{script:undohistory}"], "map"),
     # Edit > Map history: Keep history on, edits of units and terrain, then the window with its entries, an
     # older one chosen; Enter restores it (a new entry, one undo step); Ctrl+Z takes that entry out again.
-    # What a public build does not have (SHL-150): in this build, and as a public one (its commands do nothing).
+    # The features of 1.0 (SHL-150): in this build, and as a public one before 1.0 (its commands do nothing).
     ("map-dev-features", ["--check", "devfeatures"], "map"),
     ("map-public", ["--public", "--immersive", "2", "--script", "{script:public}", "--check", "devfeatures"], "map"),
     ("dialog-options-public-theme", ["--public", "--theme", "dominion", "--dialog", "options:1", "--size", "720x480", "--check", "devfeatures"], ""),
@@ -7603,12 +7603,12 @@ def check_import_settings(*wants):
 
 
 def check_dev_features(on):
-    """--check devfeatures: the menu items of mods (in every build), and what a public build does not have (SHL-150). (Enabled: Map history and Timeline with a map open.)"""
+    """--check devfeatures: the menu items of mods (in every build), and the features of 1.0 (SHL-150). (Enabled: Map history and Timeline with a map open.)"""
     want = r"on; 11 mod commands in the menus, 2 enabled, .* immersive mode off, .* 3 themed looks, theme plain" if on else r"off; 11 mod commands in the menus, [02] enabled, timeline not shown, history not kept, immersive mode not there, .* 0 themed looks, theme plain"
 
     def check(output):
-        m = re.search(r"^development features: (.*)$", output, re.M)
-        return None if m and re.match(want, m.group(1)) else f"development features: {m.group(1) if m else 'no line'}"
+        m = re.search(r"^features of 1\.0: (.*)$", output, re.M)
+        return None if m and re.match(want, m.group(1)) else f"features of 1.0: {m.group(1) if m else 'no line'}"
     return check
 
 
@@ -7655,7 +7655,7 @@ def check_timeline(want, entries=17, names="7 Corners, 13 Terrain done", menu=()
             return f"{n} entries in the history, not {entries}"
         if entries and m.group(2) is not None and m.group(2) != names:
             return f"the names are \"{m.group(2)}\", not \"{names}\""
-        # (no "Help on": the timeline's help section is not in the pages yet, SHL-150)
+        # (no "Help on": the timeline's help section is not in the pages yet)
         items = [x for x in re.findall(r"^menu: (.*?)\r?$", output, re.M) if not x.startswith("Help on ")]
         return None if not menu or items[-len(menu):] == list(menu) else f"the menu's items are {items}"
     return check
@@ -10450,8 +10450,8 @@ if sys.platform.startswith("linux"):
         CASES[at] = (case, [places.get(x, x) for x in options], need)
 
 
-# The cases of the features that public builds do not have (docs/spec/shell.md SHL-150).
-NOT_PUBLIC = "not in a public build"
+# The cases of the features of 1.0, which public builds before it do not have (docs/spec/shell.md SHL-150).
+NOT_PUBLIC = "not in a public build before 1.0"
 DEV_CASES = {name for name, _, _ in CASES if name.startswith("map-timeline-immersive")} | {
     "map-timeline-plain-edges", "map-timeline-video", "dialog-options-immersive", "map-dev-features", "start-theme-swarm", "dialog-options-theme-dominion",
     "dialog-options-theme-accent", "dialog-options-theme-pick"}
@@ -10852,9 +10852,9 @@ def main():
             output, code = f"could not start: {e}", None
         with open(os.path.join(a.out, name + ".txt"), "w", encoding="utf-8") as f:
             f.write(" ".join(cmd) + "\n\n" + output)
-        if name in DEV_CASES and code == 0 and "development features: not in this build" in output:
+        if name in DEV_CASES and code == 0 and "features of 1.0: not in this build" in output:
             with lock:
-                print(f"{name}: skipped (not in a public build)", flush=True)
+                print(f"{name}: skipped (not in a public build before 1.0)", flush=True)
             return NOT_PUBLIC
         problem = f"exit code {code}" if code != 0 else png_check(png)
         if not problem and "(WRONG)" in output:  # (a check the run prints, as --cursors)
@@ -10894,7 +10894,7 @@ def main():
             continue
         if problems[name] == NOT_PUBLIC:
             skipped.append(name)
-            results.append(f"{name}: skipped (not in a public build)")
+            results.append(f"{name}: skipped (not in a public build before 1.0)")
             continue
         if problems[name]:
             failed.append(name)

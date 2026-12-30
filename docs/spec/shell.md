@@ -393,14 +393,15 @@ runs read and write none of them.
 ### Public builds
 
 SHL-78: A build is public when CI gives it a version name (`stardraft::publicBuild()`, `apps/common/build_stamp.h`). Public builds, which are
-the releases and the daily alphas, do not have the features of SHL-150.
+the releases, the previews and the daily alphas, have the features of SHL-150 from version 1.0.
 
-SHL-150: Immersive mode (SHL-82) and the themes Dominion, Templar
-and Swarm (SHL-154) are only in builds
-that are not public (`devFeatures()`, `apps/editor/core/ids.inc`). A public build has no command, menu item, key, or tab
+SHL-150: Immersive mode (SHL-82) and the themes Dominion, Templar and Swarm (SHL-154) come with 1.0. A public build has
+them when its version is 1.0 or later (the numbers at its start: 1.0-preview.1 has them, 0.9.10-alpha.202701010000 does
+not). A build that is not public always has them. `cmake/features.cmake` compares the version, and `features10()`
+(`apps/editor/core/ids.inc`) says it in the program. A public build before 1.0 has no command, menu item, key, or tab
 for them, and no setting turns them on. It does not read or change the settings of Immersive mode and of these themes, and it does not have the themes' files: with one of them chosen in another build, it is Dark or Light. The timeline's menu has no Immersive mode and
-no Natural isometric edges there. The mods of StarCraft: Remastered with their maps (game-mods.md) are in every build since 0.9.9 (`gameMods()`). `--public` makes any build as a public one, for a test. Their help sections are HTML comments
-in `website/help` until they are public.
+no Natural isometric edges there. The mods of StarCraft: Remastered with their maps (game-mods.md) are in every build since 0.9.9 (`gameMods()`). `--public` makes any build as a public one before 1.0, for a test. Their help texts are `<!-- since 1.0: ... -->` in
+`website/help`: a build with the features has them, and the website has them from the release of 1.0.
 
 SHL-79: Immersive mode has its option in the builds that have it (SHL-150), off by default. The entry points of
 collaborative editing show in every build that has the feature (`collabUi()`, `apps/editor/core/fun_mode.inc`; TRD-13).
@@ -603,7 +604,8 @@ the main window over the map. Its header has the title and a close button, and m
 closes it. It does not dock and keeps its place while the program runs. All cards have the same look: the content has a
 12 px margin, and its groups have the forms' section heading (the name, and a line under it). A card shows first at the
 top left of the map's area, 16 px in; when a card already shows there, a header's height down and right of it (a
-trigger value's pick: at the top middle). The bars over the map are pills with
+trigger value's pick: at the top middle). A card that is too long for the map's area then ends 16 px above its bottom, and
+its content scrolls. The bars over the map are pills with
 the cards' border: the remix's progress at the top middle, 10 px in; the live simulation's at the bottom middle, 16 px in (SVC-125).
 
 SHL-148: The open map's file is compared with its time and size every 2 seconds. When another program changed it and it stays

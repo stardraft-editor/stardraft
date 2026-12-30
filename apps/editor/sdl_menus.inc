@@ -303,10 +303,10 @@ bool pastLocksCommand(int id) {
 
 // The commands of mods (ids.inc gameMods; File > Reopen as > Map with a mod is one of them).
 bool modCommand(int id) { return (id >= ID_GAMEMOD_NEW && id <= ID_GAMEMOD_BUILD) || id == ID_VIEW_MODLIGHT || id == ID_TOOLS_MODLIGHT; }
-// The commands that this build does not have: of mods, and of the features that the public builds do not have (ids.inc devFeatures).
+// The commands that this build does not have: of mods, and of the features of 1.0 (ids.inc features10).
 bool hiddenCommand(int id) {
     if (modCommand(id)) return !gameMods();
-    return id >= ID_THEME_SKIN && id < ID_THEME_SKIN + 3 && !devFeatures();
+    return id >= ID_THEME_SKIN && id < ID_THEME_SKIN + 3 && !features10();
 }
 
 bool sdlEnabled(int id) {

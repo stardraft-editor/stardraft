@@ -25,11 +25,12 @@ constexpr bool kCollab = false;
 #else
 constexpr bool kCollab = true;
 #endif
-// The features that the public builds (a release, a daily alpha: stardraft::publicBuild, build_stamp.h) do not have yet
-// (docs/spec/shell.md SHL-150): Immersive mode and the themes Dominion, Templar and Swarm. Nothing turns them on there. --public (a test): any build is as a public one.
+// The features that come with 1.0 (docs/spec/shell.md SHL-150): Immersive mode and the themes Dominion, Templar and Swarm.
+// The public builds (a release, a daily alpha) of an earlier version do not have them, and nothing turns them on there
+// (cmake/features.cmake, build_stamp.h). --public (a test): any build is as a public one before 1.0.
 inline bool gAsPublic = false;  // (--public)
-inline bool devFeatures() { return !stardraft::publicBuild() && !gAsPublic; }
-inline bool immersiveMode() { return kImmersiveMode && devFeatures(); }  // (Immersive mode: not in the public builds yet either)
+inline bool features10() { return stardraft::buildHasFeatures10() && !gAsPublic; }
+inline bool immersiveMode() { return kImmersiveMode && features10(); }
 constexpr bool kGameMods = true;
 inline bool gameMods() { return kGameMods; }  // (File > Mod and maps with a mod: game-mods.md; in every build. False hides them.)
 inline bool gMapOnly = false;  // View > Map only (F11): the map in the whole window; Esc (or F11) shows the rest again

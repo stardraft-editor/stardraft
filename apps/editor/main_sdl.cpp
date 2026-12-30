@@ -809,8 +809,8 @@ int main(int argc, char** argv) {
         else if (a == "--size") std::sscanf(next().c_str(), "%dx%d", &width, &height), sizeArg = true;
         else if (a == "--scale") scaleArg = float(std::atof(next().c_str()));
         else if (a == "--install") installArg = next();
-        else if (a == "--public") gAsPublic = true;  // (a test: as a public build, ids.inc devFeatures)
-        else if (a == "--dev-features") devArg = true;  // (a test of the features that a public build does not have)
+        else if (a == "--public") gAsPublic = true;  // (a test: as a public build before 1.0, ids.inc features10)
+        else if (a == "--dev-features") devArg = true;  // (a test of the features of 1.0)
         else if (a == "--mcp-session") gMcpSession = fs::u8path(next());
         else if (a == "--clipboard") {  // a file: the clipboard's text in a test (shell_sdl.inc shellClipboardText); a Copy writes it
             gClipboardFile = next();
@@ -945,7 +945,7 @@ int main(int argc, char** argv) {
     if (gNoActivate) gSilent = true, gNoBoxes = true;  // (a test: no sound, the default settings, no question waits)
     // A test run (a snapshot, --silent) asks nothing, sends nothing and leaves the user's file types; with no settings file
     // of its own (--settings) it has the default settings: set before anything reads them (core/prefs.inc).
-    if (devArg && !devFeatures()) return std::printf("development features: not in this build\n"), 0;  // (tools/sdl_snapshots.py skips the case)
+    if (devArg && !features10()) return std::printf("features of 1.0: not in this build\n"), 0;  // (tools/sdl_snapshots.py skips the case)
     if (!immersiveMode()) gState.funMode = false;  // (--immersive)
     const bool testRun = gSilent;
     gSettingsOff = gSilent && !settingsArg;
@@ -1822,7 +1822,7 @@ int main(int argc, char** argv) {
             if (hasCheck("screenshot") && gShotPaint)  // (Report feedback's screenshot dialog: the strokes that stay, the marked pixels)
                 std::printf("screenshot: strokes %zu, marked pixels %zu, undo %s\n", gShotPaint->strokes(), gShotPaint->markedPixels(),
                             gShotPaint->strokes() ? "on" : "off");
-            if (hasCheck("devfeatures")) sdlDevFeaturesCheck();  // (what a public build does not have)
+            if (hasCheck("devfeatures")) sdlDevFeaturesCheck();  // (the features of 1.0)
             if (hasCheck("maphistory")) sdlMapHistoryCheck();  // (Edit > Map history: the entries of the map)
             if (hasCheck("timeline")) sdlTimelineCheck();      // (View > Panels > Timeline: the state that shows)
             if (hasCheck("timelineway")) sdlTimelineWayCheck();  // (its first way back over a long history)
