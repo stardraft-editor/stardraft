@@ -32,6 +32,7 @@ class Firegraft;
 class ButtonSets;
 class GameData;
 class StatTxt;
+class ModFolderFiles;
 
 class GameMod {
 public:
@@ -89,6 +90,10 @@ public:
     std::filesystem::path textFile() const;
     bool loadTexts(StatTxt& texts, const GameData& data, std::string& error, const std::string& language = {}, StatTxt* all = nullptr);
     bool saveTexts(const StatTxt& texts, std::string& error, const GameData* data = nullptr);
+    // Whether a stat_txt.xml has the texts for the players of `language`: loadTexts does not read it. And each stat_txt.xml of the mod as a
+    // stat_txt.json in its place (StatTxt::fromXml), all or none. The .xml, and a .json that was beside it, go to .stardraft\old\files.
+    bool textsInXml(const std::string& language) const;
+    static bool textsFromXml(const GameData& data, const ModFolderFiles& files, std::string& error);
     bool saveButtons(const ButtonSets& sets, std::string& error);
     // The mod's .fgp file, which has its requirements and buttons in Firegraft's format (relative to the folder; empty: none).
     std::filesystem::path firegraftFile() const;

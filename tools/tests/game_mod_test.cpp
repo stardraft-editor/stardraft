@@ -207,7 +207,32 @@ static void modTexts(const fs::path& scratch, const GameData& game) {
     fs::rename(file, folder / "rez" / "old");
     check(!second.loadTexts(back, game, err), "texts: an .xml file alone is not read", err);
     fs::rename(folder / "rez" / "old", file);
-    fs::remove(folder / "rez" / "stat_txt.xml");
+    const auto text = [](const fs::path& f) { const Bytes b = read(f); return std::string(b.begin(), b.end()); };
+    const fs::path xml = folder / "rez" / "stat_txt.xml", korean = folder / "locales" / "koKR" / "Assets" / "rez";
+    const auto convert = [&] { return GameMod::textsFromXml(game, ModFolderFiles(game, folder), err); };
+    check(!convert() && read(file) == json && text(xml) == "<" && err == "stat_txt.xml: line 1 is not valid", "xml: a damaged file stays, and the .json file too", err);
+    // The game's own .xml has the same texts as its .json (but one line of STR_CONSUME_REQ).
+    Bytes stockXml, made;
+    game.readFile("locales\\enUS\\Assets\\rez\\stat_txt.xml", stockXml, err);
+    StatTxt same;
+    check(StatTxt::fromXml(stockXml, stock, made, err) && same.loadMod(game, made, err) && same.count() == unit && same.changedCount() == 1 && same.changed(same.find("STR_CONSUME_REQ")) && same.modFile() == made,
+          "xml: the game's file has the game's texts", err + std::to_string(same.changedCount()));
+    write(xml, [] {
+        const std::string s = "\xEF\xBB\xBF<?xml version=\"1.0\"?>\r\n<!-- a > b --><strings>\r\n<string><id>FIRST_UNIT_STRING_1</id><value>\x03" "A &amp; B &lt;C&gt; &#x4; & \\n2\r\n3</value></string>"
+                              "<string><value><![CDATA[<Four>]]></value><note a='>'/><id> FIRST_UNIT_STRING_261 </id></string><string><id>MY_OWN_1</id><value/></string>"
+                              "<string><id>STR_STOP</id><value>x\x07" "Halt</value></string></strings>\r\n";
+        return Bytes(s.begin(), s.end());
+    }());
+    const std::string cp949 = "<strings><string><id>FIRST_UNIT_STRING</id><value>\xC7\xD1\xB1\xDB</value></string></strings>";
+    fs::create_directories(korean);
+    write(korean / "stat_txt.xml", Bytes(cp949.begin(), cp949.end()));
+    check(second.textsInXml("") && convert() && !second.textsInXml("") && !fs::exists(xml) && !fs::exists(korean / "stat_txt.xml"), "xml: converted, for each language", err);
+    check(second.loadTexts(back, game, err) && back.text(1) == "\x03" "A & B <C> \x04 & \n2\n3" && back.rest(1) == t.rest(1) && !back.changed(0) && back.count() == unit + 2 && back.text(stop) == std::string("x\0Halt", 6), "xml: its texts", err);
+    check(back.text(back.find("FIRST_UNIT_STRING-261")) == "<Four>" && back.rest(back.find("FIRST_UNIT_STRING-261")) == t.rest(0) && back.find("MY_OWN_1") >= 0, "xml: its own entries");
+    check(second.loadTexts(back, game, err, "koKR") && back.text(0) == "\xED\x95\x9C\xEA\xB8\x80", "xml: a Korean file from before UTF-8", err);
+    const ModFolderFiles files(game, folder);
+    check(files.restore("rez\\stat_txt.xml", err) && fs::exists(xml) && files.restore("rez\\stat_txt.json", err) && read(file) == json, "xml: the files before it can come back", err);
+    fs::remove(xml), fs::remove_all(folder / "locales");
     write(file, Bytes{'[', '{', 'x'});
     check(!second.loadTexts(back, game, err) && !second.saveTexts(back, err) && read(file).size() == 3, "texts: a damaged file stays", err);
 }

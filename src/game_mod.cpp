@@ -225,6 +225,8 @@ bool GameMod::saveButtons(const ButtonSets& sets, std::string& error) {
     return true;
 }
 
+constexpr const char *kJsonTexts = "rez\\stat_txt.json", *kXmlTexts = "rez\\stat_txt.xml";
+
 fs::path GameMod::textFile() const {
     const GameData none;
     const ModFolderFiles files(none, folder_);
@@ -233,9 +235,31 @@ fs::path GameMod::textFile() const {
 
 // The mod loader takes a stat_txt.xml before the .json beside it. False: the mod has one for these players, and a .json does not show.
 static bool textsInJson(const ModFolderFiles& files, const std::string& language, std::string& error) {
-    for (const std::string& f : {languageFile(language.empty() ? "enUS" : language, "rez\\stat_txt.xml"), std::string("rez\\stat_txt.xml")})
-        if (files.has(f)) return error = "The mod has its texts in " + utf8(files.file(f)) + ", and StarDraft 2 cannot read them. The game takes that file, not a stat_txt.json.", false;
+    for (const std::string& f : {languageFile(language.empty() ? "enUS" : language, kXmlTexts), std::string(kXmlTexts)})
+        if (files.has(f)) return error = "The mod has its texts in " + utf8(files.file(f)) + ". To change them here, convert the file to stat_txt.json.", false;
     return true;
+}
+
+bool GameMod::textsInXml(const std::string& language) const {
+    const GameData none;
+    std::string why;
+    return !textsInJson(ModFolderFiles(none, folder_), language, why);
+}
+
+bool GameMod::textsFromXml(const GameData& data, const ModFolderFiles& files, std::string& error) {
+    std::vector<std::string> languages = modLanguages(files);
+    languages.push_back(kAllLanguages);
+    std::vector<LanguageChange> all;
+    for (const std::string& l : languages) {
+        const auto place = [&](const char* name) { return l.empty() ? std::string(name) : languageFile(l, name); };
+        const std::string from = place(kXmlTexts);
+        if (!files.has(from)) continue;
+        Bytes xml, game, json;
+        bool own = false;
+        if (!files.read(from, xml, own, error) || !languageReadGame(data, kJsonTexts, l.empty() ? "enUS" : l, game, error) || !StatTxt::fromXml(xml, game, json, error)) return false;
+        all.push_back({place(kJsonTexts), std::move(json)}), all.push_back({from, std::nullopt});
+    }
+    return putTogether(files, all, true, error);
 }
 
 bool GameMod::loadTexts(StatTxt& texts, const GameData& data, std::string& error, const std::string& language, StatTxt* all) {

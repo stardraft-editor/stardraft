@@ -6,7 +6,9 @@
 #include <algorithm>
 #include <set>
 
+#include "../apps/common/text_codec.h"
 #include "json.h"
+#include "utf8.h"
 #include "stardraft/dat_extras.h"
 #include "stardraft/game_data.h"
 
@@ -158,7 +160,137 @@ std::string join(std::string first, const std::string& rest, bool parts) {
     if (parts) first += '\0', first += rest;
     return first;
 }
+
+// The strings of a stat_txt.xml. Its values can have control characters, which XML does not allow, so an XML library does not read it.
+struct XmlReader {
+    const std::string& s;
+    size_t i = 0;
+    bool at(std::string_view t) const { return s.compare(i, t.size(), t) == 0; }
+    bool past(std::string_view end) {
+        const size_t e = s.find(end, i);
+        return e == s.npos ? false : (i = e + end.size(), true);
+    }
+    // The next tag, with the text before it. `close`: </name>. `empty`: <name/>.
+    bool tag(std::string& text, std::string& name, bool& close, bool& empty) {
+        for (text.clear(); i < s.size();) {
+            if (at("<!--")) {
+                if (!past("-->")) return false;
+            } else if (at("<![CDATA[")) {
+                const size_t from = i + 9;
+                if (!past("]]>")) return false;
+                text.append(s, from, i - 3 - from);
+            } else if (at("<?") || at("<!")) {
+                if (!past(">")) return false;
+            } else if (s[i] == '<') {
+                size_t k = i + 1;
+                close = k < s.size() && s[k] == '/';
+                const size_t from = k += close;
+                while (k < s.size() && (std::isalnum(static_cast<unsigned char>(s[k])) || s[k] == '_' || s[k] == '-' || s[k] == ':')) ++k;
+                if (k == from) return false;
+                name = s.substr(from, k - from);
+                for (char in = 0; k < s.size() && (in || s[k] != '>'); ++k) {
+                    if (!in && s[k] == '<') return false;
+                    if (in ? s[k] == in : s[k] == '"' || s[k] == '\'') in = in ? 0 : s[k];
+                }
+                if (k >= s.size()) return false;
+                empty = s[k - 1] == '/';
+                return i = k + 1, true;
+            } else if (s[i] == '&') {
+                entity(text);
+            } else if (s[i] == '\r') {
+                if (text += '\n'; ++i < s.size() && s[i] == '\n') ++i;
+            } else {
+                text += s[i++];
+            }
+        }
+        return false;
+    }
+    void entity(std::string& text) {
+        static constexpr std::pair<std::string_view, char> names[] = {{"&amp;", '&'}, {"&lt;", '<'}, {"&gt;", '>'}, {"&quot;", '"'}, {"&apos;", '\''}};
+        for (const auto& [n, c] : names)
+            if (at(n)) return text += c, void(i += n.size());
+        if (at("&#")) {
+            const bool hex = i + 2 < s.size() && (s[i + 2] | 32) == 'x';
+            size_t k = i + (hex ? 3 : 2);
+            const size_t from = k;
+            uint32_t c = 0;
+            for (; k < s.size() && k < from + 7 && (hex ? std::isxdigit(static_cast<unsigned char>(s[k])) : std::isdigit(static_cast<unsigned char>(s[k]))); ++k)
+                c = c * (hex ? 16 : 10) + uint32_t(s[k] <= '9' ? s[k] - '0' : (s[k] | 32) - 'a' + 10);
+            if (k > from && k < s.size() && s[k] == ';' && c <= 0x10FFFF && (c < 0xD800 || c > 0xDFFF)) return appendUtf8(text, c), void(i = k + 1);
+        }
+        text += '&', ++i;  // (no entity: as it is)
+    }
+    // <strings> with its <string>s, each with an <id> and a <value>; other elements in a <string> are left out.
+    bool file(std::vector<std::pair<std::string, std::string>>& out) {
+        std::string text, name;
+        bool close = false, empty = false;
+        if (!tag(text, name, close, empty) || close || name != "strings") return false;
+        while (!empty) {
+            if (!tag(text, name, close, empty)) return false;
+            if (close) return name == "strings";
+            if (name != "string" || empty) return false;
+            std::string id, value;
+            for (;;) {
+                std::string of;
+                if (!tag(text, of, close, empty)) return false;
+                if (close && of == "string") break;
+                if (close) return false;
+                text.clear();
+                if (!empty && (!tag(text, name, close, empty) || !close || name != of)) return false;
+                if (of == "id") id = text;
+                else if (of == "value") value = text;
+            }
+            const size_t a = id.find_first_not_of(" \t\n"), z = id.find_last_not_of(" \t\n");
+            if (a == id.npos) return false;
+            out.push_back({id.substr(a, z - a + 1), value});
+        }
+        return true;
+    }
+};
 }  // namespace
+
+bool StatTxt::fromXml(const Bytes& xml, const Bytes& game, Bytes& json, std::string& error) {
+    std::string s(xml.begin(), xml.end());
+    if (s.starts_with("\xFF\xFE") || s.starts_with("\xFE\xFF")) return error = "stat_txt.xml is not UTF-8. Save it as UTF-8.", false;
+    if (s.starts_with("\xEF\xBB\xBF")) s.erase(0, 3);
+    if (!validUtf8(s)) s = text::narrow(text::widenLegacy(s));  // (Korean or Western European)
+    std::vector<std::pair<std::string, std::string>> texts;
+    if (XmlReader r{s}; !r.file(texts))
+        return error = "stat_txt.xml: line " + std::to_string(1 + std::count(s.begin(), s.begin() + long(std::min(r.i, s.size())), '\n')) + " is not valid", false;
+    std::vector<Item> stock;
+    size_t last = 0;
+    const std::string gameText(game.begin(), game.end());
+    if (!readItems(gameText, stock, last, error)) return error = "Game stat_txt.json: " + error, false;
+    const auto xmlKey = [](std::string k) { return std::replace(k.begin(), k.end(), '-', '_'), k; };
+    std::map<std::string, const Item*> of;
+    for (const Item& it : stock) of.emplace(xmlKey(it.key), &it);
+    std::vector<std::string> keys;
+    std::map<std::string, std::string> values;  // (of an id that is there two times, the last one)
+    for (const auto& [id, value] : texts) {
+        constexpr std::string_view unit = "FIRST_UNIT_STRING_";  // (a unit that the game does not have)
+        const auto at = of.find(xmlKey(id));
+        const Item* same = at == of.end() ? nullptr : at->second;
+        std::string key = same ? same->key : id;
+        if (!same && id.starts_with(unit) && id.size() > unit.size() && std::all_of(id.begin() + long(unit.size()), id.end(), [](unsigned char c) { return std::isdigit(c); })) key[unit.size() - 1] = '-';
+        if (!same && key.starts_with("FIRST_UNIT_STRING-"))
+            if (const auto first = of.find("FIRST_UNIT_STRING"); first != of.end()) same = first->second;
+        std::string first, rest, stockFirst, stockRest;
+        const std::string v = unescaped(value);  // (the game's have no \n or \u0003 as text: one here is an escape, as in the .json)
+        split(v, first, rest);
+        bool parts = v.size() > first.size();
+        if (same && !parts) split(same->value, stockFirst, rest), parts = same->value.size() > stockFirst.size();
+        if (!values.contains(key)) keys.push_back(key);
+        values[key] = literal(join(first, rest, parts));
+    }
+    std::string o = "[";
+    for (const std::string& k : keys) {
+        const std::string key = quote(k);
+        o += (o.size() > 1 ? "," : "") + ("\n  {\n    \"id\": " + key + ",\n    \"Key\": " + key + ",\n    \"Value\": " + values[k] + "\n  }");
+    }
+    o += "\n]\n";
+    json.assign(o.begin(), o.end());
+    return true;
+}
 
 std::string StatTxt::jsonText(const std::string& value) { return unescaped(value); }
 
