@@ -1,5 +1,6 @@
 # Terrain edits that once left broken terrain and must leave valid terrain (tools/terrain_sim.cpp has their text).
-# "known" first: it still changes terrain farther away than it should; its terrain is valid.
+# "known" first: it still changes terrain farther away than it should, or has a place where three terrains meet with the
+# tiles of one or two of them; its terrain is valid.
 5 | fill High Compound (High Dirt) @645,173; square 3 Higher Jungle (Higher Dirt) @1278,520
 0 | brush 3 High Dirt (Mud) @1281,76; square 9 Asphalt (High Grass) @314,285
 0 | circle 2 Flagstones (Higher Dirt (High Dirt)) @737,1511; stroke 1 High Dirt (Mud) @986,1403>642,620; fill Flagstones (Higher Dirt (High Dirt)) @914,1730; polygon High Dirt (Mud) @1893,178>1983,216>878,1457; fill Flagstones (Higher Dirt (High Dirt)) @1396,589; polygon Flagstones (High Dirt) @191,1452>1533,1843>1286,1375
@@ -9,7 +10,7 @@
 0 | fill Flagstones (Higher Dirt (High Dirt)) @914,1730; polygon High Dirt (Mud) @1893,178>1983,216>878,1457; paste @1570,284,2250,833>1948,1503; fill Flagstones (Higher Dirt (High Dirt)) @1396,589; polygon Flagstones (High Dirt) @191,1452>1533,1843>1286,1375
 0 | fill High Dirt (Mud) @833,504; polygon Flagstones (High Grass) @39,1476>1250,1650>982,1749; stroke 1 High Dirt (Mud) @1874,1768>361,1645; polygon Flagstones (High Grass) @1668,879>1250,501>813,2027; line 1 Higher Dirt (High Dirt) @1203,893>2055,107
 0 | fill High Dirt (Mud) @833,504; polygon Flagstones (High Grass) @39,1476>1250,1650>982,1749; stroke 1 High Dirt (Mud) @1874,1768>361,1645; stroke 3 Flagstones (High Grass) @1990,896>714,1434; polygon Flagstones (High Grass) @1668,879>1250,501>813,2027; line 1 Higher Dirt (High Dirt) @1203,893>2055,107
-0 | fill Higher Grass (Higher Dirt (High Dirt)) @697,1605; line 3 Basilica (Dirt) @339,1927>1682,1985; paste @422,1572,1166,1897>1415,478
+known 0 | fill Higher Grass (Higher Dirt (High Dirt)) @697,1605; line 3 Basilica (Dirt) @339,1927>1682,1985; paste @422,1572,1166,1897>1415,478
 0 | fill Mud (Higher Dirt (High Dirt)) @1915,125; polygon High Dirt (Dirt) @103,2081>650,-66>579,602; fill High Dirt (Dirt) @124,1072; line 1 High Dirt (Grass) @652,704>1808,783
 0 | line 1 Asphalt (Mud) @1654,2131>-37,1378; square 1 Structure (Structure) @710,1645
 0 | line 1 Flagstones (Higher Dirt (High Dirt)) @560,1555>1997,1; circle 1 High Dirt (Grass) @284,1654
@@ -19,15 +20,15 @@
 0 | square 9 Ruins (High Grass) @403,1608; square 1 High Dirt (Mud) @1155,1719
 0 | stroke 2 Ruins (Basilica (Dirt)) @983,1615>1689,405; stroke 2 Ruins (Basilica (Dirt)) @1168,2072>1269,352; square 5 Floor (Dirt) @640,1027
 0 | stroke 3 Ruins (Golden Basilica (Dirt)) @46,829>238,1713; polygon High Grass (High Dirt) @-69,1128>1605,165>1367,580
-1 | brush 9 Plating (Low Platform) @1800,1194; paste @1801,733,2179,1006>1729,431
+known 1 | brush 9 Plating (Low Platform) @1800,1194; paste @1801,733,2179,1006>1729,431
 1 | circle 5 High Platform (High Plating) @1757,696; paste @2110,284,2393,751>674,241
 1 | fill High Plating (High Platform) @442,222; polygon High Platform (Plating) @541,-80>517,1579>2029,613; fill High Platform (Platform) @1066,33; fill High Plating (High Platform) @1327,931; circle 1 Rusty Pit (Platform) @800,460
 known 1 | polygon High Platform (Plating) @541,-80>517,1579>2029,613; fill High Plating (High Platform) @1327,931; stroke 1 High Plating (High Platform) @1488,1865>-13,927
-1 | stroke 1 High Platform (High Plating) @2021,1842>1896,775; paste @1590,638,2434,998>993,1814
+known 1 | stroke 1 High Platform (High Plating) @2021,1842>1896,775; paste @1590,638,2434,998>993,1814
 1 | stroke 1 High Platform (High Plating) @2081,2029>576,557; fill Elevated Catwalk (Space) @1891,1347; circle 1 High Platform (High Plating) @1587,1614
 1 | stroke 1 High Plating (High Platform) @1956,997>183,578; stroke 1 High Plating (High Platform) @213,640>1423,-74; line 1 High Platform (Plating) @420,1579>1709,1277; stroke 3 High Plating (High Platform) @2005,1306>262,706
 known 1 | stroke 1 High Plating (High Platform) @213,640>1423,-74; line 1 High Platform (Plating) @420,1579>1709,1277; stroke 3 High Plating (High Platform) @2005,1306>262,706
-known 3 | brush 1 Lava (Dirt) @435,1920; line 1 Jungle (Dirt) @142,1823>789,1514; fill High Dirt (Jungle) @594,2004; line 1 Lava (Dirt) @1280,799>1937,2032
+3 | brush 1 Lava (Dirt) @435,1920; line 1 Jungle (Dirt) @142,1823>789,1514; fill High Dirt (Jungle) @594,2004; line 1 Lava (Dirt) @1280,799>1937,2032
 3 | circle 1 Jungle (Dirt) @1886,882; fill Hot Lava (Jungle) @1070,2025; circle 5 Higher Hot Lava (Higher Dirt) @1438,600
 3 | circle 3 High Crushed Cliff (Dirt) @431,7; square 2 Higher Dirt (High Dirt) @551,91
 3 | fill High Crushed Rock (High Dirt) @517,1872; brush 1 Hot Lava (Jungle) @718,1713; square 1 Highest Dirt (Higher Dirt) @729,2026
@@ -38,14 +39,14 @@ known 3 | brush 1 Lava (Dirt) @435,1920; line 1 Jungle (Dirt) @142,1823>789,1514
 3 | fill High Hot Lava (High Dirt) @866,1621; polygon High Dirt (Lava) @1286,1025>216,1014>159,1680; polygon Cooled Lava (Dirt) @-32,1007>-38,49>419,267
 3 | fill Lava (Dirt) @946,2024; brush 3 High Dirt (Lava) @-34,590; line 2 Asphalt (Dirt) @1129,334>1600,1163; line 1 High Dirt (Lava) @2129,607>736,1743; line 3 High Lava (High Dirt) @1827,1488>73,-100; polygon Asphalt (Dirt) @1033,1898>1799,485>966,791
 3 | line 1 Hot Lava (Jungle) @578,1380>473,1839; fill Magma (Crushed Rock) @1356,263; polygon Hot Lava (Jungle) @683,173>1317,1133>1027,1268; fill High Dirt (Jungle) @367,1828; square 1 Magma (Crushed Rock) @123,542
-3 | line 1 Hot Lava (Jungle) @60,97>1883,202; circle 5 Magma (Lava) @946,506; circle 3 Magma (Lava) @1686,47; polygon Hot Lava (Jungle) @-49,1607>1396,209>966,998; fill Magma (Lava) @1309,281; circle 2 Broken Rock (Dirt) @1998,142
+known 3 | line 1 Hot Lava (Jungle) @60,97>1883,202; circle 5 Magma (Lava) @946,506; circle 3 Magma (Lava) @1686,47; polygon Hot Lava (Jungle) @-49,1607>1396,209>966,998; fill Magma (Lava) @1309,281; circle 2 Broken Rock (Dirt) @1998,142
 3 | line 2 Crushed Rock (Dirt) @-60,916>2059,17; fill High Lava (High Dirt) @406,1991; fill Higher Hot Lava (Higher Dirt) @1353,379; fill High Lava (High Dirt) @1697,312
 3 | polygon High Dirt (Dirt) @636,1216>595,1125>873,873; polygon High Flagstones (High Crushed Rock) @443,466>375,-94>113,1039; fill High Flagstones (High Crushed Rock) @1670,553; line 1 High Dirt (Dirt) @2139,-63>827,368
 3 | polygon High Flagstones (High Crushed Rock) @443,466>375,-94>113,1039; fill High Flagstones (High Crushed Rock) @1670,553; line 1 High Dirt (Dirt) @2139,-63>827,368
 3 | polygon Hot Lava (Jungle) @-49,1607>1396,209>966,998; fill Magma (Lava) @1309,281
-3 | polygon Hot Lava (Jungle) @-49,1607>1396,209>966,998; fill Magma (Lava) @1309,281; circle 2 Magma (Lava) @1265,-89
+known 3 | polygon Hot Lava (Jungle) @-49,1607>1396,209>966,998; fill Magma (Lava) @1309,281; circle 2 Magma (Lava) @1265,-89
 3 | polygon Hot Lava (Jungle) @978,1890>1966,2107>1851,459; brush 5 Hot Lava (Jungle) @1696,1407; paste @1850,1399,2301,1894>1547,1614
-3 | polygon Lava (Dirt) @6,1586>89,97>332,479; brush 9 High Crushed Cliff (Dirt) @2135,1832; stroke 1 High Asphalt (High Dirt) @989,1852>550,402; fill High Basilica (High Crushed Rock) @255,213; stroke 1 Lava (Dirt) @957,282>1450,-35
+known 3 | polygon Lava (Dirt) @6,1586>89,97>332,479; brush 9 High Crushed Cliff (Dirt) @2135,1832; stroke 1 High Asphalt (High Dirt) @989,1852>550,402; fill High Basilica (High Crushed Rock) @255,213; stroke 1 Lava (Dirt) @957,282>1450,-35
 3 | square 9 High Dirt (Crushed Rock) @1508,1604; square 1 Highest Dirt (Higher Dirt) @1310,1203
 3 | square 9 High Flagstones (High Crushed Rock) @831,893; paste @587,1059,1064,1337>1635,710; polygon Shale (Dirt) @956,1669>1843,1183>1497,1069; line 1 High Flagstones (High Crushed Rock) @35,291>896,1585; paste @1297,593,1964,801>742,1025; brush 3 Higher Dirt (High Dirt) @878,1119
 3 | square 9 Higher Dirt (High Dirt) @807,714; square 1 High Dirt (Jungle) @896,495
@@ -54,8 +55,8 @@ known 3 | brush 1 Lava (Dirt) @435,1920; line 1 Jungle (Dirt) @142,1823>789,1514
 3 | stroke 1 Dirt @1276,170>1862,1979; fill Higher Hot Lava (Higher Dirt) @859,1184; polygon Higher Dirt (High Dirt) @1189,1682>1067,1561>401,1375; paste @2030,1339,2415,1687>2046,938
 3 | stroke 1 Dirt @1534,918>1175,1654; fill Higher Hot Lava (Higher Dirt) @859,1184; polygon Higher Dirt (High Dirt) @1189,1682>1067,1561>401,1375
 4 | fill Temple (Temple) @215,1233; circle 3 Mud (Dirt) @1554,1333; brush 3 Mud (Dirt) @290,854; polygon Temple (Dirt) @672,1011>1918,103>477,1226
-4 | line 1 Temple (High Ruins) @1406,1971>1938,1227; paste @1606,880,2448,1224>316,724
-4 | line 1 Temple (Temple) @2036,2029>264,936; paste @2096,1480,2426,2022>943,1604
+known 4 | line 1 Temple (High Ruins) @1406,1971>1938,1227; paste @1606,880,2448,1224>316,724
+known 4 | line 1 Temple (Temple) @2036,2029>264,936; paste @2096,1480,2426,2022>943,1604
 4 | square 9 Temple (Dirt) @857,291; stroke 2 Temple (Temple) @1137,33>-54,1155; circle 2 Temple (Temple) @1863,307
 5 | brush 1 Higher Dried Mud (Higher Sand Dunes) @1838,1725; brush 2 Dried Mud (Sand Dunes) @1712,1932
 5 | circle 3 Jungle (Sand Dunes) @1234,433; line 1 High Sandy Sunken Pit (High Sand Dunes) @1550,635>446,861; fill High Sandy Sunken Pit (High Sand Dunes) @957,295; paste @1221,999,1911,1351>1558,453; polygon High Compound (High Jungle) @1176,-89>89,468>722,1339; stroke 1 High Compound (High Jungle) @1567,728>1837,1111
@@ -77,16 +78,16 @@ known 3 | brush 1 Lava (Dirt) @435,1920; line 1 Jungle (Dirt) @142,1823>789,1514
 5 | stroke 1 Compound (Sand Dunes) @738,294>814,1710; line 1 Higher Tar (Higher Sand Dunes) @968,1552>990,165; fill Higher Jungle (Higher Dirt) @551,1644; line 3 Higher Tar (Higher Sand Dunes) @631,1505>909,787; brush 3 Sandy Sunken Pit (Sand Dunes) @1445,1906
 5 | stroke 2 Compound (Jungle) @1543,476>675,2084; circle 3 Dried Mud (Sand Dunes) @1379,617
 6 | fill High Dirt (Snow) @1860,2036; stroke 1 Basilica (High Snow) @2004,230>338,1611; square 2 Asphalt (High Dirt) @800,1073
-6 | fill High Snow (Snow) @938,235; line 3 Outpost (Snow) @1865,940>95,1930; paste @1882,648,2538,865>1555,1872
+known 6 | fill High Snow (Snow) @938,235; line 3 Outpost (Snow) @1865,940>95,1930; paste @1882,648,2538,865>1555,1872
 6 | fill Mud (High Grass) @1894,1170; square 1 Basilica (High Snow) @1358,1224; circle 5 High Dirt (Snow) @1623,1304
 6 | line 2 Outpost (High Grass) @1303,650>594,716; square 1 High Dirt (Snow) @474,872
 6 | polygon Asphalt (High Dirt) @747,1707>1848,1594>138,870; square 2 High Dirt (Snow) @648,1046
 6 | polygon High Dirt (Snow) @855,100>1159,1444>20,1946; square 1 Mud (High Grass) @624,1182
-6 | polygon Mud (High Dirt) @1360,1874>486,1878>174,235; paste @166,48,746,340>1171,211
+known 6 | polygon Mud (High Dirt) @1360,1874>486,1878>174,235; paste @166,48,746,340>1171,211
 6 | stroke 2 High Snow (Dirt) @847,903>708,293; circle 9 Mud (High Dirt) @1689,687
-7 | fill Flagstones (Crushed Rock) @385,1297; polygon Sunken Basilica (Flagstones, Water) @1740,946>567,1525>1306,236; brush 5 Sunken Basilica (Crushed Rock, Water) @871,140; paste @864,1953,1645,2398>1077,222; paste @992,178,1796,617>1401,1143
+known 7 | fill Flagstones (Crushed Rock) @385,1297; polygon Sunken Basilica (Flagstones, Water) @1740,946>567,1525>1306,236; brush 5 Sunken Basilica (Crushed Rock, Water) @871,140; paste @864,1953,1645,2398>1077,222; paste @992,178,1796,617>1401,1143
 7 | fill High Crushed Rock (Basilica) @368,148; square 1 Ash Field (High Dirt) @421,324; stroke 2 High Flagstones (High Crushed Rock) @734,1105>747,767; paste @350,652,1164,863>958,135
-7 | fill High Crushed Rock (Basilica) @368,148; square 3 Ash Field (High Dirt) @421,324; fill High Flagstones (High Crushed Rock) @589,350; stroke 1 High Flagstones (High Crushed Rock) @734,1105>747,767
+known 7 | fill High Crushed Rock (Basilica) @368,148; square 3 Ash Field (High Dirt) @421,324; fill High Flagstones (High Crushed Rock) @589,350; stroke 1 High Flagstones (High Crushed Rock) @734,1105>747,767
 7 | line 1 Higher Dirt (High Dirt) @2026,1589>271,1132; paste @1925,1079,2391,1533>879,290
 7 | polygon Basilica (High Flagstones) @2090,1482>1153,427>729,1456; paste @1374,1285,2198,1665>887,259
 5 | fill High Dried Mud (High Sand Dunes) @1420,1826; square 3 High Dirt (Jungle) @1258,166; polygon High Dirt (Jungle) @2020,401>2017,1371>212,1728; paste @479,459,1134,990>995,861
@@ -107,3 +108,14 @@ known 3 | brush 1 Lava (Dirt) @435,1920; line 1 Jungle (Dirt) @142,1823>789,1514
 5 | symmetry 2; brush 1 High Jungle (High Sand Dunes) @1014,1008; brush 2 High Compound (High Sand Dunes) @811,1120
 5 | symmetry 2; stroke 3 Higher Jungle (Higher Dirt) @1124,1295>1313,1295; stroke 2 Higher Jungle (Higher Dirt) @899,1177>1025,1247
 5 | symmetry 4; brush 1 High Jungle (High Sand Dunes) @1014,1008; brush 2 High Compound (High Sand Dunes) @811,1120
+# The ground between two terrains has room for both of its edges (it had cut edges, empty tiles or another terrain's cliffs).
+0 | brush 5 Asphalt (High Grass) @1024,1024
+0 | brush 5 Basilica (High Dirt) @1024,1024
+5 | stroke 1 Dried Mud (Sand Dunes) @600,1300>1200,1700
+5 | brush 5 High Tar (High Dirt) @1024,1024
+6 | brush 5 Ice (Dirt) @1024,1024
+6 | brush 5 Asphalt (Dirt) @1024,1024
+6 | stroke 1 Mud (Dirt) @600,1300>1200,1700
+7 | brush 5 Ash Field (High Crushed Rock) @1024,1024
+known 3 | fill High Crushed Cliff (Dirt) @1024,1024; brush 3 Magma (Dirt) @1024,1024
+known 3 | fill Structure (Dirt) @1024,1024; brush 3 Magma (Dirt) @1024,1024

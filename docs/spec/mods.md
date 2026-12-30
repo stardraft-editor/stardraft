@@ -240,6 +240,10 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   (`Editor::buildModTable`). Up to 0.9.10 the program made such borders: a map that has one opens with it, and the border keeps its ISOM values
   (`IsomTerrainTable::Extra::savedOnly`), also when the map is resized (`Editor::withSavedBorders`). An edit that touches it gives that patch of terrain the
   right border, all around it.
+- MOD-138: The ground between a mod's terrain and a third terrain has room for both of its edges: Mud (Dirt) painted on Snow gets Dirt around it that is wide enough
+  for the edge of the Mud and the edge of the Snow. A rect with the corners of all three is only right with a piece of the rules, or where the
+  ground is the same terrain in the mod terrain's template (`IsomTerrainTable::templateRect`, `IsomGrid::rectTileable`). Else the repair moves the
+  terrain apart. A fix for a rect that has no piece never takes the tiles of a rect beside it.
 - MOD-136: A terrain whose template is another tileset's needs only that tileset's tile groups (`Tileset::loadGroups`, CV5): the program does not
   read that tileset's pictures or terrain rules when a map opens.
 - MOD-132: New variants during a stroke (TER-22) take only whole pieces of the terrain's own set, also for a terrain whose template is another
@@ -392,8 +396,8 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
 
 - `tools/plugins/cmbw/tests/cmbw_test.cpp` (`cmbw_test <install> <Cosmonarchy map> <scratch dir> [Remastered install]`): the mod author's rules give terrains,
   recolor lines and math, the learned terrains, the brush on a Cosmonarchy map, an Askosi player saved and opened again, CRIG word lists. `cmbw_test --crigs` has only the checks of the CRIG values and lines and of the data changes, with no game data.
-- `tools/terrain_sim.py --exe <terrain_sim> --mod <install>`: the terrain fitting against the rules file (MOD-135, TER-I1): each terrain painted onto each other one, the heights at each border (MOD-137), maps with the borders of 0.9.10 and earlier, random
-  edits, and saved cases. Run it after a change of the settle, the repair or the rules.
+- `tools/terrain_sim.py --exe <terrain_sim> --mod <install>`: the terrain fitting against the rules file (MOD-135, TER-I1): each terrain painted onto each other one, the heights at each border (MOD-137), places where three terrains meet (MOD-138), maps with the
+  borders of 0.9.10 and earlier, random edits, and saved cases. Run it after a change of the settle, the repair or the rules.
 - Snapshot cases (`tools/sdl_snapshots.py`, need `--cmbwmap`): `cmbw-players-askosi`, `cmbw-solid-brush`, `cmbw-rect-variants`,
   `cmbw-terrain-mapper-new`, `cmbw-terrain-mapper-detailed`, `cmbw-terrain-mapper-fill`, `cmbw-terrain-mapper-repeat-mixed`, `cmbw-terrain-mapper-repeat-mixed-new`, `cmbw-terrain-mapper-fill-clicks`, `cmbw-terrain-mapper-file`, `cmbw-terrain-mapper-copy`, `cmbw-terrain-mapper-copy-mod`, `cmbw-terrain-mapper-stand-in`, `cmbw-options-plugins`, `cmbw-start-card`, `cmbw-file-menu`, `cmbw-reopen-starcraft`,
   `cmbw-crig-words`, `cmbw-crig-quickadd`, `cmbw-crig-comment-condition`.

@@ -35,6 +35,10 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - After a lost connection, your last units are on the map once. Before, they could be there twice.
 - Everyone in a session needs this version. StarDraft tells you who must update.
 
+### Cosmonarchy maps
+
+- Isometric brush: the ground between two terrains now has complete edges, for example the Dirt between Asphalt and Snow. Before, the edges were cut off, black, or had pieces of another terrain's cliffs. Paint there again to correct a map that has them.
+
 ### Fixes
 
 - Cosmonarchy maps: every save and export is a map that the mod can open. If the texts are too long for the mod, the export stops and says so. Before, it made a file that the mod refused.

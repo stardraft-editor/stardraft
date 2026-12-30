@@ -22,6 +22,7 @@
 //   unmapped  tiles of a mod in a border that the Mod terrain mapper's rules do not have there
 //   empty     an empty tile that those rules do not say is empty
 //   height    a mod terrain's border on a terrain of another height than its own ground: no cliff there, or a wrong one
+//   mixed     three terrains in one place, with the tiles of only one or two of them (or none)
 //   uneven    with symmetry: places that were the same in all copies are not after the edit
 //   undo      undo or redo gives other tiles;  reopen: the saved map does
 // and, not a failure: "gaps", the empty tiles where the mapper's rules have no tile yet.
@@ -43,6 +44,7 @@
 #include "stardraft/editor.h"
 #include "stardraft/game_data.h"
 #include "stardraft/isom.h"
+#include "stardraft/isom_core.h"
 #include "stardraft/mods/cmbw.h"
 #include "stardraft/mods/terrain_rules.h"
 #include "stardraft/terrain.h"
@@ -53,8 +55,8 @@ using namespace stardraft;
 namespace {
 
 constexpr int kSize = 64;  // the map, in tiles
-enum Kind { Invalid, Lost, Runaway, Unmapped, Empty, Height, Undo, Reopen, Uneven, kKinds };
-const char* const kKindNames[kKinds] = {"invalid", "lost", "runaway", "unmapped", "empty", "height", "undo", "reopen", "uneven"};
+enum Kind { Invalid, Lost, Runaway, Unmapped, Empty, Height, Undo, Reopen, Uneven, Mixed, kKinds };
+const char* const kKindNames[kKinds] = {"invalid", "lost", "runaway", "unmapped", "empty", "height", "undo", "reopen", "uneven", "mixed"};
 const char* const kEdits[] = {"brush", "square", "circle", "stroke", "line", "fill", "polygon", "paste", "symmetry"};
 enum EditKind { Dab, Square, Circle, Stroke, Line, Fill, Polygon, Paste, SetSymmetry, kEditKinds };
 
@@ -175,6 +177,18 @@ struct Sim {
         }
     }
 
+    // The tile is of a border of the game, and that border's terrains are in `of`.
+    bool gameBorder(uint16_t tile, const std::set<uint16_t>& of) const {
+        const IsomTerrainTable& game = *IsomTerrainTable::forEra(era);
+        const IsomTiles* tiles = IsomTiles::forTileset(tileset);
+        for (const auto& rect : tiles->rectsOf(uint16_t(tile >> 4))) {
+            std::set<uint16_t> has;
+            for (const uint16_t shape : {rect.left, rect.right})
+                for (const uint16_t t : game.corners(shape)) has.insert(t);
+            if (has.size() == 2 && std::includes(of.begin(), of.end(), has.begin(), has.end())) return true;
+        }
+        return false;
+    }
     // The tiles against the mapper's rules: `r` counts what is not in them.
     void checkTiles(const Editor& e, const std::vector<uint16_t>& tiles, Result& r) const {
         const IsomGrid& g = e.isomGrid();
@@ -190,6 +204,17 @@ struct Sim {
                 bool inside = false;
                 for (const auto& [cx, cy] : {std::pair{x - 1, ay}, {x, ay - 1}, {x + 1, ay}, {x, ay + 1}, {x + 2, by}, {x + 1, by - 1}, {x + 1, by + 1}})
                     if (const auto f = fills.find(g.terrainAt(cx, cy)); f != fills.end()) inside = inside || f->second.count({left >> 4, right >> 4});
+                // (three terrains in one rect, one of them the mod's: its tiles are a piece of the rules, or the game's border of two of them)
+                std::set<uint16_t> here;
+                bool modHere = false;
+                for (const auto& [cx, cy] : {std::pair{x - 1, ay}, {x, ay - 1}, {x + 1, ay}, {x, ay + 1}, {x + 2, by}, {x + 1, by - 1}, {x + 1, by + 1}})
+                    if (const uint16_t t = g.isCorner(cx, cy) ? g.terrainAt(cx, cy) : uint16_t(0)) here.insert(t), modHere = modHere || !IsomTerrainTable::forEra(era)->isTerrain(t);
+                if (modHere && here.size() > 2 && !(mod && pieces[tag - 1u].count({left, right})) && !gameBorder(left, here)) {
+                    std::string all;
+                    for (const uint16_t t : here) all += (all.empty() ? "" : ", ") + name(t);
+                    miss(r, Mixed, x, y, all);
+                    continue;
+                }
                 if (null && inside) {
                     ++r.gaps;
                     continue;
