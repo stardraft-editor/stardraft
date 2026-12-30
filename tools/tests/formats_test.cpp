@@ -682,13 +682,17 @@ int main(int argc, char** argv) {
 
     for (const Format& f : all) {
         std::string made = f.make(), want = made, err, newest;
-        if (!f.sameBytes) check(f.read(made, want, err), f.file + ": what is written now reads", err);
+        if (!f.sameBytes) {
+            const bool read = f.read(made, want, err);
+            check(read, f.file + ": what is written now reads", err);
+        }
         for (const fs::path& r : releases) {
             if (!fs::exists(r / f.file)) continue;
             newest = readAll(r / f.file);
             std::string again;
             err.clear();
-            check(f.read(newest, again, err) && again == want, r.filename().string() + ": " + f.file + " reads, with all that it has", err.empty() ? difference(want, again) : err);
+            const bool read = f.read(newest, again, err);
+            check(read && again == want, r.filename().string() + ": " + f.file + " reads, with all that it has", err.empty() ? difference(want, again) : err);
         }
         check(!newest.empty(), f.file + " has a sample");
         if (f.sameBytes) check(newest == made, f.file + " is written as in the newest sample (else: a new sample, formats.md FMT-104)", difference(newest, made));
