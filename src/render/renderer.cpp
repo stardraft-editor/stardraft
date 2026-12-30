@@ -449,6 +449,8 @@ bool Renderer::Impl::createDevice(std::string& err) {
     if (preferred.empty() && only.empty() && !d3d12Skipped) {
         if (tryHook) tryHook("direct3d12");
         if (allCardsHaveD3d12FeatureLevel12(knownCards, cards)) std::swap(order[0], order[1]);
+        // (an old video card whose Vulkan stopped a start: the software device, before its Direct3D 12 can stop it too)
+        else if (("," + skipped + ",").find(",vulkan,") != std::string::npos) std::swap(order[1], order[2]);
     }
     for (size_t i = 1; i < order.size(); ++i)  // (the chosen one first)
         if (preferred == order[i]) std::rotate(order.begin(), order.begin() + std::ptrdiff_t(i), order.begin() + std::ptrdiff_t(i + 1));

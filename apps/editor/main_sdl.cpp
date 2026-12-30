@@ -600,9 +600,14 @@ void made(const render::Renderer& r) {  // (the device works: the map loads with
         } else if (!r.d3d12Cards().empty() && r.d3d12Cards() != cardsRead)
             writeNow(L"gpu-cards.txt", r.d3d12Cards() + "\n");
     }
-    if (on) removeMark();
+    if (on) {
+        SDL_WaitForGPUIdle(r.device());  // (the card did its first work, with the mark on: it can stop the computer a moment later)
+        removeMark();
+    }
 }
+Uint64 presentingAt = 0;
 void presentingNow() {  // (just before the window shows: its first frames)
+    presentingAt = SDL_GetTicks();
     if (on && !driver.empty()) mark(driver.c_str());
 }
 void ended() {  // (the program ends as it should: its driver did not stop the computer)
@@ -622,8 +627,8 @@ void crashed(const std::string& report) {  // (a crash report: in a driver's try
     }
     if (on && madeAt != 0) ended();
 }
-void shown(long long frames) {  // (each turn: 60 frames, or 10 and 5 seconds (a start page that waits for events))
-    if (!on || (frames < 60 && (frames < 10 || SDL_GetTicks() - madeAt < 5000))) return;
+void shown(long long frames) {  // (each turn: 10 frames and 5 seconds with the window. 60 frames alone go by in one second)
+    if (!on || frames < 10 || SDL_GetTicks() - presentingAt < 5000) return;
     ended();
     if (!note.empty()) shellLogLine(note);
 }

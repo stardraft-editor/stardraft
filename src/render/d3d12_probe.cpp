@@ -2,6 +2,8 @@
 // tries Direct3D 12 first then: it uses about a third of Vulkan's video memory). The cards whose Direct3D 12 stopped
 // the whole computer had feature level 11_0 (0.8.5): they keep Vulkan first. The DLLs load here, so the program
 // starts on a Windows without them.
+// Direct3D 11 says the feature level first: to ask Direct3D 12 opens the card's Direct3D 12 driver, which may stop the
+// whole computer on those old cards by itself (a report of 0.9.9.1: a GeForce GTX 750 Ti). Only a card with 12_0 is asked then.
 // To ask a card opens its driver (about 100 ms of the start for a fast card). `cards` gets the cards and their driver
 // versions when they all have it; with the same text as `known` (an earlier start's `cards`) no card is asked again.
 #define WIN32_LEAN_AND_MEAN
@@ -12,6 +14,7 @@
 #include <string>
 #include <vector>
 
+#include <d3d11.h>
 #include <d3d12.h>
 #include <dxgi.h>
 
@@ -20,14 +23,16 @@ namespace stardraft::render {
 bool allCardsHaveD3d12FeatureLevel12(const std::string& known, std::string& cards) {
     cards.clear();
     HMODULE dxgi = LoadLibraryW(L"dxgi.dll");
+    HMODULE d3d11 = LoadLibraryW(L"d3d11.dll");
     HMODULE d3d12 = LoadLibraryW(L"d3d12.dll");
     bool all = false;
     using CreateFactory = HRESULT(WINAPI*)(REFIID, void**);
     using CreateDevice = HRESULT(WINAPI*)(IUnknown*, D3D_FEATURE_LEVEL, REFIID, void**);
     const auto createFactory = dxgi ? reinterpret_cast<CreateFactory>(reinterpret_cast<void*>(GetProcAddress(dxgi, "CreateDXGIFactory1"))) : nullptr;
     const auto createDevice = d3d12 ? reinterpret_cast<CreateDevice>(reinterpret_cast<void*>(GetProcAddress(d3d12, "D3D12CreateDevice"))) : nullptr;
+    const auto createDevice11 = d3d11 ? reinterpret_cast<PFN_D3D11_CREATE_DEVICE>(reinterpret_cast<void*>(GetProcAddress(d3d11, "D3D11CreateDevice"))) : nullptr;
     IDXGIFactory1* factory = nullptr;
-    if (createFactory && createDevice && SUCCEEDED(createFactory(__uuidof(IDXGIFactory1), reinterpret_cast<void**>(&factory)))) {
+    if (createFactory && createDevice && createDevice11 && SUCCEEDED(createFactory(__uuidof(IDXGIFactory1), reinterpret_cast<void**>(&factory)))) {
         std::vector<IDXGIAdapter1*> list;  // (not the software devices)
         std::string now;                   // each card and its driver's version ("": a card did not say)
         bool said = true;
@@ -48,14 +53,20 @@ bool allCardsHaveD3d12FeatureLevel12(const std::string& known, std::string& card
         }
         if (!said) now.clear();
         all = !list.empty();
-        if (now.empty() || now != known)
-            for (IDXGIAdapter1* a : list)  // (no device is made: a null pointer asks only whether one could be)
-                all = all && SUCCEEDED(createDevice(a, D3D_FEATURE_LEVEL_12_0, __uuidof(ID3D12Device), nullptr));
+        if (now.empty() || now != known) {
+            // (no device is given back: null pointers ask only whether one could be. Every card is asked with Direct3D
+            // 11 before the first one with Direct3D 12)
+            const D3D_FEATURE_LEVEL level = D3D_FEATURE_LEVEL_12_0;
+            for (IDXGIAdapter1* a : list)
+                all = all && SUCCEEDED(createDevice11(a, D3D_DRIVER_TYPE_UNKNOWN, nullptr, 0, &level, 1, D3D11_SDK_VERSION, nullptr, nullptr, nullptr));
+            for (IDXGIAdapter1* a : list) all = all && SUCCEEDED(createDevice(a, level, __uuidof(ID3D12Device), nullptr));
+        }
         for (IDXGIAdapter1* a : list) a->Release();
         factory->Release();
         if (all) cards = now;
     }
     if (d3d12) FreeLibrary(d3d12);
+    if (d3d11) FreeLibrary(d3d11);
     if (dxgi) FreeLibrary(dxgi);
     return all;
 }

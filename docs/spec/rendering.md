@@ -31,14 +31,16 @@ has its own UI (`drawTo`).
 
 RND-5: On Windows, the driver order is Vulkan first, then Direct3D 12, then Direct3D 12 on WARP (the software
 device). When every video card has Direct3D 12 at feature level 12_0, Direct3D 12 goes first (it uses about a third of
-Vulkan's video memory).
+Vulkan's video memory). Direct3D 11 says the feature level first. Direct3D 12 is not opened on a computer with a card
+below 12_0 to ask this, because its driver can stop the whole computer (GeForce GTX 770). When Vulkan stopped a start on
+such a computer, WARP goes before Direct3D 12.
 
 RND-6: The driver that the user chooses (Program options > Graphics) goes first. A driver that stopped an earlier
 start, or that a crash was in (SVC-38), (`gpu-skip.txt`) is left out, unless no other is left. `STARDRAFT_GPU_DRIVER` set to `direct3d12`, `vulkan` or
 `warp` allows only that driver.
 
-RND-7: A start marks the driver it tries on disk before it tries. The mark goes when the first frames show or the
-program ends. A crash in a try keeps the mark, so the next start leaves that driver out. Test runs and
+RND-7: A start marks the driver it tries on disk before it tries. The mark is off while the map
+loads, after the video card did its first work. It goes when the window has shown frames for 5 seconds or the program ends. A crash in a try keeps the mark, so the next start leaves that driver out. Test runs and
 `STARDRAFT_GPU_DRIVER` do not use the mark.
 
 RND-8: The video cards that all have Direct3D 12 at feature level 12_0 are kept (`gpu-cards.txt`). The next start does not
