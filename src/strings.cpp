@@ -1,6 +1,8 @@
 #include "stardraft/strings.h"
 
 #include <algorithm>
+#include <unordered_map>
+#include <unordered_set>
 
 #include "byteio.h"
 #include "stardraft/classic_settings.h"
@@ -31,15 +33,21 @@ StringTable StringTable::read(const Chk& chk) {
 void StringTable::write(Chk& chk) const {
     // StarEdit keeps at least 1024 slots; unused slots point at one shared NUL.
     size_t count = std::max<size_t>(strings_.size(), 1024);
-    auto build = [&](bool ext) {
+    auto build = [&](bool ext, bool share) {  // (share: equal texts have one place)
         const size_t w = ext ? 4 : 2;
         Bytes out;
         size_t dataStart = w + count * w;
         out.resize(dataStart, 0);
         out.push_back(0);  // shared empty string
         std::vector<size_t> offs(count, dataStart);
+        std::unordered_map<std::string_view, size_t> places;
         for (size_t i = 0; i < strings_.size(); ++i) {
             if (strings_[i].empty()) continue;
+            if (share)
+                if (const auto [it, first] = places.try_emplace(strings_[i], out.size()); !first) {
+                    offs[i] = it->second;
+                    continue;
+                }
             offs[i] = out.size();
             out.insert(out.end(), strings_[i].begin(), strings_[i].end());
             out.push_back(0);
@@ -50,12 +58,13 @@ void StringTable::write(Chk& chk) const {
             for (size_t b = 0; b < w; ++b) out[w + i * w + b] = uint8_t(offs[i] >> (8 * b));
         return out;
     };
-    Bytes data = extended_ ? Bytes{} : build(false);
+    Bytes data = extended_ ? Bytes{} : build(false, false);
+    if (data.empty() && !extended_) data = build(false, true);
     if (!data.empty() && count <= 0xFFFF) {
         chk.set("STR ", std::move(data));
         chk.remove("STRx");
     } else {
-        chk.set("STRx", build(true));
+        chk.set("STRx", build(true, false));
         chk.remove("STR ");
     }
 }
@@ -97,14 +106,23 @@ bool StringTable::reorder(const std::vector<uint32_t>& order) {
 size_t StringTable::strBytes() const {
     // The count, the offsets, the shared empty string and the texts: 2 bytes each in STR, 4 in STRx (write() makes STRx
     // when the table is STRx, or when STR has no room).
-    auto bytes = [&](size_t w) {
+    auto bytes = [&](size_t w, bool share) {
         size_t n = w + std::max<size_t>(strings_.size(), 1024) * w + 1;
+        std::unordered_set<std::string_view> seen;
         for (const std::string& s : strings_)
-            if (!s.empty()) n += s.size() + 1;
+            if (!s.empty() && (!share || seen.insert(s).second)) n += s.size() + 1;
         return n;
     };
-    const size_t str = bytes(2);
-    return extended_ || str > 0xFFFF ? bytes(4) : str;
+    if (extended_) return bytes(4, false);
+    for (const bool share : {false, true})  // (equal texts share one place in STR when it is full without that)
+        if (const size_t str = bytes(2, share); str <= 0xFFFF) return str;
+    return bytes(4, false);
+}
+
+void StringTable::trim(size_t least) {
+    size_t n = strings_.size();
+    while (n > least && strings_[n - 1].empty()) --n;
+    strings_.resize(n);
 }
 
 // --- Where the map uses its strings ---------------------------------------------------------------------------------
@@ -267,14 +285,61 @@ std::vector<bool> usedMapStrings(const Chk& chk, const Bytes* triggers) {
     return used;
 }
 
-bool dropUnusedMapStrings(Chk& chk) {
+namespace {
+// Whether an action of a type that StarDraft does not know has a value: it can be a string's id, and stays as it is.
+bool unknownActionStrings(const Chk& chk) {
+    const Bytes trig = chk.has("TRIG") ? chk.effective("TRIG") : Bytes{};
+    for (size_t t = 0; (t + 1) * kTrig <= trig.size(); ++t)
+        for (size_t a = 0; a < kTrigActions; ++a) {
+            const size_t at = t * kTrig + kTrigConditions + a * kTrigAction;
+            if (trig[at + 26] && !classicActionDef(trig[at + 26]) && (readU32(trig, at + 4) || readU32(trig, at + 8))) return true;
+        }
+    return false;
+}
+}  // namespace
+
+bool fitMapStrings(Chk& chk, bool dropUnused, bool* dropped) {
     StringTable strings = StringTable::read(chk);
-    const std::vector<bool> used = usedMapStrings(chk);
-    bool dropped = false;
-    for (uint32_t id = 1; id <= strings.size(); ++id)
-        if ((id >= used.size() || !used[id]) && !strings.get(id).empty()) strings.set(id, ""), dropped = true;
-    if (dropped) strings.write(chk);
-    return dropped;
+    strings.setExtended(false);
+    const auto fits = [&] { return strings.strBytes() <= 0xFFFF; };
+    std::vector<uint32_t> newId;
+    bool left = false;
+    if (!fits()) {
+        std::vector<bool> used = usedMapStrings(chk);
+        used.resize(strings.size() + 1, false);
+        size_t last = 0;  // (a field never points past the table)
+        for (size_t id = 1; id < used.size(); ++id)
+            if (used[id]) last = id;
+        strings.trim(last);
+        if (!fits() && dropUnused) {
+            for (uint32_t id = 1; id <= strings.size(); ++id)
+                if (!used[id] && !strings.get(id).empty()) strings.set(id, ""), left = true;
+            strings.trim(last);
+            if (!fits() && !unknownActionStrings(chk)) {  // (the slots take the room: strings of high ids go to free low ones)
+                newId.assign(used.size(), 0);
+                uint32_t free = 1;
+                for (uint32_t id = 1; id < used.size(); ++id) {
+                    newId[id] = id;
+                    if (!used[id] || id <= 1024) continue;
+                    while (free < id && used[free]) ++free;
+                    if (free == id) break;
+                    newId[id] = free, used[free] = true, used[id] = false;
+                    strings.set(free, strings.get(id)), strings.set(id, "");
+                }
+                for (uint32_t id = 1; id < newId.size(); ++id)
+                    if (!newId[id]) newId[id] = id;
+                last = 0;
+                for (size_t id = 1; id < used.size(); ++id)
+                    if (used[id]) last = id;
+                strings.trim(last);
+            }
+        }
+        if (!fits()) return false;
+    }
+    if (!newId.empty() && !renumberMapStrings(chk, newId)) return false;
+    strings.write(chk);
+    if (left && dropped) *dropped = true;
+    return true;
 }
 
 }  // namespace stardraft

@@ -87,7 +87,7 @@ MapFormat mapFormatOf(const Chk& chk);
 void setMapFormatVersion(Chk& chk, MapFormat format);
 // The scenario's strings for the format: Classic writes them as STR (false, with nothing changed: still STRx, when they
 // need more than kClassicStrMax bytes there); Remastered leaves them as they are. `dropUnused`: strings that do not fit
-// go without the ones that nothing uses (dropUnusedMapStrings; `dropped`: they did). Not for an EUD project's map: its scripts
+// go without the ones that nothing uses and low ids (fitMapStrings; `dropped`: some went). Not for an EUD project's map: its scripts
 // and data can use a string by its id.
 bool setMapFormatStrings(Chk& chk, MapFormat format, bool dropUnused = false, bool* dropped = nullptr);
 

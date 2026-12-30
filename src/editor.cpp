@@ -80,18 +80,7 @@ void setMapFormatVersion(Chk& chk, MapFormat format) {
 
 bool setMapFormatStrings(Chk& chk, MapFormat format, bool dropUnused, bool* dropped) {
     if (format != MapFormat::Classic || !chk.find("STRx")) return true;  // (STR always fits the 1.16.1 game)
-    StringTable strings = StringTable::read(chk);
-    strings.setExtended(false);
-    if (strings.strBytes() > kClassicStrMax) {  // (a trigger that changed or went leaves its old text)
-        Chk used = chk;
-        if (!dropUnused || !dropUnusedMapStrings(used)) return false;
-        strings = StringTable::read(used);
-        strings.setExtended(false);
-        if (strings.strBytes() > kClassicStrMax) return false;
-        if (dropped) *dropped = true;
-    }
-    strings.write(chk);
-    return true;
+    return fitMapStrings(chk, dropUnused, dropped);
 }
 
 uint32_t Editor::nextSeed() {

@@ -117,11 +117,13 @@ strings, and its undo steps.
 FMT-90: File > Save and Save as of a map that is not a project's map are refused in the 1.16.1 (and Cosmonarchy BW)
 format, with the reason, when the strings need more than 65535 bytes in STR (the 1.16.1 game reads no more); the user
 can make the texts shorter or save in the Remastered format. The strings of the dynamic triggers that the save builds
-count too. Every other save (a project's map and its build, Export, the command line) keeps such strings in STRx, as
+count too. When the strings do not fit as they are, each save in these formats first leaves out the empty slots at the end
+of the table (a map can have 32727 slots for 100 texts, and each takes 2 bytes). Every other save (a project's map and its build, Export, the command line) keeps such strings in STRx, as
 before, also the unused ones (a project's scripts and data can use a string by its id). Where strings must fit (File > Save and Save as
 in these formats, each save and export of a Cosmonarchy map), they count without the ones that nothing uses: when all of them do not fit STR,
 the save leaves out the strings that no field of the map (FMT-35) and no action of an unknown type uses, and the log of a File > Save says so. The other
-strings keep their ids, and the open map keeps all of them.
+strings keep their ids. Only when the slots still do not fit, a used string with an id over 1024 gets a free lower id in the file, with
+every field that uses it; not in a map with an action of an unknown type that has a value. The open map keeps all its strings and ids.
 
 FMT-91: The format changes only the version and the strings. The terrain, the tiles, the colors and the other data that
 only Remastered reads stay as they are: a map saved for the 1.16.1 game can show them wrong there.
@@ -201,7 +203,8 @@ FMT-33: Map string bytes are kept as they are (no encoding is assumed). The edit
 bytes are valid UTF-8, else as Windows-1252, and writes the text the user types as UTF-8.
 
 FMT-34: A write has at least 1024 slots. Empty strings share one empty string. It writes STR when every offset fits
-in 16 bits, and STRx otherwise, and removes the other section. A table that was read from STRx stays STRx.
+in 16 bits, and STRx otherwise, and removes the other section. When STR is full, equal texts share one place in it. A
+table that was read from STRx stays STRx.
 
 FMT-35: A string id in a map field is renumbered together with its string. One internal list (`stringFields` in `src/strings.cpp`)
 holds these fields: scenario name and description, force names, unit names, location names, switch names, sound

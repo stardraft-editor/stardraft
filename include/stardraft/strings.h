@@ -15,7 +15,8 @@ class StringTable {
 public:
     // Reads STRx if present, else STR. Text bytes are kept as-is (encoding is unspecified).
     static StringTable read(const Chk& chk);
-    // Writes STR when everything fits its 16-bit offsets, else STRx; removes the other section.
+    // Writes STR when everything fits its 16-bit offsets, else STRx; removes the other section. Equal texts share one
+    // place in STR when it is full without that.
     void write(Chk& chk) const;
 
     size_t size() const { return strings_.size(); }
@@ -25,6 +26,8 @@ public:
     uint32_t add(std::string_view text);
     // The strings in a new order: string `order[k]` gets id k + 1 (each id of 1 to size() once; else nothing changes).
     bool reorder(const std::vector<uint32_t>& order);
+    // Removes the empty slots at the end; `least` slots stay.
+    void trim(size_t least);
     // The size of the section that write() makes: STR, or STRx (a table that is STRx, or more than 65535 bytes in STR).
     size_t strBytes() const;
     bool extended() const { return extended_; }
@@ -63,8 +66,10 @@ bool renumberMapStrings(Chk& chk, const std::vector<uint32_t>& newId);
 // Which strings the map uses, by id (0 and the ids past the vector: not used). The text and the sound of an action of a
 // type that StarDraft does not know count as uses. `trig`: these triggers in place of the map's.
 std::vector<bool> usedMapStrings(const Chk& chk, const Bytes* trig = nullptr);
-// The strings that nothing in the map uses (usedMapStrings) become empty; the ids of the others stay. False: there were
-// none, and nothing changed.
-bool dropUnusedMapStrings(Chk& chk);
+// The map's strings in STR (at most 65535 bytes). False, with nothing changed, when they do not fit. When they do not fit as
+// they are, the empty slots at the end go, and then with `dropUnused`: the strings that nothing uses (usedMapStrings;
+// `dropped`: they did), and strings of high ids get the free low ids, with the fields that use them (not when an action
+// of an unknown type can hold an id).
+bool fitMapStrings(Chk& chk, bool dropUnused, bool* dropped = nullptr);
 
 }  // namespace stardraft

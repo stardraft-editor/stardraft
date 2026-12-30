@@ -2762,6 +2762,54 @@ static void mapFormatTest(const GameData& data, const fs::path& dir) {
         CHECK(full.setClassicTriggers(t) && full.save(mod, err), ("format: it saves without that trigger (" + err + ")").c_str());
         CHECK(full.strings().get(t.triggers.empty() ? 0 : note) == "A plain comment", "format: a Comment's text that is no command stays in the map");
     }
+    // Tables that are full of slots, not of text: each saves, in the file with its texts where the map uses them.
+    {
+        const fs::path mod = dir / "editor_test_format_slots.scx";
+        const auto save = [&](const char* what, bool unknown, bool fits, const std::function<void(StringTable&, Bytes&)>& make) {
+            Chk c = back.chk();
+            StringTable s = StringTable::read(c);
+            Bytes trig(2400, 0);
+            make(s, trig);
+            if (unknown) trig[320 + 63 * 32 + 4] = 1, trig[320 + 63 * 32 + 26] = 200;
+            s.setExtended(true);
+            s.write(c);
+            c.set("TRIG", trig);
+            Editor e(data);
+            err.clear();
+            bool ok = e.openChk(c, err);
+            e.setModSaves(true);
+            e.setClassicStringsRequired(true);
+            const bool wrote = ok && e.save(mod, err);
+            CHECK(ok && wrote == fits, (std::string("format: ") + what + " (" + err + ")").c_str());
+            if (!wrote) return;
+            ok = readMapChk(mod, raw, err);
+            out = Chk::parse(raw);
+            const StringTable now = StringTable::read(out);
+            const Bytes was = e.chk().effective("TRIG"), t = out.effective("TRIG");
+            for (size_t at = 320; at + 32 <= 2400; at += 32)
+                if (was[at + 26] == 47)
+                    ok = ok && t[at + 26] == 47 && now.get(uint32_t(t[at + 4] | t[at + 5] << 8)) == e.strings().get(uint32_t(was[at + 4] | was[at + 5] << 8));
+            Editor again(data);
+            ok = ok && again.open(mod, err) && again.scenarioName() == e.scenarioName();
+            CHECK(ok && out.find("STR ") && !out.find("STRx") && out.find("STR ")->data.size() <= kClassicStrMax,
+                  (std::string("format: ") + what + ": the file has STR, and its fields have their texts").c_str());
+        };
+        const auto comment = [](Bytes& trig, size_t action, uint32_t id) {
+            const size_t at = 320 + action * 32;
+            trig[at + 4] = uint8_t(id), trig[at + 5] = uint8_t(id >> 8), trig[at + 26] = 47;
+        };
+        save("a table with 32727 slots, most of them empty", false, true, [&](StringTable& s, Bytes& trig) {
+            s.set(1073, std::string(300, 'z')), s.set(32727, "x"), s.set(32727, ""), comment(trig, 0, 1073);
+        });
+        const auto high = [&](StringTable& s, Bytes& trig) {
+            s.set(40000, "High"), s.set(40001, "x"), s.set(39000, "Nothing uses this"), comment(trig, 0, 40000), comment(trig, 1, 40001), s.set(40001, "");
+        };
+        save("a used string with the id 40000", false, true, high);
+        save("a used string with the id 40000, and an action that can hold an id", true, false, high);
+        save("60 times the same long text", false, true, [&](StringTable& s, Bytes& trig) {
+            for (uint32_t k = 0; k < 60; ++k) s.set(1100 + k, std::string(1200, 'y')), comment(trig, k, 1100 + k);
+        });
+    }
     {
         Editor small(data);
         const fs::path mod = dir / "editor_test_format_mod.scx";
