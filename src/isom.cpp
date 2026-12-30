@@ -1171,6 +1171,7 @@ std::vector<CornerValue> IsomGrid::giveWay(const std::vector<CornerValue>& locke
 bool IsomGrid::apply(const std::vector<CornerValue>& asked) {
     const std::vector<std::pair<int, int>> hold = std::move(holdNext_);
     holdNext_.clear();
+    copies_ = std::exchange(copiesNext_, {});
     if (!table_ || asked.empty()) return false;
     for (const auto& c : asked)
         if (!table_->isTerrain(c.terrain)) return false;
@@ -1305,6 +1306,8 @@ bool IsomGrid::apply(const std::vector<CornerValue>& asked) {
     painted_ = 0;
     lastTerrain_ = locked.front().terrain;
     repairUntileable();
+    if (!own) copies_.clear();
+    evenCopies();
     avoid_.clear();  // (likes_ and on_ stay: the map's tiles are made after this, and that repairs too)
     held_.clear();
     return true;
@@ -2017,6 +2020,93 @@ void IsomGrid::repairUntileable() {
     corners_ = bestCorners, shapes_ = bestShapes;
 }
 
+// The settle and the repairs go corner by corner, so where the copies of an edit meet, one copy can end other than another.
+// Then the copies take what one of them has, each such place for itself: the one that leaves the least broken, and never
+// more than there was. Where each of them breaks more, the repair goes on from the least broken one.
+void IsomGrid::evenCopies() {
+    if (copies_.size() < 2 || cornersBefore_.size() != corners_.size()) return;
+    using Point = std::pair<int, int>;
+    auto idx = [&](int x, int y) { return size_t(y + 1) * (rectCols_ + 3) + (x + 1); };
+    // The places that differ: each a list of corners that touch (or whose copies touch), each corner with its copies.
+    // false: the edit is not the same in all copies (a fill, copies turned off).
+    auto findUneven = [&](std::vector<std::vector<std::vector<Point>>>& places) {
+        places.clear();
+        std::vector<std::vector<Point>> uneven;
+        std::vector<int> of(corners_.size(), -1);  // (a corner's index in `uneven`; -2: seen)
+        for (int y = -1; y <= rectRows_ + 1; ++y)
+            for (int x = -1; x <= rectCols_ + 1; ++x) {
+                if (!isCorner(x, y) || of[idx(x, y)] != -1) continue;
+                std::vector<Point> all;
+                bool same = true, wasSame = true, locked = false, allLocked = true;
+                for (const auto& c : copies_) {
+                    const auto [cx, cy] = c.at(x, y);
+                    if (!isCorner(cx, cy) || of[idx(cx, cy)] != -1) continue;
+                    const size_t i = idx(cx, cy);
+                    of[i] = -2, all.push_back({cx, cy});
+                    same = same && corners_[i] == corner(x, y), wasSame = wasSame && cornersBefore_[i] == cornersBefore_[idx(x, y)];
+                    locked = locked || locked_[i], allLocked = allLocked && locked_[i];
+                }
+                if (locked && (!allLocked || !same)) return false;
+                if (same || !wasSame) continue;
+                for (const auto& [cx, cy] : all) of[idx(cx, cy)] = int(uneven.size());
+                uneven.push_back(std::move(all));
+            }
+        std::vector<uint8_t> taken(uneven.size(), 0);
+        for (size_t i = 0; i < uneven.size(); ++i) {
+            if (taken[i]) continue;
+            std::vector<size_t> queue{i};
+            taken[i] = 1;
+            for (size_t head = 0; head < queue.size(); ++head)
+                for (const auto& [x, y] : uneven[queue[head]])
+                    for (const auto& [dx, dy] : {Point{1, 1}, {1, -1}, {-1, 1}, {-1, -1}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}})
+                        if (isCorner(x + dx, y + dy))
+                            if (const int k = of[idx(x + dx, y + dy)]; k >= 0 && !std::exchange(taken[size_t(k)], uint8_t(1))) queue.push_back(size_t(k));
+            auto& place = places.emplace_back();
+            for (const size_t k : queue) place.push_back(uneven[k]);
+        }
+        return true;
+    };
+    std::vector<std::vector<std::vector<Point>>> places;
+    if (!findUneven(places) || places.empty()) return;
+    // One part of the map gives its terrain to the others: of a corner's copies, the farthest one in a direction. Each copy
+    // of a direction is another part (the numbers: no two corners of a map are as far).
+    std::vector<Point> ways;
+    for (const auto& [dx, dy] : {Point{1000, 373}, {373, 1000}})
+        for (const auto& c : copies_) ways.push_back({c.a * dx + c.b * dy, c.c * dx + c.d * dy});
+    const int most = brokenInReach();
+    auto bestCorners = corners_, bestShapes = shapes_, bestSource = source_;
+    for (int round = 0; round < 4 && !places.empty(); ++round) {
+        bool broke = false;
+        for (const auto& place : places) {
+            const auto corners = corners_, shapes = shapes_, source = source_;
+            const int before = brokenInReach();
+            int least = std::numeric_limits<int>::max();
+            std::vector<uint16_t> toCorners, toShapes, toSource;
+            for (const auto& way : ways) {
+                corners_ = corners, shapes_ = shapes, source_ = source;
+                for (const auto& all : place) {
+                    const Point from = *std::max_element(all.begin(), all.end(), [&](const Point& p, const Point& q) {
+                        return p.first * way.first + p.second * way.second < q.first * way.first + q.second * way.second;
+                    });
+                    const uint16_t t = corners[idx(from.first, from.second)], src = source[idx(from.first, from.second)];
+                    for (const auto& [x, y] : all)
+                        if (corner(x, y) != t) setCorner(x, y, t), sourceAt(x, y) = src;
+                }
+                if (const int now = brokenInReach(); now < least) least = now, toCorners = corners_, toShapes = shapes_, toSource = source_;
+                if (least <= before) break;
+            }
+            corners_ = std::move(toCorners), shapes_ = std::move(toShapes), source_ = std::move(toSource);
+            broke = broke || least > before;
+        }
+        if (brokenInReach() <= most) bestCorners = corners_, bestShapes = shapes_, bestSource = source_;
+        if (!broke) break;
+        repairUntileable();
+        if (!findUneven(places)) break;
+        if (places.empty() && brokenInReach() <= most) bestCorners = corners_, bestShapes = shapes_, bestSource = source_;
+    }
+    corners_ = std::move(bestCorners), shapes_ = std::move(bestShapes), source_ = std::move(bestSource);
+}
+
 void IsomGrid::repairPasses(bool careful, const std::function<void()>& passDone) {
     size_t lastBad = SIZE_MAX;  // (a pass that leaves no fewer untileable rects than the one before: the end)
     for (int pass = 0; pass < 16; ++pass) {
@@ -2319,8 +2409,10 @@ bool IsomGrid::store(Chk& chk, std::string& error) {
         }
         if (!pushed) break;
         repairUntileable();
+        evenCopies();
     }
     storedCorners_.clear();
+    copies_.clear();
     if (own) {
         writeIsom(chk);
         putPieces(chk, work, touched);

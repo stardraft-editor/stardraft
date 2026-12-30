@@ -2677,12 +2677,30 @@ bool Editor::applyTerrain(const std::vector<CornerValue>& asked, bool overPlaced
     return applyOld(corners, x0, y0, x1, y1, overPlaced);
 }
 
+std::vector<IsomGrid::CornerCopy> Editor::cornerCopies() const {
+    const auto transforms = symmetrySuppressed_ ? std::vector<CopyTransform>{{}} : availableCopies();
+    if (transforms.size() < 2 || !width_ || !height_) return {};
+    const auto [px, py] = symmetryAnchors().front();
+    const double cx = px / 64.0, cy = py / 32.0, across = height_ / (width_ / 2.0);  // (the anchor and the map, in corners)
+    std::vector<IsomGrid::CornerCopy> out;
+    for (const auto& t : transforms) {
+        const double m[4] = {t.a, t.b / across, t.c * across, t.d};
+        const double at[6] = {m[0], m[1], m[2], m[3], cx - m[0] * cx - m[1] * cy, cy - m[2] * cx - m[3] * cy};
+        int n[6];
+        for (int i = 0; i < 6; ++i)
+            if (n[i] = int(std::lround(at[i])); std::abs(at[i] - n[i]) > 1e-6) return {};
+        out.push_back({n[0], n[1], n[2], n[3], n[4], n[5]});
+    }
+    return out;
+}
+
 bool Editor::applyOld(const std::vector<CornerValue>& corners, int x0, int y0, int x1, int y1, bool overPlaced, size_t own) {
     const std::vector<int> watch = placeableUnitsIn({x0 * 64 - 256, y0 * 32 - 256, x1 * 64 + 256, y1 * 32 + 256});
     const std::vector<uint8_t> intact = doodadsIntact();
     const std::optional<ProtectedBefore> kept = protectedBefore();
     seedTiles();
     holdMasked(corners, own);  // (the mask, and the protected corners: the repair changes only what it lets change)
+    isom_.copiesNextApply(cornerCopies());
     if (!isom_.apply(corners)) return false;
     if (overPlaced)  // (the edit's own corners: not the protected ones it keeps)
         markPlacedTilesDirty(own < corners.size() ? std::vector<CornerValue>(corners.begin(), corners.begin() + long(own)) : corners);

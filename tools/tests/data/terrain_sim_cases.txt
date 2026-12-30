@@ -98,3 +98,12 @@ known 3 | brush 1 Lava (Dirt) @435,1920; line 1 Jungle (Dirt) @142,1823>789,1514
 0 | brush 14 Basilica (High Dirt) @1024,1024; brush 3 Ruins (Basilica (Dirt)) @1024,1024
 5 | brush 14 High Jungle (High Dirt) @1024,1024; brush 3 Dried Mud (Jungle) @1024,1024
 5 | brush 14 Jungle (Sand Dunes) @1024,1024; brush 3 Dried Mud (Jungle) @1024,1024
+# With symmetry, all copies end with the same terrain, also where they meet.
+0 | symmetry 2; brush 2 Flagstones (Basilica (Dirt)) @1254,804
+0 | symmetry 2; brush 2 Structure (Structure) @1150,1059
+4 | symmetry 2; brush 1 Temple (Jungle) @1146,801
+4 | symmetry 2; brush 1 High Temple (High Jungle) @727,1041; brush 2 High Temple (High Jungle) @1091,756
+5 | symmetry 1; brush 2 Higher Jungle (Higher Sand Dunes) @1243,1253; stroke 1 Higher Jungle (Higher Sand Dunes) @1101,1045>1262,961
+5 | symmetry 2; brush 1 High Jungle (High Sand Dunes) @1014,1008; brush 2 High Compound (High Sand Dunes) @811,1120
+5 | symmetry 2; stroke 3 Higher Jungle (Higher Dirt) @1124,1295>1313,1295; stroke 2 Higher Jungle (Higher Dirt) @899,1177>1025,1247
+5 | symmetry 4; brush 1 High Jungle (High Sand Dunes) @1014,1008; brush 2 High Compound (High Sand Dunes) @811,1120

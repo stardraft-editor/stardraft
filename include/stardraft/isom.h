@@ -265,6 +265,14 @@ public:
     bool apply(const std::vector<CornerValue>& locked);
     // The next apply keeps these corners as they are: its repair fits round them, and they do not start it (the terrain mask).
     void holdNextApply(std::vector<std::pair<int, int>> corners) { holdNext_ = std::move(corners); }
+    // A copy of the symmetry, on corners: x' = a x + b y + ox, y' = c x + d y + oy.
+    struct CornerCopy {
+        int a = 1, b = 0, c = 0, d = 1, ox = 0, oy = 0;
+        std::pair<int, int> at(int x, int y) const { return {a * x + b * y + ox, c * x + d * y + oy}; }
+    };
+    // For the next apply(), a mod's terrains only: all copies of the symmetry (the place itself too). Where the terrain was
+    // the same in all copies and the edit is too, it stays the same (evenCopies).
+    void copiesNextApply(std::vector<CornerCopy> copies) { copiesNext_ = std::move(copies); }
 
     // Corner queries.
     bool isCorner(int x, int y) const { return ((x + y) & 1) && x >= -1 && y >= -1 && x <= rectCols_ + 1 && y <= rectRows_ + 1; }
@@ -355,6 +363,7 @@ private:
     // Pull corners of rects that have no tiles for their ISOM combination one step further
     // toward `terrain`, until every changed rect can be tiled.
     void repairUntileable();
+    void evenCopies();
     void repairPasses(bool careful, const std::function<void()>& passDone);
     void settleFrom(const std::vector<CornerValue>& seeds, bool markSource);
     bool rectTileable(int rx, int ry) const;
@@ -436,6 +445,7 @@ private:
     std::vector<uint16_t> source_;  // per corner: terrain of the edit that last changed it
     std::vector<uint8_t> locked_;   // per corner: set by the last edit itself (repairs keep these)
     std::vector<std::pair<int, int>> holdNext_;  // holdNextApply
+    std::vector<CornerCopy> copiesNext_, copies_;  // copiesNextApply; those of the edit now, until it is stored
     std::vector<uint8_t> held_;     // per corner, during an apply: holdNextApply's (empty: none)
     uint16_t sourceNear(int rx, int ry) const;
     uint16_t& sourceAt(int x, int y) { return source_[size_t(y + 1) * (rectCols_ + 3) + (x + 1)]; }

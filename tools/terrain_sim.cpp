@@ -9,9 +9,11 @@
 // options: --era <0-7>  --seconds <n> (pairs: 0, no limit; random: 40)  --seed <n>  --edits <n per map: 14>
 //          --shard <i>/<n> (pairs: a part of the grounds)  --cases <file>  --pictures <folder>  --rules <mapper file, .isom>
 //          --ignore <kinds that are no failure, e.g. runaway,unmapped>
+//          --symmetry 1 (random: each map has a symmetry, and only the brush, strokes and lines)
 //
 // An edit: "brush 3 High Dirt @x,y" (or square, circle; map pixels), "stroke 1 T @x,y>x,y", "line 1 T @x,y>x,y",
-// "fill T @x,y", "polygon T @x,y>x,y>x,y", "paste @left,top,right,bottom>x,y".
+// "fill T @x,y", "polygon T @x,y>x,y>x,y", "paste @left,top,right,bottom>x,y"; "symmetry 2" turns it on for the edits
+// after it (1 left-right, 2 top-bottom, 3 both, 4 half turn).
 //
 // The checks (docs/spec/terrain.md, Tests):
 //   invalid   a diamond with no valid shape (TER-I1)
@@ -20,6 +22,7 @@
 //   unmapped  tiles of a mod in a border that the Mod terrain mapper's rules do not have there
 //   empty     an empty tile that those rules do not say is empty
 //   height    a mod terrain's border on a terrain of another height than its own ground: no cliff there, or a wrong one
+//   uneven    with symmetry: places that were the same in all copies are not after the edit
 //   undo      undo or redo gives other tiles;  reopen: the saved map does
 // and, not a failure: "gaps", the empty tiles where the mapper's rules have no tile yet.
 
@@ -50,10 +53,10 @@ using namespace stardraft;
 namespace {
 
 constexpr int kSize = 64;  // the map, in tiles
-enum Kind { Invalid, Lost, Runaway, Unmapped, Empty, Height, Undo, Reopen, kKinds };
-const char* const kKindNames[kKinds] = {"invalid", "lost", "runaway", "unmapped", "empty", "height", "undo", "reopen"};
-const char* const kEdits[] = {"brush", "square", "circle", "stroke", "line", "fill", "polygon", "paste"};
-enum EditKind { Dab, Square, Circle, Stroke, Line, Fill, Polygon, Paste, kEditKinds };
+enum Kind { Invalid, Lost, Runaway, Unmapped, Empty, Height, Undo, Reopen, Uneven, kKinds };
+const char* const kKindNames[kKinds] = {"invalid", "lost", "runaway", "unmapped", "empty", "height", "undo", "reopen", "uneven"};
+const char* const kEdits[] = {"brush", "square", "circle", "stroke", "line", "fill", "polygon", "paste", "symmetry"};
+enum EditKind { Dab, Square, Circle, Stroke, Line, Fill, Polygon, Paste, SetSymmetry, kEditKinds };
 
 struct Edit {
     int kind = Dab;
@@ -132,10 +135,22 @@ struct Sim {
     std::string name(uint16_t t) const { const auto i = names.find(t); return i == names.end() ? "?" + std::to_string(t) : i->second; }
 
     bool start(Editor& e) { return e.newMap(kSize, kSize, era, blank, error); }
+    // The corner in the other places of the map's symmetry (1 left-right, 2 top-bottom, 3 both, 4 half turn).
+    static std::vector<std::pair<int, int>> copiesOf(const Editor& e, int x, int y) {
+        const int w = int(e.width()) / 2 - x, h = int(e.height()) - y;
+        switch (e.symmetry()) {
+        case Symmetry::Horizontal: return {{w, y}};
+        case Symmetry::Vertical: return {{x, h}};
+        case Symmetry::Both: return {{w, y}, {x, h}, {w, h}};
+        case Symmetry::Rotate180: return {{w, h}};
+        default: return {};
+        }
+    }
     // A blank map again, without a new Editor (which makes a mod's whole terrain table, 100 times slower than an edit).
     Editor& fresh() {
         if (!work) work = std::make_unique<Editor>(data), start(*work);
         while (work->undoSteps()) work->undo(work->undoSteps());
+        work->setSymmetry(Symmetry::None);
         return *work;
     }
     std::unique_ptr<Editor> work;
@@ -151,6 +166,7 @@ struct Sim {
             e.endTerrainStroke();
             break;
         case Line: e.paintTerrainLine(a[0].first, a[0].second, a[1].first, a[1].second, d.terrain, Brush{Brush::Diamond, d.size}); break;
+        case SetSymmetry: e.setSymmetry(Symmetry(int(d.size))); break;
         case Fill: e.fillTerrain(a[0].first, a[0].second, d.terrain); break;
         case Polygon: e.fillTerrainPolygon(a, d.terrain); break;
         case Paste:
@@ -240,7 +256,13 @@ struct Sim {
         if (d.kind <= Circle)  // (a stroke's later dabs can move its first ones' edges)
             for (const auto& [x, y] : asked)
                 if (g.isCorner(x, y) && x >= 1 && y >= 1 && x < g.rectCols() - 1 && y < g.rectRows() - 1 && g.terrainAt(x, y) != d.terrain) miss(r, Lost, x, y, name(g.terrainAt(x, y)) + " there");
-        if (!asked.empty()) {
+        if (d.kind <= Line)
+            for (int y = 0; y < g.rectRows(); ++y)
+                for (int x = 0; x < g.rectCols(); ++x)
+                    for (const auto& [cx, cy] : copiesOf(e, x, y))
+                        if (g.isCorner(x, y) && g.isCorner(cx, cy) && was.terrainAt(x, y) == was.terrainAt(cx, cy) && g.terrainAt(x, y) != g.terrainAt(cx, cy))
+                            miss(r, Uneven, x, y, name(g.terrainAt(x, y)) + " and " + name(g.terrainAt(cx, cy)));
+        if (!asked.empty() && e.symmetry() == Symmetry::None) {  // (the copies are far away)
             std::map<uint16_t, std::vector<int>> ways;  // (the steps between two terrains by the borders an edit may make)
             int worst = 0;
             for (int y = 0; y < g.rectRows(); ++y)
@@ -328,6 +350,7 @@ struct Sim {
 
     std::string text(const Edit& d) const {
         std::string s = kEdits[d.kind];
+        if (d.kind == SetSymmetry) return s + " " + std::to_string(int(d.size));
         char size[16];
         std::snprintf(size, sizeof size, " %g", d.size);
         if (d.kind <= Line) s += size;
@@ -344,6 +367,7 @@ struct Sim {
         return s;
     }
     bool parse(const std::string& s, Edit& d) {
+        if (const size_t m = s.find("symmetry "); m != std::string::npos) return d.kind = SetSymmetry, d.size = float(std::atoi(s.c_str() + m + 9)), true;
         const size_t at = s.rfind('@');
         if (at == std::string::npos) return error = "no place in \"" + s + "\"", false;
         std::istringstream in(s.substr(0, at));
@@ -518,12 +542,14 @@ int main(int argc, char** argv) {
                 for (uint16_t& t : of) t = sim.ids[rng() % sim.ids.size()];
                 Editor& e = sim.fresh();
                 std::vector<Edit> edits;
+                const bool mirror = std::atoi(opt["--symmetry"].c_str()) != 0;
+                if (mirror) edits.push_back({SetSymmetry, 0, float(1 + run % 4), {}}), Sim::run(e, edits[0]);
                 for (int k = 0; k < std::atoi(opt["--edits"].c_str()); ++k) {
                     const auto at = [&] { const int x = int(rng() % (kSize * 32 + 200)) - 100, y = int(rng() % (kSize * 32 + 200)) - 100; return std::pair{x, y}; };
                     const auto in = [&] { const int x = int(rng() % (kSize * 32)), y = int(rng() % (kSize * 32)); return std::pair{x, y}; };
                     static const float sizes[] = {1, 1, 2, 3, 5, 9};
                     Edit d;
-                    d.kind = int(rng() % kEditKinds), d.terrain = of[rng() % 4], d.size = sizes[rng() % 6];
+                    d.kind = int(rng() % (mirror ? Fill : SetSymmetry)), d.terrain = of[rng() % 4], d.size = sizes[rng() % 6];
                     if (d.kind == Stroke || d.kind == Line) d.size = std::min(d.size, 3.f);
                     d.at.push_back(d.kind == Fill ? in() : at());
                     if (d.kind == Paste) {

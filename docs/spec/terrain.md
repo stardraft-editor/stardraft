@@ -241,6 +241,9 @@ Users (STRATEGY.md, "Users"):
 - TER-57: Each edit is repeated at every copy: at most 1024 places in all (`kMaxSymmetricPlaces`). More anchors repeat
   the whole pattern at an offset; at most 32 anchors. The center is the map's middle by default and snaps to the diamond
   grid (64 pixels across, 32 down). A copy that is off the map is not painted.
+  With a mod's terrains, the borders round an edit also end the same in all copies (`IsomGrid::evenCopies`), where the
+  terrain was the same in all copies before the edit and no copy then has more broken borders. Not at copies that are
+  partly off the map, and not with a turn that does not put corners on corners.
 - TER-58: Isometric turn: the offset turns with its height counted twice, so a diamond goes to a diamond. Tile turn
   uses the map's proportions. The default value is Tile. Stable turn moves the point to the middle of its cell before it
   turns (diamond, tile or 2-tile pair); Precise (the default value) turns the exact point. The first place is never

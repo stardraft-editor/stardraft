@@ -1372,6 +1372,7 @@ private:
     std::optional<IsomGrid> maskGround_;            // (a stroke's ground when it began: what it paints round does not join the mask)
     void clearMasks();
     void maskCorners(std::vector<CornerValue>& corners) const;  // (only the corners that the mask lets change)
+    std::vector<IsomGrid::CornerCopy> cornerCopies() const;  // (the symmetry's copies on the ISOM's corners; none: they do not fit those)
     void holdMasked(const std::vector<CornerValue>& corners, size_t own = SIZE_MAX);  // (the corners from `own` on: protected ones; and the corners near them that the mask keeps: for the next isom_.apply)
     struct SymmetricPlace {
         int x, y;
