@@ -78,7 +78,7 @@ Steps: `docs/dev/research-collaborative-editing.md` and the merge notes of `dev/
 | Check | What it answers | Status |
 | --- | --- | --- |
 | C1 | CI's Linux job compiles the new WebSocket client and passes both WebSocket steps | passed 2026-12-30 (run 52844286571, also the secure connection to collab.stardraft.app) |
-| C2 | On a Linux desktop: host and join through collab.stardraft.app | open: passed 2026-12-30 with three editors through a local copy of the worker (`wrangler dev`), not yet through collab.stardraft.app |
+| C2 | On a Linux desktop: host and join through collab.stardraft.app | passed 2026-12-30: three editors with the default server, on Linux with a virtual display; the machine reached the server through a local tunnel to its proxy |
 | C3 | After the relay deploy (`npx wrangler deploy` in `tools/collab-relay/worker/`): a quiet session stays open past 100 s; an idle room ends after 30 minutes | open (needs the owner's deploy) |
 
 ## Keyboard shortcuts (macOS, not in the game)
