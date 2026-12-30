@@ -54,7 +54,7 @@ inline bool decodeUtf8(std::string_view s, std::wstring& out) {
     return true;
 }
 
-// UTF-8 when the bytes are valid UTF-8, else Windows-1252.
+// UTF-8 when the bytes are valid UTF-8, else Windows-1252. For a map's text, widenLegacy (below) knows Korean too.
 inline std::wstring widen(std::string_view s) {
     std::wstring w;
     if (decodeUtf8(s, w)) return w;
@@ -119,18 +119,39 @@ inline bool decodeCp949(std::string_view s, std::wstring& out, int* hangul = nul
     return true;
 }
 
-// Text in an old code page (a map's strings and scripts from before UTF-8): UTF-8 when the bytes are valid UTF-8; else
-// CP949 when they read as Korean text (valid CP949, and at least half of its 2-byte codes are common Hangul
-// syllables); else Windows-1252 (the European maps).
-inline std::wstring widenLegacy(std::string_view s) {
+// The code page of a text of the game (a map's strings and scripts from before UTF-8 have no mark that says it): UTF-8
+// when the bytes are valid UTF-8; else CP949 when they read as Korean text (valid CP949, and at least half of its 2-byte
+// codes are common Hangul syllables); else Windows-1252 (the European maps). A syllable alone between two ASCII letters
+// does not count as Hangul: it is a pair of capitals in a European word ("ATEN\xC7\xC3O").
+enum class CodePage { Utf8, Korean, Western };
+inline CodePage codePageOf(std::string_view s) {
     std::wstring w;
-    if (decodeUtf8(s, w)) return w;
+    if (decodeUtf8(s, w)) return CodePage::Utf8;
     int hangul = 0, others = 0;
-    if (decodeCp949(s, w, &hangul, &others) && hangul > 0 && hangul >= others) return w;
+    if (!decodeCp949(s, w, &hangul, &others)) return CodePage::Western;
+    const auto letter = [](char c) { return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'); };
+    bool afterLetter = false;
+    for (size_t i = 0; i < s.size(); ++i) {
+        if (static_cast<unsigned char>(s[i]) < 0x80) {
+            afterLetter = letter(s[i]);
+            continue;
+        }
+        const unsigned char lead = static_cast<unsigned char>(s[i]), trail = static_cast<unsigned char>(s[++i]);  // (a pair: the text is valid CP949)
+        if (afterLetter && i + 1 < s.size() && letter(s[i + 1]) && lead >= 0xB0 && lead <= 0xC8 && trail >= 0xA1) --hangul, ++others;
+        afterLetter = false;
+    }
+    return hangul > 0 && hangul >= others ? CodePage::Korean : CodePage::Western;
+}
+// The text in that code page (bytes that are not valid in it read as Windows-1252).
+inline std::wstring decodeAs(CodePage page, std::string_view s) {
+    std::wstring w;
+    if (page == CodePage::Utf8 && decodeUtf8(s, w)) return w;
+    if (page == CodePage::Korean && decodeCp949(s, w)) return w;
     w.clear();
     for (char ch : s) appendWide(w, cp1252(static_cast<unsigned char>(ch)));
     return w;
 }
+inline std::wstring widenLegacy(std::string_view s) { return decodeAs(codePageOf(s), s); }
 
 // UTF-8; a lone surrogate (UTF-16) becomes U+FFFD.
 inline std::string narrow(std::wstring_view w) {

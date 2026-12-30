@@ -243,6 +243,7 @@ private:
     bool claim(Win& w);
     void ensureRenderer(SDL_GPUTextureFormat format);
     void resize(Win& w);
+    void keepSize(Win& w);
     void applyScale(float s);
     void sizeInPixels(SDL_Window* sdl, int w, int h);
     void retire(SDL_WindowID id);  // (the window only; see closeTree)

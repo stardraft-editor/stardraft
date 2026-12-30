@@ -203,28 +203,14 @@ inline std::string gameTextTypedTags(const std::string& s) {
     }
     return out;
 }
-// Bytes as text (UTF-8, else Windows-1252 for the whole text, as widen does).
-inline std::wstring gameTextDecode(const std::string& s, bool utf8) {
-    std::wstring w;
-    if (s.empty()) return w;
-    if (utf8 && stardraft::text::decodeUtf8(s, w)) return w;
-    w.clear();
-    for (const char ch : s) stardraft::text::appendWide(w, stardraft::text::cp1252(static_cast<unsigned char>(ch)));
-    return w;
-}
-inline bool gameTextIsUtf8(const std::string& s) {
-    std::wstring w;
-    return s.empty() || stardraft::text::decodeUtf8(s, w);
-}
-
 inline std::wstring gameTextToRaw(const std::string& bytes, bool multiline) {
-    const bool utf8 = gameTextIsUtf8(bytes);
+    const stardraft::text::CodePage page = stardraft::text::codePageOf(bytes);  // (the whole text's, as widen reads it)
     // The text with each code as a place holder (a NUL, its code beside), then the tags; a "<" that could read as a
     // tag, or that is followed by "<", is "<<".
     std::wstring text;
     std::map<size_t, unsigned char> codes;
     std::string run;
-    auto flush = [&] { text += gameTextDecode(run, utf8), run.clear(); };
+    auto flush = [&] { text += stardraft::text::decodeAs(page, run), run.clear(); };
     for (size_t i = 0; i < bytes.size(); ++i) {
         const unsigned char c = static_cast<unsigned char>(bytes[i]);
         if (c == '\r' && i + 1 < bytes.size() && bytes[i + 1] == '\n') continue;  // (the line end is the box's)

@@ -47,7 +47,6 @@ map-classictrig-pickloc
 map-classictrig-pickloc-esc
 map-locmenu-find
 map-dyntrig-pickloc
-map-text-korean-save
 map-dialog-tab
 map-message-tab
 map-inspector-units

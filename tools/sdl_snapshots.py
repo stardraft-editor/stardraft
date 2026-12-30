@@ -2455,7 +2455,7 @@ def check_korean_save(output):
     """The title and the unit's name typed in Korean (with an emoji) are the map's again after Save as into a folder with
     a Korean name and File > Open of that file; the save dialog asked for a StarCraft map."""
     title, unit = "\ubcd1\ubaa9 \uc9c0\ub3c4 \U0001f600", "\ub9c8\ub9b0 \ud574\ubcd1"
-    if not re.search(r"^dialog: save, title \"\", filters StarCraft (1\.16\.1|: Remastered) maps \(scx;scm\)", output, re.M):
+    if not re.search(r"^dialog: save, title \"\", filters StarCraft( 1\.16\.1|: Remastered) maps \(scx;scm\)", output, re.M):
         return "no save dialog for a StarCraft map"
     m = re.search(r'^names: map "([^"]*)"', output, re.M)
     if not m or not m.group(1).endswith("\ubcd1\ubaa9 \uc9c0\ub3c4.scx") or "\ud55c\uad6d" not in m.group(1):
@@ -6571,6 +6571,8 @@ CASES += [("data-triggers-tree-multi", MULTI[:10] + ["--click", "200,158", "--ke
            "--check", "maphistory", "{watchmap}"], "map"),
           # A protected map with no isometric data: the status bar says that it is view only, not that a save keeps something.
           ("map-protected-open", ["--move", "700,500", "{protectedmap}"], "map"),
+          # A Korean map from before UTF-8 (its title and a unit's name in CP949) shows Korean, not Western letters (FMT-84).
+          ("map-text-korean-old", ["--workspace", "props", "--check", "names", "{koreanmap}"], "map"),
           ("map-file-watch", ["--check", "filewatch:{maps}/(4)Blood Bath.scm", "{watchmap}"], "map")]
 # PRJ-126 to PRJ-128: triggers.json that waits, that another program changed (Load changed file, Keep my version), and that
 # cannot be written for a while.
@@ -8504,6 +8506,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "data-triggers-multi-delete": lambda o: None if "blocks: act.victory act.dotdraw\n" in o.replace("\r", "") else "the two actions chosen were not deleted",
           "typed-local-duplicate": lambda o: None if "act.newvar(Number,count,0) act.newvar(Number,total,0)" in states(o)[-1][1] and "act.setvar(Add,1,count)" in states(o)[-1][1]
           and "act.createunit(count," in states(o)[-1][1] else f"the duplicate's new name changed the actions of the first one: {states(o)[-1][1]}",
+          "map-text-korean-old": lambda o: None if 'names: title "\ubcd1\ubaa9 \uc9c0\ub3c4" (legacy)' in o and 'names: unit 0 "SCV\ub97c \ub9c9\ub294 \ud574\ubcd1" (legacy)' in o
+          else "the Korean title or unit name (CP949) does not show as Korean",
           "map-protected-open": lambda o: "the last line in the status bar is about a save or the isometric tools" if "StarDraft created it from the tiles" in o
           else None if "The map is protected: it is view only" in o else "the map did not open as protected",
           "typed-code-comment": lambda o: None if re.search(r"^trigger code: // [^|]* / Noted \| // The first line \| // and the second \| function [^|]*\|.*\| }\r?$", o, re.M) else "the code pane does not show the function of the trigger with a comment",
@@ -10085,6 +10089,26 @@ def write_protected_map(path):
                 section(b"ERA ", struct.pack("<H", 4)) + section(b"MTXM", struct.pack("<H", 32) * 64 * 64) + b"END")
 
 
+def write_korean_map(path):
+    # A 64 x 64 jungle map whose title and Marine's name are Korean in CP949, as editors before UTF-8 wrote them.
+    def section(name, data):
+        return name + struct.pack("<I", len(data)) + data
+
+    texts = [t.encode("cp949") for t in ("\ubcd1\ubaa9 \uc9c0\ub3c4", "SCV\ub97c \ub9c9\ub294 \ud574\ubcd1")]
+    at, offsets, data = 2 + 2 * 1024, [], b"\0"
+    for t in texts:
+        offsets.append(at + len(data))
+        data += t + b"\0"
+    strings = struct.pack("<H", 1024) + struct.pack("<1024H", *(offsets + [at] * (1024 - len(offsets)))) + data
+    # UNIx: 228 "uses the default" bytes, then hit points, shields, armor, build time, minerals, gas, name; 130 x 2 weapon words
+    units = (b"\0" + b"\1" * 227 + struct.pack("<I", 40 * 256) * 228 + bytes(2 * 228) + bytes(228) + struct.pack("<H", 360) * 228 +
+             bytes(2 * 228) * 2 + struct.pack("<228H", 2, *([0] * 227)) + bytes(2 * 130) * 2)
+    with open(path, "wb") as f:
+        f.write(section(b"TYPE", b"RAWB") + section(b"VER ", struct.pack("<H", 205)) + section(b"DIM ", struct.pack("<HH", 64, 64)) +
+                section(b"ERA ", struct.pack("<H", 4)) + section(b"MTXM", struct.pack("<H", 32) * 64 * 64) +
+                section(b"SPRP", struct.pack("<HH", 1, 0)) + section(b"UNIx", units) + section(b"STR ", strings))
+
+
 def write_typed_project(folder, map_path, here="spawn"):
     # Typed variables, and a trigger with local variables.
     if os.path.exists(folder):
@@ -10529,7 +10553,7 @@ def main():
         if os.path.exists(png):
             os.replace(png, png + ".old")  # (a PNG from an earlier run does not count; never deleted)
         cmd = [a.exe]
-        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{snapmap}", "{protectedmap}", "{timers}", "{errproject}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
+        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{snapmap}", "{protectedmap}", "{koreanmap}", "{timers}", "{errproject}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
         # {newdir}: a new empty folder in --out for each run (a folder is never deleted)
         newdir = tempfile.mkdtemp(prefix=name + "-", dir=a.out) if any("{newdir}" in x for x in args) else ""
         # {kodir}: the same, its name in Korean with spaces (a path that is not ASCII: the save and the open)
@@ -10677,6 +10701,9 @@ def main():
         protectedmap = os.path.join(a.out, "protected.chk")
         if any("{protectedmap}" in x for x in args):
             write_once(protectedmap, lambda: write_protected_map(protectedmap))
+        koreanmap = os.path.join(a.out, "korean.chk")
+        if any("{koreanmap}" in x for x in args):
+            write_once(koreanmap, lambda: write_korean_map(koreanmap))
         watchmap = os.path.join(a.out, f"{name}-watch-map.scm")  # (the case writes over it)
         if a.install and any("{watchmap}" in x for x in args) and os.path.exists(os.path.join(maps, "(2)Challenger.scm")):
             shutil.copyfile(os.path.join(maps, "(2)Challenger.scm"), watchmap)
@@ -10754,7 +10781,7 @@ def main():
             os.makedirs(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase"), exist_ok=True)
             with open(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase", "mtl_map.ini"), "wb") as f:
                 f.write("[timers]\r\nstim = 5\r\n".encode("utf-16"))
-        paths = dict(map2=map2, snapmap=os.path.join(ROOT, "tools", "tests", "data", "snapshots", "map.scx"), errproject=errproject, brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, xmlmod=xmlmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, protectedmap=protectedmap, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        paths = dict(map2=map2, snapmap=os.path.join(ROOT, "tools", "tests", "data", "snapshots", "map.scx"), errproject=errproject, brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, xmlmod=xmlmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, protectedmap=protectedmap, koreanmap=koreanmap, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, sheetpng=sheetpng, dotpng=dotpng, wirepng=wirepng, photojpg=photojpg, photopng=photopng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, htmllong=htmllong, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), typededit=os.path.join(typededit, "project.stardraft"), typedlocs=os.path.join(typededit, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),

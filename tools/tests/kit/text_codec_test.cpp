@@ -73,6 +73,10 @@ KIT_TEST(text_codec_legacy) {
     CHECK(widenLegacy("caf\xE9") == L"café");                                 // Windows-1252: é at the end is no CP949
     CHECK(widenLegacy("\xC4pfel") == L"Äpfel");                                // a valid UHC code, but no common syllable
     CHECK(widenLegacy("\xE4\xE4") == L"ää");                                   // a valid Hanja code, but no Hangul
+    CHECK(widenLegacy("ATEN\xC7\xC3" "O") == L"ATENÇÃO");                     // one pair of capitals in a word is no Hangul
+    CHECK(widenLegacy("MISS\xC3" "O, SELE\xC7\xD5" "ES") == L"MISSÃO, SELEÇÕES");
+    CHECK(widenLegacy("SCV\xB8\xA6") == L"SCV를");                            // a Korean particle after a name
+    CHECK(widenLegacy("P1\xC0\xBB ") == L"P1을 ");
     CHECK(widenLegacy("\x80\x81\x9F") == std::wstring(L"€\u0081Ÿ"));
     CHECK(stardraft::text::cp949(0xC6, 0x52) == U'힣');  // the last UHC syllable
     CHECK(stardraft::text::cp949(0xC6, 0x53) == 0);

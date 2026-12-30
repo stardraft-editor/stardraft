@@ -29,7 +29,8 @@ What 1.0 needs: a stable program, and no work lost.
 
   Open reports: the whole computer stops at the start with old GeForce cards (#506; a change is on master and waits for
   the reporters), Vulkan flicker on an AMD card (#240), a crash on Qualcomm Adreno (#308), clicks beside the cursor
-  after a game (#507), Korean text that shows wrong (#357), and EUD Freeze on macOS and Linux (#99, in euddraft).
+  after a game (#507; not reproduced, a safeguard is on master), Korean text that shows wrong (#357; a change is on
+  master and waits for the reporter), and EUD Freeze on macOS and Linux (#99, in euddraft).
 - [ ] **R74 Triggers you can trust.** *Tag:* EUD, UMS.
   Each condition, action and value does in the game what its text says, in EUD, Classic and Dynamic triggers.
 

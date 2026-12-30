@@ -182,7 +182,7 @@ The Assets workspace lets a user see these, listen to them, add and remove them,
   nothing.
 - AST-63: When a change makes the table more than 65535 bytes, the map keeps it in STRx and the status line says that only
   StarCraft: Remastered opens it.
-- AST-64: A string's text is kept as bytes. The program shows it as UTF-8 when the bytes are valid UTF-8, else as Windows-1252.
+- AST-64: A string's text is kept as bytes. The program shows it as UTF-8 when the bytes are valid UTF-8, else as Korean (CP949) or Windows-1252.
 
 ## Invariants
 

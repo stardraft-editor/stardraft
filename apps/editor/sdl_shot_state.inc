@@ -385,7 +385,7 @@ std::string shotMapState() {
 }  // namespace
 
 // --check names (after the inputs): the open map's file, its title and the units' own names, as the pages show them
-// (the map's strings: UTF-8, else Windows-1252), with "utf-8" or "legacy" for their bytes.
+// (the map's strings: UTF-8, else Korean or Windows-1252), with "utf-8" or "legacy" for their bytes.
 void sdlNamesCheck() {
     if (!gState.ed || !gState.ed->isOpen()) return void(std::printf("names: no map open (WRONG)\n"));
     auto kind = [](const std::string& b) {

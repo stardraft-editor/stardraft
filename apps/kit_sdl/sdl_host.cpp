@@ -720,6 +720,15 @@ void SdlHost::resize(Win& w) {
     w.dirty = w.whole = true;
 }
 
+// The views are as large as the window at each frame, also when no event said that its size changed (a full-screen game
+// that changed the display's resolution, feedback #507): with another size, the clicks are beside what the window shows.
+void SdlHost::keepSize(Win& w) {
+    int pw = 0, ph = 0;
+    if (!SDL_GetWindowSizeInPixels(w.sdl, &pw, &ph) || pw <= 0 || ph <= 0) return;
+    const float d = SDL_GetWindowPixelDensity(w.sdl);
+    if (w.pw != pw || w.ph != ph || (d > 0 && w.density != d)) resize(w);
+}
+
 SdlHost::Win* SdlHost::findWin(SDL_WindowID id) const {
     for (const auto& w : wins_)
         if (w->id == id) return w.get();
@@ -1094,6 +1103,11 @@ void SdlHost::giveHeldKeys() {
     }
 }
 
+// A minimized or hidden window gives no swapchain texture: it stays dirty and paints when it shows again (an event).
+static bool unseen(SDL_Window* sdl) {
+    return sdl && (SDL_GetWindowFlags(sdl) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN));
+}
+
 void SdlHost::pump(bool block) {
     SDL_Event e;
     giveHeldKeys();
@@ -1125,6 +1139,8 @@ void SdlHost::pump(bool block) {
         for (const auto& w : wins_) w->dirty = w->whole = true;
         allPaintedAt_ = SDL_GetTicks();
     }
+    for (const auto& w : wins_)
+        if (w->dirty && w->sdl && !unseen(w->sdl)) keepSize(*w);  // (before the hook: the map's picture has the view's size)
     runFrameHook();
     renderDirty();
 }
@@ -1148,11 +1164,6 @@ bool SdlHost::allMinimized() const {
         any = true;
     }
     return any;
-}
-
-// A minimized or hidden window gives no swapchain texture: it stays dirty and paints when it shows again (an event).
-static bool unseen(SDL_Window* sdl) {
-    return sdl && (SDL_GetWindowFlags(sdl) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN));
 }
 
 unsigned SdlHost::modifiers() const { return modsOf(mouseModState()); }

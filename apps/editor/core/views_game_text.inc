@@ -427,13 +427,13 @@ private:
 
     // Bytes into the Preview: the runs' codes, the lines' alignments.
     void fill(const std::string& bytes) {
-        const bool utf8 = gameTextIsUtf8(bytes);
+        const stardraft::text::CodePage page = stardraft::text::codePageOf(bytes);
         std::wstring text;
         std::vector<uint8_t> codes, aligns;
         unsigned char code = 0;
         std::string piece;
         auto flush = [&] {
-            const std::wstring w = gameTextDecode(piece, utf8);
+            const std::wstring w = stardraft::text::decodeAs(page, piece);
             text += w, codes.insert(codes.end(), w.size(), code), piece.clear();
         };
         size_t i = 0;
@@ -468,7 +468,7 @@ private:
     // code that is no color (hidden text 0B and 14, others) a chip too, a player's color as its code (as the Windows
     // pop-out's rich box, main.cpp: richSetText).
     void fillValues(const std::string& raw) {
-        const bool utf8 = gameTextIsUtf8(raw);
+        const stardraft::text::CodePage page = stardraft::text::codePageOf(raw);
         std::vector<stardraft::kit::RichPart> parts;
         std::wstring text, piece;
         std::vector<uint8_t> codes, aligns{0};
@@ -490,7 +490,7 @@ private:
             if (part.kind == TriggerTextPart::Kind::Words) {
                 std::string run;
                 auto flushRun = [&] {
-                    if (!run.empty()) addChars(gameTextDecode(run, utf8)), run.clear();
+                    if (!run.empty()) addChars(stardraft::text::decodeAs(page, run)), run.clear();
                 };
                 for (const char ch : part.text) {
                     const unsigned char u = static_cast<unsigned char>(ch);

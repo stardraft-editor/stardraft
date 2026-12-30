@@ -200,7 +200,7 @@ FMT-32: A map's strings are read from STRx when it is there, else from STR. Ids 
 The count is limited to what the section can hold, and an offset past the end gives an empty string.
 
 FMT-33: Map string bytes are kept as they are (no encoding is assumed). The editor shows them as UTF-8 when the
-bytes are valid UTF-8, else as Windows-1252, and writes the text the user types as UTF-8.
+bytes are valid UTF-8, else as Korean (CP949) or Windows-1252 (FMT-84), and writes the text the user types as UTF-8.
 
 FMT-34: A write has at least 1024 slots. Empty strings share one empty string. It writes STR when every offset fits
 in 16 bits, and STRx otherwise, and removes the other section. When STR is full, equal texts share one place in it. A
@@ -381,8 +381,9 @@ FMT-83: `widen` reads UTF-8, else Windows-1252 (the bytes 0x81, 0x8D, 0x8F, 0x90
 the same on every system.
 
 FMT-84: `widenLegacy` reads UTF-8, else Korean CP949 when the bytes are valid CP949, there is at least one common Hangul
-syllable and the common syllables are at least half of the 2-byte codes, else Windows-1252. It is used for script
-files, the command-line program's output and Quick Look.
+syllable and the common syllables are at least half of the 2-byte codes, else Windows-1252. A syllable alone between two
+ASCII letters does not count as Hangul (`ATENÇÃO`). It is used for the editor's map strings and script files, the
+command-line program's output and Quick Look.
 
 FMT-85: `narrow` writes UTF-8. A lone surrogate becomes U+FFFD.
 
@@ -531,9 +532,6 @@ again just before each release, so that it has the blocks that are new.
 
 ## Open questions
 
-- The editor shows map strings with `widen` (UTF-8, else Windows-1252). The Korean CP949 path (`widenLegacy`) is used
-  only for script files, the command-line program and Quick Look. It is not clear from the code whether a Korean map
-  with CP949 strings should also show as Korean in the editor.
 - `prefs::remove` also removes the value from the legacy registry key, although the registry is otherwise "not
   written" (FMT-65, `docs/dev/DEVELOPING.md`).
 - The comment of `EudProject::create` and the layout in `eud_project.h` say that the map is copied to `map/<name>.scx`.

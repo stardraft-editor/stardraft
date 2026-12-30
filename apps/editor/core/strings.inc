@@ -1,7 +1,8 @@
 // Text between the library's UTF-8 and the UI's wide strings (apps/common/text_codec.h: the same as Win32 gave).
 
-// UTF-8 when the bytes are valid UTF-8, else Windows-1252 (map strings are often in it).
-std::wstring widen(const std::string& s) { return stardraft::text::widen(s); }
+// UTF-8 when the bytes are valid UTF-8, else the code page that the text reads as: Korean CP949 (the strings of Korean
+// maps from before UTF-8) or Windows-1252.
+std::wstring widen(const std::string& s) { return stardraft::text::widenLegacy(s); }
 // An error or a warning of the core library, in the language in use.
 std::wstring trMessage(const std::string& s) { return ::trMessage(widen(s)); }  // (::, as core_check.cpp has the core in a namespace)
 

@@ -71,6 +71,7 @@ struct WinTest {
     int mapW = 0, railW = 0, fullW = 0, fullH = 0;
     bool minSeen = false;  // (step 5: the window is minimized now; macOS's animation comes first)
     float camX = 0, camY = 0, zoom = 0, testScale = 1.5f;
+    int lost = 0;  // (step 2: 1 while the window has a size that no event told, 2 after it)
     std::wstring mapPath;
 #ifdef _WIN32
     PROCESS_INFORMATION second{};
@@ -325,7 +326,27 @@ void sdlWinTestPump() {
         return;
     }
     case 2: {  // after the resize
+        if (t.lost == 1) {  // (the size events did not come: the views have the window's size all the same, #507)
+            if (SDL_GetTicks() - t.since < 400) return;
+            gRoot->invalidate();
+            if (!winTestWaited(700, 2)) return;
+            SDL_SetEventFilter(nullptr, nullptr);
+            winTestLayout("after a resize with no event", w);
+            t.lost = 2;
+            const float d = SDL_GetWindowPixelDensity(w) > 0 ? SDL_GetWindowPixelDensity(w) : 1.0f;
+            SDL_SetWindowSize(w, int(1100 / d), int(700 / d));
+            --t.step, winTestNext();  // (the resize below, again)
+            return;
+        }
         if (!winTestWaited(400, 5)) return;
+        if (!t.lost) {
+            t.lost = 1;
+            SDL_SetEventFilter([](void*, SDL_Event* e) { return e->type != SDL_EVENT_WINDOW_RESIZED && e->type != SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED; }, nullptr);
+            const float d = SDL_GetWindowPixelDensity(w) > 0 ? SDL_GetWindowPixelDensity(w) : 1.0f;
+            SDL_SetWindowSize(w, int(1000 / d), int(660 / d));
+            --t.step, winTestNext();
+            return;
+        }
         winTestLayout("after the resize", w);
         std::snprintf(buf, sizeof buf, "resize: %lld frames presented since", gHost->presentedFrames() - t.framesAt);
         winTestLine(gHost->presentedFrames() - t.framesAt >= 5, buf);
