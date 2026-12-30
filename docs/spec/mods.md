@@ -51,7 +51,7 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
 - MOD-15: A Cosmonarchy map is never a project, and a project's map always has the game's data (see projects.md, PRJ-74).
   The mod's maps use no EUD.
 - MOD-16: On a Cosmonarchy map the unit limit is 4095 and the owner list has 249 entries. The message names "the limit of Cosmonarchy BW".
-- MOD-17: A save of a Cosmonarchy map writes VER 205 for 206 (the mod runs on the 1.16.1 engine and does not open Remastered maps); the strings go into STR, because that engine does not read STRx. A save whose strings do not fit STR is refused with the reason (FMT-25).
+- MOD-17: Each save and export with the mod's game data writes the version of the 1.16.1 format (VER 205 for 206, 63 for 64: the mod runs on the 1.16.1 engine and does not open Remastered maps) and the strings in STR, because that engine does not read STRx. When the strings do not fit STR, it is refused with the reason (FMT-25). Tests: `cmbw_test`, `editor_test ... format`.
 - MOD-18: A window title of a Cosmonarchy map ends with " - Cosmonarchy BW".
 - MOD-19: A collaborative session records the map's mod ("cmbw"), and members open the map with the mod's data.
 - MOD-20: A unit's ranges are worked out from the mod's tables (`units.datex`, `weapons.datex`; its turret's weapons when it

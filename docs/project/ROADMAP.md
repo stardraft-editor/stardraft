@@ -40,9 +40,9 @@ What 1.0 needs: a stable program, and no work lost.
 - [ ] **R75 Reliable Cosmonarchy maps.** *Tag:* Mods, Terrain.
   Cosmonarchy opens every map that StarDraft 2 saves, and the mod's terrain gets the correct blends.
 
-  Reports: the mod refuses maps saved by StarDraft 2 until SCMDraft 2 saves them again (#300), and blends that are
-  missing or wrong (#174, #187, #200, #303). Try #300 again first: two causes in the string table were fixed on
-  2026-12-29 and 2026-12-30 (#484), and both are possibly the reason.
+  Done: each save and export of a Cosmonarchy map has the version and the strings that the mod reads (#300, FMT-25). The
+  mod's 425 maps, each edited and saved, and a new map of each tileset have every section that the mod's own maps have.
+  Open: one check in the mod itself, and blends that are missing or wrong (#174, #187, #200, #303).
 - [ ] **R71 Ramp fixes.** *Tag:* Terrain.
   The ramps that StarDraft 2 makes (the Ramp brush, Terrain > Custom ramps, map generation and symmetry) have the
   correct tiles on each tileset, are walkable from the low ground to the high ground, and have no places where units get

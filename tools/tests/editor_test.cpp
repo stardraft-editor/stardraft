@@ -2823,6 +2823,13 @@ static void mapFormatTest(const GameData& data, const fs::path& dir) {
         out = Chk::parse(raw);
         CHECK(saved && version(out) == 205 && out.find("STR ") && !out.find("STRx") && StringTable::read(out).get(id) == "A map for the 1.16.1 game",
               "format: a mod's save writes VER 205 and the strings in STR");
+        few.set("VER ", Bytes{64, 0});  // (Remastered's version of a map with no Brood War)
+        saved = small.openChk(few, err) && small.save(mod, err) && readMapChk(mod, raw, err);
+        CHECK(saved && version(Chk::parse(raw)) == 63, "format: a mod's save writes VER 63 for 64");
+        // An export for the mod whose strings do not fit STR: refused, with no file (it was written with STRx).
+        fs::remove(refused, ec), err.clear();
+        CHECK(small.openChk(big, err) && !small.exportFlattened(refused, err) && err.find("Cosmonarchy") != std::string::npos && !fs::exists(refused, ec),
+              "format: a mod's export of strings that do not fit STR is refused");
     }
     ed.setClassicStringsRequired(false);
     ed.setModSaves(false);

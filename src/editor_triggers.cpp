@@ -673,6 +673,12 @@ bool Editor::exportContent(Bytes& chk, std::vector<ArchiveFile>& keep, std::stri
     chk = savedChk();
     DynamicState state = dyn_;
     dynamicSave(chk, files_, keep, true, true, state);  // (the exported map plays its dynamic triggers too)
+    // The generated triggers' strings in STR too, as a save. A mod's map whose strings do not fit is not written: the mod refuses it.
+    if (const bool forMod = savesForMod(); forMod || format_ == MapFormat::Classic)
+        if (Chk c = Chk::parse(chk); c.find("STRx")) {
+            if (setMapFormatStrings(c, MapFormat::Classic, dropsUnusedStrings())) chk = c.serialize();
+            else if (forMod) return error = kModStrError, false;
+        }
     return true;
 }
 

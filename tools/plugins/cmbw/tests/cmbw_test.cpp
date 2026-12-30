@@ -25,6 +25,7 @@
 #include "stardraft/mods/cmbw_table_edit.h"
 #include "stardraft/mods/terrain_rules.h"
 #include "stardraft/mods/tile_join.h"
+#include "stardraft/strings.h"
 #include "stardraft/terrain.h"
 #include "stardraft/tileset.h"
 
@@ -1663,6 +1664,37 @@ int main(int argc, char** argv) {
         CHECK(got && cmbw::cliffRange(g.ground, hh, g.cliff) == g.ground + 32 * hh && hh > 0,
               "a ground unit past the game's units reaches 32 px further per level of its ground");
         CHECK(got && cmbw::cliffRange(f.ground, hh, f.cliff) == f.ground, "an air unit gets no height advantage");
+    }
+
+    {  // The mod opens no Remastered map (feedback #300): each save and export with its data has the version and the strings
+        // of the 1.16.1 game, also one that sets nothing, and each section that the mod's own maps have, in the same size.
+        Bytes raw;
+        Chk c = ed.chk();
+        c.set("VER ", Bytes{206, 0});
+        StringTable s = StringTable::read(c);
+        s.setExtended(true);
+        s.write(c);
+        Editor from(data);
+        bool ok = c.find("STRx") && from.openChk(c, err);
+        const fs::path file = fs::path(argv[3]) / "from_remastered.scx";
+        const auto opens = [&](const Chk& k) {
+            bool good = k.find("VER ") && k.find("VER ")->data == Bytes{205, 0} && k.find("STR ") && !k.find("STRx");
+            const size_t tiles = size_t(from.width()) * size_t(from.height());
+            for (const auto& [name, size] : std::vector<std::pair<SectionName, size_t>>{
+                     {"VCOD", 1040}, {"OWNR", 12}, {"SIDE", 12}, {"COLR", 8}, {"ERA ", 2}, {"DIM ", 4}, {"MTXM", tiles * 2}, {"MASK", tiles}, {"PUNI", 5700},
+                     {"UNIx", 4168}, {"PUPx", 2318}, {"UPGx", 794}, {"PTEx", 1672}, {"TECx", 396}, {"MRGN", 5100}, {"SPRP", 4}, {"FORC", 20}, {"UPRP", 1280}})
+                if (const Section* x = k.find(name); !x || x->data.size() != size) good = false, std::printf("      %s is missing or has another size\n", name.str().c_str());
+            for (const SectionName name : {SectionName("UNIT"), SectionName("THG2"), SectionName("TRIG")}) good = good && k.find(name);
+            return good;
+        };
+        CHECK(ok && from.save(file, err) && readMapChk(file, raw, err) && opens(Chk::parse(raw)), ("a Remastered map saved with the mod's data is a map that the mod opens " + err).c_str());
+        CHECK(ok && from.exportFlattened(file, err) && readMapChk(file, raw, err) && opens(Chk::parse(raw)), ("and its export " + err).c_str());
+        int made = 0;
+        for (uint16_t era = 0; era < 8; ++era) {
+            Editor fresh(data);
+            made += fresh.newMap(uint16_t(from.width()), uint16_t(from.height()), era, 2, err) && fresh.save(file, err) && readMapChk(file, raw, err) && opens(Chk::parse(raw));
+        }
+        CHECK(made == 8, ("and a new map of each tileset " + err).c_str());
     }
 
     // An Askosi player (race 69: the mod's lobby and AI read it) is saved and opened again.

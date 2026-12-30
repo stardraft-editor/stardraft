@@ -61,9 +61,9 @@ int chkVersion(const Chk& chk) {
 const char* const kClassicStrError =
     "The map needs more than 65535 bytes of strings in STR. The 1.16.1 game reads no more. Make the texts shorter or save as a StarCraft: "
     "Remastered map";
+}  // namespace
 const char* const kModStrError =
     "The map needs more than 65535 bytes of strings in STR. Cosmonarchy BW reads no more. Make the texts shorter";
-}  // namespace
 
 MapFormat mapFormatOf(const Chk& chk) {
     const int v = chkVersion(chk);
@@ -431,17 +431,22 @@ bool Editor::slotsSaved() const {
            (state_ == savedState_ && savedSlots_ == slots);  // (the file has them)
 }
 
+bool Editor::savesForMod() const {
+    const UnitDataLoader* loader = data_.unitDataLoader();
+    return modSaves_ || (loader && loader->cosmonarchy);
+}
+
 Bytes Editor::savedChk() const {
     const Bytes game = gameSlots(), shown = editorSlots();
     // The version and the strings of the map's format (mapFormat): changed in the copy that is written only.
-    // A mod's save (setModSaves): VER 206 -> 205 only (another version stays), and the strings in STR as for 1.16.1.
+    // A mod's save (savesForMod): those of 1.16.1, also when the map's format is Remastered.
+    const bool classic = format_ == MapFormat::Classic || savesForMod();
     Chk version;
     if (const Section* ver = chk_.find("VER ")) version.set("VER ", ver->data);
-    if (!modSaves_) setMapFormatVersion(version, format_);
-    else if (version.find("VER ") && version.find("VER ")->data == Bytes{206, 0}) version.set("VER ", Bytes{205, 0});
+    setMapFormatVersion(version, classic ? MapFormat::Classic : format_);
     const Section* ver = chk_.find("VER ");
     const bool newVersion = ver && version.find("VER ")->data != ver->data;
-    const bool newStrings = (format_ == MapFormat::Classic || modSaves_) && chk_.find("STRx");
+    const bool newStrings = classic && chk_.find("STRx");
     // (not slotsSaved: the file may have the slots while the working copy has the page's)
     const Section* ownr = chk_.find("OWNR");
     const bool slotsThere = ownr && ownr->data.size() >= 12 && std::equal(game.begin(), game.end(), ownr->data.begin());
@@ -464,9 +469,10 @@ Bytes Editor::savedChk() const {
 bool Editor::save(const std::filesystem::path& path, std::string& error) {
     if (isProtectedMap()) return error = "The map is protected: StarDraft does not save it", false;
     droppedStrings_ = false;
-    if ((format_ == MapFormat::Classic || modSaves_) && classicStringsRequired_ && chk_.find("STRx")) {  // (the strings in STR, as the 1.16.1 game reads them)
+    const bool forMod = savesForMod(), classic = format_ == MapFormat::Classic || forMod, mustFit = forMod || (classic && classicStringsRequired_);
+    if (mustFit && chk_.find("STRx")) {  // (the strings in STR, as the 1.16.1 game reads them)
         Chk strings = chk_;
-        if (!setMapFormatStrings(strings, MapFormat::Classic, true, &droppedStrings_)) return error = modSaves_ ? kModStrError : kClassicStrError, false;
+        if (!setMapFormatStrings(strings, MapFormat::Classic, true, &droppedStrings_)) return error = forMod ? kModStrError : kClassicStrError, false;
     }
     finishFiles();
     // An EUD project's map has no dynamic triggers (TRG-112). A map that becomes one now (a project made from the open
@@ -528,11 +534,11 @@ bool Editor::save(const std::filesystem::path& path, std::string& error) {
         if (toProject) state.eudProject = true, state.saved = true;
         else dynamicSave(raw, files_, files, archive, false, state);
     }
-    if ((format_ == MapFormat::Classic || modSaves_) && (dynamic || madeClassic)) {  // (the generated triggers' strings: in STR too)
+    if (classic && (dynamic || madeClassic)) {  // (the generated triggers' strings: in STR too)
         Chk c = Chk::parse(raw);
         if (c.find("STRx")) {
             if (setMapFormatStrings(c, MapFormat::Classic, dropsUnusedStrings(), &droppedStrings_)) raw = c.serialize();
-            else if (classicStringsRequired_) return error = modSaves_ ? kModStrError : kClassicStrError, false;
+            else if (mustFit) return error = forMod ? kModStrError : kClassicStrError, false;
         }
     }
     if (archive) {

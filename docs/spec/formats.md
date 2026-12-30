@@ -101,8 +101,8 @@ FMT-24: A save writes the scenario that `savedChk` gives: OWNR is what the game 
 units and no start location is Inactive there), and IOWN keeps the type that the Players page shows. When OWNR is
 already right, the scenario is written as it is.
 
-FMT-25: For a game on the 1.16.1 engine (Cosmonarchy mode), a save writes VER 205 for 206, leaves the other versions
-as they are and writes the strings in STR (see MOD-17); the format of the map is not used.
+FMT-25: For a game on the 1.16.1 engine (Cosmonarchy BW), each save and export writes the version and the strings of the
+1.16.1 format (FMT-89; see MOD-17); the format of the map is not used. When the strings do not fit STR, nothing is written.
 
 FMT-88: An open map has a format: StarCraft: Remastered or StarCraft 1.16.1 (`MapFormat`). When the map opens, it comes
 from VER: 206 and 64 are Remastered; 205, 63, 59 and 57 are 1.16.1; any other version is Remastered. A new map is
@@ -118,7 +118,7 @@ FMT-90: File > Save and Save as of a map that is not a project's map are refused
 format, with the reason, when the strings need more than 65535 bytes in STR (the 1.16.1 game reads no more); the user
 can make the texts shorter or save in the Remastered format. The strings of the dynamic triggers that the save builds
 count too. When the strings do not fit as they are, each save in these formats first leaves out the empty slots at the end
-of the table (a map can have 32727 slots for 100 texts, and each takes 2 bytes). Every other save (a project's map and its build, Export, the command line) keeps such strings in STRx, as
+of the table (a map can have 32727 slots for 100 texts, and each takes 2 bytes). Every other save (a project's map and its build, Export, the command line; not of a Cosmonarchy map: FMT-25) keeps such strings in STRx, as
 before, also the unused ones (a project's scripts and data can use a string by its id). Where strings must fit (File > Save and Save as
 in these formats, each save and export of a Cosmonarchy map), they count without the ones that nothing uses: when all of them do not fit STR,
 the save leaves out the strings that no field of the map (FMT-35) and no action of an unknown type uses, and the log of a File > Save says so. The other

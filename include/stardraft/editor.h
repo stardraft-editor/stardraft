@@ -79,6 +79,7 @@ inline int snapOnMap(float v, int g, int o, int size) {
 // they are (a Remastered tile or color can show wrong in the 1.16.1 game).
 enum class MapFormat : uint8_t { Remastered, Classic };
 constexpr size_t kClassicStrMax = 0xFFFF;  // the 1.16.1 game's STR: 16-bit offsets
+extern const char* const kModStrError;     // why a mod's save or export is refused when the strings need more
 // The format of a scenario's VER: 206 or 64 Remastered; 205, 63, 59 or 57 (the older versions) Classic; others
 // Remastered.
 MapFormat mapFormatOf(const Chk& chk);
@@ -914,11 +915,13 @@ public:
     // On: a Classic save is refused when the strings do not fit STR (the program's File > Save and Save as of a map that
     // is not a project's). Off (the default): they stay in STRx.
     void setClassicStringsRequired(bool on) { classicStringsRequired_ = on; }
-    bool dropsUnusedStrings() const { return classicStringsRequired_ || modSaves_; }  // (the mod's engine reads no STRx: also an export)
+    bool dropsUnusedStrings() const { return classicStringsRequired_ || savesForMod(); }  // (the mod's engine reads no STRx: also an export)
     // Whether the last save with setClassicStringsRequired left out the strings that nothing uses (all of them did not fit STR).
     bool savedWithoutUnusedStrings() const { return droppedStrings_; }
-    // On: a save for a mod on the 1.16.1 engine (Cosmonarchy BW): VER 206 -> 205 (another version stays), and the
-    // strings in STR as a Classic save writes them (the engine does not read STRx: the mod refused such a map).
+    // Each save and export is for a mod on the 1.16.1 engine: the version and the strings (STR) of a Classic save, and it is
+    // refused when the strings do not fit STR (the mod refuses a map with STRx or a Remastered version). Always with Cosmonarchy
+    // BW's game data, so that no save can forget it; setModSaves is for a map with other data.
+    bool savesForMod() const;
     void setModSaves(bool on) { modSaves_ = on; }
     // Players 1-8 (index 0-7): who controls the slot (IOWN, the editor's copy; OWNR when the map has no IOWN), the race (SIDE) and the
     // force (FORC). Players 9-12 (index 8-11): the slot and the race only (no force, no color). Forces 1-4: a name (a
