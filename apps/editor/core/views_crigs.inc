@@ -85,7 +85,7 @@ inline void crigStartMapPick(bool position, const std::string& current, const st
 // The pickers open at `at` under `from`. False when nothing was picked. `mapSet` (an area or a position): its list has
 // Select on the map..., and the value selected there goes to `mapSet` later (this returns false).
 inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at, stardraft::cmbw::CrigLine& l, int k,
-                          std::function<void(const std::string&)> mapSet = {}) {
+                          std::function<void(const std::string&)> mapSet = {}, int step = 0) {
     if (!l.command || k < 0 || k >= int(l.command->args.size())) return false;
     const auto& arg = l.command->args[size_t(k)];
     while (int(l.values.size()) <= k) l.values.push_back(stardraft::cmbw::crigFirstValue(*l.command, l.command->args[l.values.size()]));
@@ -93,7 +93,27 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
     const std::wstring title = crigArgLabel(*l.command, size_t(k));
     const Editor* ed = appState().ed.get();
     // (typed: the value pop-out's plain text, not the game text's dialog: the mod reads the line's bytes as they are)
+    // `step` (the mouse wheel over the chip, SHL-142): nothing opens. A list takes its next (1) or previous (-1) value, but not
+    // the rows that ask for more (type, select on the map, a value of the game); a number goes up or down by 1, with its operator and unit ("<= 5s") kept.
+    auto pickOne = [&](const std::wstring& t, std::vector<ListPickItem> items, const std::string& current, const draw::View& f, draw::Point p, std::string& got) {
+        if (!step) return h.pickOne(t, std::move(items), current, f, p, got);
+        std::erase_if(items, [](const ListPickItem& it) { return !it.value.empty() && (it.value[0] == '\x01' || it.value[0] == '['); });
+        const auto at = std::find_if(items.begin(), items.end(), [&](const ListPickItem& it) { return it.value == current; });
+        if (at == items.end() || (step < 0 ? at == items.begin() : at + 1 == items.end())) return false;
+        got = (at + step)->value;
+        return true;
+    };
+    auto stepNumber = [&] {
+        const size_t d = std::min(v.find_first_not_of("<>=! "), v.size()), end = std::min(v.find_first_not_of("0123456789", d), v.size());
+        const std::string unit = v.substr(end);  // ("5s")
+        if (end == d || end - d > 9 || (unit != "" && unit != "s" && unit != "ms")) return false;
+        const int n = std::atoi(v.substr(d, end - d).c_str()) + step;
+        if (n < 0) return false;
+        v = v.substr(0, d) + std::to_string(n) + unit;
+        return true;
+    };
     auto typed = [&] {
+        if (step) return arg.kind != "text" && arg.kind != "name" && stepNumber();
         const draw::Rect field{at.x, at.y - scale(2) - scale(stardraft::kit::kFieldH), at.x + scale(240), at.y - scale(2)};
         if (!shellEditValueBelow(const_cast<draw::View&>(from), field, title, v)) return false;
         if (arg.kind == "name" && v.find('"') == std::string::npos) {  // (a name is one word: a second one would be the next value)
@@ -112,7 +132,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         std::vector<ListPickItem> items = {{tr(L"Current player"), L"", "13"}};
         for (int p = 1; p <= 8; ++p) items.push_back(playerRow(p - 1, std::to_string(p)));
         std::string got;
-        if (!h.pickOne(tr(L"Player"), std::move(items), "13", from, at, got)) return false;
+        if (!pickOne(tr(L"Player"), std::move(items), "13", from, at, got)) return false;
         value.replace(value.size() - 3, 2, got);
         return true;
     };
@@ -120,6 +140,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
     // What is typed in the search is the last row ("Use value "5""), and Enter takes it when it is a number and `number`; the
     // value that is there is the first row when the list does not have it, so Enter keeps it. `before`: what the typed value goes after.
     auto pick = [&](std::vector<ListPickItem> items, bool number = false, const std::string& before = "") {
+        if (step && number) return typed();
         const bool own = (!v.empty() || kind == "values") && std::none_of(items.begin(), items.end(), [&](const ListPickItem& it) { return it.value == v; });
         items.insert(items.begin(), {tr(L"Type value\x2026"), L"", "\x01"});
         items[0].searchLabel = tr(L"Use value"), items[0].typedNumber = number;
@@ -132,7 +153,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         if (own) items.insert(items.begin(), {v.empty() ? std::wstring(tr(L"None")) : widen(v), L"", v});
         if (onMap) items.insert(items.begin() + 1 + own, {tr(L"Select on map\x2026"), L"", "\x01map"});  // (TRG-138)
         std::string got;
-        if (!h.pickOne(title, std::move(items), v, from, at, got)) return false;
+        if (!pickOne(title, std::move(items), v, from, at, got)) return false;
         if (got == "\x01map") {
             std::wstring what = widen(arg.name);
             if (!what.empty()) what[0] = wchar_t(towupper(what[0]));
@@ -181,14 +202,14 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         if (items.size() == 1 && !makes) return typed();
         if (!v.empty() && std::none_of(items.begin(), items.end(), [&](const ListPickItem& it) { return it.value == v; })) items.insert(items.begin(), {widen(v), L"", v});
         std::string got;
-        if (!h.pickOne(title, std::move(items), v, from, at, got)) return false;
+        if (!pickOne(title, std::move(items), v, from, at, got)) return false;
         if (got == "\x01") return typed();
         v = got;
         return true;
     }
     // True or false, 0 or 1: a click changes it; with variables in the map, or right after the command is added, a list of the two and the variables.
     if (kind == "bool" || kind == "flag") {
-        if (std::vector<ListPickItem> vars = variables(); !vars.empty() || v.find('$') != std::string::npos || gCtAdding) {
+        if (std::vector<ListPickItem> vars = variables(); !vars.empty() || v.find('$') != std::string::npos || gCtAdding || step) {
             const bool words = kind == "bool" || v == "true" || v == "false";
             vars.insert(vars.begin(), {{tr(L"on"), L"", words ? "true" : "1"}, {tr(L"off"), L"", words ? "false" : "0"}});
             return pick(std::move(vars));
@@ -259,19 +280,15 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         for (auto [o, n] : std::initializer_list<std::pair<const char*, const wchar_t*>>{
                  {">=", L"at least"}, {"<=", L"at most"}, {"==", L"exactly"}, {"!=", L"not"}, {">", L"more than"}, {"<", L"fewer than"}})
             ops.push_back({widen(o) + L"   " + tr(n), L"", o});
+        if (step && stepNumber()) return true;  // (the number; with a variable: the operator)
         std::string got;
         std::string cur = op;
         while (!cur.empty() && cur.back() == ' ') cur.pop_back();
-        if (!h.pickOne(title, std::move(ops), cur, from, at, got)) return false;
+        if (!pickOne(title, std::move(ops), cur, from, at, got)) return false;
         v = sp == std::string::npos ? "1" : old.substr(sp);
         std::vector<ListPickItem> vars = variables();
-        if (vars.empty()) {
-            if (!typed() && !gValueApplied) return v = old, false;  // (the number stays: the operator can be another one)
-        } else {
-            const std::string number = v;
-            if (!pick(std::move(vars), true) && !gValueApplied) return v = old, false;
-            if (v.empty()) v = number;
-        }
+        // (the operator is picked already: Esc or a click outside keeps it, with the number that was there)
+        if (const std::string number = v; !step && !(vars.empty() ? typed() : pick(std::move(vars), true))) v = number;
         v = got + " " + v;
         return true;
     }
@@ -306,7 +323,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
                 items.push_back({widen(w) + (it == named.end() ? L"" : L"   " + std::wstring(tr(it->second))), L"", w});
             }
             std::string got;
-            if (!h.pickOne(title, std::move(items), v, from, at, got)) return false;
+            if (!pickOne(title, std::move(items), v, from, at, got)) return false;
             v = got;
             if (arg.name == "op") return true;
             if (!stardraft::cmbw::crigOperationHasValue(got)) l.values.resize(size_t(k) + 1);
@@ -318,6 +335,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         return pick(std::move(items));
     }
     if (kind == "values") {  // (format's: a variable from the list goes after the ones that are there)
+        if (step) return false;
         std::vector<ListPickItem> vars = variables();
         if (vars.empty()) return typed();
         if (!v.empty())
@@ -335,11 +353,12 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
     return typed();
 }
 
-inline void ctCrigArgClick(CtPageHost& h, int k, const draw::View& from, draw::Rect r) {
+inline void ctCrigArgClick(CtPageHost& h, int k, const draw::View& from, draw::Rect r, int step) {
     const ClassicCrig* row = ctModelCrig(h.model());
     if (!row) return;
     auto set = [&h](const std::string& line) { ctSetCrigLine(h, line), h.buildEditor(); };  // (the details show it too)
     auto l = stardraft::cmbw::parseCrigLine(row->line);
+    if (step && (!l.command || k >= int(l.command->args.size()))) return;  // (a text)
     if (!l.command) {  // a line of text: typed
         std::string v = row->line;
         if (h.editText(tr(L"Line of the comment"), tr(L"Line of the comment"), v)) set(v);
@@ -366,7 +385,7 @@ inline void ctCrigArgClick(CtPageHost& h, int k, const draw::View& from, draw::R
         hp->buildEditor();
         setMessage(tr(L"Selected ") + widen(v));
     };
-    if (!crigEditValue(h, from, {r.left, r.bottom + scale(2)}, l, k, mapSet)) return;
+    if (!crigEditValue(h, from, {r.left, r.bottom + scale(2)}, l, k, mapSet, step)) return;
     // A whole recolor line pasted into a value (Tools > Cosmonarchy > Recolor preview's Copy: "recolor (1 0.8 0.8 1 1) 2"):
     // the action is that line.
     stardraft::cmbw::RecolorValue rv;

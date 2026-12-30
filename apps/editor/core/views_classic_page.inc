@@ -822,7 +822,7 @@ inline void ctSetCrigLine(CtPageHost& h, const std::string& line) {
     h.changed();
 }
 // A Cosmonarchy command's value chip (core/views_crigs.inc): its list or its typed value.
-inline void ctCrigArgClick(CtPageHost& h, int k, const draw::View& from, draw::Rect r);
+inline void ctCrigArgClick(CtPageHost& h, int k, const draw::View& from, draw::Rect r, int step = 0);  // (`step`: the mouse wheel, 1 or -1)
 // Edit as text (an entry's menu): the selected Cosmonarchy command's whole line, typed as the comment has it (also a
 // command that StarDraft 2 does not know yet; GitHub #316).
 inline void ctCrigEditText(CtPageHost& h) {
@@ -1280,7 +1280,12 @@ public:
     void addKey(int kind) override {
         if (const auto* v = dynamic_cast<const CtListView*>(entries)) v->addFromKey(kind);
     }
-    void chipStep(int kind, int i, int pi, int dir) override { ctStepValue(h_, kind, i, pi, dir); }
+    void chipStep(int kind, int i, int pi, int dir) override {
+        CtModel& m = h_.model();
+        if (m.kind != kind || m.entry != i) h_.selectEntry(kind, i);
+        if (!ctModelCrig(m)) ctStepValue(h_, kind, i, pi, dir);
+        else if (entries) ctCrigArgClick(h_, pi, *entries, {}, dir);
+    }
     void chipClick(int kind, int i, int pi, draw::Rect chip) override {
         if (entries) ctChipClick(h_, kind, i, pi, *entries, chip);
     }

@@ -139,6 +139,7 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   Marked: a value that the game cannot read, a text where a number must be and the other way round, a text compared with other than
   `==` and `!=`, a `format` whose text needs more values than it has, and a
   percent alone as hit points, shields or energy (`= 100%` is 1 point; it was a share of the maximum before).
+  An operator that is picked for a quota (`>= 3`) stays when Esc closes the number after it. Test: `cmbw-crig-operator-kept`.
 - MOD-47: Before a save of a Cosmonarchy map, the lines that the game skips ask "Save anyway" or "Cancel". The value problems are not part of this question.
 
 ### Establishing shot and recolor

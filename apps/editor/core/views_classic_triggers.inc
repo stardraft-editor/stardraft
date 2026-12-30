@@ -1370,7 +1370,7 @@ private:
                 chips_.push_back({r, kind, index, pi});
             } else if (e.type == kClassicCrigType ? pi >= 0 : pi >= kSavedChip) {  // a Cosmonarchy command's value, a campaign's
                 hit(r, [this, kind, index, pi, r] { host_.chipClick(kind, index, pi, r); }, L"", draw::Cursor::Hand);
-                if (e.type != kClassicCrigType) chips_.push_back({r, kind, index, pi});  // (a saved value's: the wheel)
+                chips_.push_back({r, kind, index, pi});  // (the wheel and Tab)
             }
         }
     }

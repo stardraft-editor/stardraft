@@ -89,6 +89,7 @@ SCREENS_PAGE = ["--gamemod", "{newdir}", "--workspace", "screens", "--size", "19
 WORKSPACES = ["map", "data", "triggers", "assets", "project", "briefing", "files", "aiscripts", "props", "players",
               "classictriggers", "classic"]  # main_sdl.cpp, kWorkspaceNames
 MODES = ["units", "terrain", "doodads", "sprites", "locations"]  # main_sdl.cpp, --mode
+CRIGNEW = ["--cmbw", "--size", "1600x1000", "--workspace", "classictriggers", "--key", "T", "--key", "Esc", "--key", "Q"]  # a new map's trigger, and Quick add
 
 # Dynamic triggers: the tour example imported (Import a .l file).
 DYN_TOUR = ["--workspace", "classictriggers", "--click", "240,114", "--click", "400,154",
@@ -814,6 +815,15 @@ CASES += [
     ("cmbw-crig-getter", ["--cmbw", "--size", "1600x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
                           "--type", "var", "--key", "Down", "--key", "Enter", "--key", "Esc", "--click", "1270,334", "--type", "player gas", "--key", "Enter",
                           "--type", "player 2", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
+    # SHL-142: the mouse wheel over the values of a command's row on a new map: Set race's player (one on) and race (two on),
+    # Deaths' numbers (three on and one back, one on) with their operators and the unit of time.
+    ("cmbw-crig-wheel", CRIGNEW + ["--type", "set race", "--key", "Enter", "--key", "Esc", "--wait", "300", "--wheel", "501,433,0,-1",
+                                   "--wheel", "556,433,0,-2", "--check", "classicrows"], "cmbw"),
+    ("cmbw-crig-wheel-number", CRIGNEW + ["--type", "deaths", "--key", "Down", "--key", "Enter", "--key", "Esc", "--wait", "300", "--wheel", "659,347,0,-4",
+                                          "--wheel", "659,347,0,1", "--wheel", "710,347,0,-1", "--check", "classicrows"], "cmbw"),
+    # MOD-126: an operator picked for a quota stays when Esc closes the number's window; the number stays too.
+    ("cmbw-crig-operator-kept", CRIGNEW + ["--type", "deaths", "--key", "Down", "--key", "Enter", "--key", "Esc", "--wait", "300", "--click", "659,347",
+                                           "--type", "at most", "--key", "Enter", "--key", "Esc", "--check", "classicrows"], "cmbw"),
     # MOD-38: a condition added with Add command to a new Comment after the last action: the line goes to the conditions
     # and the Comment is gone (GitHub 370: the program crashed).
     ("cmbw-crig-comment-condition", ["--cmbw", "--size", "1500x1000", "--workspace", "classictriggers", "--classictrig", "1:1:3", "--key", "Q",
@@ -10143,6 +10153,15 @@ CHECKS.update({"map-tiles-move-ground": check_terrain_move(True), "map-terrain-m
 # one tile: that tile.
 SELECT_EDGES = ["--key", "V", "--key", "Ctrl+0", "--drag", "700,302-838,432", "--drag", "709,310-713,314"]
 SCRIPTS["selnearest"] = "command options.selnearest\n"
+
+
+def check_crig_row(row):
+    return lambda output: None if re.search(r"^(?:condition|action) \d+ \(CRIG\): " + re.escape(row) + r"\s*$", output, re.M) else "no row " + row
+
+
+CHECKS.update({"cmbw-crig-wheel": check_crig_row("Set race: [Player 2], [protoss]"),
+               "cmbw-crig-wheel-number": check_crig_row("Deaths: [Anywhere], [Player 1], [all units], [>= 4], [<= 2s]"),
+               "cmbw-crig-operator-kept": check_crig_row("Deaths: [Anywhere], [Player 1], [all units], [<= 1], [<= 1s]")})
 CASES += [("map-select-touched", ["--rect"] + SELECT_EDGES, "map"),
           ("map-select-nearest", ["--script", "{script:selnearest}", "--rect"] + SELECT_EDGES, "map"),
           ("map-select-nearest-kept", ["--settings", "{setting:Settings/SelectNearestEdges=1}", "--rect"] + SELECT_EDGES, "map")]
