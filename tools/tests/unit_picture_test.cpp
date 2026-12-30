@@ -50,6 +50,36 @@ int main() {
         CHECK(!sim.running() && sim.draws().empty(), "it has no animation");
     }
     CHECK(sprites.imageFor(3) == -1 && !sprites.unitSprite(3, 0, ts), "no such unit: no picture");
+    {  // The Refinery: Init plays the half-built frame 1, Built the finished one, frame 0. The map shows the finished one.
+        Bytes script(2);
+        auto word = [&](int v) { script.push_back(uint8_t(v & 255)), script.push_back(uint8_t(v >> 8)); };
+        auto header = [&](std::initializer_list<std::pair<int, int>> anims) {  // "SCPE", its type (24 animations), their places
+            const int at = int(script.size());
+            for (const char c : {'S', 'C', 'P', 'E'}) script.push_back(uint8_t(c));
+            word(21), word(0);
+            for (int a = 0; a < 24; ++a) {
+                int to = 0;
+                for (const auto& [anim, place] : anims) to = anim == a ? place : to;
+                word(to);
+            }
+            return at;
+        };
+        auto play = [&](int frame) {  // playfram, wait 125, end
+            const int at = int(script.size());
+            script.push_back(0), word(frame), script.push_back(5), script.push_back(125), script.push_back(0x16);
+            return at;
+        };
+        const int half = play(1), done = play(0), last = play(4);
+        const int building = header({{0, half}, {15, last}, {16, done}}), other = header({{0, half}, {16, done}});
+        script[0] = uint8_t(script.size() & 255), script[1] = uint8_t(script.size() >> 8);
+        word(0), word(building), word(1), word(other), word(0xFFFF), word(0);
+        UnitSprites::Tables b = t;
+        b.imageScriptId = {0, 1}, b.iscripts = {script}, b.iscriptFiles = {"made.bin"};
+        UnitSprites made;
+        CHECK(made.loadTables(data, b, error), "the tables with a script load");
+        CHECK(made.script(0).initFrame == 0 && made.script(0).startFrame == 1, "a building that starts half-built shows finished");
+        CHECK(made.script(1).initFrame == 1, "an image that is not built in steps shows its first frame");
+    }
     std::printf("%d failures\n", failures);
     return failures ? 1 : 0;
 }

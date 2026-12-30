@@ -11,6 +11,10 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Triggers: when an update adds a choice to a list of a condition or an action, the choice has a dot until you use it.
 - Code panes: Ctrl+wheel changes the text size, and Ctrl+0 resets it.
 
+### Map
+
+- A Refinery on the map shows as the finished building. Before, it looked half built.
+
 ## 0.9.9.1
 
 **Better terrain painting, most of all on Cosmonarchy maps, and blocks that look and work the same everywhere.**

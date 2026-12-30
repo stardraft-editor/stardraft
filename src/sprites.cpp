@@ -309,6 +309,7 @@ void UnitSprites::loadScripts(const GameData& data, const std::vector<int>& scri
             size_t q = animOffset(int(img), anim);
             if (!q) continue;
             bool waited = anim != 0;  // past Init's first wait: startFrame is set
+            bool builtSeen = false, builtWaited = false;  // (Built's first frame, before it waits)
             for (int n = 0; n < 96 && q < d.size(); ++n) {
                 uint8_t op = d[q++];
                 if (op >= 0x45 || !kOpArgs[op]) break;
@@ -320,13 +321,17 @@ void UnitSprites::loadScripts(const GameData& data, const std::vector<int>& scri
                 case 0x00:  // playfram
                     if (anim == 0) sc.initFrame = arg;
                     if (!waited) sc.startFrame = arg, sc.startFrameTile = false;
+                    // (a building whose Init starts half-built and whose Built shows frame 0, as the Refinery: on the map it
+                    // is finished. AlmostBuilt, 15: only a building that is made in steps has it)
+                    if (anim == 16 && !builtSeen && !builtWaited && !arg && sc.startFrame && animOffset(int(img), 15)) sc.initFrame = 0;
+                    if (anim == 16) builtSeen = true;
                     break;
                 case 0x01:  // playframtile
                     if (!waited) sc.startFrame = arg, sc.startFrameTile = true;
                     break;
                 case 0x17: if (anim == 0 && !waited) sc.startFlipped = d[q] != 0; break;  // setflipstate
-                case 0x05: waited = waited || d[q]; break;                      // wait (0 ticks: goes on)
-                case 0x06: waited = waited || d[q] || d[q + 1]; break;          // waitrand
+                case 0x05: waited = waited || d[q], builtWaited = true; break;               // wait (0 ticks: goes on)
+                case 0x06: waited = waited || d[q] || d[q + 1], builtWaited = true; break;  // waitrand
                 case 0x08: case 0x0D: sc.over.push_back({arg, s8(2), s8(3)}); break;   // imgol, imgoluselo
                 case 0x0A: sc.over.push_back({arg, 0, 0}); break;                      // imgolorig
                 case 0x09: case 0x0E: sc.under.push_back({arg, s8(2), s8(3)}); break;  // imgul, imguluselo
