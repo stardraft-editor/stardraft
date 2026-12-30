@@ -77,7 +77,16 @@ public:
     // of them that no border has gets a shape in memory; its tiles are those of the nearest border (drawn), and so is its
     // value in the ISOM (savedShape).
     bool joined(uint16_t a, uint16_t b) const { return a < joinOf_.size() && b < joinOf_.size() && a != b && joinOf_[a] && joinOf_[a] == joinOf_[b]; }
+    bool isJoinedTerrain(uint16_t t) const { return t < joinOf_.size() && joinOf_[t]; }
     bool hasJoined() const { return !joins_.empty(); }
+    // Each group of joined terrains is also a terrain to paint with, "High Dirt (Dynamic)": an id of the brush only, which
+    // Editor::resolveDynamic changes into the terrain of the group that fits the ground at each corner.
+    static constexpr uint16_t kDynamicTerrain = 0xFF00;
+    static bool isDynamic(uint16_t t) { return t >= kDynamicTerrain; }
+    const std::vector<std::vector<uint16_t>>& joinedGroups() const { return joins_; }
+    std::string dynamicName(uint16_t t) const;
+    // The terrain of a dynamic one's group that stands on `ground`, best by its own border (0: none).
+    uint16_t joinedOn(uint16_t dynamic, uint16_t ground) const;
     // The steps from t to the nearest of `to` and the terrains joined with it.
     int joinDistance(uint16_t t, uint16_t to) const;
     // Two terrains that the ISOM can mix up where joined terrains meet: joined ones, or two grounds of joined ones.
@@ -187,6 +196,7 @@ private:
         std::unordered_map<uint32_t, std::pair<uint16_t, uint16_t>> drawn;
     };
     std::shared_ptr<JoinedShapes> found_;
+    bool mixesJoined(uint16_t left, uint16_t right) const;
     uint16_t strictShape(const std::array<uint16_t, 4>& corners) const;
     uint16_t joinedShape(const std::array<uint16_t, 4>& corners) const;
     bool strictRect(uint16_t left, uint16_t right, uint16_t& gameLeft, uint16_t& gameRight, uint16_t& tag) const;
@@ -295,6 +305,8 @@ public:
     // if a terrain is not valid for the tileset.
     bool apply(const std::vector<CornerValue>& locked);
     // The next apply keeps these corners as they are: its repair fits round them, and they do not start it (the terrain mask).
+    // The next apply paints a dynamic terrain (Editor::resolveDynamic): its terrains join, and the ground beside them stays.
+    void joinNextApply(bool on) { joinNext_ = on; }
     void holdNextApply(std::vector<std::pair<int, int>> corners) { holdNext_ = std::move(corners); }
     // A copy of the symmetry, on corners: x' = a x + b y + ox, y' = c x + d y + oy.
     struct CornerCopy {
@@ -468,6 +480,10 @@ private:
     // Per corner: a terrain joined with the painted one. It stays, and what the edit makes beside it fits any of the joined.
     std::vector<uint8_t> partner_;
     bool partnerAt(int x, int y) const { return partner_.size() == corners_.size() && partner_[size_t(y + 1) * (rectCols_ + 3) + (x + 1)] != 0; }
+    // (partner_: the ones whose neighbors only have to fit one of the joined terrains; stays_: the ones that also keep their
+    // terrain, as everything painted fits one of the joined)
+    std::vector<uint8_t> stays_;
+    bool joinNext_ = false;  // (joinNextApply)
     void findJoined();  // (load: the corners where joined terrains meet)
     void findLikes(const std::vector<CornerValue>& locked);
     // The edit's corners with the copies (IsomTerrainTable::levelCopy) that its terrains are there: a patch in the copy's

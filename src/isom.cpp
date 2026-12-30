@@ -309,6 +309,24 @@ std::unique_ptr<IsomTerrainTable> IsomTerrainTable::withExtras(const IsomTerrain
     return t;
 }
 
+std::string IsomTerrainTable::dynamicName(uint16_t t) const {
+    if (!isDynamic(t) || size_t(t - kDynamicTerrain) >= joins_.size()) return {};
+    const std::string name = terrainName(joins_[size_t(t - kDynamicTerrain)].front());
+    return name.substr(0, name.rfind(" (")) + " (Dynamic)";
+}
+
+uint16_t IsomTerrainTable::joinedOn(uint16_t dynamic, uint16_t ground) const {
+    if (!isDynamic(dynamic) || size_t(dynamic - kDynamicTerrain) >= joins_.size()) return 0;
+    const auto& of = joins_[size_t(dynamic - kDynamicTerrain)];
+    for (uint16_t m : of)
+        if (ownGround(m) == ground) return m;
+    for (uint16_t m : of) {
+        const std::vector<uint16_t> grounds = groundsOf(m);
+        if (std::find(grounds.begin(), grounds.end(), ground) != grounds.end()) return m;
+    }
+    return 0;
+}
+
 int IsomTerrainTable::joinDistance(uint16_t t, uint16_t to) const {
     int d = distance(t, to);
     if (to < joinOf_.size() && joinOf_[to])
@@ -384,12 +402,30 @@ uint16_t IsomTerrainTable::joinedShape(const std::array<uint16_t, 4>& c) const {
     return it->second;
 }
 
+// Two diamonds, each with a border (or an inside) of its own, that are of two borders of one group of joined terrains.
+bool IsomTerrainTable::mixesJoined(uint16_t left, uint16_t right) const {
+    const Pair *pl = pairOf(left), *pr = pairOf(right);
+    if (pl == pr) return false;  // (one border, or no border at all)
+    auto group = [&](const Pair* p, uint16_t shape) {
+        if (p) return isJoinedTerrain(p->b) ? joinOf_[p->b] : isJoinedTerrain(p->a) ? joinOf_[p->a] : uint16_t(0);
+        const uint16_t t = corners(shape)[0];
+        return isJoinedTerrain(t) ? joinOf_[t] : uint16_t(0);
+    };
+    return group(pl, left) || group(pr, right);
+}
+
 std::pair<uint16_t, uint16_t> IsomTerrainTable::drawn(uint16_t left, uint16_t right) const {
-    if (!found_ || (!isJoined(left) && !isJoined(right))) return {left, right};
+    if (!found_) return {left, right};
+    const bool strict = !isJoined(left) && !isJoined(right);
+    if (strict && (left == right || !mixesJoined(left, right))) return {left, right};
     const auto l = corners(left), r = corners(right);
     const std::lock_guard<std::mutex> hold(found_->lock);
     const auto [it, first] = found_->drawn.try_emplace(uint32_t(left) << 16 | right);
-    if (first) it->second = findDrawn(l, r);
+    if (first) {
+        uint16_t gl = 0, gr = 0, tag = 0;
+        it->second = strict && strictRect(left, right, gl, gr, tag) ? std::pair{left, right} : findDrawn(l, r);
+        if (strict && !it->second.first) it->second = {left, right};
+    }
     return it->second;
 }
 
@@ -440,9 +476,9 @@ uint16_t IsomTerrainTable::templateShape(uint16_t shape) const {
 }
 
 bool IsomTerrainTable::templateRect(uint16_t left, uint16_t right, uint16_t& gameLeft, uint16_t& gameRight, uint16_t& tag) const {
-    if (isJoined(left) || isJoined(right)) {
+    if (const auto to = drawn(left, right); to != std::pair{left, right}) {
         gameLeft = left, gameRight = right, tag = 0;
-        std::tie(left, right) = drawn(left, right);
+        std::tie(left, right) = to;
         if (!left) return false;
     }
     return strictRect(left, right, gameLeft, gameRight, tag);
@@ -1189,7 +1225,7 @@ void IsomGrid::dropClashes(std::vector<CornerValue>& asked, const std::vector<st
     auto clashes = [&](int x, int y, uint16_t t) {
         int n = 0;
         for (const auto& e : nb)
-            if (const auto i = at.find({x + e[0], y + e[1]}); i != at.end()) n += table_->distance(t, i->second) > 1;
+            if (const auto i = at.find({x + e[0], y + e[1]}); i != at.end()) n += table_->distance(t, i->second) > 1 && !table_->joined(t, i->second);
         return n;
     };
     const std::set<std::pair<int, int>> kept(hold.begin(), hold.end());
@@ -1300,7 +1336,7 @@ std::vector<CornerValue> IsomGrid::giveWay(const std::vector<CornerValue>& locke
     for (size_t i = edit; i < near.size(); ++i) {
         const auto [x, y] = near[i];
         const size_t at = idx(x, y);
-        if (partnerAt(x, y)) continue;
+        if (stays_.size() == corners_.size() && stays_[at]) continue;
         // The way from its terrain to the painted one: down to the first that is under both, and up from there.
         const std::vector<uint16_t>& own = owns[to[at]];
         way.clear();
@@ -1336,6 +1372,7 @@ bool IsomGrid::apply(const std::vector<CornerValue>& asked) {
     const std::vector<std::pair<int, int>> hold = std::move(holdNext_);
     holdNext_.clear();
     copies_ = std::exchange(copiesNext_, {});
+    const bool join = std::exchange(joinNext_, false);
     if (!table_ || asked.empty()) return false;
     for (const auto& c : asked)
         if (!table_->isTerrain(c.terrain)) return false;
@@ -1363,7 +1400,7 @@ bool IsomGrid::apply(const std::vector<CornerValue>& asked) {
     findLikes(locked);
     const uint16_t terrain = locked.front().terrain;
     const std::vector<uint16_t> grounds = table_->groundsOf(terrain);
-    if (grounds.size() > 1) {
+    if (grounds.size() > 1 && !join) {
         // (none of them there: the one nearest to the terrains there, so a stroke on Dirt makes the way up to it; one with
         // only the center tiles of the ground is taken where it is, never made)
         std::vector<int> count(grounds.size(), 0), far(grounds.size(), 0);
@@ -1411,21 +1448,31 @@ bool IsomGrid::apply(const std::vector<CornerValue>& asked) {
     }
     painted_ = terrain;
     const bool own = table_->hasExtras();
-    partner_.clear();
+    partner_.clear(), stays_.clear();
     if (table_->hasJoined()) {
         std::set<uint16_t> painted;
         for (const auto& c : locked) painted.insert(c.terrain);
+        std::map<uint16_t, bool> fits;  // (per joined terrain: everything painted fits its group)
         for (size_t i = 0; i < n; ++i) {
-            if (locked_[i] || !corners_[i] || painted.count(corners_[i]) || std::none_of(painted.begin(), painted.end(), [&](uint16_t t) { return table_->joined(t, corners_[i]); })) continue;
-            if (partner_.empty()) partner_.assign(n, 0);
-            partner_[i] = 1;
+            const uint16_t t = corners_[i];
+            if (locked_[i] || !table_->isJoinedTerrain(t)) continue;
+            const auto [it, first] = fits.try_emplace(t, true);
+            if (first) it->second = std::all_of(painted.begin(), painted.end(), [&](uint16_t p) { return table_->joinDistance(p, t) <= 1; });
+            if (partner_.empty()) partner_.assign(n, 0), stays_.assign(n, 0);
+            partner_[i] = 1, stays_[i] = it->second;
         }
+        if (join)
+            for (const auto& c : locked)
+                if (isCorner(c.x, c.y) && table_->isJoinedTerrain(c.terrain)) {
+                    if (partner_.empty()) partner_.assign(n, 0), stays_.assign(n, 0);
+                    partner_[size_t(c.y + 1) * (rectCols_ + 3) + (c.x + 1)] = 1;
+                }
     }
     cornersBefore_ = own ? corners_ : std::vector<uint16_t>();
     if (storedCorners_.size() != cornersBefore_.size()) storedCorners_ = cornersBefore_;
     leave_.clear();
     given_.clear(), ways_.clear(), wayOf_.clear();
-    if (own && held_.empty()) given_ = giveWay(locked, grounds.size() > 1 ? strokeGround_ : uint16_t(0));
+    if (own && held_.empty() && !join) given_ = giveWay(locked, grounds.size() > 1 ? strokeGround_ : uint16_t(0));
     if (own) {
         // The strict rules first. Where they leave a diamond with no shape (another ground of the terrain that may not be
         // used, no more room), without them, and then with more room; the best of these.
@@ -1452,7 +1499,7 @@ bool IsomGrid::apply(const std::vector<CornerValue>& asked) {
                     return true;
                 }), chosen.end());
                 corners_ = cornersBefore_, shapes_ = shapes, source_ = source;
-                if (held_.empty()) given = giveWay(chosen, 0);
+                if (held_.empty() && !join) given = giveWay(chosen, 0);
                 clash.clear(), n = 0, ++freed;
             }
             if (n || freed) corners_ = cornersBefore_, shapes_ = shapes, source_ = source;
@@ -1621,9 +1668,9 @@ void IsomGrid::settleFrom(const std::vector<CornerValue>& seeds, bool markSource
     if (limited && !markSource)  // (a repair: what the edit painted stays)
         for (size_t i = 0; i < locked_.size(); ++i)
             if (locked_[i]) processed[i] = 1;
-    if (partner_.size() == n)
+    if (stays_.size() == n)
         for (size_t i = 0; i < n; ++i)
-            if (partner_[i]) processed[i] = 1;
+            if (stays_[i]) processed[i] = 1;
     const std::vector<uint16_t> ringGrounds = ringOf_ ? table_->groundsOf(ringOf_) : std::vector<uint16_t>();
     uint16_t terrains = table_->terrainCount();
     while (table_->isTerrain(uint16_t(terrains + 1))) ++terrains;  // (the copies: levelCopy)
@@ -1947,7 +1994,11 @@ bool IsomGrid::fixRectMinimal(int rx, int ry, uint16_t prefer, bool stacks, bool
         for (auto [cx, cy] : changed)
             for (auto [dx, dy] : {std::pair{-1, 0}, std::pair{1, 0}, std::pair{0, -1}, std::pair{0, 1}}) {
                 int x = cx + dx, y = cy + dy;  // diamond centers touching this corner
-                if (inGrid(x, y) && !table_->shapeFor(cornersOf(x, y))) return false;
+                if (!inGrid(x, y)) continue;
+                const uint16_t s = table_->shapeFor(cornersOf(x, y));
+                // (the fix for a rect with no piece makes no new place where joined terrains meet: Jungle beside High Dirt
+                // (Jungle) would become Dirt)
+                if (!s || (pieces && table_->isJoined(s))) return false;
             }
         return true;
     };
