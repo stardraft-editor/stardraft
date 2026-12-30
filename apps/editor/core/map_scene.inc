@@ -272,12 +272,14 @@ bool unitIsCloaked(const Unit& u) { return (u.state & u.validState & UnitState::
 // How far a cloaked unit's cloak goes (of the game's 0 to 8): half, so that it can still be seen and picked.
 constexpr int kCloakLevel = 4;
 constexpr int kLiftHeight = 42;  // (a lifted building's height over its shadow, pixels)
-// Doors and traps (map sprites that are units, and their doodads): the Disabled flag opens a door and hides a trap (iscript
-// animation 24); without it a door is closed and a trap is out (23, what StarEdit's own picture plays).
+// Doors and traps (map sprites that are units, and their doodads): the Disabled flag opens a door (iscript animation 24);
+// without it a door is closed (23). A trap is dormant (24) with the flag and without it, as in the game until a unit is near.
 constexpr int kAnimEnabled = 23, kAnimDisable = 24;
 bool spriteHasState(const UnitSprites& sp, const MapSprite& m, int image) {
     return !(m.flags & SpriteFlag::DrawAsSprite) && image >= 0 && sp.animOffset(image, kAnimDisable) && sp.animOffset(image, kAnimEnabled);
 }
+bool spriteIsTrap(uint16_t unit) { return unit == 203 || (unit >= 209 && unit <= 213); }  // (missile, gun and flame traps of the floor and the walls)
+bool spriteShowsOff(const MapSprite& m) { return (m.flags & SpriteFlag::Disabled) || (!(m.flags & SpriteFlag::DrawAsSprite) && spriteIsTrap(m.id)); }
 // The animation played to its rest at once.
 void playToRest(SpriteSim& sim, int anim) {
     sim.takeHandoff();
@@ -347,8 +349,8 @@ UnitAnim& mapSpriteAnim(const MapSprite& m) {
         bool flip = false;
         const int image = sp.mapSpriteImage(m.id, !(m.flags & SpriteFlag::DrawAsSprite), app.ed->era(), frame, flip);
         it->second.main = SpriteSim(sp, image, 0, 0, uint32_t(m.x) * 31u + m.y, app.ed->tileset().era);
-        if (spriteHasState(sp, m, image)) it->second.off = (m.flags & SpriteFlag::Disabled) != 0, playToRest(it->second.main, it->second.off ? kAnimDisable : kAnimEnabled);
-    } else if (const bool off = (m.flags & SpriteFlag::Disabled) != 0; off != it->second.off) {
+        if (spriteHasState(sp, m, image)) it->second.off = spriteShowsOff(m), playToRest(it->second.main, it->second.off ? kAnimDisable : kAnimEnabled);
+    } else if (const bool off = spriteShowsOff(m); off != it->second.off) {
         it->second.off = off;
         it->second.main.playAnim(off ? kAnimDisable : kAnimEnabled);
         if (!app.animate && !app.animateSprites) playToRest(it->second.main, off ? kAnimDisable : kAnimEnabled);

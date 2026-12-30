@@ -191,7 +191,7 @@ except that layers are flattened into the sections.
   the map is refused. Symmetry places copies.
 - OBJ-118: What Disabled does in the game: a plain sprite (DrawAsSprite) ignores it, so the Inspector and Sprite properties show it
   there only when it is set. A door is open and units walk through it; a trap stays hidden and never attacks (an enabled one is
-  hidden too until an enemy is near, the map shows it out so that the two differ); any other unit cannot move or attack, and units walk
+  hidden too until an enemy is near, so the map shows both in the same way); any other unit cannot move or attack, and units walk
   through it.
   A unit whose script has no animation 15 can stop the game when the map starts: the tooltip says so, and Check
   map lists such sprites and can enable them (one undo step). Test: `map-check-disabled`.

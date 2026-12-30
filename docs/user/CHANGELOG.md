@@ -17,6 +17,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Symmetry lines are easier to see on light terrain, such as snow.
 - Protected terrain: painting beside protected tiles no longer changes the terrain on the other side of them.
 - Terrain in a small window: the Minimap gets smaller, so that the list of terrains always shows. Before, the tools could cover the whole side.
+- Gun, missile and flame traps show as they are in the game until a unit comes near: closed. Before, the map showed them open, ready to attack.
 - Isometric brush: with size 0.5, a click on the same terrain gives new variants only to the place you click. Before, up to 4 places changed.
 
 ### Look and words

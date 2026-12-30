@@ -198,6 +198,8 @@ std::string shotMapState() {
     s += " lastowner=" + (!ed.units().empty() ? std::to_string(int(ed.units().back().owner) + 1) : std::string("-"));
     s += " palette=" + std::to_string(app.palette) + " tool=" + std::to_string(currentTool());
     s += " sprites=" + std::to_string(ed.sprites().size()) + " spritesel=" + std::to_string(app.selSprites.size());
+    // (the doors and traps as last painted: open doors and dormant traps)
+    s += " spritesoff=" + std::to_string(std::count_if(gAnims.begin(), gAnims.end(), [](const auto& a) { return (a.first >> 62) == 1 && a.second.off; }));
     s += " doodadsel=" + std::to_string(app.selDoodads.size()) + " doodad=";
     if (!app.selDoodads.empty() && app.selDoodads[0] >= 0 && size_t(app.selDoodads[0]) < ed.doodads().size()) {
         const Doodad& d = ed.doodads()[size_t(app.selDoodads[0])];

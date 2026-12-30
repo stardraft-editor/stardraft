@@ -10156,6 +10156,11 @@ SCRIPTS["selnearest"] = "command options.selnearest\n"
 # A small window (SHL-7): the minimap gives its room to the Terrain palette, whose list has Platform to click.
 CASES += [("map-terrain-list-short", ["--mode", "terrain", "--size", "1000x600", "--click", "170,517"], "map")]
 CHECKS["map-terrain-list-short"] = lambda o: None if re.search(r"^click 170,517: .*: Painting Platform", o, re.M) else "the list has no Platform to click"
+# VIEW-101: a gun trap that is a unit's sprite shows dormant as it is placed (not disabled).
+CASES += [("map-sprite-trap", ["--mode", "sprites", "--size", "1300x1000", "--click", "150,558", "--type", "trap", "--wait", "300", "--wheel", "200,750,0,-20",
+                               "--wait", "300", "--click", "118,812", "--click", "500,450", "--key", "Esc"], "map")]
+CHECKS["map-sprite-trap"] = lambda o: None if re.search(r"^click 500,450: .*: Placed sprite Floor Gun Trap  #209", o, re.M) and " spritesoff=1 " in states(o)[-1][1] + " " \
+    else "the trap is not placed, or not dormant"
 
 
 def check_crig_row(row):
