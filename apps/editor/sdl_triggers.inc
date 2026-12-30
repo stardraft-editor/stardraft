@@ -540,5 +540,12 @@ void sdlTrigBlocksCheck() {
         return s;
     };
     if (t) std::printf("blocks: %s\n", say(say, t->actions, {{}, 1}).c_str());
+    int over = 0;  // (a block's warning sign on one of its values)
+    for (const auto& sign : gTP.issueHelp)
+        for (const auto& p : gTP.params) {
+            RECT both;
+            over += IntersectRect(&both, &sign.first, &p.r) != 0;
+        }
+    std::printf("warning signs: %d, on a value: %d\n", int(gTP.issueHelp.size()), over);
     if (t) std::printf("trigger comment \"%s\"; %d plays, last \"%s\"\n", t->comment.c_str(), gSoundAsks, gSoundAsked.c_str());
 }

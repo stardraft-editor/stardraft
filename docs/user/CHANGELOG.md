@@ -2,6 +2,12 @@
 
 StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, for Windows, macOS and Linux.
 
+## 0.9.10
+
+### Triggers and briefings
+
+- Triggers: the warning icon of a condition or an action no longer covers its text.
+
 ## 0.9.9.1
 
 **Better terrain painting, most of all on Cosmonarchy maps, and blocks that look and work the same everywhere.**

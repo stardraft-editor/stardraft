@@ -6542,6 +6542,9 @@ CASES += [(f"triggers-file-{name}", ["--newproject", "{newdir}", "--workspace", 
 CASES += [("data-triggers-sound-comment", MULTI[:10] + ["--click", "460,371", "--type", "play wav", "--key", "Enter", "--click", "470,378", "--wait", "200",
            "--type", "blastcan", "--key", "Enter", "--wait", "100", "--click", "530,378", "--click", "440,160", "--type", "One", "--key", "Enter", "--type", "Two",
            "--key", "Tab", "--wait", "100", "--check", "trigblocks"], "data")]
+# The warning sign of a block is beside its text, not on it, where the text just fits the pane.
+CASES += [("data-triggers-warning-sign", MULTI[:10] + ["--click", "460,371", "--type", "transmission", "--key", "Enter", "--wait", "100", "--size", "1160x900",
+                                                       "--check", "trigblocks"], "data")]
 # TRG-206: the same trigger with the compact list.
 CASES += [("data-triggers-compact", MULTI + ["--command", "view.triggers.compact"], "data")]
 # Timers (TRG-207 to TRG-214): the form of a timer with the mouse on When it ends, its length, a timer with two problems, the
@@ -8365,6 +8368,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "triggers-file-keep": lambda o: None if "the file has the edits" in o and "then is in the file" in o else "the edits were not kept",
           "map-file-watch": lambda o: None if 'filewatch: unchanged stays, first check waits, then "Blood Bath", 1 tabs, message "Another program changed' in o else "not read again",
           "map-unit-create-location": lambda o: None if re.search(r"^ui after: .* locations=2 ", o, re.M) else "no second location",
+          "data-triggers-warning-sign": lambda o: None if "warning signs: 1, on a value: 0" in o else "the warning sign is on a value, or not there",
           "data-triggers-sound-comment": lambda o: None if 'trigger comment "One\nTwo"; 1 plays, last "sound\\bullet\\blastcan.wav"' in o.replace("\r", "") else "the comment or the play is not there",
           "map-import-settings": check_import_settings('title "Blood Bath"', "players 6/5/0/0 6/5/0/1 6/5/0/2 6/5/0/3 ", "; 1 undo steps"),
           "map-import-settings-undo": check_import_settings('title "Challenger"', "players 6/5/0/0 6/5/0/1 0/2/0/2 0/1/0/3 ", "; 0 undo steps"),

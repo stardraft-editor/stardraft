@@ -1513,7 +1513,9 @@ private:
             int hgt = scale(22);
             const int own = d && d->own ? scale(22) : 0;  // (an own block's icon before its sentence)
             const int notW = cond ? scale(40) : 0;  // a condition's NOT button (before on/off)
-            if (d) hgt = sentence(c, *d, call, textX + own + (d->lists.empty() ? 0 : scale(18)), 0, w - scale(130) - notW - own - (d->lists.empty() ? 0 : scale(18)), me, true, false, false);
+            const auto issues = trigIssuesOf(&call);
+            const int warnW = issues.empty() || dim ? 0 : scale(22);  // the sign of its problems, before those: the text stays off it
+            if (d) hgt = sentence(c, *d, call, textX + own + (d->lists.empty() ? 0 : scale(18)), 0, w - scale(130) - notW - warnW - own - (d->lists.empty() ? 0 : scale(18)), me, true, false, false);
             const int padY = rowPad();
             RECT head{x, y, x + w, y + hgt + 2 * padY};
             const bool container = d && !d->lists.empty();
@@ -1552,11 +1554,11 @@ private:
                 sx += scale(18);
             }
             if (own) c.icon({sx, y + padY + scale(3), sx + scale(16), y + padY + scale(19)}, int(trigOwnIcon(*d)), dim ? kFaint : kDim, scale(16)), sx += own;
-            if (d) sentence(c, *d, call, sx, y + padY, w - (sx - x) - scale(100) - notW, me, dim, true, true);
+            if (d) sentence(c, *d, call, sx, y + padY, w - (sx - x) - scale(100) - notW - warnW, me, dim, true, true);
             else text(c, {textX, y + padY, x + w, y + padY + scale(22)}, (call.def.rfind(TriggerDef::kOwnPrefix, 0) == 0 ? tr(L"Not in Definitions: ") + widen(call.def.substr(std::strlen(TriggerDef::kOwnPrefix))) : tr(L"Unknown block: ") + widen(call.def)), kTrigRed, draw::kMiddle);
             const size_t lineAt = gTP.lines.size();
             gTP.lines.push_back({me, head, {x, y, x + scale(20), head.bottom}, head, container});
-            if (const auto issues = trigIssuesOf(&call); !issues.empty() && !dim) {
+            if (warnW) {
                 COLORREF tc;
                 const std::wstring tt = trigIssueText(issues, tc);
                 const int bx = head.right - scale(28) * 3 - scale(34) - notW;
