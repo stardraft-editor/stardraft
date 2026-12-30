@@ -238,6 +238,12 @@ public:
     // The terrain a brush of the given terrain paints at a map pixel: a mod terrain's variant for the ground there
     // (Tileset::ModTerrain::variantOf), the same one for the whole stroke; else the terrain itself.
     uint16_t brushTerrain(int px, int py, uint16_t terrain);
+    // The first terrain of a dynamic one's group (its center tiles are those of each of them); any other terrain: itself.
+    uint16_t plainTerrain(uint16_t t) const {
+        const IsomTerrainTable* table = isomTable();
+        const size_t k = IsomTerrainTable::isDynamic(t) ? size_t(t - IsomTerrainTable::kDynamicTerrain) : SIZE_MAX;
+        return table && k < table->joinedGroups().size() ? table->joinedGroups()[k].front() : t;
+    }
     // Corners of a dynamic terrain (IsomTerrainTable::kDynamicTerrain) get the terrain of its group whose ground is beside
     // them; one with no ground beside it gets that of the nearest corner that has one.
     // False: none of them is dynamic.

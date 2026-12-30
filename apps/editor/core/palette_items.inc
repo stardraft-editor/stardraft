@@ -156,7 +156,11 @@ std::vector<PaletteUnit> paletteItems(AppState& app) {
         // after High Dirt. (A mod's own terrains: Cosmonarchy tabs; a mod terrain whose ground is not in the list: at the end.)
         const auto& mods = ed.tileset().modTerrains;
         std::vector<bool> listed(mods.size(), false);
-        auto add = [&](int value, const std::wstring& label) {
+        // (the Isometric brush's: each group of terrains that join has a dynamic one, before the first of the group)
+        const auto* groups = app.terrainRect || !ed.isomTable() ? nullptr : &ed.isomTable()->joinedGroups();
+        std::function<void(int, const std::wstring&)> add = [&](int value, const std::wstring& label) {
+            for (size_t k = 0; groups && k < groups->size(); ++k)
+                if (const uint16_t dynamic = uint16_t(IsomTerrainTable::kDynamicTerrain + k); int((*groups)[k].front()) == value) add(dynamic, widen(ed.terrainName(dynamic)));
             PaletteUnit u;
             u.value = value, u.order = int(out.size()), u.label = label;
             u.section = std::wstring(tr(kTilesetNames[ed.era() & 7])) + L" terrain";

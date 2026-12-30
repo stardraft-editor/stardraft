@@ -1303,7 +1303,7 @@ uint16_t Editor::brushTerrain(int px, int py, uint16_t terrain) {
 
 void Editor::paintTerrain(int px, int py, uint16_t terrain, int brushSize) {
     if (!isomOk_) return;
-    if (protectedCount_ || !terrainMask_.empty() || copyOptions_.terrain >= 0 ||
+    if (protectedCount_ || !terrainMask_.empty() || copyOptions_.terrain >= 0 || IsomTerrainTable::isDynamic(terrain) ||
         std::any_of(copyOptions_.choices.begin(), copyOptions_.choices.end(), [](const CopyChoice& c) { return c.terrain >= 0; })) {
         // The common brush path resolves each copy's terrain and keeps protected tiles.
         paintBrush(px, py, terrain, Brush{Brush::Diamond, float(std::max(1, brushSize))});
@@ -2603,6 +2603,10 @@ void Editor::clearMasks() {
 void Editor::setTerrainMask(std::vector<uint16_t> terrains) {
     terrainMask_ = std::move(terrains);
     terrainMaskIds_ = terrainMask_;
+    if (const IsomTerrainTable* table = isomTable())  // (High Dirt (*): each High Dirt)
+        for (uint16_t t : terrainMask_)
+            if (const size_t k = size_t(t) - IsomTerrainTable::kDynamicTerrain; IsomTerrainTable::isDynamic(t) && k < table->joinedGroups().size())
+                terrainMaskIds_.insert(terrainMaskIds_.end(), table->joinedGroups()[k].begin(), table->joinedGroups()[k].end());
     // (as brushTerrain: a mod terrain's brush can paint the terrains with its set)
     for (uint16_t t : terrainMask_)
         if (const Tileset::ModTerrain* own = tileset_.modTerrain(t); own && !own->pieces.empty())

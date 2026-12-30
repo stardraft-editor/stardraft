@@ -121,6 +121,7 @@ void tintPicture(Sprite& art, const Tileset& ts, const PictureTiles& shown) {
 draw::Bitmap* paletteBitmap(Mode what, int value, int owner, bool iconFrame = false, bool sprite = false) {
     if (!gState.ed || !gState.ed->isOpen() || value < 0) return nullptr;
     Editor& ed = *gState.ed;
+    if (what == Mode::Terrain) value = ed.plainTerrain(uint16_t(value));
     const int mode = gState.carbot ? 2 : gState.quality == GraphicsQuality::SD ? 0 : 1;
     const bool unitKind = what == Mode::Units && !iconFrame;
     // (the icons' color: the game's yellow, or the accent: its pictures again when it changes)
