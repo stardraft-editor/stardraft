@@ -644,7 +644,28 @@ void Editor::buildModTable() {
         const std::vector<uint16_t> grounds = IsomTerrainTable::gameGrounds(*game);
         for (uint16_t id = 1; id < grounds.size(); ++id)
             if (grounds[id] && game->isTerrain(id)) addSame(id, grounds[id]);
-        modTable_ = IsomTerrainTable::withExtras(*game, extras, std::max<uint16_t>(game->shapeEnd(), uint16_t(tiles->shapeCount())), same);
+        // The terrains with the same center tiles and height, on grounds of one height: Hot Lava (Jungle) and Lava (Dirt) are one
+        // lava where they meet. Not one that is on another of them.
+        std::vector<std::vector<uint16_t>> joined;
+        auto groundOf = [&](uint16_t id) { const Tileset::ModTerrain* m = tileset_.modTerrain(id); return m ? m->ground : id < grounds.size() ? grounds[id] : uint16_t(0); };
+        auto above = [&](uint16_t a, uint16_t b) {
+            for (int n = 0; n < 16 && a; ++n)
+                if ((a = groundOf(a)) == b) return true;
+            return false;
+        };
+        for (const auto& [id, tilesOf] : inside) {
+            if (tilesOf.empty() || !groundOf(id) || height(id) < 0) continue;
+            const auto fits = [&, id = id, &tilesOf = tilesOf](const std::vector<uint16_t>& of) {
+                return std::all_of(of.begin(), of.end(), [&](uint16_t o) {
+                    return inside.at(o) == tilesOf && height(o) == height(id) && height(groundOf(o)) == height(groundOf(id)) && !above(o, id) && !above(id, o);
+                });
+            };
+            const auto of = std::find_if(joined.begin(), joined.end(), fits);
+            if (of != joined.end()) of->push_back(id);
+            else joined.push_back({id});
+        }
+        std::erase_if(joined, [](const auto& of) { return of.size() < 2; });
+        modTable_ = IsomTerrainTable::withExtras(*game, extras, std::max<uint16_t>(game->shapeEnd(), uint16_t(tiles->shapeCount())), same, joined);
     }
 }
 
