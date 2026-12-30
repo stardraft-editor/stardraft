@@ -79,7 +79,7 @@ public:
     bool joined(uint16_t a, uint16_t b) const { return a < joinOf_.size() && b < joinOf_.size() && a != b && joinOf_[a] && joinOf_[a] == joinOf_[b]; }
     bool isJoinedTerrain(uint16_t t) const { return t < joinOf_.size() && joinOf_[t]; }
     bool hasJoined() const { return !joins_.empty(); }
-    // Each group of joined terrains is also a terrain to paint with, "High Dirt (Dynamic)": an id of the brush only, which
+    // Each group of joined terrains is also a terrain to paint with, "High Dirt (*)": an id of the brush only, which
     // Editor::resolveDynamic changes into the terrain of the group that fits the ground at each corner.
     static constexpr uint16_t kDynamicTerrain = 0xFF00;
     static bool isDynamic(uint16_t t) { return t >= kDynamicTerrain; }
@@ -484,6 +484,11 @@ private:
     // terrain, as everything painted fits one of the joined)
     std::vector<uint8_t> stays_;
     bool joinNext_ = false;  // (joinNextApply)
+    // Joined terrains may meet at these corners in this edit: each of them was of a joined plateau before it, or the stroke is a dynamic one. (A
+    // terrain painted as itself, High Dirt (Mud), gets its own ground round it.)
+    std::vector<uint8_t> joinedPlaces() const;  // (per corner: of a plateau that has joined terrains somewhere)
+    bool mayJoin(std::initializer_list<std::pair<int, int>> corners) const;
+    bool mayJoinAt(int x, int y) const { return mayJoin({{x - 1, y}, {x, y - 1}, {x + 1, y}, {x, y + 1}}); }  // (a diamond's)
     void findJoined();  // (load: the corners where joined terrains meet)
     void findLikes(const std::vector<CornerValue>& locked);
     // The edit's corners with the copies (IsomTerrainTable::levelCopy) that its terrains are there: a patch in the copy's

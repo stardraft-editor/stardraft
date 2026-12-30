@@ -311,8 +311,14 @@ std::unique_ptr<IsomTerrainTable> IsomTerrainTable::withExtras(const IsomTerrain
 
 std::string IsomTerrainTable::dynamicName(uint16_t t) const {
     if (!isDynamic(t) || size_t(t - kDynamicTerrain) >= joins_.size()) return {};
-    const std::string name = terrainName(joins_[size_t(t - kDynamicTerrain)].front());
-    return name.substr(0, name.rfind(" (")) + " (Dynamic)";
+    const auto& of = joins_[size_t(t - kDynamicTerrain)];
+    std::string name = terrainName(of.front());
+    name = name.substr(0, name.find(" ("));
+    // (Asphalt (High Dirt): High Asphalt, as another group is Asphalt (Dirt) and the like)
+    const auto level = [](const std::string& s) { return s.rfind("Highest ", 0) == 0 ? 8 : s.rfind("Higher ", 0) == 0 ? 7 : s.rfind("High ", 0) == 0 ? 5 : 0; };
+    for (uint16_t m : of)
+        if (const std::string ground = terrainName(ownGround(m)); !level(name) && level(ground)) name = ground.substr(0, size_t(level(ground))) + name;
+    return name + " (*)";
 }
 
 uint16_t IsomTerrainTable::joinedOn(uint16_t dynamic, uint16_t ground) const {
@@ -411,7 +417,21 @@ bool IsomTerrainTable::mixesJoined(uint16_t left, uint16_t right) const {
         const uint16_t t = corners(shape)[0];
         return isJoinedTerrain(t) ? joinOf_[t] : uint16_t(0);
     };
-    return group(pl, left) || group(pr, right);
+    if (!group(pl, left) && !group(pr, right)) return false;
+    // (two of the group are there, or one of them with two of the group's grounds: another third terrain has no join)
+    std::set<uint16_t> there;
+    for (const uint16_t shape : {left, right})
+        for (const uint16_t t : corners(shape)) there.insert(t);
+    for (const uint16_t t : there) {
+        if (!isJoinedTerrain(t)) continue;
+        const auto& grounds = joinGrounds_[joinOf_[t] - 1u];
+        int members = 0, under = 0;
+        for (const uint16_t o : there)
+            if (o == t || joined(o, t)) ++members;
+            else under += std::find(grounds.begin(), grounds.end(), o) != grounds.end();
+        if (members > 1 || under > 1) return true;
+    }
+    return false;
 }
 
 std::pair<uint16_t, uint16_t> IsomTerrainTable::drawn(uint16_t left, uint16_t right) const {
@@ -1452,10 +1472,11 @@ bool IsomGrid::apply(const std::vector<CornerValue>& asked) {
     if (table_->hasJoined()) {
         std::set<uint16_t> painted;
         for (const auto& c : locked) painted.insert(c.terrain);
+        const std::vector<uint8_t> already = join ? std::vector<uint8_t>() : joinedPlaces();
         std::map<uint16_t, bool> fits;  // (per joined terrain: everything painted fits its group)
         for (size_t i = 0; i < n; ++i) {
             const uint16_t t = corners_[i];
-            if (locked_[i] || !table_->isJoinedTerrain(t)) continue;
+            if (locked_[i] || !table_->isJoinedTerrain(t) || (!join && !already[i])) continue;
             const auto [it, first] = fits.try_emplace(t, true);
             if (first) it->second = std::all_of(painted.begin(), painted.end(), [&](uint16_t p) { return table_->joinDistance(p, t) <= 1; });
             if (partner_.empty()) partner_.assign(n, 0), stays_.assign(n, 0);
@@ -1887,6 +1908,38 @@ void IsomGrid::setCorner(int x, int y, uint16_t terrain) {
     }
 }
 
+std::vector<uint8_t> IsomGrid::joinedPlaces() const {
+    std::vector<uint8_t> out(corners_.size(), 0);
+    const auto at = [&](int x, int y) { return size_t(y + 1) * (rectCols_ + 3) + (x + 1); };
+    std::vector<std::pair<int, int>> todo;
+    const auto add = [&](int x, int y) {
+        if (isCorner(x, y) && !out[at(x, y)] && table_->isJoinedTerrain(corner(x, y))) out[at(x, y)] = 1, todo.push_back({x, y});
+    };
+    for (int y = 0; y <= rectRows_; ++y)
+        for (int x = y & 1; x <= rectCols_; x += 2) {
+            const auto c = cornersOf(x, y);
+            bool met = table_->isJoined(shapeAt(x, y));
+            for (size_t i = 0; i < 4; ++i)
+                for (size_t k = i + 1; k < 4; ++k) met = met || (c[i] != c[k] && table_->joined(c[i], c[k]));
+            if (met) add(x - 1, y), add(x, y - 1), add(x + 1, y), add(x, y + 1);
+        }
+    while (!todo.empty()) {
+        const auto [x, y] = todo.back();
+        todo.pop_back();
+        static const int nb[8][2] = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}};
+        for (const auto& d : nb)
+            if (isCorner(x + d[0], y + d[1]))
+                if (const uint16_t a = corner(x, y), b = corner(x + d[0], y + d[1]); a == b || table_->joined(a, b)) add(x + d[0], y + d[1]);
+    }
+    return out;
+}
+
+bool IsomGrid::mayJoin(std::initializer_list<std::pair<int, int>> corners) const {
+    return std::all_of(corners.begin(), corners.end(), [&](const std::pair<int, int>& c) {
+        return !isCorner(c.first, c.second) || !table_->isJoinedTerrain(corner(c.first, c.second)) || partnerAt(c.first, c.second);
+    });
+}
+
 bool IsomGrid::rectTileable(int rx, int ry) const {
     if (!tiles_ || ry >= rectRows_ - 1) return true;  // last ISOM row has no tiles
     int par = (rx + ry) & 1;
@@ -1895,6 +1948,9 @@ bool IsomGrid::rectTileable(int rx, int ry) const {
     if (table_ && table_->hasExtras()) {  // (a mod's terrain: the tiles of its template)
         uint16_t gl = 0, gr = 0, tag = 0;
         if (!table_->templateRect(left, right, gl, gr, tag)) return false;
+        if (table_->hasJoined() && table_->drawn(left, right) != std::pair{left, right} &&
+            !(par ? mayJoinAt(rx, ry + 1) && mayJoinAt(rx + 1, ry) : mayJoinAt(rx, ry) && mayJoinAt(rx + 1, ry + 1)))
+            return false;
         // (a template of another tileset has no third terrain: Snow beside Ice on Dirt would get tiles of Dirt only)
         if (foreignTag(tag) && gl != gr) {
             const auto cl = table_->corners(left), cr = table_->corners(right);
@@ -1998,7 +2054,7 @@ bool IsomGrid::fixRectMinimal(int rx, int ry, uint16_t prefer, bool stacks, bool
                 const uint16_t s = table_->shapeFor(cornersOf(x, y));
                 // (the fix for a rect with no piece makes no new place where joined terrains meet: Jungle beside High Dirt
                 // (Jungle) would become Dirt)
-                if (!s || (pieces && table_->isJoined(s))) return false;
+                if (!s || (table_->isJoined(s) && (pieces || !mayJoinAt(x, y)))) return false;
             }
         return true;
     };
@@ -2203,7 +2259,8 @@ int IsomGrid::invalidInReach(std::set<std::pair<int, int>>* corners) const {
     int n = 0;
     for (int y = std::max(0, reachY0_ - 3); y < std::min(rectRows_ + 1, reachY1_ + 4); ++y)  // (the ones on the map's edge too)
         for (int x = std::max(0, reachX0_ - 3); x < std::min(rectCols_ + 1, reachX1_ + 4); ++x) {
-            if (((x + y) & 1) || table_->shapeFor(cornersOf(x, y))) continue;
+            if ((x + y) & 1) continue;
+            if (const uint16_t s = table_->shapeFor(cornersOf(x, y)); s && (!table_->isJoined(s) || mayJoinAt(x, y))) continue;
             if (cornersOf(x, y) == std::array<uint16_t, 4>{before(x - 1, y), before(x, y - 1), before(x + 1, y), before(x, y + 1)}) continue;
             ++n;
             if (corners) corners->insert({{x - 1, y}, {x, y - 1}, {x + 1, y}, {x, y + 1}});
