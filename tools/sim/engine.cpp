@@ -644,7 +644,7 @@ void World::images(std::vector<LiveImage>& out) const {
                 out.back().order = order++;
         bool drawn = add(image, u.anim, u.heading, u.x, u.y, u.owner, (d.flags & kFlyer) != 0, level);
         if (drawn && role(u.type).mineralField) out.back().frame = mineralFrame(u, image, out.back().frame);
-        if (drawn) out.back().order = order++;
+        if (drawn) out.back().order = order++, out.back().unit = u.type, out.back().unitX = u.x, out.back().unitY = u.y;
         size_t mainAt = out.size() - 1;
         for (const Effect* e : overlays)
             if (e->layer >= 0 && add(e->image, e->anim, e->heading, e->x, e->y, e->owner, false, level))
@@ -654,6 +654,7 @@ void World::images(std::vector<LiveImage>& out) const {
             int carried = u.carryGas && gas >= 0 ? gas : t.rules.mineralImage;
             const LiveImage main = out[mainAt];
             LiveImage li = main;
+            li.unit = -1;
             li.image = carried + (u.carry < t.rules.mineralLoad ? 1 : 0);
             if (u.carryGas) li.frame = 0;  // (gas: a fixed frame; minerals: the worker's)
             const auto [ox, oy] = special(image, main);

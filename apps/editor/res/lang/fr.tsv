@@ -3539,8 +3539,8 @@ ISOM terrains: maps opened from now on use the built-in mod terrains	Terrains IS
 ISOM terrains: maps opened from now on use the terrain rules file	Terrains ISOM : les cartes ouvertes à partir de maintenant utilisent le fichier de règles de terrain
 Import CSV…	Importer un CSV…
 Import the values of a CSV file into this .dat file. The "id" column gives the entries. The first row gives the columns.	Importer les valeurs d'un fichier CSV dans ce fichier .dat. La colonne "id" donne les entrées. La première ligne donne les colonnes.
-Showed the areas where town halls and start locations cannot go (red)	Zones invalides pour les centres et les positions de départ affichées (rouge)
-Showed the areas where resources cannot go (orange)	Zones invalides pour les ressources affichées (orange)
+Showed the blocked town hall areas (red)	Zones invalides pour les centres et les positions de départ affichées (rouge)
+Showed the blocked resource areas (orange)	Zones invalides pour les ressources affichées (orange)
 Inverted location	Emplacement inversé
 Loaded the Hyperion plugin: maps open and save as .hxm too, and Tools > Hyperion tests them	Plugin Hyperion chargé : les cartes s'ouvrent et s'enregistrent aussi en .hxm, et Outils > Hyperion les teste
 Lock angle	Verrouiller l'angle
@@ -4748,8 +4748,8 @@ S&tart locations	Positions de &départ
 Showed the start locations	Positions de départ affichées
 Hid the start locations. Show them in View > Map content.	Positions de départ masquées. Affichez-les dans Affichage > Contenu de la carte.
 C&over ground	Sol à &couvert
-Where town &halls cannot go	Zone invalide pour les &centres
-Where &resources cannot go	Zone invalide pour les &ressources
+Blocked town &hall areas	Zone invalide pour les &centres
+Blocked &resource areas	Zone invalide pour les &ressources
 Unit &collision boxes	&Boîtes de collision des unités
 The selection is on the grid, or does not fit on it	La sélection est sur la grille, ou ne tient pas dessus
 New &Cosmonarchy map	Nouvelle carte &Cosmonarchy
@@ -4812,8 +4812,8 @@ Remix: the last remix is not finished. Esc stops it.	Remix: le dernier remix n'e
 Could not remix: the map has no isometric terrain data. To remix its tiles, click Tile above the tools.	Remix impossible: la carte n'a pas de données de terrain isométrique. Pour remixer ses tuiles, cliquez sur Tuile au-dessus des outils.
 Could not remix: the selected terrain is protected	Remix impossible: le terrain sélectionné est protégé
 Remixing…	Remix en cours…
-Hid the areas where town halls cannot go	Zones invalides pour les centres masquées
-Hid the areas where resources cannot go	Zones invalides pour les ressources masquées
+Hid the blocked town hall areas	Zones invalides pour les centres masquées
+Hid the blocked resource areas	Zones invalides pour les ressources masquées
 Select tiles with the Select tool first	Sélectionnez d'abord des tuiles avec l'outil Sélection
 Save as custom terrain	Enregistrer comme terrain personnalisé
 The custom terrain is not saved	Le terrain personnalisé n'est pas enregistré
@@ -5225,7 +5225,10 @@ Select a terrain rules file (*.isom)	Sélectionnez un fichier de règles de terr
 Select a passages file (*.scpass)	Sélectionnez un fichier de passages (*.scpass)
 Status bar	Barre d'état
 Transparency	Transparence
-0% is solid, 100% is invisible (default: 60%)	0% est opaque, 100% est invisible (par défaut : 60%)
+0% is solid, 100% is invisible (default: 80%)	0% est opaque, 100% est invisible (par défaut : 80%)
+Clear (no color)	Transparent (aucune couleur)
+Transparency of this color. It follows the slider above until you set a different value.	Transparence de cette couleur. Elle suit le curseur du haut jusqu’à ce que vous choisissiez une autre valeur.
+Overlay options	Options des superpositions
 Overlay colors	Couleurs des superpositions
 Saving maps	Enregistrement des cartes
 Updates and crash reports	Mises à jour et rapports d'erreur

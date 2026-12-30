@@ -326,7 +326,7 @@ except that layers are flattened into the sections.
   collision boxes, pathing, pathing problems, terrain flags and ranges.
 - OBJ-80: The ranges of the selected units (sight, target acquisition, ground weapon, air weapon, detection, psi field)
   are one check each, in Units mode.
-- OBJ-81: Where town halls cannot go and Where resources cannot go show the OBJ-13 zones: the box of each resource grown by 3
+- OBJ-81: Blocked town hall areas and Blocked resource areas show the OBJ-13 zones: the box of each resource grown by 3
   tiles, and the box of each town hall and start location grown by 3 tiles
   (in Cosmonarchy BW maps, each Town Center Marker too).
 - OBJ-82: Psi power draws a dashed ellipse round each building that needs power: light blue when a Pylon of the same

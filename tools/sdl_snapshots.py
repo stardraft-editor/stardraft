@@ -28,7 +28,7 @@ case's options, {map}, {project}, {install} (the --install folder), {maps} (the 
 {newdir} (a new empty folder in --out), {kodir} (a new empty folder in --out with Korean letters and spaces in its
 name), {wav} (a short sound that the script writes in --out), {musicwav} and {dotpng} (a music track and a dot image for the Assets cases), {wirepng} (a picture for a wireframe), {photojpg} and {photopng} (a JPEG, and an opaque PNG like a photo), {e2s} (an EUD Editor 2 project of --map: IMPORT_E2S), {timers} (a project of --map with timers and no EUD Turbo: write_timer_project), {snapmap} (the map of --compare), {release} (GitHub's answer for the newest release, with a
 download for each system: RELEASE_JSON), {htmlpage} (the HTML view's test page HTML_PAGE, with its image), {oldsettings} (the settings file of an older release), {keyssettings} (saved keys, two of them fixed keys), {nosnapsettings} (a settings file with
-Options > Units > Snap buildings to tiles off), {setting:<name>=<number>} (a settings file with that one setting),
+Options > Units > Snap buildings to tiles off), {setting:<name>=<number>,...} (a settings file with only those settings),
 {knownchoices:<type>=<codes, with commas>} (a settings file of a version whose list of that type has only these choices)
 and {legacyhive} (Windows: a registry file with the settings of the releases before the settings file) are paths, and
 {script:<name>} is the path of the input script SCRIPTS[name] (main_sdl.cpp's --script), written into --out with the
@@ -542,8 +542,14 @@ CASES += [
     # setting at its end (90% more see-through than now: 95% of the new scale); then its middle in the options.
     ("map-overlay-solid", ["--settings", "{setting:OverlayTransparencyPercent=0}", "--command", "view.flags.buildable"], "map"),
     ("map-overlay-invisible", ["--settings", "{setting:OverlayTransparencyPercent=100}", "--command", "view.flags.buildable"], "map"),
+    # The same solid overlay with the color Not buildable at Clear (0x1000000): only the green tiles have a color.
+    ("map-overlay-clear", ["--settings", "{setting:OverlayTransparencyPercent=0,OverlayColorUnbuildable=16777216}", "--command", "view.flags.buildable"], "map"),
+    # The overlay invisible, but the color Buildable solid (its own transparency): only the green tiles have a color.
+    ("map-overlay-own-transparency", ["--settings", "{setting:OverlayTransparencyPercent=100,OverlayTransparencyBuildable=0}", "--command", "view.flags.buildable"], "map"),
+    ("dialog-options-overlays-own-transparency", ["--settings", "{setting:OverlayTransparencyBuildable=20}", "--dialog", "options:4", "--size", "720x480"], ""),
+    ("dialog-options-overlays-clear", ["--settings", "{setting:OverlayColorUnwalkable=16777216}", "--dialog", "options:4", "--size", "720x480"], ""),
     ("map-overlay-old-setting", ["--settings", "{setting:OverlayTransparency=90}", "--command", "view.flags.buildable"], "map"),
-    ("dialog-options-overlays-old-setting", ["--settings", "{setting:OverlayTransparency=45}", "--dialog", "options:4", "--size", "720x480"], ""),
+    ("dialog-options-overlays-old-setting", ["--settings", "{setting:OverlayTransparency=20}", "--dialog", "options:4", "--size", "720x480"], ""),
     ("map-terrain-flags-height", ["--command", "view.flags.height"], "map"),
     ("map-terrain-flags-sightHeight", ["--command", "view.flags.sightHeight"], "map"),
     ("map-terrain-flags-blocksview", ["--command", "view.flags.blocksview", "--key", "+", "--key", "+"], "map"),
@@ -4193,8 +4199,9 @@ def check_tiles_paste_center(output):
     ])
 
 
-def check_overlay_look(solid):
-    """The picture of the Buildable overlay (VIEW-82): `solid`, its two colors as they are on the map; else none of them."""
+def check_overlay_look(solid, one=False):
+    """The picture of the Buildable overlay (VIEW-82): `solid`, its two colors as they are on the map; else none of them.
+    `one`: only the color Buildable shows: the green as it is, and no red."""
     def check(output):
         m = re.search(r"^wrote (.+\.png)\r?$", output, re.M)
         if not m:
@@ -4204,6 +4211,9 @@ def check_overlay_look(solid):
             return got
         _, _, ch, rows = got
         dots = [tuple(rows[y][x * ch:x * ch + 3]) for y in range(120, 361, 16) for x in range(420, 1240, 16)]
+        if one:
+            green, red = dots.count((0x30, 0xD0, 0x50)), dots.count((0xE0, 0x30, 0x30))
+            return None if green and not red and green < len(dots) else f"{green} green and {red} red of {len(dots)} places"
         plain = sum(d in ((0x30, 0xD0, 0x50), (0xE0, 0x30, 0x30)) for d in dots)
         tinted = sum(max(d) - sorted(d)[1] > 40 for d in dots)
         if solid and plain < len(dots) * 0.95:
@@ -8180,6 +8190,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-view-fog": lambda o: None if "command view.fog: ran (yes)" in o and "Fog of war: " in o else "the fog did not show",
           "map-tiles-paste-center": check_tiles_paste_center, "map-tiles-paste-center-even": check_tiles_paste_center,
           "map-overlay-solid": check_overlay_look(True), "map-overlay-invisible": check_overlay_look(False),
+          "map-overlay-clear": check_overlay_look(True, one=True), "map-overlay-own-transparency": check_overlay_look(True, one=True),
+          "dialog-options-overlays-clear": check_options_tab, "dialog-options-overlays-own-transparency": check_options_tab,
           "map-overlay-old-setting": check_overlay_look(False),
           **{"map-terrain-flags-" + v: (lambda o, v=v: check_terrain_flags(o, v)) for v in ("walkable", "height", "sightHeight", "blocksview", "buildable")},
           "map-pathing-layer": lambda o: check_pathing_layer(o, False), "map-pathing-areas": lambda o: check_pathing_layer(o, True),
@@ -9564,6 +9576,22 @@ click 899,922
 wait 100
 simstep 60
 """
+# The overlays while the mining runs: the eye in the tool bar opens the Display card beside the simulation's card.
+SCRIPTS["simoverlays"] = """command edit.simulate.mining
+command view.hitboxes
+simstep 300
+click 433,78
+wait 200
+"""
+# The Display card: a click on its Transparency slider (10%), then its settings button (Program options > Overlays).
+SCRIPTS["displaycard"] = """command view.flags.buildable
+click 433,78
+wait 100
+click 480,173
+wait 100
+click 576,134
+wait 200
+"""
 SCRIPTS["simmining"] = """command edit.simulate.mining
 simstep 900
 """
@@ -9749,6 +9777,8 @@ simstate
 history
 """
 CASES += [("map-sim-floating-windows", ["--script", "{script:simfloating}"], "map"),
+          ("map-sim-overlays", ["--script", "{script:simoverlays}"], "map"),
+          ("map-display-card", ["--script", "{script:displaycard}"], "map"),
           ("map-sim-mining", ["--script", "{script:simmining}"], "map"),
           ("map-sim-bar", ["--script", "{script:simbar}"], "map"),
           ("map-check-disabled", ["--script", "{script:checkdisabled}"], "map"),
@@ -9782,6 +9812,8 @@ def check_sim_step(want_end):
     return check
 CHECKS.update({
     "map-sim-mining": check_sim_step(False),
+    "map-sim-overlays": lambda o: check_sim_step(False)(o) or (None if "overlays: opened" in o else "the eye did not open the Display card during the simulation"),
+    "map-display-card": lambda o: None if "overlays: opened" in o and "options tab 4" in o else "the eye or the card's settings button did not work",
     "map-check-disabled": lambda o: None if 0 <= o.find("Changed the sprite") < o.find("Sprites enabled: 1") < o.find("StarCraft can start this map") else "Check map did not find the disabled Zergling, or did not enable it",
     "map-sim-combat-one": lambda o: None if "fight@899,922" in o and re.search(r"simstep: frame 6[1-9]", o) else "no fight from the selection bar, or it did not play at once",
     "map-sim-bar": lambda o: check_sim_step(False)(o) or (None if "sim-bar: report=1" in o and "menu: Restart" in o and "menu: Report feedback on simulation" in o else "no Report on the bar, or no menu from its ..."),
@@ -10715,9 +10747,9 @@ def main():
             path = os.path.join(a.out, f"leftwidth-{m.group(1)}-settings.json")
             write_once(path, write_text(path, json.dumps({"Layout/LeftWidth": int(m.group(1))})))
             return path.replace("{", "{{").replace("}", "}}")
-        def setting(m):  # {setting:<name>=<number>}: a settings file with that one setting
-            path = os.path.join(a.out, f"{m.group(1).replace('/', '-')}-{m.group(2)}-settings.json")
-            write_once(path, write_text(path, json.dumps({m.group(1): int(m.group(2))})))
+        def setting(m):  # {setting:<name>=<number>,...}: a settings file with only those settings
+            path = os.path.join(a.out, f"{re.sub('[/=,]', '-', m.group(1))}-settings.json")
+            write_once(path, write_text(path, json.dumps({k: int(v) for k, v in (x.split("=") for x in m.group(1).split(","))})))
             return path.replace("{", "{{").replace("}", "}}")
         def knownchoices(m):  # {knownchoices:<type>=<codes>}: the setting KnownChoices with that type's choices (no codes: with none)
             path = os.path.join(a.out, f"knownchoices-{m.group(1) or 'none'}-{m.group(2).replace(',', '-')[:60]}-settings.json")
@@ -10731,7 +10763,7 @@ def main():
             return path.replace("{", "{{").replace("}", "}}")
         args = [re.sub(r"\{recentgrid:(\d+)\}", recentgrid, x) for x in args]
         args = [re.sub(r"\{knownchoices:(\w*)=([^}]*)\}", knownchoices, x) for x in args]
-        args = [re.sub(r"\{setting:([\w/]+)=(\d+)\}", setting, x) for x in args]
+        args = [re.sub(r"\{setting:([\w/]+=\d+(?:,[\w/]+=\d+)*)\}", setting, x) for x in args]
         args = [re.sub(r"\{leftwidth:(\d+)\}", leftwidth, re.sub(r"\{script:(\w+)\}", script, x)).format(**paths) for x in args]
         # The mining controls write preferences. Never let a snapshot change the user's settings.
         if name.startswith("map-sim") and "--settings" not in args:

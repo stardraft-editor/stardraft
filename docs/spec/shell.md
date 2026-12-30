@@ -128,7 +128,8 @@ message.
 
 SHL-27: While a build runs, Build is gray. While a simulation bar shows, the commands that change the map are gray
 (`simLocksCommand`, `apps/editor/sdl_menus.inc`), and so they are while the timeline shows an earlier state of the map
-(`pastLocksCommand`, VIEW-92).
+(`pastLocksCommand`, VIEW-92). The overlays work while a simulation shows: the View menu, their keys, and the eye in the tool
+bar with the Display card. Unit collision boxes then shows the boxes of the simulation's units.
 
 SHL-28: A command in a recent list whose file is not there gives the message "<path> no longer exists. Removed it from the list." and
 removes the entry.

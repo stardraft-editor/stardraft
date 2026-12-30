@@ -28,6 +28,9 @@ public:
         invalidate();
     }
     const std::wstring& title() const { return title_; }
+    // A quiet button in the header, left of the close button (the Display card's settings).
+    void setAction(UiIcon icon, std::wstring tip, std::function<void()> run) { actionIcon_ = icon, actionTip_ = std::move(tip), action_ = std::move(run); }
+    std::wstring tip(draw::Point pt) override { return overAction(pt) ? std::wstring(tr(actionTip_.c_str())) : std::wstring(); }
     // Shows the card with its content `size` (the card adds its header and border). `at`: the place in the map's area
     // the first time (-1: at its top left, below and right of the cards that show there); after that its own place. `focus`: the card takes the keyboard (the
     // Measure card does not: the map keeps Esc and Enter).
@@ -94,13 +97,17 @@ public:
         }
         const bool overClose = closeRect().contains(e.pt);
         if (e.kind == draw::MouseKind::Leave || e.kind == draw::MouseKind::Move) {
-            if (overClose != closeHot_) closeHot_ = overClose, invalidate();
-            if (e.kind == draw::MouseKind::Leave) closeHot_ = false;
+            const bool leave = e.kind == draw::MouseKind::Leave, close = overClose && !leave, action = overAction(e.pt) && !leave;
+            if (close != closeHot_ || action != actionHot_) closeHot_ = close, actionHot_ = action, invalidate();
             return true;
         }
         if (e.kind == draw::MouseKind::Down && e.button == 0) {
             if (overClose) {
                 closeCard();
+                return true;
+            }
+            if (overAction(e.pt)) {
+                action_();
                 return true;
             }
             if (e.pt.y < headerH()) {
@@ -114,18 +121,23 @@ public:
     void captureLost() override { dragging_ = false; }
     int wheelScrolls(draw::Point) override { return 0; }  // (it keeps the wheel off the map)
     draw::Cursor cursor(draw::Point pt) override {
-        return pt.y < headerH() && !closeRect().contains(pt) ? draw::Cursor::SizeAll : closeRect().contains(pt) ? draw::Cursor::Hand
-                                                                                                                : draw::Cursor::Arrow;
+        if (closeRect().contains(pt) || overAction(pt)) return draw::Cursor::Hand;
+        return pt.y < headerH() ? draw::Cursor::SizeAll : draw::Cursor::Arrow;
     }
     void paint(draw::Canvas& c) override {
         const int W = width(), H = height();
         // Square: a view is opaque, so round corners would show the window's background over the map, not the map.
         c.fill({0, 0, W, H}, kPanel);
         c.frame({0, 0, W, H}, kBorderStrong);
-        c.text({scale(14), 0, W - scale(52), headerH()}, tr(title_.c_str()), kText, draw::kMiddle | draw::kEllipsis);
+        c.text({scale(14), 0, W - scale(action_ ? 84 : 52), headerH()}, tr(title_.c_str()), kText, draw::kMiddle | draw::kEllipsis);
         const draw::Rect cr = closeRect();
         if (closeHot_) c.roundBox(cr, kRowHot, kRowHot, float(cr.height()) / 2);
         c.icon(cr, int(UiIcon::Close), closeHot_ ? kText : kDim, scale(16));
+        if (action_) {
+            const draw::Rect ar = actionRect();
+            if (actionHot_) c.roundBox(ar, kRowHot, kRowHot, float(ar.height()) / 2);
+            c.icon(ar, int(actionIcon_), actionHot_ ? kText : kDim, scale(16));
+        }
         c.fill({1, headerH() - 1, W - 1, headerH()}, kBorder);
     }
 
@@ -146,6 +158,11 @@ private:
         const int cs = scale(28), W = width();
         return {W - scale(8) - cs, (headerH() - cs) / 2, W - scale(8), (headerH() + cs) / 2};
     }
+    draw::Rect actionRect() const {
+        const draw::Rect cr = closeRect();
+        return {cr.left - scale(4) - cr.width(), cr.top, cr.left - scale(4), cr.bottom};
+    }
+    bool overAction(draw::Point pt) const { return action_ && actionRect().contains(pt); }
     void closeCard() {
         hide();
         if (closed_) closed_();
@@ -154,7 +171,10 @@ private:
     draw::View& content_;
     std::function<void()> closed_;
     draw::Point size_{0, 0}, at_{-1, -1}, grab_{};
-    bool shown_ = false, dragging_ = false, closeHot_ = false;
+    bool shown_ = false, dragging_ = false, closeHot_ = false, actionHot_ = false;
+    UiIcon actionIcon_ = UiIcon::Settings;
+    std::wstring actionTip_;
+    std::function<void()> action_;  // (none: no button)
 };
 
 // The main window's part (sdl_main_view.inc): the cards are its children; the layout gives them the map's area.

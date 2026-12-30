@@ -544,6 +544,17 @@ void simScene(render::Scene& s) {
     else if (!gSim.combat) simGuides(s), simFieldLabels(s);
 }
 
+// The collision boxes of the live game's units (core/unit_hitboxes.inc: gLiveUnitBoxes), from the images that simScene drew.
+void simUnitBoxes(std::vector<Rect>& boxes) {
+    if (!gState.ed) return;
+    const UnitTypes& types = gState.ed->unitTypes();
+    for (const sim::LiveImage& li : gSimLastImages) {
+        if (li.unit < 0 || size_t(li.unit) >= types.size()) continue;
+        const UnitType& t = types[uint16_t(li.unit)];
+        boxes.push_back({li.unitX - t.sizeLeft, li.unitY - t.sizeUp, li.unitX + t.sizeRight + 1, li.unitY + t.sizeDown + 1});
+    }
+}
+
 // The minimap's dots of the live game: each sprite's main image (not shadows, overlays, or the remnants under the
 // units).
 // The live game's creep for the map's Creep layer (core/creep_layer.inc: gLiveCreep): a copy, kept while a skip runs
@@ -1070,7 +1081,7 @@ void simEnd() {
 }
 
 // While a game shows, the rest of the program is held: the map only shows the game (its view still moves), and the
-// panels around it (the side bars, the tool bar, the tabs, the minimap, the floating palettes and the palette panels)
+// panels around it (the side bars, the tool bar but its eye, the tabs, the floating palettes and the palette panels)
 // are dimmed under a shield that takes their mouse. The menus stay. The shields are the last children (on top) of the
 // main window's view and of each palette window's view; simFrame keeps them in place.
 struct SimShield final : draw::View {
@@ -1098,19 +1109,27 @@ void simHold() {
     const int w = gRoot->width(), h = gRoot->height();
     const draw::Rect m = gRoot->map.frame();
     const int top = gRoot->menus.shown() ? int(gRoot->menus.frame().bottom) : 0;
-    // The minimap stays usable (a click moves the view): the shields go round it.
-    const draw::Rect hole = gRoot->minimap.parent() == gRoot && gRoot->minimap.shown() ? gRoot->minimap.frame() : draw::Rect(0, 0, 0, 0);
-    std::vector<draw::Rect> rects;
-    for (const draw::Rect& r : {draw::Rect(0, top, w, m.top), draw::Rect(0, m.bottom, w, h), draw::Rect(0, m.top, m.left, m.bottom), draw::Rect(m.right, m.top, w, m.bottom)}) {
-        const bool cut = hole.right > r.left && hole.left < r.right && hole.bottom > r.top && hole.top < r.bottom;
-        if (!cut) {
-            rects.push_back(r);
-            continue;
+    std::vector<draw::Rect> rects{{0, top, w, m.top}, {0, m.bottom, w, h}, {0, m.top, m.left, m.bottom}, {m.right, m.top, w, m.bottom}};
+    // The minimap (a click moves the view) and the tool bar's eye (the overlays) stay usable: the shields go round them.
+    std::vector<draw::Rect> holes;
+    if (gRoot->minimap.parent() == gRoot && gRoot->minimap.shown()) holes.push_back(gRoot->minimap.frame());
+    if (const RECT eye = gRoot->topBar.overlaysRc; eye.right > eye.left && gRoot->topBar.visible()) {
+        const draw::Rect bar = gRoot->topBar.frame();
+        holes.push_back({bar.left + int(eye.left), bar.top + int(eye.top), bar.left + int(eye.right), bar.top + int(eye.bottom)});
+    }
+    for (const draw::Rect& hole : holes) {
+        std::vector<draw::Rect> parts;
+        for (const draw::Rect& r : rects) {
+            if (hole.right <= r.left || hole.left >= r.right || hole.bottom <= r.top || hole.top >= r.bottom) {
+                parts.push_back(r);
+                continue;
+            }
+            const int t = std::max(r.top, hole.top), b = std::min(r.bottom, hole.bottom);
+            for (const draw::Rect& p : {draw::Rect(r.left, r.top, r.right, t), draw::Rect(r.left, b, r.right, r.bottom),  // above and under it, beside it
+                                        draw::Rect(r.left, t, std::max(r.left, hole.left), b), draw::Rect(std::min(r.right, hole.right), t, r.right, b)})
+                if (p.width() > 0 && p.height() > 0) parts.push_back(p);
         }
-        rects.push_back({r.left, r.top, r.right, std::max(r.top, hole.top)});                   // above it
-        rects.push_back({r.left, std::min(r.bottom, hole.bottom), r.right, r.bottom});          // under it
-        rects.push_back({r.left, std::max(r.top, hole.top), std::max(r.left, hole.left), std::min(r.bottom, hole.bottom)});      // beside it
-        rects.push_back({std::min(r.right, hole.right), std::max(r.top, hole.top), r.right, std::min(r.bottom, hole.bottom)});
+        rects = std::move(parts);
     }
     simShield(*gRoot, rects);
     if (gFloatPalOpen) simShield(gFloatPalView, {{0, 0, gFloatPalView.width(), gFloatPalView.height()}});
@@ -1134,7 +1153,7 @@ void simClose() {
     simSkipJoin();
     simStopSounds();
     if (gSim_) simEngine().stop();
-    gLiveScene = nullptr, gLiveMinimap = nullptr, gLiveCreep = nullptr;
+    gLiveScene = nullptr, gLiveMinimap = nullptr, gLiveCreep = nullptr, gLiveUnitBoxes = nullptr;
     gSimCreep.clear(), gSimCreepChanges = ~0ull;
     gSimRoutes.clear(), gSimFields.clear(), gSimGuides.clear();
     gSimMapLabels.clear(), simHideMiningControls();
@@ -1198,7 +1217,7 @@ bool simBegin(bool combat, const std::function<bool(std::string&)>& start, bool 
     gSim.shown = true, gSim.combat = combat, gSim.rush = rush, gSim.done = false, gSim.ed = gState.ed.get();
     gSim.chk = std::move(chk), gSim.start = start;
     gSim.last = std::chrono::steady_clock::now(), gSim.due = 0;
-    gLiveScene = simScene, gLiveMinimap = simMinimap, gLiveCreep = simCreep;
+    gLiveScene = simScene, gLiveMinimap = simMinimap, gLiveCreep = simCreep, gLiveUnitBoxes = simUnitBoxes;
     gSimCreep.clear(), gSimCreepChanges = ~0ull;
     // (a search box of a panel lets go of the keyboard; a rush that its card starts again leaves it on the card)
     if (gRoot && !(rush && gSimKeepPlay)) gRoot->map.focus();

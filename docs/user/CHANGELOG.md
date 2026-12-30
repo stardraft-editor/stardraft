@@ -14,6 +14,12 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 ### Map
 
 - A Refinery on the map shows as the finished building. Before, it looked half built.
+- Overlays are more see-through: the default transparency is now 80%, not 60%. If you set your own, it stays the same.
+- Overlay colors (Program options > Overlays) can be Clear. For example, show only the tiles where buildings cannot go.
+- Overlay colors: each color has its own transparency.
+- Display card: a Transparency slider, and a button that opens the overlay options.
+- Overlays work while a simulation runs: the eye in the tool bar opens the Display card. Unit collision boxes follow the moving units.
+- Two overlays have shorter names: Blocked town hall areas and Blocked resource areas.
 
 ## 0.9.9.1
 

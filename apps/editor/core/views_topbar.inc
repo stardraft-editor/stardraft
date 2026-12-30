@@ -97,6 +97,7 @@ inline int topBarModButtonW(stardraft::draw::Canvas& c, const TopModButton& m) {
 
 struct TopBarView final : stardraft::draw::View {
     kitui::Surface surface;
+    RECT overlaysRc{};  // the eye (Display options) at the last paint: a simulation leaves it usable
     RECT updateRc{};  // the Update button at the last paint (empty: not shown)
     void paint(stardraft::draw::Canvas& c) override {
         using stardraft::draw::Font;
@@ -120,6 +121,7 @@ struct TopBarView final : stardraft::draw::View {
             const int cmd = it.cmd;
             kitui::iconButton(c, surface, {x, y, x + b, y + b}, it.icon, [cmd] { command(cmd); }, cmd == ID_OVERLAYS_WINDOW ? std::wstring(it.tip) : tipKey(it.tip, cmd), kitui::Icon::Bare, cmd == ID_OVERLAYS_WINDOW && gOverlaysVisible,
                               commandEnabled(cmd), kitui::Tone::Normal);
+            if (cmd == ID_OVERLAYS_WINDOW) overlaysRc = {x, y, x + b, y + b};
             if (cmd == ID_OVERLAYS_WINDOW && anyOverlayOn()) {  // a dot at the top right: an overlay is on (core/map_commands.inc)
                 const int d = scale(7), o = scale(3);
                 c.ellipse({x + b - o - d, y + o, x + b - o, y + o + d}, kAccent, kPanel);

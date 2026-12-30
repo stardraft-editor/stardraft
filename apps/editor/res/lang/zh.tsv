@@ -3539,8 +3539,8 @@ ISOM terrains: maps opened from now on use the built-in mod terrains	ISOM 地形
 ISOM terrains: maps opened from now on use the terrain rules file	ISOM 地形：此后打开的地图使用地形规则文件
 Import CSV…	导入 CSV…
 Import the values of a CSV file into this .dat file. The "id" column gives the entries. The first row gives the columns.	将 CSV 文件中的值导入此 .dat 文件。“id”列给出条目。第一行给出各列。
-Showed the areas where town halls and start locations cannot go (red)	已显示主基地和起始位置的无效区域（红色）
-Showed the areas where resources cannot go (orange)	已显示资源的无效区域（橙色）
+Showed the blocked town hall areas (red)	已显示主基地和起始位置的无效区域（红色）
+Showed the blocked resource areas (orange)	已显示资源的无效区域（橙色）
 Inverted location	反向位置
 Loaded the Hyperion plugin: maps open and save as .hxm too, and Tools > Hyperion tests them	已加载 Hyperion 插件：地图也可打开和保存为 .hxm，工具 > Hyperion 可测试地图
 Lock angle	锁定角度
@@ -4749,8 +4749,8 @@ S&tart locations	起始位置(&T)
 Showed the start locations	已显示起始位置
 Hid the start locations. Show them in View > Map content.	已隐藏起始位置。可在视图 > 地图内容中显示。
 C&over ground	掩护地形(&O)
-Where town &halls cannot go	主基地无效区域(&H)
-Where &resources cannot go	资源无效区域(&R)
+Blocked town &hall areas	主基地无效区域(&H)
+Blocked &resource areas	资源无效区域(&R)
 Unit &collision boxes	单位碰撞框(&C)
 The selection is on the grid, or does not fit on it	选区位于网格上，或与网格不匹配
 New &Cosmonarchy map	新建 Cosmonarchy 地图(&C)
@@ -4813,8 +4813,8 @@ Remix: the last remix is not finished. Esc stops it.	重组：上一次重组尚
 Could not remix: the map has no isometric terrain data. To remix its tiles, click Tile above the tools.	无法重组：地图没有等距地形数据。要重组其图块，请点击工具上方的“图块”。
 Could not remix: the selected terrain is protected	无法重组：所选地形受保护
 Remixing…	正在重组…
-Hid the areas where town halls cannot go	已隐藏主基地无效区域
-Hid the areas where resources cannot go	已隐藏资源无效区域
+Hid the blocked town hall areas	已隐藏主基地无效区域
+Hid the blocked resource areas	已隐藏资源无效区域
 Select tiles with the Select tool first	请先用“选择”工具选择图块
 Save as custom terrain	另存为自定义地形
 The custom terrain is not saved	自定义地形未保存
@@ -5225,7 +5225,10 @@ Select a terrain rules file (*.isom)	选择地形规则文件 (*.isom)
 Select a passages file (*.scpass)	选择通道文件 (*.scpass)
 Status bar	状态栏
 Transparency	透明度
-0% is solid, 100% is invisible (default: 60%)	0% 为不透明，100% 为不可见（默认：60%）
+0% is solid, 100% is invisible (default: 80%)	0% 为不透明，100% 为不可见（默认：80%）
+Clear (no color)	透明（无颜色）
+Transparency of this color. It follows the slider above until you set a different value.	此颜色的透明度。在您设置其他值之前，它跟随上方的滑块。
+Overlay options	叠加层选项
 Overlay colors	叠加层颜色
 Saving maps	保存地图
 Updates and crash reports	更新和崩溃报告

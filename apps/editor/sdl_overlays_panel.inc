@@ -175,6 +175,7 @@ class OverlaysPanel final : public draw::View {
     std::vector<draw::Rect> details_;  // each row's drop-down (empty: none)
     std::vector<std::wstring> detailTexts_;  // the drop-downs' texts that show
     draw::Rect offRect_{};
+    stardraft::kit::Slider transparency_{0, 100, kOverlayTransparencyDefault, kOverlayTransparencyStep};  // (Program options > Overlays has it too)
     // (a card taller than the map's area: the rows scroll, by the wheel or the bar at the right)
     stardraft::kit::ScrollBar bar_;
     int scroll_ = 0;
@@ -185,7 +186,7 @@ class OverlaysPanel final : public draw::View {
     std::vector<bool> before_;
     std::vector<bool> shown_;
     static int pad() { return FloatingCard::pad(); }
-    static int topPad() { return scale(4); }
+    static int topPad() { return scale(4) + rowH(); }  // (the Transparency row, then the groups)
     static int headerH() { return scale(32); }
     static int headerH(const OverlayGroup& g) { return *g.name ? headerH() : scale(6); }  // (a group with no heading: a small gap)
     static int rowH() { return scale(30); }
@@ -224,6 +225,9 @@ class OverlaysPanel final : public draw::View {
 public:
     OverlaysPanel() {
         add(bar_, {0, 0, 0, 0});
+        add(transparency_, {0, 0, 0, 0});
+        transparency_.onChange = [this](int v) { setOverlayTransparency(v), invalidate(); };
+        transparency_.setTip(L"0% is solid, 100% is invisible (default: 80%)");  // (kOverlayTransparencyDefault)
         bar_.onScroll = [this](int p) { scroll_ = p, invalidate(); };
         gDisplayPreviewEnd = [] { gOverlays.closing(); };
         groups_ = overlayGroups();
@@ -249,6 +253,7 @@ public:
         std::vector<bool> now = states();
         std::vector<std::wstring> texts = detailTexts();
         if (now != shown_ || texts != detailTexts_) shown_ = std::move(now), detailTexts_ = std::move(texts), invalidate();
+        if (transparency_.value() != overlayTransparency()) transparency_.setValue(overlayTransparency()), invalidate();
     }
     // The card closes: a preview ends (the overlays as they were).
     void closing() {
@@ -266,6 +271,14 @@ public:
         bar_.setFrame({W - scale(stardraft::kit::kScrollBarW), 0, W, H});
         bar_.setRange(full, H), bar_.setPos(scroll_);
         int y = topPad() - scroll_;
+        {  // (the label, the slider, its value: the terrain overlays and the unit collision boxes)
+            const int top = y - rowH(), sh = stardraft::kit::Slider::preferredHeight(), valueW = scale(40);
+            const std::wstring label = tr(L"Transparency");
+            const int left = std::min(pad() + c.measure(label) + scale(10), W / 2);
+            c.text({pad(), top, left, y}, label, kText, draw::kMiddle | draw::kEllipsis);
+            transparency_.setFrame({left, top + (rowH() - sh) / 2, W - pad() - valueW, top + (rowH() + sh) / 2});
+            c.text({W - pad() - valueW, top, W - pad(), y}, std::to_wstring(overlayTransparency()) + L"%", kText, draw::kMiddle | draw::kRight);
+        }
         size_t i = 0;
         for (const OverlayGroup& g : groups_) {
             if (*g.name) kitpaint::drawSectionHeader(c, pad(), W - pad(), y + scale(4), scale(24), tr(g.name));  // (the cards' group heading)
@@ -283,7 +296,8 @@ public:
                 int dx = lx + c.measure(label) + scale(8);
                 const int d = scale(8);
                 std::vector<uint32_t> dots;  // (the dots: only while the overlay shows on the map, a preview too)
-                for (int k : r.colors) dots.push_back(overlayRgb(k));
+                for (int k : r.colors)
+                    if (!overlayClear(k)) dots.push_back(overlayRgb(k));
                 dots.insert(dots.end(), r.fixed.begin(), r.fixed.end());
                 for (uint32_t rgb : dots) {
                     if (!r.on() || dx + d > W - scale(72)) break;
@@ -370,7 +384,16 @@ void toggleOverlaysWindow() {  // (gOverlaysVisible: core/menu_model.inc)
     gOverlaysVisible = !gOverlaysVisible;
     if (gOverlaysVisible) {
         gOverlays.refresh();
-        gOverlaysCard.show(OverlaysPanel::preferredSize());
+        gOverlaysCard.setAction(UiIcon::Settings, L"Overlay options", [] {
+            gOverlays.closing();
+            showOptionsTab(L"Overlays");
+        });
+        // (the first time beside the cards that show, where there is room: not over the Mining simulation)
+        draw::Point at{-1, -1};
+        for (const FloatingCard* c : floatingCards())
+            if (c != &gOverlaysCard && c->isShown()) at = {std::max(at.x, int(c->frame().right) - int(gFloatingArea.left) + scale(16)), scale(16)};
+        if (at.x + OverlaysPanel::preferredSize().x > gFloatingArea.width()) at = {-1, -1};
+        gOverlaysCard.show(OverlaysPanel::preferredSize(), at);
         if (shellViewShown()) shellRelayout();  // (its place in the map's area now: a wheel or a click at once reaches it)
         if (gNoBoxes) std::printf("overlays: opened\n");
     } else {

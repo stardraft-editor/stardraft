@@ -242,7 +242,7 @@ public:
         unitNames_.onChange = [this](int i) { host_.setUnitNames(i); };
         add(language_, {0, 0, 0, 0}), language_.setVisible(false);
         add(unitNames_, {0, 0, 0, 0}), unitNames_.setVisible(false);
-        for (int k = 0; k < kOcCount; ++k) {  // (Overlay colors: Default, then the palette; a pick shows on the map at once)
+        for (int k = 0; k < kOcCount; ++k) {  // (Overlay colors: Default, the palette, Clear; a pick shows on the map at once)
             std::vector<stardraft::kit::DropdownItem> items{{L"Default"}};
             items[0].swatch = optionsview::overlaySwatch(kOverlayColors[k].rgb);
             for (const auto& [name, rgb] : optionsview::kOverlayPalette) {
@@ -250,19 +250,26 @@ public:
                 it.swatch = optionsview::overlaySwatch(rgb);
                 items.push_back(it);
             }
+            items.push_back({L"Clear (no color)"});
             overlayColor_[k].setItems(items);
             overlayColor_[k].onChange = [this, k](int i) {
                 if (i <= 0) setOverlayRgb(k, kOverlayColors[k].rgb);
                 else if (i <= int(std::size(optionsview::kOverlayPalette))) setOverlayRgb(k, optionsview::kOverlayPalette[size_t(i - 1)].second);
+                else setOverlayRgb(k, kOverlayClear);
                 invalidate();
             };
             add(overlayColor_[k], {0, 0, 0, 0}), overlayColor_[k].setVisible(false);
+            stardraft::kit::Slider& t = overlayTransparency_[k];
+            t.setRange(0, 100), t.setStep(kOverlayTransparencyStep);
+            t.onChange = [this, k](int v) { setOverlayTransparency(k, v), invalidate(); };
+            t.setTip(L"Transparency of this color. It follows the slider above until you set a different value.");
+            add(t, {0, 0, 0, 0}), t.setVisible(false);
         }
         std::vector<stardraft::kit::DropdownItem> forms;
         for (const wchar_t* n : optionsview::kUnitNameForms) forms.push_back({n});
         unitNames_.setItems(forms);
         transparency_.onChange = [this](int v) { setOverlayTransparency(v), invalidate(); };
-        transparency_.setTip(L"0% is solid, 100% is invisible (default: 60%)");  // (kOverlayTransparencyDefault)
+        transparency_.setTip(L"0% is solid, 100% is invisible (default: 80%)");  // (kOverlayTransparencyDefault)
         add(transparency_, {0, 0, 0, 0}), transparency_.setVisible(false);
         slider_.setRange(0, 100), slider_.setStep(1);
         slider_.onChange = [this](int v) { host_.setVolume(v), invalidate(); };
@@ -546,7 +553,8 @@ private:
     ShortcutsView shortcuts_;  // Keyboard shortcuts: the whole tab
     stardraft::kit::Dropdown language_{{}, -1}, unitNames_{{}, -1}, theme_{{}, -1};
     std::vector<int> themeIds_;  // the command of each row of theme_ (Automatic only with systemTheme)
-    stardraft::kit::Dropdown overlayColor_[kOcCount];  // Overlay colors: Default, then kOverlayPalette
+    stardraft::kit::Dropdown overlayColor_[kOcCount];  // Overlay colors: Default, kOverlayPalette, then Clear
+    stardraft::kit::Slider overlayTransparency_[kOcCount];  // ... and each color's transparency (the overlays' until the user sets it)
     stardraft::kit::Slider level_{1, 4, 4}, slider_, transparency_{0, 100, kOverlayTransparencyDefault, kOverlayTransparencyStep};  // (the volume; the overlays' transparency in %)
     int agentCopied_ = 0;  // what was copied last: 1 the command, 2 the JSON
     int agentAsked_ = -1;  // the agent whose Set up was clicked last (kAgentNames), -1: none
@@ -628,11 +636,13 @@ void OptionsView::sync(const OptionsValues& v) {
     if (unitNames_.value() != v.unitNames) unitNames_.setValue(v.unitNames);
     for (int k = 0; k < kOcCount; ++k) {  // (Default: the default value, also when a palette color is the same)
         const uint32_t rgb = overlayRgb(k);
-        int pick = 0;
+        int pick = rgb == kOverlayClear ? int(std::size(optionsview::kOverlayPalette)) + 1 : 0;
         if (rgb != kOverlayColors[k].rgb)
             for (size_t i = 0; i < std::size(optionsview::kOverlayPalette); ++i)
                 if (optionsview::kOverlayPalette[i].second == rgb) pick = int(i) + 1;
         if (overlayColor_[k].value() != pick) overlayColor_[k].setValue(pick);
+        if (overlayTransparency_[k].value() != overlayTransparency(k)) overlayTransparency_[k].setValue(overlayTransparency(k));
+        if (overlayTransparency_[k].enabled() == overlayClear(k)) overlayTransparency_[k].setEnabled(!overlayClear(k));
     }
     for (int k = 0; k < 2; ++k) {
         limitValue_[k] = v.unitLimit[k];
@@ -936,9 +946,18 @@ void OptionsView::paint(draw::Canvas& c) {
         header(L"Overlay colors");
         for (int k = 0; k < kOcCount; ++k) {
             label(kOverlayColors[k].name);
-            const draw::Rect box{fx, fieldTop(y), std::min<int>(colRight, fx + scale(200)), fieldTop(y) + fieldH};
+            // (the color, its transparency, the value: dim while it is the overlays' transparency)
+            const int gap = scale(8), valueW = scale(40);
+            const int colorW = std::clamp(colRight - fx - valueW - 2 * gap - scale(76), scale(120), scale(200));
+            const draw::Rect box{fx, fieldTop(y), fx + colorW, fieldTop(y) + fieldH};
+            const draw::Rect slide{box.right + gap, box.top, std::min<int>(colRight - valueW - gap, box.right + gap + scale(160)), box.bottom};
             place(overlayColor_[k], box, true);
+            place(overlayTransparency_[k], slide, true);
+            if (!overlayClear(k))
+                c.text({slide.right + gap, box.top, slide.right + gap + valueW, box.bottom}, std::to_wstring(overlayTransparency(k)) + L"%",
+                       overlayOwnTransparency(k) ? kText : kDim, draw::kMiddle);
             parts_["overlaycolor." + narrow(kOverlayColors[k].key)] = box;
+            parts_["overlaycolortransparency." + narrow(kOverlayColors[k].key)] = slide;
             y += rowH;
         }
         y += pad;

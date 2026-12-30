@@ -1,9 +1,9 @@
-// View > Display > Where town halls cannot go and Where resources cannot go (GitHub feedback #181; SCMDraft's names): the ground
+// View > Display > Blocked town hall areas and Blocked resource areas (GitHub feedback #181; SCMDraft's names): the ground
 // where the placement rule of the resource distance (units.cpp: town halls and start locations keep 3 tiles between
 // their box and the boxes of resources, both ways) refuses a unit.
-//   - Where town halls cannot go: around each resource (minerals, a geyser), its box grown by 3 tiles. The box of a town
+//   - Blocked town hall areas: around each resource (minerals, a geyser), its box grown by 3 tiles. The box of a town
 //     hall or a start location may not reach into it.
-//   - Where resources cannot go: around each town hall and start location, its box grown by 3 tiles. The box of a resource
+//   - Blocked resource areas: around each town hall and start location, its box grown by 3 tiles. The box of a resource
 //     may not reach into it.
 
 bool gResourceZones[2] = {false, false};  // (0: invalid resource depot, 1: invalid resource node)
@@ -157,8 +157,8 @@ void resourceZonesToggle(int k) {
     gResourceZones[k] = !gResourceZones[k];
     shellMenusChanged();
     appState().dirty = true;
-    static const wchar_t* const kOn[2] = {L"Showed the areas where town halls and start locations cannot go (red)",
-                                          L"Showed the areas where resources cannot go (orange)"};
-    static const wchar_t* const kOff[2] = {L"Hid the areas where town halls cannot go", L"Hid the areas where resources cannot go"};
+    static const wchar_t* const kOn[2] = {L"Showed the blocked town hall areas (red)",
+                                          L"Showed the blocked resource areas (orange)"};
+    static const wchar_t* const kOff[2] = {L"Hid the blocked town hall areas", L"Hid the blocked resource areas"};
     setMessage(std::wstring(tr(gResourceZones[k] ? kOn[k] : kOff[k])));
 }

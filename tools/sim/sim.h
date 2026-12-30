@@ -192,6 +192,8 @@ struct LiveImage {
     int sortY = 0;        // its sprite's place (the drawing order within one elevation)
     bool air = false;     // its sprite flies
     int order = 0;        // its place among its sprite's images (0: the bottom one)
+    int unit = -1;        // a unit's main image: the unit's units.dat id (-1: another image),
+    int unitX = 0, unitY = 0;  // and the unit's place
 };
 
 // A run of the whole map (Run the map): its units of every player, its forces, and the triggers that the simulation runs.

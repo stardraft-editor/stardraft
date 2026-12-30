@@ -3,12 +3,21 @@
 // buildings, of every player; a building's box can be smaller than its placement box (its tiles).
 
 bool gUnitHitboxes = false;
+// The boxes of a live game's units, where they are now, in place of the map's (null: no game; sdl_simulation.inc).
+void (*gLiveUnitBoxes)(std::vector<Rect>& boxes) = nullptr;
 
 void addUnitHitboxes(render::Scene& s) {
     const AppState& app = appState();
     if (!gUnitHitboxes || !app.ed || !app.ed->isOpen()) return;
     const Editor& ed = *app.ed;
+    if (overlayClear(kOcHitbox)) return;
     const uint32_t col = overlayRgba(kOcHitbox, 0xE0);
+    if (gLiveUnitBoxes) {
+        std::vector<Rect> boxes;
+        gLiveUnitBoxes(boxes);
+        for (const Rect& b : boxes) outline(s, b, col, 1.0f);
+        return;
+    }
     for (const Unit& u : ed.units()) {
         if (u.type >= ed.unitTypes().size()) continue;
         const UnitType& t = ed.unitTypes()[u.type];

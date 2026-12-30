@@ -28,7 +28,8 @@ struct TerrainFlagsLayer {
 TerrainFlagsLayer gTerrainFlags;
 
 // The overlays' colors (Program options > Overlays): each has its default value, and the user's own color
-// in the setting OverlayColor<key> (0xRRGGBB). The overlays add their own opacity.
+// in the setting OverlayColor<key> (0xRRGGBB, or kOverlayClear: not drawn). The overlays add their own opacity.
+constexpr uint32_t kOverlayClear = 0x1000000;
 enum OverlayColorId { kOcUnwalkable, kOcLow, kOcMiddle, kOcHigh, kOcBlocksView, kOcCover, kOcBuildable, kOcUnbuildable, kOcCreep, kOcDoodads,
                       kOcIsom, kOcHitbox, kOcCount };
 struct OverlayColorDef {
@@ -45,45 +46,59 @@ inline const OverlayColorDef kOverlayColors[kOcCount] = {
 struct OverlayColorCache {
     bool loaded = false;
     uint32_t rgb[kOcCount] = {};
+    int transparency[kOcCount] = {};  // its own transparency in % (the setting OverlayTransparency<key>); -1: the overlays' (overlayTransparency)
 };
 OverlayColorCache gOverlayColors;
 int gOverlayColorRev = 0;  // (a change of a color: the palettes' pictures with the overlay are made again)
-// The color of overlay color k now (0xRRGGBB): the user's, else the default value.
+// The color of overlay color k now (0xRRGGBB, or kOverlayClear): the user's, else the default value.
 uint32_t overlayRgb(int k) {
     if (!gOverlayColors.loaded) {
         gOverlayColors.loaded = true;
         for (int i = 0; i < kOcCount; ++i) {
             int v = int(kOverlayColors[i].rgb);
-            prefs::number(std::wstring(L"OverlayColor") + kOverlayColors[i].key, v, 0, 0xFFFFFF);
+            prefs::number(std::wstring(L"OverlayColor") + kOverlayColors[i].key, v, 0, int(kOverlayClear));
             gOverlayColors.rgb[i] = uint32_t(v);
+            int t = -1;
+            prefs::number(std::wstring(L"OverlayTransparency") + kOverlayColors[i].key, t, 0, 100);
+            gOverlayColors.transparency[i] = t;
         }
     }
     return gOverlayColors.rgb[std::clamp(k, 0, kOcCount - 1)];
 }
-// How see-through the overlays are, in % (Program options > Overlays; VIEW-82): 0 is solid, 100 is invisible. At the
-// default value each overlay has its own opacity (most are 56 to 62 % see-through); from there it changes evenly to
-// solid and to invisible.
-constexpr int kOverlayTransparencyStep = 5, kOverlayTransparencyDefault = 60;
+// How see-through the overlays are, in % (Program options > Overlays; VIEW-82): 0 is solid, 100 is invisible. At
+// kOverlayTransparencyOwn each overlay has its own opacity (most are 56 to 62 % see-through); from there it changes
+// evenly to solid and to invisible. The default is more see-through than that.
+constexpr int kOverlayTransparencyStep = 5, kOverlayTransparencyOwn = 60, kOverlayTransparencyDefault = 80;
 int gOverlayTransparency = -1;  // (-1: not read yet)
 int overlayTransparency() {
     if (gOverlayTransparency >= 0) return gOverlayTransparency;
     gOverlayTransparency = kOverlayTransparencyDefault;
     // (0.9.7's setting: 0 to 90 % more see-through than each overlay's own opacity. The same look on this scale.)
     if (int more = 0; !prefs::number(L"OverlayTransparencyPercent", gOverlayTransparency, 0, 100) && prefs::number(L"OverlayTransparency", more, 0, 90)) {
-        const int t = kOverlayTransparencyDefault + more * (100 - kOverlayTransparencyDefault) / 100;
+        const int t = kOverlayTransparencyOwn + more * (100 - kOverlayTransparencyOwn) / 100;
         gOverlayTransparency = (t + kOverlayTransparencyStep / 2) / kOverlayTransparencyStep * kOverlayTransparencyStep;
     }
     return gOverlayTransparency;
 }
-// The opacity of an overlay whose own opacity is `alpha`.
-uint8_t overlayAlpha(uint8_t alpha) {
-    const int t = overlayTransparency();
-    if (t <= kOverlayTransparencyDefault) return uint8_t(255 - (255 - alpha) * t / kOverlayTransparencyDefault);
-    return uint8_t(alpha * (100 - t) / (100 - kOverlayTransparencyDefault));
+// The transparency of color k: its own, else the overlays'.
+bool overlayOwnTransparency(int k) { return overlayRgb(k), gOverlayColors.transparency[k] >= 0; }
+int overlayTransparency(int k) { return overlayOwnTransparency(k) ? gOverlayColors.transparency[k] : overlayTransparency(); }
+// The opacity of color k in an overlay whose own opacity is `alpha`.
+uint8_t overlayAlpha(int k, uint8_t alpha) {
+    const int t = overlayTransparency(k);
+    if (t <= kOverlayTransparencyOwn) return uint8_t(255 - (255 - alpha) * t / kOverlayTransparencyOwn);
+    return uint8_t(alpha * (100 - t) / (100 - kOverlayTransparencyOwn));
 }
-// The overlay's RGBA (0xRRGGBBAA) of color k with that opacity.
-uint32_t overlayRgba(int k, uint8_t alpha) { return (overlayRgb(k) << 8) | overlayAlpha(alpha); }
+bool overlayClear(int k) { return overlayRgb(k) == kOverlayClear; }
+// The overlay's RGBA (0xRRGGBBAA) of color k with that opacity (0: Clear).
+uint32_t overlayRgba(int k, uint8_t alpha) { return overlayClear(k) ? 0 : (overlayRgb(k) << 8) | overlayAlpha(k, alpha); }
 void shellPaletteRebuilt();
+void overlayLookChanged() {  // (the map and the palettes show the new color or transparency)
+    ++gOverlayColorRev;
+    gTerrainFlags.key = -1;
+    appState().dirty = true;
+    shellPaletteRebuilt();
+}
 void setOverlayTransparency(int percent) {
     percent = std::clamp(percent, 0, 100);
     if (percent == overlayTransparency()) return;
@@ -93,10 +108,22 @@ void setOverlayTransparency(int percent) {
         else prefs::remove(L"OverlayTransparencyPercent");
     }
     gOverlayTransparency = percent;
-    ++gOverlayColorRev;
-    gTerrainFlags.key = -1;
-    appState().dirty = true;
-    shellPaletteRebuilt();
+    overlayLookChanged();
+}
+// The transparency of color k alone. The value of the overlays' transparency: it follows that one again.
+void setOverlayTransparency(int k, int percent) {
+    if (k < 0 || k >= kOcCount) return;
+    percent = std::clamp(percent, 0, 100);
+    const int own = percent == overlayTransparency() ? -1 : percent;
+    overlayRgb(0);
+    if (own == gOverlayColors.transparency[k]) return;
+    if (!gSettingsOff) {
+        const std::wstring key = std::wstring(L"OverlayTransparency") + kOverlayColors[k].key;
+        if (own < 0) prefs::remove(key);
+        else prefs::setNumber(key, own);
+    }
+    gOverlayColors.transparency[k] = own;
+    overlayLookChanged();
 }
 // A new color for k (the default value: the setting goes); the map and the Tiles list show it at once.
 void setOverlayRgb(int k, uint32_t rgb) {
@@ -107,11 +134,8 @@ void setOverlayRgb(int k, uint32_t rgb) {
         else prefs::setNumber(key, int64_t(rgb));
     }
     overlayRgb(0);
-    gOverlayColors.rgb[k] = rgb & 0xFFFFFF;
-    ++gOverlayColorRev;
-    gTerrainFlags.key = -1;
-    appState().dirty = true;
-    shellPaletteRebuilt();
+    gOverlayColors.rgb[k] = rgb;
+    overlayLookChanged();
 }
 
 TerrainFlagsView terrainFlagsView() { return gTerrainFlags.view; }
@@ -124,7 +148,7 @@ void terrainFlagsFills(const std::vector<uint8_t>& kind, int w, int h, float cel
     };
     std::vector<Run> open, row, next;
     auto emit = [&](const Run& run, int y1) {
-        if (!run.kind) return;
+        if (!run.kind || !(colors[run.kind] & 0xFF)) return;  // (nothing there, or a Clear color)
         render::RectDraw d;
         d.x0 = run.x0 * cell, d.y0 = run.y0 * cell, d.x1 = run.x1 * cell, d.y1 = y1 * cell, d.rgba = colors[run.kind], d.fill = true;
         gTerrainFlags.fills.push_back(d);
@@ -266,33 +290,38 @@ void makeTerrainFlagsShapes(const Editor& ed) {
 bool terrainFlagsMinitile(const Tileset& ts, uint16_t v, int k, draw::Color& color, uint8_t& alpha) {
     if (gTerrainFlags.view == TerrainFlagsView::Off) return false;
     const uint8_t a = gLightTheme ? 0x70 : 0x60;
-    auto rgb = [&](uint32_t rgba, uint8_t al) { color = draw::Color(((rgba >> 24) & 0xFF) | ((rgba >> 8) & 0xFF00) | ((rgba << 8) & 0xFF0000)), alpha = overlayAlpha(al); return true; };
+    auto tint = [&](int c, uint8_t al) {
+        if (overlayClear(c)) return false;
+        const uint32_t rgb = overlayRgb(c);
+        color = draw::Color(((rgb >> 16) & 0xFF) | (rgb & 0xFF00) | ((rgb & 0xFF) << 16)), alpha = overlayAlpha(c, al);
+        return true;
+    };
     const int mega = ts.megatileFor(v);
     if (gTerrainFlags.view == TerrainFlagsView::Buildable) {
         const TileGroup* g = ts.groupFor(v);
-        return rgb(overlayRgba(g && mega >= 0 && !(g->buildability & Tileset::kUnbuildable) ? kOcBuildable : kOcUnbuildable, 0), a);
+        return tint(g && mega >= 0 && !(g->buildability & Tileset::kUnbuildable) ? kOcBuildable : kOcUnbuildable, a);
     }
     if (gTerrainFlags.view == TerrainFlagsView::Cover || gTerrainFlags.view == TerrainFlagsView::Doodads) {
         const TileGroup* g = ts.groupFor(v);
         if (!g || mega < 0) return false;
-        if (gTerrainFlags.view == TerrainFlagsView::Cover) return (g->buildability & Tileset::kProvidesCover) && rgb(overlayRgba(kOcCover, 0), uint8_t(a + 0x10));
-        return g->type == 1 && rgb(overlayRgba(kOcDoodads, 0), uint8_t(a + 0x10));
+        if (gTerrainFlags.view == TerrainFlagsView::Cover) return (g->buildability & Tileset::kProvidesCover) && tint(kOcCover, uint8_t(a + 0x10));
+        return g->type == 1 && tint(kOcDoodads, uint8_t(a + 0x10));
     }
     if (gTerrainFlags.view == TerrainFlagsView::SightHeight) {  // (the whole tile's kind on each of its minitiles)
         switch (sightHeightKind(ts, mega)) {
-        case 1: return rgb(overlayRgba(kOcLow, 0), a);
-        case 2: return rgb(overlayRgba(kOcMiddle, 0), a);
-        case 3: return rgb(overlayRgba(kOcHigh, 0), a);
-        case 4: return rgb(overlayRgba(kOcBlocksView, 0), uint8_t(a + 0x30));
+        case 1: return tint(kOcLow, a);
+        case 2: return tint(kOcMiddle, a);
+        case 3: return tint(kOcHigh, a);
+        case 4: return tint(kOcBlocksView, uint8_t(a + 0x30));
         default: return false;
         }
     }
     const bool known = mega >= 0 && size_t(mega) < ts.minitileFlags.size();
     const uint16_t f = known ? ts.minitileFlags[size_t(mega)][size_t(k)] : 0;
     switch (gTerrainFlags.view) {
-    case TerrainFlagsView::Walkable: return !(f & Tileset::kWalkable) && rgb(overlayRgba(kOcUnwalkable, 0), 0xA8);
-    case TerrainFlagsView::Height: return known && rgb(overlayRgba((f & 4) ? kOcHigh : (f & 2) ? kOcMiddle : kOcLow, 0), a);
-    case TerrainFlagsView::BlocksView: return (f & 8) && rgb(overlayRgba(kOcBlocksView, 0), uint8_t(a + 0x30));
+    case TerrainFlagsView::Walkable: return !(f & Tileset::kWalkable) && tint(kOcUnwalkable, 0xA8);
+    case TerrainFlagsView::Height: return known && tint((f & 4) ? kOcHigh : (f & 2) ? kOcMiddle : kOcLow, a);
+    case TerrainFlagsView::BlocksView: return (f & 8) && tint(kOcBlocksView, uint8_t(a + 0x30));
     default: return false;
     }
 }

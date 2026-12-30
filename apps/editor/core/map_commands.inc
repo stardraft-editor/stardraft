@@ -624,8 +624,8 @@ void registerMapCommands() {
                [] { return pathingProblemsOn(); });
     // View > Display > Turn off all overlays: the town areas, the fog of war, the pathing (and its problems), the terrain flags
     // and the ranges.
-    addCommand(ID_RESOURCE_ZONES, "view.resourceDepot", L"Where town &halls cannot go", "View/Resource distance", [] { resourceZonesToggle(0); }, [] { return gResourceZones[0]; });
-    addCommand(ID_RESOURCE_ZONES + 1, "view.resourceNode", L"Where &resources cannot go", "View/Resource distance", [] { resourceZonesToggle(1); }, [] { return gResourceZones[1]; });
+    addCommand(ID_RESOURCE_ZONES, "view.resourceDepot", L"Blocked town &hall areas", "View/Resource distance", [] { resourceZonesToggle(0); }, [] { return gResourceZones[0]; });
+    addCommand(ID_RESOURCE_ZONES + 1, "view.resourceNode", L"Blocked &resource areas", "View/Resource distance", [] { resourceZonesToggle(1); }, [] { return gResourceZones[1]; });
     addCommand(ID_VIEW_PSI_POWER, "view.psiPower", L"P&si power", "View/Psi power", [] { psiPowerToggle(); }, [] { return gPsiPower; });
     addCommand(ID_VIEW_HITBOXES, "view.hitboxes", L"Unit &collision boxes", "View/Psi power", [] { unitHitboxesToggle(); }, [] { return gUnitHitboxes; });
     addCommand(ID_OVERLAYS_OFF, "view.overlays.off", L"Turn &off all overlays", "View/Overlays off", [] {

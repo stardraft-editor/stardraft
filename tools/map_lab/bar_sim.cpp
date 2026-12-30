@@ -998,7 +998,7 @@ private:
                 li.owner = owner >= 0 ? owner : im.owner;
                 li.elevation = elevation, li.sortY = u->position.y;
                 li.order = !main && im.modifier != 10 ? 0 : order++;
-                main = main || li.order == 0;
+                if (li.order == 0) main = true, li.unit = int(u->type), li.unitX = u->position.x, li.unitY = u->position.y;
                 out.push_back(li);
             }
         }

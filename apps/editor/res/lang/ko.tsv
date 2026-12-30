@@ -2611,12 +2611,12 @@ Reset all settings and restart? Your maps, projects and recent lists stay.	모�
 Reset the program settings. Restart StarDraft 2 to use them.	프로그램 설정을 초기화했습니다. 적용하려면 StarDraft 2를 다시 시작하세요.
 Only:	다음만:
 Player 12 (neutral)	플레이어 12 (중립)
-Where town &halls cannot go	본진 건물 불가 지역(&H)
-Where &resources cannot go	자원 불가 지역(&R)
-Showed the areas where town halls and start locations cannot go (red)	본진 건물과 시작 위치를 둘 수 없는 지역을 표시했습니다(빨간색)
-Showed the areas where resources cannot go (orange)	자원을 둘 수 없는 지역을 표시했습니다(주황색)
-Hid the areas where town halls cannot go	본진 건물 불가 지역을 숨겼습니다
-Hid the areas where resources cannot go	자원 불가 지역을 숨겼습니다
+Blocked town &hall areas	본진 건물 불가 지역(&H)
+Blocked &resource areas	자원 불가 지역(&R)
+Showed the blocked town hall areas (red)	본진 건물과 시작 위치를 둘 수 없는 지역을 표시했습니다(빨간색)
+Showed the blocked resource areas (orange)	자원을 둘 수 없는 지역을 표시했습니다(주황색)
+Hid the blocked town hall areas	본진 건물 불가 지역을 숨겼습니다
+Hid the blocked resource areas	자원 불가 지역을 숨겼습니다
 Exclude specific units	특정 유닛 제외
 Add unit…	유닛 추가…
 No unit excluded	제외된 유닛 없음
@@ -5240,7 +5240,10 @@ Select a terrain rules file (*.isom)	지형 규칙 파일 (*.isom) 선택
 Select a passages file (*.scpass)	통로 파일 (*.scpass) 선택
 Status bar	상태 표시줄
 Transparency	투명도
-0% is solid, 100% is invisible (default: 60%)	0%는 불투명, 100%는 보이지 않음 (기본값: 60%)
+0% is solid, 100% is invisible (default: 80%)	0%는 불투명, 100%는 보이지 않음 (기본값: 80%)
+Clear (no color)	투명 (색 없음)
+Transparency of this color. It follows the slider above until you set a different value.	이 색의 투명도입니다. 다른 값을 설정하기 전까지 위의 슬라이더를 따릅니다.
+Overlay options	오버레이 옵션
 Overlay colors	오버레이 색
 Saving maps	맵 저장
 Updates and crash reports	업데이트와 충돌 보고
