@@ -21,6 +21,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <set>
 #include <string>
 #include <unordered_map>
@@ -61,6 +62,7 @@ public:
         uint16_t terrain, ground, like;
     };
     static constexpr uint16_t kUnsavedShapes = 4096;  // (the first value that the 12 bits of an ISOM value cannot hold)
+    static constexpr uint16_t kJoinedShapes = 0x8000;  // (from here on: the diamonds of joined terrains, below)
 
     // Table for a tileset (all eight are known).
     static const IsomTerrainTable* forEra(uint16_t era);
@@ -69,10 +71,26 @@ public:
     static constexpr int kExtraSlots = 80;  // (the mod terrains of a tileset that withExtras makes room for before twins)
     static constexpr uint16_t kMoreIds = 64 + kExtraSlots, kMoreCount = 100;  // (Tileset::kMoreModTerrainIds: their shapes from the top down)
     static std::unique_ptr<IsomTerrainTable> withExtras(const IsomTerrainTable& game, const std::vector<Extra>& extras, uint16_t firstValue,
-                                                        const std::vector<SameGround>& same = {});
+                                                        const std::vector<SameGround>& same = {}, const std::vector<std::vector<uint16_t>>& joined = {});
+    // Joined terrains: they have the same center tiles and height, and each has its own ground (Hot Lava (Jungle) and Lava
+    // (Dirt)). They can be beside each other, and each can be beside the grounds of the others where they meet. A diamond
+    // of them that no border has gets a shape in memory; its tiles are those of the nearest border (drawn), and so is its
+    // value in the ISOM (savedShape).
+    bool joined(uint16_t a, uint16_t b) const { return a < joinOf_.size() && b < joinOf_.size() && a != b && joinOf_[a] && joinOf_[a] == joinOf_[b]; }
+    bool hasJoined() const { return !joins_.empty(); }
+    // The steps from t to the nearest of `to` and the terrains joined with it.
+    int joinDistance(uint16_t t, uint16_t to) const;
+    // Two terrains that the ISOM can mix up where joined terrains meet: joined ones, or two grounds of joined ones.
+    bool joinRelated(uint16_t a, uint16_t b) const;
+    static bool isJoined(uint16_t shape) { return shape >= kJoinedShapes; }
+    // The shapes of a rect's two diamonds with the borders whose tiles it gets (others than its own: with a joined diamond).
+    std::pair<uint16_t, uint16_t> drawn(uint16_t left, uint16_t right) const;
     // The shape that the ISOM has for a shape: itself, or for a border with no values of its own (Pair::savedGround) the
     // same border on the ground that it is saved with.
-    uint16_t savedShape(uint16_t shape) const { return shape < kUnsavedShapes ? shape : unsaved_[size_t(shape - kUnsavedShapes)]; }
+    uint16_t savedShape(uint16_t shape) const {
+        if (isJoined(shape)) shape = drawn(shape, shape).first;
+        return shape < kUnsavedShapes ? shape : unsaved_[size_t(shape - kUnsavedShapes)];
+    }
     // The twins that a border of the ISOM can stand for: `ground`, the one of its two terrains that they take the place of,
     // and them. False: none.
     bool savedTwins(uint16_t shape, uint16_t& ground, std::vector<uint16_t>& twins) const;
@@ -160,6 +178,19 @@ private:
     struct Solid {
         uint16_t id, shape, templ, tag;
     };
+    std::vector<uint16_t> joinOf_;              // (withExtras: per terrain, the number of its joined ones in joins_, from 1; 0: none)
+    std::vector<std::vector<uint16_t>> joins_, joinGrounds_;  // (the terrains, and their grounds)
+    struct JoinedShapes {  // (found when they are asked for; shared with withSavedOnly's table, so that their numbers are the same)
+        std::mutex lock;
+        std::map<std::array<uint16_t, 4>, uint16_t> shapes;  // (0: none)
+        std::vector<std::array<uint16_t, 4>> corners;
+        std::unordered_map<uint32_t, std::pair<uint16_t, uint16_t>> drawn;
+    };
+    std::shared_ptr<JoinedShapes> found_;
+    uint16_t strictShape(const std::array<uint16_t, 4>& corners) const;
+    uint16_t joinedShape(const std::array<uint16_t, 4>& corners) const;
+    bool strictRect(uint16_t left, uint16_t right, uint16_t& gameLeft, uint16_t& gameRight, uint16_t& tag) const;
+    std::pair<uint16_t, uint16_t> findDrawn(const std::array<uint16_t, 4>& left, const std::array<uint16_t, 4>& right) const;
     int idCount() const { return game_ ? std::max<int>(firstTransition_, int(names_.size() + copies_.size()) + 1) : firstTransition_; }
     std::vector<uint16_t> copies_;            // (withExtras: the terrain of each copy; their ids come after names_')
     uint16_t firstTransition_;
@@ -434,6 +465,10 @@ private:
     // The grounds by center tiles only (SameGround) that the edit may use: the stroke's (likes_), and beside a patch of a
     // terrain the one that it stood on before the edit (on_, per corner: findLikes, likeAt). Any other is never made.
     std::vector<uint16_t> likes_, on_;
+    // Per corner: a terrain joined with the painted one. It stays, and what the edit makes beside it fits any of the joined.
+    std::vector<uint8_t> partner_;
+    bool partnerAt(int x, int y) const { return partner_.size() == corners_.size() && partner_[size_t(y + 1) * (rectCols_ + 3) + (x + 1)] != 0; }
+    void findJoined();  // (load: the corners where joined terrains meet)
     void findLikes(const std::vector<CornerValue>& locked);
     // The edit's corners with the copies (IsomTerrainTable::levelCopy) that its terrains are there: a patch in the copy's
     // ground, or one that touches a copy already. A patch that touches the terrain itself is that, and a copy it meets too.
