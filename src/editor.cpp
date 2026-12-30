@@ -625,10 +625,9 @@ const Tileset* Editor::templateTileset(uint8_t era) const {
     if (fresh) {
         auto ts = std::make_unique<Tileset>();
         std::string err;
-        if (ts->load(data_, uint16_t(era & 7), err) && !ts->groups.empty()) {
+        if (ts->loadGroups(data_, uint16_t(era & 7), err) && !ts->groups.empty()) {
             if (const UnitDataLoader* mod = data_.unitDataLoader(); mod && mod->gameTileGroups)  // (the game's groups: a mod's own have the same edges)
                 if (const size_t n = mod->gameTileGroups(era & 7); n && n < ts->groups.size()) ts->groups.resize(n);
-            ts->modTerrains.clear();
             it->second = std::move(ts);
         }
     }

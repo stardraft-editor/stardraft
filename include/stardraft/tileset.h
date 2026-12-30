@@ -62,6 +62,9 @@ struct Tileset {
     static constexpr uint16_t kWalkable = 0x1;
 
     bool load(const GameData& data, uint16_t era, std::string& error);
+    // Only its tile groups (CV5), under 1 ms: no pictures, no flags, no mod terrains. For the tilesets that a mod's terrains
+    // borrow their templates from (Editor::templateTileset).
+    bool loadGroups(const GameData& data, uint16_t era, std::string& error);
     uint16_t era = 0;  // set by load
     // Terrains of groups that the CV5's isometric fields do not give (a mod's new groups, from its maps):
     // {group, terrain, the other terrain of a border (0: none)}, as tileGroupTerrains gives them.

@@ -234,6 +234,8 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   (`IsomTerrainTable::stepsTo`), not on a terrain that only has the same center tiles. Where a border needs more room, the terrain goes farther along
   the same way. A place that was broken before the edit, and that the edit does not touch, stays as it is. Where pasted corners ask for borders
   that do not exist, the corners at the edge of the paste take what fits.
+- MOD-136: A terrain whose template is another tileset's needs only that tileset's tile groups (`Tileset::loadGroups`, CV5): the program does not
+  read that tileset's pictures or terrain rules when a map opens.
 - MOD-132: New variants during a stroke (TER-22) take only whole pieces of the terrain's own set, also for a terrain whose template is another
   tileset's.
 - MOD-133: The detailed tiles (TER-15) of a mod terrain are those after the first empty megatile of the mod's own tile group, and the variants

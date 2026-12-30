@@ -13,6 +13,37 @@ const char* tilesetName(uint16_t era) {
     return names[era & 7];
 }
 
+// CV5's records.
+static std::vector<TileGroup> groupsOf(const Bytes& cv5) {
+    std::vector<TileGroup> groups;
+    groups.resize(cv5.size() / 52);
+    for (size_t i = 0; i < groups.size(); ++i) {
+        size_t o = i * 52;
+        TileGroup& g = groups[i];
+        g.type = readU16(cv5, o);
+        g.buildability = cv5[o + 2];
+        g.groundHeight = cv5[o + 3];
+        for (int k = 0; k < 4; ++k) g.edges[k] = readU16(cv5, o + 4 + 2 * k);
+        for (int k = 0; k < 4; ++k) g.extra[k] = readU16(cv5, o + 12 + 2 * k);
+        for (int k = 0; k < 16; ++k) g.megatiles[k] = readU16(cv5, o + 20 + 2 * k);
+    }
+    return groups;
+}
+
+bool Tileset::loadGroups(const GameData& data, uint16_t era, std::string& error) {
+    *this = {};
+    this->era = era;
+    const std::string name = std::string("TileSet\\") + tilesetName(era) + ".cv5";
+    Bytes cv5;
+    if (!data.readFile(name, cv5, error)) return false;
+    if (cv5.size() % 52) {
+        error = name + " is " + std::to_string(cv5.size()) + " bytes, not a multiple of 52";
+        return false;
+    }
+    groups = groupsOf(cv5);
+    return true;
+}
+
 bool Tileset::load(const GameData& data, uint16_t era, std::string& error) {
     this->era = era;
     groups.clear();
@@ -48,17 +79,7 @@ bool Tileset::load(const GameData& data, uint16_t era, std::string& error) {
             return false;
         }
 
-    groups.resize(cv5.size() / 52);
-    for (size_t i = 0; i < groups.size(); ++i) {
-        size_t o = i * 52;
-        TileGroup& g = groups[i];
-        g.type = readU16(cv5, o);
-        g.buildability = cv5[o + 2];
-        g.groundHeight = cv5[o + 3];
-        for (int k = 0; k < 4; ++k) g.edges[k] = readU16(cv5, o + 4 + 2 * k);
-        for (int k = 0; k < 4; ++k) g.extra[k] = readU16(cv5, o + 12 + 2 * k);
-        for (int k = 0; k < 16; ++k) g.megatiles[k] = readU16(cv5, o + 20 + 2 * k);
-    }
+    groups = groupsOf(cv5);
 
     megatiles.resize(vx4.size() / (wide ? 64 : 32));
     for (size_t i = 0; i < megatiles.size(); ++i)
