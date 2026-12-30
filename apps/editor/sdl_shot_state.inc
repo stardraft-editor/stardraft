@@ -279,6 +279,10 @@ std::string shotMapState() {
         render::Scene preview;
         tilesScene(preview, wx, wy);
     }
+    if (app.mode == Mode::Terrain && currentTool(app) == TRamp && app.mouseIn && !shapeOn()) {  // the Ramp tool's too (a --wait is no real time: its pause between two would keep the old one)
+        gRampHover.last = {};
+        rampHoverUpdate(wx, wy);
+    }
     {  // the brush's tiles in Rectangle mode, the number in each row from the top (tilesFootprint)
         std::map<int, int> rows;
         for (auto [x, y] : tilesFootprint(0, 0)) ++rows[y];

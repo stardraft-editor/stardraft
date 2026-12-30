@@ -10204,10 +10204,10 @@ CHECKS["map-ramp-mirror"] = lambda output: expect(output, 14, [
 
 
 # The Ramp tool before the click (TER-73): on a plateau's edge the ramp shows on the map, which does not change; the click
-# then changes it. On flat ground no ramp fits.
+# then changes it. On flat ground, with no cliff under the brush, no ramp fits (with Remastered's files and 1.16.1's).
 CASES += [("map-ramp-preview", ["--size", "1500x950", "--mode", "terrain", "--click", "125,698"] + RAMP_SIZE * 8 +
            ["--click", "880,650", "--click", "880,590"] + ["--wheel", "880,640,0,-1:Alt"] * 4 +
-           ["--wheel", "125,800,0,-20", "--click", "125,820", "--click", "880,640", "--key", "J", "--move", "880,640", "--wait", "300",
+           ["--wheel", "125,800,0,-20", "--click", "125,820", "--click", "880,640", "--key", "J", "--move", "789,250", "--wait", "300",
             "--move", "905,690", "--wait", "300", "--click", "905,690"], "map")]
 CHECKS["map-ramp-preview"] = lambda output: expect(output, 11, [
     ("a ramp fits on flat ground", lambda s: s[-4]["ramphover"] == "none/0"),
