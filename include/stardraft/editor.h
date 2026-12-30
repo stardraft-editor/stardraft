@@ -226,6 +226,7 @@ public:
     std::string terrainName(uint16_t t) const {
         if (const Tileset::ModTerrain* m = tileset_.modTerrain(t)) return m->name;
         const IsomTerrainTable* table = modTable_ ? modTable_.get() : IsomTerrainTable::forEra(era_);
+        if (table && IsomTerrainTable::isDynamic(t)) return table->dynamicName(t);
         return table ? table->terrainName(t) : "";
     }
     // The terrain core (IsomCore) paints the brush where it can (on unless STARDRAFT_TERRAIN_CORE=0: the old engine
@@ -237,6 +238,10 @@ public:
     // The terrain a brush of the given terrain paints at a map pixel: a mod terrain's variant for the ground there
     // (Tileset::ModTerrain::variantOf), the same one for the whole stroke; else the terrain itself.
     uint16_t brushTerrain(int px, int py, uint16_t terrain);
+    // Corners of a dynamic terrain (IsomTerrainTable::kDynamicTerrain) get the terrain of its group whose ground is beside
+    // them; one with no ground beside it gets that of the nearest corner that has one.
+    // False: none of them is dynamic.
+    bool resolveDynamic(std::vector<CornerValue>& corners) const;
     // Whether two terrains are one for the brush: the same, or a mod's terrains of one set (a variant and its terrain).
     bool sameBrushTerrain(uint16_t a, uint16_t b) const;
     // The palette's entry of a terrain: a variant's terrain (variants are not in the list), else the terrain.
