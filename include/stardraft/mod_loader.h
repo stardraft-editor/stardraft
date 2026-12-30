@@ -3,6 +3,7 @@
 // Samase, the loader that starts StarCraft: Remastered with a mod's folder and packs a mod into one program
 // (docs/dev/research-game-mods.md). StarDraft does not include it: the user gets it with one click, into
 //   %LOCALAPPDATA%\StarDraft\samase\samase64.exe
+// or selects a file of their own.
 // Windows only, as the loader is.
 
 #include <filesystem>
@@ -14,7 +15,11 @@ namespace stardraft::mod_loader {
 
 inline constexpr const char* kSource = "github.com/BoneHorror/sezam";  // where the loader's author has the newest builds shared
 
-// StarDraft's copy (the variable STARDRAFT_SAMASE names another one: tests). Empty: there is none yet.
+// The user's own file in place of StarDraft's copy (empty: the copy again).
+void use(const std::filesystem::path& file);
+bool isProgram(const std::filesystem::path& file);  // it starts as a Windows program does
+// The user's own file, else StarDraft's copy (the variable STARDRAFT_SAMASE names another one: tests). Empty: there is none, or
+// the user's own file is gone.
 std::filesystem::path find();
 // Downloads the newest build in place of the copy that is there. Needs curl (it comes with Windows).
 bool install(std::string& error, const std::function<void(const std::string&)>& progress = {});

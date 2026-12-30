@@ -222,7 +222,7 @@ bool modPluginsReady(const std::wstring& button) {
     return shellAskYesNo(text, shellTr(L"Mod problems"), button, shellTr(L"Cancel"));
 }
 
-// File > Mod > Start mod, Make program and Download Samase (stardraft/mod_loader.h). The loader runs on a thread, its
+// File > Mod > Start mod, Make program and Get Samase (stardraft/mod_loader.h). The loader runs on a thread, its
 // lines go to the Log. A download needs the user's yes each time; a test run never downloads.
 bool gModLoaderBusy = false;  // a download or a packing runs
 #ifdef _WIN32
@@ -247,14 +247,42 @@ void modLoaderRun(std::function<bool(std::string&)> work, const std::wstring& fa
 void modLoaderLog(const std::string& line) {
     shellPost([line] { buildLogAppend(widen(line)); });
 }
-void modLoaderDownload(std::function<void()> then) {
+// The program: the user's own file (the setting SamaseFile), else StarDraft's copy.
+fs::path modLoaderOwn() {
+    std::wstring own;
+    if (!gSettingsOff) prefs::text(L"SamaseFile", own);
+    return own;
+}
+fs::path modLoaderFind() {
+    stardraft::mod_loader::use(modLoaderOwn());
+    return stardraft::mod_loader::find();
+}
+void modLoaderSelect(const std::function<void()>& then) {
+    ShellFilePick d;
+    d.filters = {{shellTr(L"Program (*.exe)"), L"*.exe"}};
+    d.title = shellTr(L"Select Samase");
+    if (const fs::path now = modLoaderFind(); !now.empty()) d.initialDir = now.parent_path();
+    const fs::path file = shellPickFile(d);
+    if (file.empty()) return;
+    if (!stardraft::mod_loader::isProgram(file)) return shellErrorBox(shellTr(L"This file is not a Windows program."), shellTr(L"Could not use the file"));
+    prefs::setText(L"SamaseFile", file.wstring());
+    setMessage(shellTr(L"Mods now start with ") + file.wstring());
+    if (then) then();
+}
+// The question: download the program, or select a file. `then` goes on with what needed it.
+void modLoaderGet(std::function<void()> then) {
     if (gSelfTest || gSettingsOff) return setMessage(L"Samase: no download in a test run");
-    if (!shellAskYesNo(shellTr(L"Samase starts and packs mods. Samase is a separate program by Neive.\r\n\r\nDownload samase64.exe (about 3 MB) from ") +
-                           widen(stardraft::mod_loader::kSource) + L"?",
-                       shellTr(L"Download Samase"), shellTr(L"Download"), shellTr(L"Cancel")))
-        return;
+    if (!gRoot) return;
+    std::wstring text = shellTr(L"Samase starts and packs mods. Samase is a separate program by Neive.\r\n\r\nDownload samase64.exe (about 3 MB) from ") +
+                        widen(stardraft::mod_loader::kSource) + L"?";
+    if (const fs::path own = modLoaderOwn(); !own.empty()) text += L"\r\n\r\n" + std::wstring(shellTr(L"Your file now:")) + L" " + own.wstring();
+    const int r = msgbox::runMessageBox(*gRoot, shellTr(L"Get Samase"),
+                                        msgbox::makeBox(text, {shellTr(L"Download"), shellTr(L"Select file\x2026"), shellTr(L"Cancel")}, msgbox::Icon::Question), nullptr);
+    if (r == 1) return modLoaderSelect(then);
+    if (r != 0) return;
     setMessage(shellTr(L"Downloading Samase\x2026"));
     modLoaderRun([](std::string& err) { return stardraft::mod_loader::install(err, modLoaderLog); }, shellTr(L"Could not download Samase"), [then = std::move(then)] {
+        prefs::setText(L"SamaseFile", L"");  // (the newest build, not the user's own file)
         setMessage(shellTr(L"Downloaded Samase"));
         if (then) then();
     });
@@ -316,8 +344,8 @@ void startGameMod() {
 void modStart(const stardraft::GameMod& started, const fs::path& map, const std::function<void()>& again) {
     const stardraft::GameMod* mod = &started;
     if (std::string why; !mod->canStart(why)) return shellErrorBox(trMessage(why), shellTr(L"Could not start the mod"));
-    const fs::path loader = stardraft::mod_loader::find();
-    if (loader.empty()) return modLoaderDownload(again);
+    const fs::path loader = modLoaderFind();
+    if (loader.empty()) return modLoaderGet(again);
     if (!modPluginsReady(shellTr(L"Start"))) return;
     setMessage(shellTr(L"Starting the mod\x2026"));
     std::thread([args = stardraft::mod_loader::startArgs(loader, mod->folder(), map), dir = loader.parent_path()] {
@@ -355,7 +383,7 @@ fs::path modProgramPlace(const stardraft::GameMod& mod) {
 void packGameMod(const fs::path& program) {
     dataCommitEdit();
     const stardraft::GameMod* mod = activeGameMod();
-    const fs::path loader = stardraft::mod_loader::find();
+    const fs::path loader = modLoaderFind();
     if (!mod || loader.empty()) return;
     setMessage(shellTr(L"Building the program\x2026"));
     modLoaderRun([copy = *mod, loader, program](std::string& err) { return copy.pack(loader, program, err, modLoaderLog); }, shellTr(L"Could not build the program"),
@@ -371,7 +399,7 @@ void packGameModSdl(bool ask) {
     const stardraft::GameMod* mod = activeGameMod();
     if (!mod) return;
     if (std::string why; !mod->canStart(why)) return shellErrorBox(trMessage(why), shellTr(L"Could not build the program"));
-    if (stardraft::mod_loader::find().empty()) return modLoaderDownload([ask] { packGameModSdl(ask); });
+    if (modLoaderFind().empty()) return modLoaderGet([ask] { packGameModSdl(ask); });
     if (!modPluginsReady(shellTr(L"Build program"))) return;
     const fs::path last = modProgramPlace(*mod);
     if (!ask && !last.empty()) return packGameMod(last);
@@ -408,7 +436,7 @@ bool sdlProjectCommand(int id) {
     case ID_GAMEMOD_START: startGameMod(); return true;
     case ID_GAMEMOD_PACK: packGameModSdl(true); return true;
     case ID_GAMEMOD_BUILD: packGameModSdl(false); return true;
-    case ID_GAMEMOD_LOADER: modLoaderDownload({}); return true;
+    case ID_GAMEMOD_LOADER: modLoaderGet({}); return true;
     case ID_GAMEMOD_NEWMAP:
         dataCommitEdit();
         openNewPageSdl(0);

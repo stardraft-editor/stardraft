@@ -6024,14 +6024,20 @@ Select export folder	选择导出文件夹
 Could not save the mod	无法保存模组
 &Start mod	启动模组(&S)
 &Build program…	生成程序(&M)…
-&Download Samase…	下载 Samase(&D)…
+&Get Samase…	获取 Samase(&G)…
 &Duplicate as new entry	复制为新条目(&D)
 Added entry 	已添加条目 
 Could not add the entry	无法添加条目
 Extra entry	额外条目
 Reserved	保留
 Samase starts and packs mods. Samase is a separate program by Neive.\r\n\r\nDownload samase64.exe (about 3 MB) from 	Samase 用于启动和打包模组。它是 Neive 开发的程序，不属于 StarDraft 2。\r\n\r\n是否下载 samase64.exe（约 3 MB）？来源：
-Download Samase	下载 Samase
+Get Samase	获取 Samase
+Select file…	选择文件…
+Select Samase	选择 Samase
+This file is not a Windows program.	此文件不是 Windows 程序。
+Could not use the file	无法使用该文件
+Mods now start with 	模组现在通过此文件启动：
+Your file now:	您当前的文件：
 Downloading Samase…	正在下载 Samase…
 Downloaded Samase	已下载 Samase
 Could not download Samase	无法下载 Samase

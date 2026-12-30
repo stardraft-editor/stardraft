@@ -39,6 +39,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### Mods of StarCraft: Remastered
 
+- Use your own samase64.exe to start and build mods: File > Mod > Get Samase > Select file.
 - Strings: a mod with its texts in stat_txt.xml opens, and changes go into that file. Before, StarDraft could not read it.
 
 ### Cosmonarchy maps

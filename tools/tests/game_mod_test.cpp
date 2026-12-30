@@ -1330,6 +1330,16 @@ int main(int argc, char** argv) {
         check(ml::parseListing(json(at), size, url, version) && size == 2765312 && url == at && version == sha, "loader: the download's address and size");
         check(!ml::parseListing(json("https://example.com/samase64.exe"), size, url, version) && !ml::parseListing("{\"message\": \"rate limit\"}", size, url, version),
               "loader: no other address");
+        // The user's own file takes the place of StarDraft's copy; when it is gone there is none (the program asks again).
+        const fs::path own = scratch / "own samase.exe";
+        std::ofstream(own, std::ios::binary) << "MZ and more";
+        std::ofstream(scratch / "notes.exe", std::ios::binary) << "text";
+        check(ml::isProgram(own) && !ml::isProgram(scratch / "notes.exe") && !ml::isProgram(scratch / "none.exe"), "loader: a Windows program");
+        ml::use(own);
+        check(ml::find() == own, "loader: the user's own file");
+        fs::remove(own);
+        check(ml::find().empty(), "loader: the user's own file is gone");
+        ml::use({});
 #ifdef _WIN32
         // Make program with a stand-in for the loader: it writes the program from the copy it was given.
         const fs::path at2 = scratch / "pack test";

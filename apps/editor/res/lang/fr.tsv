@@ -6024,14 +6024,20 @@ Select export folder	Sélectionner le dossier d'exportation
 Could not save the mod	Impossible d’enregistrer le mod
 &Start mod	&Lancer le mod
 &Build program…	&Créer un programme…
-&Download Samase…	&Télécharger Samase…
+&Get Samase…	&Obtenir Samase…
 &Duplicate as new entry	&Dupliquer comme nouvelle entrée
 Added entry 	Entrée ajoutée : 
 Could not add the entry	Impossible d’ajouter l’entrée
 Extra entry	Entrée supplémentaire
 Reserved	Réservé
 Samase starts and packs mods. Samase is a separate program by Neive.\r\n\r\nDownload samase64.exe (about 3 MB) from 	Samase lance et empaquette les mods. C’est un programme de Neive, il ne fait pas partie de StarDraft 2.\r\n\r\nTélécharger samase64.exe (environ 3 Mo) depuis 
-Download Samase	Télécharger Samase
+Get Samase	Obtenir Samase
+Select file…	Sélectionner un fichier…
+Select Samase	Sélectionnez Samase
+This file is not a Windows program.	Ce fichier n'est pas un programme Windows.
+Could not use the file	Impossible d'utiliser le fichier
+Mods now start with 	Les mods démarrent maintenant avec 
+Your file now:	Votre fichier actuel :
 Downloading Samase…	Téléchargement de Samase…
 Downloaded Samase	Samase téléchargé
 Could not download Samase	Impossible de télécharger Samase

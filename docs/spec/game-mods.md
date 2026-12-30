@@ -474,8 +474,11 @@ only triggers know what happens in a mission. StarDraft makes the script, the de
 - SCR-26: File > Mod > Start mod runs `samase64.exe <folder>`. Build program runs it with `--pack <file> --pack-name <the mod's name>` on a
   temporary copy that Export makes (SCR-10), so that no dot files go into the program. Both save a value being typed first. The
   loader's output goes to the Log. The place of the program is kept in `.stardraft\program.txt` for the next Build program. An error in the first 20 seconds of a start shows in a box.
-- SCR-27: StarDraft does not include Samase. When it is not there, both commands ask to download it; Download Samase gets the newest build
-  again. The question names the file, its size, its author and its source each time. Nothing downloads without a yes.
+- SCR-27: StarDraft does not include Samase. When it is not there, both commands ask for it, and File > Mod > Get Samase asks at any time:
+  Download gets the newest build, Select file takes a program that the user has. The question names the file, its size, its author and its
+  source each time, and the user's own file when there is one. Nothing downloads without a yes. The user's own file (the setting `SamaseFile`)
+  is used where it is until Download; when it is gone, the commands ask again. A file that is not a Windows program is refused.
+  Test: `game_mod_test` ("loader:").
 - SCR-28: The download is `bin/samase64.exe` of `github.com/BoneHorror/sezam`, over https, from GitHub's own address for it. It takes the place
   of StarDraft's copy (`%LOCALAPPDATA%\StarDraft\samase`) only when it is a program of the size that GitHub says.
 - SCR-29: These three commands are on Windows only, as the loader is. They are gray while a download or a packing runs.

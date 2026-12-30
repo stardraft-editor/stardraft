@@ -32,11 +32,22 @@ fs::path copyPath() {
     return data.empty() ? fs::path() : data / "StarDraft" / "samase" / "samase64.exe";
 }
 
+fs::path chosen;  // (use)
+
 }  // namespace
+
+void use(const fs::path& file) { chosen = file; }
+
+bool isProgram(const fs::path& file) {
+    char head[2] = {};
+    std::ifstream(file, std::ios::binary).read(head, 2);
+    return head[0] == 'M' && head[1] == 'Z';
+}
 
 fs::path find() {
     std::error_code ec;
     if (const fs::path other = variable("STARDRAFT_SAMASE"); !other.empty()) return fs::is_regular_file(other, ec) ? other : fs::path();
+    if (!chosen.empty()) return fs::is_regular_file(chosen, ec) ? chosen : fs::path();
     const fs::path own = copyPath();
     return !own.empty() && fs::is_regular_file(own, ec) ? own : fs::path();
 }
@@ -68,9 +79,7 @@ bool install(std::string& error, const std::function<void(const std::string&)>& 
     if (progress) progress("Downloading " + url);
     if (const int code = runProcess({"curl", "-sSL", "--fail", "--proto", "=https", "-o", utf8(part), url}, {}, progress); code != 0)
         return error = "the download did not complete (curl exit " + std::to_string(code) + ")", false;
-    char head[2] = {};
-    std::ifstream(part, std::ios::binary).read(head, 2);
-    if (fs::file_size(part, ec) != size || ec || head[0] != 'M' || head[1] != 'Z') {
+    if (fs::file_size(part, ec) != size || ec || !isProgram(part)) {
         fs::remove(part, ec);
         return error = "the download is not complete, or an antivirus program blocked it", false;
     }
