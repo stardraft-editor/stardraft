@@ -787,6 +787,9 @@ CASES += [
     ("map-briefing-text-shot", ["--workspace", "briefing", "--size", "1600x1000", "--click", "543,166", "--type", "Text message", "--key", "Enter",
                                 "--click", "510,830", "--type", "Welcome to Mar Sara, Magistrate. The equipment demonstration you requested is prepared-",
                                 "--click", "1400,600"], "map"),
+    # A briefing's sound has a play button: a game sound picked for Play sound, then its button.
+    ("map-briefing-listen", ["--workspace", "briefing", "--size", "1600x1000", "--briefing", "demo:7", "--click", "415,535", "--type", "Select game sound", "--key", "Enter",
+                             "--wait", "200", "--type", "blastcan", "--key", "Enter", "--wait", "100", "--click", "552,534"], "map"),
     # A classic map's race list is the game's (no Askosi).
     ("map-players-races", ["--workspace", "props", "--check", "players"], "map"),
     # The CRIG editor: the Add command search for "set_race" (a command with a word value, its race) finds it first,
@@ -8368,6 +8371,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "triggers-file-keep": lambda o: None if "the file has the edits" in o and "then is in the file" in o else "the edits were not kept",
           "map-file-watch": lambda o: None if 'filewatch: unchanged stays, first check waits, then "Blood Bath", 1 tabs, message "Another program changed' in o else "not read again",
           "map-unit-create-location": lambda o: None if re.search(r"^ui after: .* locations=2 ", o, re.M) else "no second location",
+          "map-briefing-listen": lambda o: None if '1 plays, last "sound\\Bullet\\BlastCan.wav"' in o else "the play is not there",
           "data-triggers-warning-sign": lambda o: None if "warning signs: 1, on a value: 0" in o else "the warning sign is on a value, or not there",
           "data-triggers-sound-comment": lambda o: None if 'trigger comment "One\nTwo"; 1 plays, last "sound\\bullet\\blastcan.wav"' in o.replace("\r", "") else "the comment or the play is not there",
           "map-import-settings": check_import_settings('title "Blood Bath"', "players 6/5/0/0 6/5/0/1 6/5/0/2 6/5/0/3 ", "; 1 undo steps"),

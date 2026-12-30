@@ -37,6 +37,8 @@ public:
         closeStreamSdl(it->second);
         voices_.erase(it);
     }
+    void toggleSound(const std::string& name) override { previewToggleSdl(name); }
+    bool soundPlays(const std::string& name) override { return previewPlayingSdl(name); }
     // The pickers open as the program's pop-out windows (core/views_list_pick.inc: runListPick), at the place in the window.
     bool pickOne(const std::wstring& title, std::vector<ListPickItem> items, const std::string& current, const draw::View& from, draw::Point at,
                  std::string& out) override {

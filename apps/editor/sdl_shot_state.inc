@@ -177,6 +177,7 @@ std::string shotBriefingState() {
         s += "; " + std::to_string(t.actions.size()) + " actions:";
         for (const BriefingAction& a : t.actions) s += " " + std::to_string(int(a.type));
     }
+    if (gSoundAsks) s += "; " + std::to_string(gSoundAsks) + " plays, last \"" + gSoundAsked + "\"";
     return s;
 }
 

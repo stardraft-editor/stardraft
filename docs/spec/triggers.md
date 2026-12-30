@@ -193,7 +193,8 @@ Users:
   the rows of a project's trigger close together: a row is 26 px high in place of 40, and the gaps are smaller. The text size
   and what a click does stay the same. Test: `data-triggers-compact`.
 - TRG-192: A sound value of a project's trigger has a play button at its right. A click plays the sound; a click while it
-  plays stops it. A trigger's comment and a variable's description can have several lines (Enter makes a line, OK
+  plays stops it. A sound value in the Briefing workspace (Play sound, Transmission) has one too, which shows Stop while the
+  sound plays. A trigger's comment and a variable's description can have several lines (Enter makes a line, OK
   applies), and show on as many.
 - TRG-193: In the block picker a block that the user never selected or added has a dot, and so has each category with such a
   block. The setting SeenBlocks keeps the others, so the new blocks of an update have a dot.

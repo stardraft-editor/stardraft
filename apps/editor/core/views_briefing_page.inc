@@ -15,6 +15,9 @@ struct BriefingPageHost {
     // A sound starts playing `fromMs` into it; returns its voice (0: none plays, as in a test run).
     virtual int startSound(const std::string& name, uint32_t fromMs) = 0;
     virtual void stopSound(int voice) = 0;
+    // A sound value's play button: plays the sound, or stops it while it plays; and whether it plays now.
+    virtual void toggleSound(const std::string& name) = 0;
+    virtual bool soundPlays(const std::string& name) = 0;
     // A list picker at `at` (in the coordinates of `from`).
     virtual bool pickOne(const std::wstring& title, std::vector<ListPickItem> items, const std::string& current, const draw::View& from, draw::Point at,
                          std::string& out) = 0;
@@ -537,6 +540,16 @@ private:
         }
         syncMusic(restart);
     }
+    // A sound value's play button. The button shows Stop while the sound plays: a look each 200 ms sees its end.
+    void listen(const std::string& name) {
+        if (playing) play(false);
+        host_.toggleSound(name);
+        watchSound(name);
+    }
+    void watchSound(const std::string& name) {
+        invalidate();
+        if (host() && host_.soundPlays(name)) host()->timer(200, [this, name] { watchSound(name); });
+    }
     void scheduleTick() {
         if (host()) tickId_ = host()->timer(30, [this] { tick(); });
     }
@@ -723,6 +736,7 @@ private:
             const int lineH = blockrows::lineH(), padY = blockrows::pad();
             const auto words = briefWords(a);
             std::vector<draw::Rect> placed;
+            draw::Rect playAt{};
             int x = textX, ly = y + padY;
             for (const BriefWordSpec& w : words) {
                 const bool chip = w.kind != BriefWordSpec::Kind::Word;
@@ -732,6 +746,12 @@ private:
                 if (x > textX && x + ww > textX + textW) x = textX, ly += lineH;
                 placed.push_back({x, ly, x + ww, ly + lineH});
                 x += ww + (chip ? scale(2) : 0) + scale(4);
+                if (w.kind == BriefWordSpec::Kind::Sound && !a.wav.empty()) {  // its play button
+                    const int b = scale(20);
+                    if (x + b > textX + textW) x = textX, ly += lineH;
+                    playAt = {x, ly, x + b, ly + lineH};
+                    x += b + scale(4);
+                }
             }
             const draw::Rect head{bx, y, bx + bw, ly + lineH + padY};
             const bool dragging = rowDrag_.dragging(), over = hot(head) && !dragging;
@@ -770,6 +790,11 @@ private:
                 }
                 if (icon) fittedBitmap(c, *icon, {r.left + padX - scale(1), r.top + scale(3), r.left + padX + scale(17), r.bottom - scale(3)});
                 c.text({r.left + padX + (icon ? scale(20) : 0), r.top, r.right - padX, r.bottom}, w.text, dim ? kFaint : chip ? kAccent : kText, draw::kMiddle);
+            }
+            if (playAt.right > playAt.left) {
+                const bool plays = host_.soundPlays(a.wav);
+                kitpaint::drawGlyph(c, playAt, plays ? UiIcon::Stop : UiIcon::Play, hot(playAt) && !dragging ? kAccent : kDim);
+                hit(playAt, [this, name = a.wav] { listen(name); }, tr(kitpaint::playTip(plays)));
             }
             // On the row under the mouse, or selected: on/off, duplicate, delete.
             if ((over || (on && picked.size() < 2)) && !dragging) {

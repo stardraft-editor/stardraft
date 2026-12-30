@@ -6,6 +6,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### Triggers and briefings
 
+- Briefing: a sound of Play sound or Transmission has a play button, as in triggers.
 - Triggers: the warning icon of a condition or an action no longer covers its text.
 
 ## 0.9.9.1
