@@ -17,7 +17,7 @@ and other notes. A push of this file updates the website (the Website workflow).
 - No open crash, lost work or map that the game refuses, where we can reproduce it (FEEDBACK.md, order 1 and 2).
 - The checks of docs/dev/in-game-checks.md are run and their results are in it, except those of experimental features.
 - The KPI targets are met (`tools/kpi.py gate`), on Windows. macOS and Linux start, open, save and build.
-- The features of SHL-150 (docs/spec/shell.md) are each public or stay hidden, by the owner's decision.
+- The features of SHL-150 (docs/spec/shell.md) are public in 1.0, and hidden in every public build before it (R77).
 - The help, the website and the videos show the program as it is in 1.0.
 
 ## Now
@@ -71,6 +71,11 @@ What 1.0 needs: a stable program, and no work lost.
 
   Until 1.0, StarDraft's own files change with no migration (TRADEOFFS.md, TRD-5). From 1.0, a change to a format reads
   the old files too. Keep a sample of each file from 1.0 as a test, and open it in each build.
+- [ ] **R77 New themes.** *Tag:* UI.
+  Dominion, Templar and Swarm: three themes that give StarDraft 2 the look of the Terran, the Protoss and the Zerg.
+
+  The themes and Immersive mode are in the development builds only (SHL-150). Both are part of 1.0 (the owner,
+  2026-12-30). A public build shows them only when its version is 1.0 or higher, so that master can ship at any time.
 
 ## Next
 
