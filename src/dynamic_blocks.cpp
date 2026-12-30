@@ -982,6 +982,7 @@ struct ValueCheck {
                 if (!runtime) return fail("The value of " + n + "() is known only while the game runs: it cannot be here");
                 ++i;
                 if (at(")")) return ++i, true;
+                if (n == "random") return fail("random() has no values in its brackets. It gives a number from 0 to 255");
                 while (true) {
                     if (!arg()) return false;
                     if (at(",")) {

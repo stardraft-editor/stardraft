@@ -5,6 +5,7 @@
 //
 // usage: dynamic_triggers_test [data dir]   (default: tools/tests/data/langums of the source tree)
 
+#include <array>
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -403,6 +404,105 @@ static void expressionTests() {
     for (const char* x : {"a 5", "20 15", "a a", "(20) 5"}) CHECK(build(variable(x), error).empty(), (std::string("an error: ") + x + ": " + error).c_str());
 }
 
+// Runs the map's classic triggers as StarCraft does (deaths and switches only) and gives Special Cargo Ship's deaths for
+// Players 1 to 8. The registers and the program counter are deaths too, so this shows what a program calculates.
+static std::array<uint32_t, 8> runTriggers(const Chk& chk, int passes) {
+    const auto triggers = readClassicTriggers(chk).triggers;
+    std::vector<uint32_t> deaths(size_t(228 * 12), 0);
+    std::vector<char> switches(256, 0), done(triggers.size(), 0);
+    for (int pass = 0; pass < passes; ++pass) {
+        for (size_t i = 0; i < triggers.size(); ++i) {
+            const auto& t = triggers[i];
+            bool met = !done[i];
+            for (int k = 0; met && k < t.conditionCount(); ++k) {
+                const auto& c = t.conditions[size_t(k)];
+                if (c.type == 11) met = bool(switches[c.resource]) == (c.comparison == 2);
+                else if (c.type == 15 && c.player < 12) {
+                    const uint32_t n = deaths[size_t(c.unit) * 12 + c.player];
+                    met = c.comparison == 0 ? n >= c.amount : c.comparison == 1 ? n <= c.amount : n == c.amount;
+                } else if (c.type != 22) met = false;
+            }
+            if (!met) continue;
+            done[i] = 1;
+            for (int k = 0; k < t.actionCount(); ++k) {
+                const auto& a = t.actions[size_t(k)];
+                if (a.type == 3) done[i] = 0;
+                if (a.type == 13) {
+                    char& s = switches[size_t(a.number)];
+                    s = a.modifier == 4 ? 1 : a.modifier == 5 ? 0 : a.modifier == 6 ? !s : s;
+                }
+                if (a.type == 45 && a.player < 12) {
+                    uint32_t& n = deaths[size_t(a.unit) * 12 + a.player];
+                    if (a.modifier == 7) n = a.number;
+                    if (a.modifier == 8) n += a.number;
+                    if (a.modifier == 9) n -= std::min<uint32_t>(n, a.number);
+                }
+            }
+        }
+    }
+    std::array<uint32_t, 8> out{};
+    for (size_t p = 0; p < 8; ++p) out[p] = deaths[size_t(91 * 12) + p];
+    return out;
+}
+
+// What a program calculates: each value goes to a player's deaths of Special Cargo Ship.
+static void calculationTests() {
+    struct Case { const char* name; const char* body; std::vector<uint32_t> want; };
+    const std::string out = "set_deaths(Player%, SpecialCargoShip, ";
+    const Case cases[] = {
+        {"products", "#1 n * 7); #2 n * 100); #3 n * m); #4 m * 12); #5 n * 0); #6 m * m); #7 1 * n); ", {21, 300, 21, 84, 0, 49, 3}},
+        {"differences and quotients", "#1 m - n); #2 n - m); #3 m / n); #4 m / z); #5 20 - 5); #6 n - 1); #7 3 - 5); ", {4, 0, 2, 0, 15, 2, 0}},
+        {"the order of operators", "#1 m - n + 2); #2 m * 6 / 4 * 2); #3 2 + n * m); #4 m - 2 - 1); #5 20 / 5 * n); #6 m - n - n + m); ",
+         {6, 20, 23, 4, 12, 8}},
+        {"two variables compared",
+         "if (n < m) { #1 1); } if (m < n) { #2 1); } if (n >= m) { #3 1); } if (m >= n) { #4 1); } if (n <= n) { #5 1); } "
+         "if (n > n) { #6 1); } if (n != m) { #7 1); }",
+         {1, 0, 0, 1, 1, 0, 1}},
+        {"a number on the left", "if (3 < n) { #1 1); } if (3 <= n) { #2 1); } if (3 > n) { #3 1); } if (3 >= n) { #4 1); } if (2 < n) { #5 1); } ",
+         {0, 1, 0, 1, 1}},
+        {"&& and || with long second parts",
+         "if (n == 3 && (n + m) > (m - n)) { #1 1); } else { #1 2); } if (n == 4 && (n + m) > (m - n)) { #2 1); } else { #2 2); } "
+         "if (n == 4 || (n + m) < (m * n)) { #3 1); } else { #3 2); } if (n == 3 || (m * n) < n) { #4 1); } else { #4 2); } "
+         "if (n == 4 || !(m > n)) { #5 1); } else { #5 2); } if (!!(n < m)) { #6 1); } else { #6 2); } "
+         "if (n || 5) { #7 1); }",
+         {1, 2, 1, 1, 2, 1, 1}},
+        {"a value set, then read", "#1 n); n = 9; if (n == 9) { #2 1); } n = n; #3 n); n = n - 4; #4 n + 1); add_deaths(Player4, SpecialCargoShip, n); ",
+         {3, 1, 9, 11}},
+        {"a loop in a condition in a loop",
+         "while (z < 3) { if (n == 3) { var k = 0; while (k < 4) { k = k + 1; m = m + 1; } while (m > 100) { m = 0; } } z = z + 1; } #1 z); #2 m); ",
+         {3, 19}},
+    };
+    for (const Case& c : cases) {
+        std::string body;
+        for (const char* p = c.body; *p; ++p) {
+            if (*p != '#') { body += *p; continue; }
+            std::string call = out;
+            call[call.find('%')] = *++p;
+            body += call;
+        }
+        const std::string source = "fn main() {\n  var n = 3;\n  var m = 7;\n  var z = 0;\n  " + body + "\n  while (true) {\n    poll_events();\n  }\n}\n";
+        for (const bool direct : {false, true}) {
+            DynamicTriggerOptions opt;
+            opt.direct = direct;
+            Chk chk = makeMap({});
+            DynamicTriggerResult r;
+            DynamicTriggerError e;
+            if (!compileDynamicTriggers(chk, source, nullptr, opt, r, e)) {
+                CHECK(false, (std::string(c.name) + ": " + e.message).c_str());
+                continue;
+            }
+            const auto got = runTriggers(chk, 6000);
+            std::string text;
+            bool same = true;
+            for (size_t i = 0; i < c.want.size(); ++i) {
+                same = same && got[i] == c.want[i];
+                text += " " + std::to_string(got[i]);
+            }
+            CHECK(same, ("a program calculates " + std::string(c.name) + ":" + text).c_str());
+        }
+    }
+}
+
 int main(int argc, char** argv) {
     fs::path dir = argc > 1 ? fs::path(argv[1]) : fs::path();
 #ifdef STARDRAFT_SOURCE_DIR
@@ -414,6 +514,7 @@ int main(int argc, char** argv) {
     limitTests();
     errorTests();
     expressionTests();
+    calculationTests();
     std::printf("%d failed\n", failures);
     return failures ? 1 : 0;
 }

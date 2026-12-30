@@ -513,6 +513,22 @@ namespace LangUMS
                 current = TriggerBuilder(address, instruction.get(), m_TriggersOwner);
             }
 
+            switch (instruction->GetType())
+            {
+            case IRInstructionType::JmpIfEq:
+            case IRInstructionType::JmpIfNotEq:
+            case IRInstructionType::JmpIfGrt:
+            case IRInstructionType::JmpIfLess:
+            case IRInstructionType::JmpIfGrtOrEq:
+            case IRInstructionType::JmpIfLessOrEq:
+            case IRInstructionType::JmpIfSwNotSet:
+            case IRInstructionType::JmpIfSwSet:
+                StartNewTrigger(current, nextAddress, instruction.get());
+                break;
+            default:
+                break;
+            }
+
             if (instruction->GetType() == IRInstructionType::Push)
             {
                 current.AssociateInstruction(instruction.get());
@@ -626,6 +642,15 @@ namespace LangUMS
                     srcId = m_StackPointer + (srcId - Reg_StackTop) + 1;
                 }
 
+                // StarDraft: `a = a` doubled the number.
+                if (dstId == srcId)
+                {
+                    current.Action_JumpTo(retAddress);
+                    PushTriggers(current.GetTriggers());
+                    current = TriggerBuilder(retAddress, instruction.get(), m_TriggersOwner);
+                    continue;
+                }
+
                 auto copyAddress = CodeGen_CopyReg(dstId, srcId, nextAddress, retAddress, instruction.get());
 
                 // clear storage and jump to step 1
@@ -705,9 +730,9 @@ namespace LangUMS
                 auto left = ++m_StackPointer;
                 auto right = m_StackPointer + 1;
 
-                auto mulAddress = ++nextAddress;
-                auto mul2Address = ++nextAddress;
-                auto mul3Address = ++nextAddress;
+                auto mulAddress = nextAddress++;
+                auto mul2Address = nextAddress++;
+                auto mul3Address = nextAddress++;
 
                 current.Action_SetReg(Reg_MulLeft, 0);
                 current.Action_SetReg(Reg_MulRight, 0);
@@ -766,19 +791,11 @@ namespace LangUMS
                 auto mulConst = (IRMulConstInstruction*)instruction.get();
                 auto value = mulConst->GetValue();
 
-                auto numShifts = 0;
-                for (auto i = 1; i < 32; i++)
-                {
-                    numShifts += (value & (1 << i)) ? i : 0;
-                }
-
-                auto isOdd = value % 2;
                 auto regId = m_StackPointer + 1;
-                auto mulAddress = ++nextAddress;
-                auto mulAddress2 = ++nextAddress;
+                auto mulAddress = nextAddress++;
+                auto mulAddress2 = nextAddress++;
 
                 current.Action_SetReg(Reg_MulLeft, 0);
-                current.Action_SetReg(Reg_MulRight, 0);
                 current.Action_JumpTo(mulAddress);
                 PushTriggers(current.GetTriggers());
 
@@ -791,7 +808,6 @@ namespace LangUMS
                     copy.Cond_TestReg(regId, i, TriggerComparisonType::AtLeast);
                     copy.Action_DecReg(regId, i);
                     copy.Action_IncReg(Reg_MulLeft, i);
-                    copy.Action_IncReg(Reg_MulRight, i);
                     PushTriggers(copy.GetTriggers());
                 }
 
@@ -805,43 +821,15 @@ namespace LangUMS
                     auto mul = TriggerBuilder(mulAddress2, instruction.get(), m_TriggersOwner);
                     mul.Cond_TestReg(Reg_MulLeft, i, TriggerComparisonType::AtLeast);
                     mul.Action_DecReg(Reg_MulLeft, i);
-                    mul.Action_IncReg(regId, i * (int)pow(2, numShifts));
+                    mul.Action_IncReg(regId, i * value);
                     PushTriggers(mul.GetTriggers());
                 }
 
                 auto mulFinish = TriggerBuilder(mulAddress2, instruction.get(), m_TriggersOwner);
                 mulFinish.Cond_TestReg(Reg_MulLeft, 0, TriggerComparisonType::Exactly);
 
-                auto mulAddress3 = -1;
-
-                if (!isOdd)
-                {
-                    mulFinish.Action_JumpTo(retAddress);
-                }
-                else
-                {
-                    mulAddress3 = nextAddress++;
-                    mulFinish.Action_JumpTo(mulAddress3);
-                }
-
+                mulFinish.Action_JumpTo(retAddress);
                 PushTriggers(mulFinish.GetTriggers());
-
-                if (isOdd)
-                {
-                    for (auto i = m_CopyBatchSize; i >= 1; i /= 2)
-                    {
-                        auto addOdd = TriggerBuilder(mulAddress3, instruction.get(), m_TriggersOwner);
-                        addOdd.Cond_TestReg(Reg_MulRight, i, TriggerComparisonType::AtLeast);
-                        addOdd.Action_DecReg(Reg_MulRight, i);
-                        addOdd.Action_IncReg(regId, i);
-                        PushTriggers(addOdd.GetTriggers());
-                    }
-
-                    auto addOddFinish = TriggerBuilder(mulAddress3, instruction.get(), m_TriggersOwner);
-                    addOddFinish.Cond_TestReg(Reg_MulRight, 0, TriggerComparisonType::Exactly);
-                    addOddFinish.Action_JumpTo(retAddress);
-                    PushTriggers(addOddFinish.GetTriggers());
-                }
             }
             else if (instruction->GetType() == IRInstructionType::Div)
             {
@@ -1285,6 +1273,7 @@ namespace LangUMS
 
                     regId = ++m_StackPointer;
 
+                    StartNewTrigger(current, nextAddress, instruction.get());
                     for (auto i = m_CopyBatchSize; i >= 1; i /= 2)
                     {
                         auto spawnTrigger = TriggerBuilder(current.GetAddress(), instruction.get(), m_TriggersOwner);
@@ -1323,6 +1312,7 @@ namespace LangUMS
 
                     regId = ++m_StackPointer;
 
+                    StartNewTrigger(current, nextAddress, instruction.get());
                     for (auto i = m_CopyBatchSize; i >= 1; i /= 2)
                     {
                         auto killTrigger = TriggerBuilder(current.GetAddress(), instruction.get(), m_TriggersOwner);
@@ -1361,6 +1351,7 @@ namespace LangUMS
 
                     regId = ++m_StackPointer;
 
+                    StartNewTrigger(current, nextAddress, instruction.get());
                     for (auto i = m_CopyBatchSize; i >= 1; i /= 2)
                     {
                         auto removeTrigger = TriggerBuilder(current.GetAddress(), instruction.get(), m_TriggersOwner);
@@ -1395,12 +1386,13 @@ namespace LangUMS
 
                     regId = ++m_StackPointer;
 
+                    StartNewTrigger(current, nextAddress, instruction.get());
                     for (auto i = m_CopyBatchSize; i >= 1; i /= 2)
                     {
                         auto moveTrigger = TriggerBuilder(current.GetAddress(), instruction.get(), m_TriggersOwner);
                         moveTrigger.Cond_TestReg(regId, i, TriggerComparisonType::AtLeast);
                         moveTrigger.Action_DecReg(regId, i);
-                        current.Action_MoveUnit(move->GetPlayerId(), move->GetUnitId(), i, srcLocationId, dstLocationId);
+                        moveTrigger.Action_MoveUnit(move->GetPlayerId(), move->GetUnitId(), i, srcLocationId, dstLocationId);
                         PushTriggers(moveTrigger.GetTriggers());
                     }
 
@@ -1456,25 +1448,30 @@ namespace LangUMS
 
                     regId = ++m_StackPointer;
 
-                    for (auto i = m_CopyBatchSize; i >= 1; i /= 2)
+                    StartNewTrigger(current, nextAddress, instruction.get());
+                    // One trigger for each count: each Modify action takes the first units at the location again, so a sum of
+                    // powers of 2 (as Kill has) changes too few. From kModifyCounts, it is all units (0).
+                    const unsigned int kModifyCounts = 64;
+                    for (auto count = 1u; count <= kModifyCounts; ++count)
                     {
                         auto modifyTrigger = TriggerBuilder(current.GetAddress(), instruction.get(), m_TriggersOwner);
-                        modifyTrigger.Cond_TestReg(regId, i, TriggerComparisonType::AtLeast);
-                        modifyTrigger.Action_DecReg(regId, i);
+                        const auto i = count < kModifyCounts ? count : 0u;
+                        modifyTrigger.Cond_TestReg(regId, count, count < kModifyCounts ? TriggerComparisonType::Exactly : TriggerComparisonType::AtLeast);
+                        modifyTrigger.Action_SetReg(regId, 0);
 
                         switch (modify->GetModifyType())
                         {
                         case ModifyType::HitPoints:
-                            current.Action_ModifyUnitHP(playerId, unitId, i, amount, locationId);
+                            modifyTrigger.Action_ModifyUnitHP(playerId, unitId, i, amount, locationId);
                             break;
                         case ModifyType::Energy:
-                            current.Action_ModifyUnitEnergy(playerId, unitId, i, amount, locationId);
+                            modifyTrigger.Action_ModifyUnitEnergy(playerId, unitId, i, amount, locationId);
                             break;
                         case ModifyType::ShieldPoints:
-                            current.Action_ModifyUnitSP(playerId, unitId, i, amount, locationId);
+                            modifyTrigger.Action_ModifyUnitSP(playerId, unitId, i, amount, locationId);
                             break;
                         case ModifyType::HangarCount:
-                            current.Action_ModifyUnitHangar(playerId, unitId, i, amount, locationId);
+                            modifyTrigger.Action_ModifyUnitHangar(playerId, unitId, i, amount, locationId);
                             break;
                         }
 
@@ -1509,6 +1506,7 @@ namespace LangUMS
 
                     regId = ++m_StackPointer;
 
+                    StartNewTrigger(current, nextAddress, instruction.get());
                     for (auto i = m_CopyBatchSize; i >= 1; i /= 2)
                     {
                         auto giveTrigger = TriggerBuilder(current.GetAddress(), instruction.get(), m_TriggersOwner);
@@ -1751,6 +1749,7 @@ namespace LangUMS
 
                     regId = ++m_StackPointer;
 
+                    StartNewTrigger(current, nextAddress, instruction.get());
                     for (auto i = m_CopyBatchSize; i >= 1; i /= 2)
                     {
                         auto add = TriggerBuilder(current.GetAddress(), instruction.get(), m_TriggersOwner);
@@ -1784,6 +1783,7 @@ namespace LangUMS
 
                     regId = ++m_StackPointer;
 
+                    StartNewTrigger(current, nextAddress, instruction.get());
                     for (auto i = m_CopyBatchSize; i >= 1; i /= 2)
                     {
                         auto sub = TriggerBuilder(current.GetAddress(), instruction.get(), m_TriggersOwner);
@@ -1830,7 +1830,7 @@ namespace LangUMS
                         auto add = TriggerBuilder(address, instruction.get(), m_TriggersOwner);
                         add.Cond_TestReg(regId, i, TriggerComparisonType::AtLeast);
                         add.Action_DecReg(regId, i);
-                        current.Action_SetScore(playerId, i, TriggerActionState::Add, setScore->GetScoreType());
+                        add.Action_SetScore(playerId, i, TriggerActionState::Add, setScore->GetScoreType());
                         PushTriggers(add.GetTriggers());
                     }
 
@@ -1861,12 +1861,13 @@ namespace LangUMS
 
                     regId = ++m_StackPointer;
 
+                    StartNewTrigger(current, nextAddress, instruction.get());
                     for (auto i = m_CopyBatchSize; i >= 1; i /= 2)
                     {
                         auto add = TriggerBuilder(current.GetAddress(), instruction.get(), m_TriggersOwner);
                         add.Cond_TestReg(regId, i, TriggerComparisonType::AtLeast);
                         add.Action_DecReg(regId, i);
-                        current.Action_SetScore(playerId, i, TriggerActionState::Add, incScore->GetScoreType());
+                        add.Action_SetScore(playerId, i, TriggerActionState::Add, incScore->GetScoreType());
                         PushTriggers(add.GetTriggers());
                     }
 
@@ -1894,12 +1895,13 @@ namespace LangUMS
 
                     regId = ++m_StackPointer;
 
+                    StartNewTrigger(current, nextAddress, instruction.get());
                     for (auto i = m_CopyBatchSize; i >= 1; i /= 2)
                     {
                         auto add = TriggerBuilder(current.GetAddress(), instruction.get(), m_TriggersOwner);
                         add.Cond_TestReg(regId, i, TriggerComparisonType::AtLeast);
                         add.Action_DecReg(regId, i);
-                        current.Action_SetScore(playerId, i, TriggerActionState::Subtract, incScore->GetScoreType());
+                        add.Action_SetScore(playerId, i, TriggerActionState::Subtract, incScore->GetScoreType());
                         PushTriggers(add.GetTriggers());
                     }
 
@@ -1969,6 +1971,7 @@ namespace LangUMS
 
                     regId = ++m_StackPointer;
 
+                    StartNewTrigger(current, nextAddress, instruction.get());
                     for (auto i = m_CopyBatchSize; i >= 1; i /= 2)
                     {
                         auto add = TriggerBuilder(current.GetAddress(), instruction.get(), m_TriggersOwner);
@@ -2001,6 +2004,7 @@ namespace LangUMS
 
                     regId = ++m_StackPointer;
 
+                    StartNewTrigger(current, nextAddress, instruction.get());
                     for (auto i = m_CopyBatchSize; i >= 1; i /= 2)
                     {
                         auto add = TriggerBuilder(current.GetAddress(), instruction.get(), m_TriggersOwner);
@@ -2075,7 +2079,7 @@ namespace LangUMS
                         auto add = TriggerBuilder(address, instruction.get(), m_TriggersOwner);
                         add.Cond_TestReg(regId, i, TriggerComparisonType::AtLeast);
                         add.Action_DecReg(regId, i);
-                        current.Action_SetDeaths(playerId, setDeaths->GetUnitId(), i, TriggerActionState::Add);
+                        add.Action_SetDeaths(playerId, setDeaths->GetUnitId(), i, TriggerActionState::Add);
                         PushTriggers(add.GetTriggers());
                     }
 
@@ -2106,12 +2110,13 @@ namespace LangUMS
 
                     regId = ++m_StackPointer;
 
+                    StartNewTrigger(current, nextAddress, instruction.get());
                     for (auto i = m_CopyBatchSize; i >= 1; i /= 2)
                     {
                         auto add = TriggerBuilder(current.GetAddress(), instruction.get(), m_TriggersOwner);
                         add.Cond_TestReg(regId, i, TriggerComparisonType::AtLeast);
                         add.Action_DecReg(regId, i);
-                        current.Action_SetDeaths(playerId, incDeaths->GetUnitId(), i, TriggerActionState::Add);
+                        add.Action_SetDeaths(playerId, incDeaths->GetUnitId(), i, TriggerActionState::Add);
                         PushTriggers(add.GetTriggers());
                     }
 
@@ -2139,12 +2144,13 @@ namespace LangUMS
 
                     regId = ++m_StackPointer;
 
+                    StartNewTrigger(current, nextAddress, instruction.get());
                     for (auto i = m_CopyBatchSize; i >= 1; i /= 2)
                     {
                         auto add = TriggerBuilder(current.GetAddress(), instruction.get(), m_TriggersOwner);
                         add.Cond_TestReg(regId, i, TriggerComparisonType::AtLeast);
                         add.Action_DecReg(regId, i);
-                        current.Action_SetDeaths(playerId, decDeaths->GetUnitId(), i, TriggerActionState::Subtract);
+                        add.Action_SetDeaths(playerId, decDeaths->GetUnitId(), i, TriggerActionState::Subtract);
                         PushTriggers(add.GetTriggers());
                     }
 
@@ -2714,6 +2720,22 @@ namespace LangUMS
         return index;
     }
 
+    // The game tests a trigger's conditions before it runs its actions, and the triggers of a sum (the powers of 2 of a
+    // variable) run before the trigger after them. So the actions that the program has before a test or a sum go into a
+    // trigger of their own.
+    void Compiler::StartNewTrigger(TriggerBuilder& current, unsigned int& nextAddress, IIRInstruction* instruction)
+    {
+        if (current.GetActionCount() <= 1) // (the first is Preserve Trigger)
+        {
+            return;
+        }
+
+        auto address = nextAddress++;
+        current.Action_JumpTo(address);
+        PushTriggers(current.GetTriggers());
+        current = TriggerBuilder(address, instruction, m_TriggersOwner);
+    }
+
     void Compiler::PushTriggers(const std::vector<Trigger>& triggers, IIRInstruction* jmpTarget)
     {
         m_Triggers.reserve(m_Triggers.size() + triggers.size());
@@ -2781,148 +2803,99 @@ namespace LangUMS
         PushTriggers(indirectJumpFinish.GetTriggers());
     }
 
+    // Reg_MulRight = Reg_MulLeft * Reg_MulRight, then the indirect jump back. For each bit of the right number, from the
+    // lowest: the left number goes into the sum when the bit is 1, and it doubles.
     void Compiler::EmitMulInstructionCode(unsigned int& nextAddress)
     {
-        auto mulAddress = nextAddress++;
-        auto rightToLeftAddress = nextAddress++;
-        auto leftToRightAddress = nextAddress++;
-        auto checkAddress = nextAddress++;
-        auto moveAddress = nextAddress++;
-        auto finishAddress = nextAddress++;
+        const auto half = Reg_Temp0;    // the right number without its lowest bit, divided by 2
+        const auto sum = Reg_Temp1;
+        const auto doubled = Reg_Temp2; // the left number times 2
 
         m_MultiplyAddress = nextAddress++;
+        auto halveAddress = nextAddress++;
+        auto oddAddress = nextAddress++;
+        auto evenAddress = nextAddress++;
+        auto nextBitAddress = nextAddress++;
+        auto moveLeftAddress = nextAddress++;
+        auto moveRightAddress = nextAddress++;
+        auto finishAddress = nextAddress++;
 
         auto prepare = TriggerBuilder(m_MultiplyAddress, nullptr, m_TriggersOwner);
-        prepare.Action_SetReg(Reg_Temp0, 0);
-        prepare.Action_SetReg(Reg_Temp1, 0);
-        prepare.Action_JumpTo(mulAddress);
+        prepare.Action_SetReg(half, 0);
+        prepare.Action_SetReg(sum, 0);
+        prepare.Action_SetReg(doubled, 0);
+        prepare.Action_JumpTo(halveAddress);
         PushTriggers(prepare.GetTriggers());
 
-        // handle multiply by zero
-        auto zeroR = TriggerBuilder(mulAddress, nullptr, m_TriggersOwner);
-        zeroR.Cond_TestReg(Reg_MulRight, 0, TriggerComparisonType::Exactly);
-        DoIndirectJump(zeroR);
-        PushTriggers(zeroR.GetTriggers());
+        // moves the register `from` to `to` (times `times`) and to `also` (-1: none), then goes to `then`
+        auto move = [&](unsigned int address, unsigned int from, unsigned int to, int times, int also, unsigned int then)
+        {
+            for (auto i = m_CopyBatchSize; i >= 1; i /= 2)
+            {
+                auto step = TriggerBuilder(address, nullptr, m_TriggersOwner);
+                step.Cond_TestReg(from, i, TriggerComparisonType::AtLeast);
+                step.Action_DecReg(from, i);
+                step.Action_IncReg(to, i * times);
+                if (also >= 0)
+                {
+                    step.Action_IncReg(also, i);
+                }
+                PushTriggers(step.GetTriggers());
+            }
 
-        auto zeroL = TriggerBuilder(mulAddress, nullptr, m_TriggersOwner);
-        zeroL.Cond_TestReg(Reg_MulLeft, 0, TriggerComparisonType::Exactly);
-        zeroL.Action_SetReg(Reg_MulRight, 0);
-        DoIndirectJump(zeroL);
-        PushTriggers(zeroL.GetTriggers());
+            auto done = TriggerBuilder(address, nullptr, m_TriggersOwner);
+            done.Cond_TestReg(from, 0, TriggerComparisonType::Exactly);
+            done.Action_JumpTo(then);
+            PushTriggers(done.GetTriggers());
+        };
 
-        // handle multiply by one
-        auto oneL = TriggerBuilder(mulAddress, nullptr, m_TriggersOwner);
-        oneL.Cond_TestReg(Reg_MulLeft, 1, TriggerComparisonType::Exactly);
-        DoIndirectJump(oneL);
-        PushTriggers(oneL.GetTriggers());
-
-        // count bits
         for (auto i = m_CopyBatchSize; i >= 2; i /= 2)
         {
-            auto countBits = TriggerBuilder(mulAddress, nullptr, m_TriggersOwner);
-            countBits.Cond_TestReg(Reg_MulRight, i, TriggerComparisonType::AtLeast);
-            countBits.Action_DecReg(Reg_MulRight, i);
-            countBits.Action_IncReg(Reg_Temp0, (int)std::log2(i));
-            PushTriggers(countBits.GetTriggers());
+            auto halve = TriggerBuilder(halveAddress, nullptr, m_TriggersOwner);
+            halve.Cond_TestReg(Reg_MulRight, i, TriggerComparisonType::AtLeast);
+            halve.Action_DecReg(Reg_MulRight, i);
+            halve.Action_IncReg(half, i / 2);
+            PushTriggers(halve.GetTriggers());
         }
 
-        auto copyAddress = CodeGen_CopyReg(Reg_Temp2, Reg_MulLeft, nextAddress, checkAddress, nullptr);
+        auto odd = TriggerBuilder(halveAddress, nullptr, m_TriggersOwner);
+        odd.Cond_TestReg(Reg_MulRight, 1, TriggerComparisonType::Exactly);
+        odd.Action_SetReg(Reg_MulRight, 0);
+        odd.Action_JumpTo(oddAddress);
+        PushTriggers(odd.GetTriggers());
 
-        auto finishCountBits = TriggerBuilder(mulAddress, nullptr, m_TriggersOwner);
-        finishCountBits.Cond_TestReg(Reg_MulRight, 1, TriggerComparisonType::Exactly);
-        finishCountBits.Action_SetReg(Reg_Temp2, 0);
-        finishCountBits.Action_JumpTo(copyAddress);
-        PushTriggers(finishCountBits.GetTriggers());
+        auto even = TriggerBuilder(halveAddress, nullptr, m_TriggersOwner);
+        even.Cond_TestReg(Reg_MulRight, 0, TriggerComparisonType::Exactly);
+        even.Action_JumpTo(evenAddress);
+        PushTriggers(even.GetTriggers());
 
-        auto finishCountBits2 = TriggerBuilder(mulAddress, nullptr, m_TriggersOwner);
-        finishCountBits2.Cond_TestReg(Reg_MulRight, 0, TriggerComparisonType::Exactly);
-        finishCountBits2.Action_SetReg(Reg_Temp2, 0);
-        finishCountBits2.Action_JumpTo(checkAddress);
-        PushTriggers(finishCountBits2.GetTriggers());
+        move(oddAddress, Reg_MulLeft, doubled, 2, sum, nextBitAddress);
+        move(evenAddress, Reg_MulLeft, doubled, 2, -1, nextBitAddress);
 
-        for (auto i = m_CopyBatchSize; i >= 1; i /= 2)
-        {
-            auto shiftA = TriggerBuilder(rightToLeftAddress, nullptr, m_TriggersOwner);
-            shiftA.Cond_TestReg(Reg_MulRight, i, TriggerComparisonType::AtLeast);
-            shiftA.Action_DecReg(Reg_MulRight, i);
-            shiftA.Action_IncReg(Reg_MulLeft, i * 2);
-            PushTriggers(shiftA.GetTriggers());
-        }
+        auto lastBit = TriggerBuilder(nextBitAddress, nullptr, m_TriggersOwner);
+        lastBit.Cond_TestReg(half, 0, TriggerComparisonType::Exactly);
+        lastBit.Action_JumpTo(finishAddress);
+        PushTriggers(lastBit.GetTriggers());
 
-        auto shiftAFinish = TriggerBuilder(rightToLeftAddress, nullptr, m_TriggersOwner);
-        shiftAFinish.Cond_TestReg(Reg_MulRight, 0, TriggerComparisonType::Exactly);
-        shiftAFinish.Action_SetReg(Reg_Temp1, 0);
-        shiftAFinish.Action_JumpTo(checkAddress);
-        PushTriggers(shiftAFinish.GetTriggers());
+        auto nextBit = TriggerBuilder(nextBitAddress, nullptr, m_TriggersOwner);
+        nextBit.Cond_TestReg(half, 1, TriggerComparisonType::AtLeast);
+        nextBit.Action_JumpTo(moveLeftAddress);
+        PushTriggers(nextBit.GetTriggers());
 
-        for (auto i = m_CopyBatchSize; i >= 1; i /= 2)
-        {
-            auto shiftB = TriggerBuilder(leftToRightAddress, nullptr, m_TriggersOwner);
-            shiftB.Cond_TestReg(Reg_MulLeft, i, TriggerComparisonType::AtLeast);
-            shiftB.Action_DecReg(Reg_MulLeft, i);
-            shiftB.Action_IncReg(Reg_MulRight, i * 2);
-            PushTriggers(shiftB.GetTriggers());
-        }
-
-        auto shiftBFinish = TriggerBuilder(leftToRightAddress, nullptr, m_TriggersOwner);
-        shiftBFinish.Cond_TestReg(Reg_MulLeft, 0, TriggerComparisonType::Exactly);
-        shiftBFinish.Action_SetReg(Reg_Temp1, 1);
-        shiftBFinish.Action_JumpTo(checkAddress);
-        PushTriggers(shiftBFinish.GetTriggers());
-
-        for (auto i = m_CopyBatchSize; i >= 1; i /= 2) // next we'll use the counter from step 1 to multiply the other operand that many times by 2
-        {
-            auto move = TriggerBuilder(moveAddress, nullptr, m_TriggersOwner);
-            move.Cond_TestReg(Reg_MulLeft, i, TriggerComparisonType::AtLeast);
-            move.Action_DecReg(Reg_MulLeft, i);
-            move.Action_IncReg(Reg_MulRight, i);
-            PushTriggers(move.GetTriggers());
-        }
-
-        auto moveFinish = TriggerBuilder(moveAddress, nullptr, m_TriggersOwner);
-        moveFinish.Cond_TestReg(Reg_MulLeft, 0, TriggerComparisonType::Exactly);
-        moveFinish.Action_JumpTo(finishAddress);
-        PushTriggers(moveFinish.GetTriggers());
-
-        auto checkA = TriggerBuilder(checkAddress, nullptr, m_TriggersOwner);
-        checkA.Cond_TestReg(Reg_Temp0, 0, TriggerComparisonType::Exactly);
-        checkA.Cond_TestReg(Reg_Temp1, 0, TriggerComparisonType::Exactly);
-        checkA.Action_JumpTo(moveAddress);
-        PushTriggers(checkA.GetTriggers());
-
-        auto checkB = TriggerBuilder(checkAddress, nullptr, m_TriggersOwner);
-        checkB.Cond_TestReg(Reg_Temp0, 0, TriggerComparisonType::Exactly);
-        checkB.Cond_TestReg(Reg_Temp1, 1, TriggerComparisonType::Exactly);
-        checkB.Action_JumpTo(finishAddress);
-        PushTriggers(checkB.GetTriggers());
-
-        auto checkNotDoneA = TriggerBuilder(checkAddress, nullptr, m_TriggersOwner);
-        checkNotDoneA.Cond_TestReg(Reg_Temp0, 1, TriggerComparisonType::AtLeast);
-        checkNotDoneA.Cond_TestReg(Reg_Temp1, 0, TriggerComparisonType::Exactly);
-        checkNotDoneA.Action_DecReg(Reg_Temp0, 1);
-        checkNotDoneA.Action_SetReg(Reg_MulRight, 0);
-        checkNotDoneA.Action_JumpTo(leftToRightAddress);
-        PushTriggers(checkNotDoneA.GetTriggers());
-
-        auto checkNotDoneB = TriggerBuilder(checkAddress, nullptr, m_TriggersOwner);
-        checkNotDoneB.Cond_TestReg(Reg_Temp0, 1, TriggerComparisonType::AtLeast);
-        checkNotDoneB.Cond_TestReg(Reg_Temp1, 1, TriggerComparisonType::Exactly);
-        checkNotDoneB.Action_DecReg(Reg_Temp0, 1);
-        checkNotDoneB.Action_SetReg(Reg_MulLeft, 0);
-        checkNotDoneB.Action_JumpTo(rightToLeftAddress);
-        PushTriggers(checkNotDoneB.GetTriggers());
+        move(moveLeftAddress, doubled, Reg_MulLeft, 1, -1, moveRightAddress);
+        move(moveRightAddress, half, Reg_MulRight, 1, -1, halveAddress);
 
         for (auto i = m_CopyBatchSize; i >= 1; i /= 2)
         {
             auto finish = TriggerBuilder(finishAddress, nullptr, m_TriggersOwner);
-            finish.Cond_TestReg(Reg_Temp2, i, TriggerComparisonType::AtLeast);
-            finish.Action_DecReg(Reg_Temp2, i);
+            finish.Cond_TestReg(sum, i, TriggerComparisonType::AtLeast);
+            finish.Action_DecReg(sum, i);
             finish.Action_IncReg(Reg_MulRight, i);
             PushTriggers(finish.GetTriggers());
         }
 
         auto finishMul = TriggerBuilder(finishAddress, nullptr, m_TriggersOwner);
-        finishMul.Cond_TestReg(Reg_Temp2, 0, TriggerComparisonType::Exactly);
+        finishMul.Cond_TestReg(sum, 0, TriggerComparisonType::Exactly);
         DoIndirectJump(finishMul);
         PushTriggers(finishMul.GetTriggers());
     }

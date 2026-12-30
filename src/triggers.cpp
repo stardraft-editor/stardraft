@@ -3078,6 +3078,13 @@ struct Gen {
         return gen.empty() ? unitRef(c, i, v) + ".uniquenessIdentifier" : gen;
     }
 
+    // A condition's code: the unit (u, unitRef's text for v) is there and does not die. A variable's unit is also the one it kept.
+    std::string unitLives(const std::string& u, const std::string& v) {
+        const std::string gen = unitGen(v);
+        if (gen.empty()) return u + ".order != 0";
+        return u + " != 0 && " + u + ".order != 0 && " + u + ".uniquenessIdentifier == " + gen;
+    }
+
     std::string unitAddr(const std::string& ref) {  // the address of a unit (unitRef's text)
         helpers.insert("unitptr");
         return "sd_unitPtr(" + ref + ")";
@@ -3186,7 +3193,7 @@ struct Gen {
             issue(TriggerIssue::Level::Warning, &c, d.param("to"), "\"the current player\" has a value only in For each player");
         if (d.has("blocking"))
             issue(TriggerIssue::Level::Warning, &c, -1,
-                  d.title + ": the other triggers of the player stop until it is complete" + (d.id == "act.wait" ? std::string() : ". Display text and Talking portrait do not stop them"));
+                  "The actions after " + d.title + " do not wait for it: in an EUD trigger, they run immediately. For a delay, use a timer");
         if (d.has("memory")) {
             issue(TriggerIssue::Level::Info, &c, -1, "Reads or writes game memory at an address. Remastered permits only some addresses");
             const std::string a = d.param("addr") < 0 ? std::string() : raw(c, d, "addr");
@@ -3298,11 +3305,7 @@ struct Gen {
         }
         if (d->code.rfind("@prop ", 0) == 0) return property(c, *d, true);
         if (d->id == "cond.unitalive" || d->id == "cond.unitdead") {
-            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v), gen = unitGen(v);
-            std::string alive = "(" + u + ".order != 0)";
-            if (!gen.empty()) {
-                alive = "(" + u + " != 0 && " + u + ".order != 0 && " + u + ".uniquenessIdentifier == " + gen + ")";
-            }
+            const std::string v = raw(c, *d, "unit"), alive = "(" + unitLives(unitRef(c, d->param("unit"), v), v) + ")";
             return d->id == "cond.unitalive" ? alive : "!" + alive;
         }
         if (d->id == "cond.unitkilledby") {  // dying, the same unit as kept (a variable), and its last attacker
@@ -3529,17 +3532,23 @@ struct Gen {
         }
         if (id == "act.unitorder" || id == "act.unitorderat" || id == "act.unitorderxy" || id == "act.unitorderunit") {  // one unit's order, as a command gives it
             helpers.insert("order");
-            const std::string u = unitRef(c, d->param("unit"), raw(c, *d, "unit")), o = datCode("orders", std::atoi(raw(c, *d, "order").c_str()));
-            if (id == "act.unitorderat") return "sd_orderAt(" + u + ", " + o + ", " + locAddr(arg(c, *d, "where")) + ");" + tag + "\n";
-            if (id == "act.unitorderxy") return "sd_order(" + u + ", " + o + ", " + arg(c, *d, "x") + ", " + arg(c, *d, "y") + ", 0);" + tag + "\n";
-            if (id == "act.unitorderunit") {
-                const std::string t = unitRef(c, d->param("target"), raw(c, *d, "target"));
-                return "sd_order(" + u + ", " + o + ", " + t + ".posX, " + t + ".posY, " + unitAddr(t) + ");" + tag + "\n";
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v), order = raw(c, *d, "order"), o = datCode("orders", std::atoi(order.c_str()));
+            // An order brings a unit that dies back with no hit points, and an order on a unit that is gone crashes the game.
+            const std::string lives = "if (" + unitLives(u, v) + ") ";
+            if (id == "act.unitorder" && (order == "109" || order == "110")) {  // Cloak, Decloak: orders that the unit does beside its order
+                helpers.insert("cloak");
+                return lives + "sd_cloak(" + u + ", " + (order == "109" ? "1" : "0") + ");" + tag + "\n";
             }
-            return "sd_order(" + u + ", " + o + ", " + u + ".posX, " + u + ".posY, 0);" + tag + "\n";
+            if (id == "act.unitorderat") return lives + "sd_orderAt(" + u + ", " + o + ", " + locAddr(arg(c, *d, "where")) + ");" + tag + "\n";
+            if (id == "act.unitorderxy") return lives + "sd_order(" + u + ", " + o + ", " + arg(c, *d, "x") + ", " + arg(c, *d, "y") + ", 0);" + tag + "\n";
+            if (id == "act.unitorderunit") {
+                const std::string tv = raw(c, *d, "target"), t = unitRef(c, d->param("target"), tv);
+                return "if (" + unitLives(u, v) + (tv == v ? "" : " && " + unitLives(t, tv)) + ") sd_order(" + u + ", " + o + ", " + t + ".posX, " + t + ".posY, " + unitAddr(t) + ");" + tag + "\n";
+            }
+            return lives + "sd_order(" + u + ", " + o + ", " + u + ".posX, " + u + ".posY, 0);" + tag + "\n";
         }
         if (id == "act.unitbuild" || id == "act.unitmorph" || id == "act.unittrain" || id == "act.unithotkey") {  // EUD Editor's TETools
-            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v);
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v), lives = "if (" + unitLives(u, v) + ") ";
             if (map.known && v.size() > 1 && v[0] == '@' && (id == "act.unitbuild" || id == "act.unitmorph")) {  // a unit on the map: its type is known
                 const uint32_t serial = uint32_t(std::strtoul(v.c_str() + 1, nullptr, 10));
                 const auto it = std::find_if(map.units.begin(), map.units.end(), [&](const auto& mu) { return mu.serial == serial; });
@@ -3551,15 +3560,15 @@ struct Gen {
             }
             if (id == "act.unitbuild") {
                 helpers.insert("unitbuild");
-                return "sd_unitBuild(" + u + ", " + arg(c, *d, "building") + ", " + arg(c, *d, "where") + ");" + tag + "\n";
+                return lives + "sd_unitBuild(" + u + ", " + arg(c, *d, "building") + ", " + arg(c, *d, "where") + ");" + tag + "\n";
             }
             if (id == "act.unithotkey") {
                 helpers.insert("unithotkey");
-                return "sd_unitHotkey(" + u + ", " + playerNumber(c, d->param("player"), raw(c, *d, "player")) + ", " + arg(c, *d, "group") + ", " +
+                return lives + "sd_unitHotkey(" + u + ", " + playerNumber(c, d->param("player"), raw(c, *d, "player")) + ", " + arg(c, *d, "group") + ", " +
                        arg(c, *d, "slot") + ");" + tag + "\n";
             }
             helpers.insert(id == "act.unitmorph" ? "unitmorph" : "unittrain");
-            return std::string(id == "act.unitmorph" ? "sd_unitMorph(" : "sd_unitTrain(") + u + ", " + arg(c, *d, "type") + ");" + tag + "\n";
+            return lives + (id == "act.unitmorph" ? "sd_unitMorph(" : "sd_unitTrain(") + u + ", " + arg(c, *d, "type") + ");" + tag + "\n";
         }
         if (id == "act.rotateloc") {
             helpers.insert("rotateloc");
@@ -3979,8 +3988,10 @@ struct Gen {
             return t + " = " + lo + " + rand() % (" + hi + " - " + lo + " + 1);" + tag + "\n";
         }
         if (id == "act.setunitvartarget") {  // the unit its order is on (CUnit 0x5C), or no unit
-            const std::string var = arg(c, *d, "var"), gen = unitGen(raw(c, *d, "var")), u = unitRef(c, d->param("unit"), raw(c, *d, "unit"));
-            return "{" + tag + "\n    const ot = dwread(" + unitAddr(u) + " + 0x5C);\n    if (ot == 0) {\n        " + var + " = 0;\n        " + gen +
+            const std::string var = arg(c, *d, "var"), gen = unitGen(raw(c, *d, "var")), from = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), from);
+            const std::string read = "dwread(" + unitAddr(u) + " + 0x5C)";
+            const std::string ot = unitGen(from).empty() ? "    const ot = " + read + ";\n" : "    var ot = 0;\n    if (" + unitLives(u, from) + ") ot = " + read + ";\n";
+            return "{" + tag + "\n" + ot + "    if (ot == 0) {\n        " + var + " = 0;\n        " + gen +
                    " = 0;\n    } else {\n        " + var + " = CUnit.from_ptr(ot);\n        " + gen + " = " + unitRead(raw(c, *d, "var"), var) + ".uniquenessIdentifier;\n    }\n}\n";
         }
         if (id == "act.setunitvar") {
@@ -4191,7 +4202,7 @@ struct Gen {
                         continue;
                     }
                     if (id2->has("blocking"))
-                        issue(TriggerIssue::Level::Error, &in, -1, "Run local block: " + id2->title + " holds up the triggers on this computer only, and the game desyncs");
+                        issue(TriggerIssue::Level::Error, &in, -1, "Run local block: " + id2->title + " changes the player's wait time on this computer only, and the game desyncs");
                     else if (id2->has("local") || safe.count(id2->id) || id2->id.rfind("act.lb.", 0) == 0)
                         continue;  // only shows or plays something
                     else if (variables.count(id2->id) && (inside.count(raw(in, *id2, "var")) || inside.count(raw(in, *id2, "flag")))) continue;
@@ -4526,7 +4537,9 @@ std::string TriggerSet::helperLibrary() {
     out += "function sd_order(u: CUnit, order, x, y, t) {  // the unit's order now, with its place and its target unit (0: none)\n"
                "    u.orderID = order;\n    u.orderState = 0;\n    u.orderTargetX = x;\n    u.orderTargetY = y;\n    u.orderTarget = t;\n}\n"
                "function sd_orderAt(u: CUnit, order, a) {  // at the middle of a location (its address: left, top, right, bottom)\n"
-               "    sd_order(u, order, (dwread(a) + dwread(a + 8)) / 2, (dwread(a + 4) + dwread(a + 12)) / 2, 0);\n}\n";
+               "    sd_order(u, order, (dwread(a) + dwread(a + 8)) / 2, (dwread(a + 4) + dwread(a + 12)) / 2, 0);\n}\n"
+               "function sd_cloak(u: CUnit, on) {  // the secondary orders Cloak (109) and Decloak (110); a building that trains keeps its own (38)\n"
+               "    if (on) u.secondaryOrder = 109;\n    else if (u.secondaryOrder == 109) u.secondaryOrder = 110;\n}\n";
     out += "function sd_maxEnergy(u: CUnit) {  // as StarCraft: 250 for a hero or with the unit's energy upgrade, else 200\n"
                "    const t = u.unitType;\n    if (t.baseProperty.Hero) return 250 * 256;\n    var g = -1;\n"
                "    if (t == 1) g = 21;\n    else if (t == 8) g = 22;\n    else if (t == 9) g = 19;\n    else if (t == 12) g = 23;\n"
@@ -5349,6 +5362,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             {"tech", "sd_techAddr"},
             {"unitptr", "sd_unitPtr"},
             {"order", "sd_order sd_orderAt"},
+            {"cloak", "sd_cloak"},
             {"vital", "sd_vital"},
             {"giveunit", "sd_giveUnit"},
             {"centerall", "sd_centerViewAll"},

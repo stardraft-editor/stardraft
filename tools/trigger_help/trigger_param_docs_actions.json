@@ -244,7 +244,7 @@
   "act.transmission": {
     "unit": "The unit type whose portrait talks. The unit flashes on the minimap.",
     "where": "The location where the unit flashes on the minimap.",
-    "ms": "How long the transmission lasts, in milliseconds. Set it to the length of the sound. The other triggers of the player wait until this time ends.",
+    "ms": "How long the transmission lasts, in milliseconds. Set it to the length of the sound.",
     "sound": "The sound that plays with the transmission.",
     "text": "The text that shows with the transmission."
   },
@@ -336,7 +336,7 @@
     "s": "The number of seconds."
   },
   "act.wait": {
-    "ms": "The time to wait, in milliseconds. The other triggers of the player stop while the game waits."
+    "ms": "The wait time, in milliseconds."
   },
   "act.setswitch": {
     "action": "What to do with the switch: turn it on, turn it off, flip it, or randomize it.",

@@ -5547,7 +5547,6 @@ Show text	텍스트 보기
 Show text with values	값과 함께 텍스트 보기
 Set mission objectives	임무 목표 설정
 Play a sound	사운드 재생
-Transmission (pauses triggers)	전송(트리거 일시 정지)
 Mute unit speech	유닛 음성 음소거
 Unmute unit speech	유닛 음성 음소거 해제
 Center the camera	카메라 중앙 맞추기
@@ -5576,7 +5575,6 @@ After a delay	지연 후
 At intervals	일정 간격으로
 Sequence (cutscene)	시퀀스 (컷신)
 Pause (in a sequence)	일시정지 (시퀀스 안에서)
-Wait (pauses triggers)	대기(트리거 일시 정지)
 Change a variable	변수 변경
 Turn a flag on or off	플래그 켜기/끄기
 Random number	무작위 숫자
@@ -7915,6 +7913,7 @@ Kills one unit.	유닛 하나를 죽입니다.
 Increases or decreases the hit points, shields or energy of one unit. An increase stops at the unit's maximum. For energy, the maximum is 200, or 250 for a hero or with the energy upgrade. A decrease stops at 0. A unit with no hit points dies.	유닛 하나의 체력, 실드 또는 에너지를 늘리거나 줄입니다. 증가는 유닛의 최댓값에서 멈춥니다. 에너지의 최댓값은 200이며, 영웅이거나 에너지 업그레이드가 있으면 250입니다. 줄일 때는 0에서 멈춥니다. 체력이 없는 유닛은 죽습니다.
 Gives one unit an order that needs no place and no target, for example stop, hold position, burrow or siege mode.	장소도 대상도 필요 없는 명령을 유닛 하나에 내립니다. 예: 정지, 위치 사수, 버로우, 시즈 모드.
 Give only an order that the unit can do. See Order one unit.	유닛이 할 수 있는 명령만 내리세요. 유닛 하나에 명령 참고.
+Give only an order that the unit can do. Cloak does not take the 25 energy that the button takes.	유닛이 할 수 있는 명령만 내리세요. 은폐는 버튼이 쓰는 에너지 25를 쓰지 않습니다.
 Gives one unit an order to a place: the middle of a location. Examples are move, attack move, patrol, and spells on an area.	유닛 하나에 장소(로케이션의 가운데)에 대한 명령을 내립니다. 예: 이동, 공격 이동, 정찰, 지역에 쓰는 기술.
 Gives one unit an order to a point of the map, in pixels (32 pixels are one tile). Examples are move, attack move, patrol, and spells on an area.	유닛 하나에 맵의 한 지점(픽셀, 32픽셀이 타일 하나)에 대한 명령을 내립니다. 예: 이동, 공격 이동, 정찰, 지역에 쓰는 기술.
 Gives one unit an order on another unit. Examples are attack, follow, repair, load into a transport, and spells on a unit.	유닛 하나에 다른 유닛에 대한 명령을 내립니다. 예: 공격, 따라가기, 수리, 수송선 탑승, 유닛에 쓰는 기술.
@@ -7958,7 +7957,7 @@ Sets the text in the Objectives menu.	목표 메뉴의 텍스트를 설정합니
 Plays a sound file stored in the map.	맵에 저장된 사운드 파일을 재생합니다.
 Animates the portrait for the current player.	현재 플레이어에게 초상화를 움직여 보여 줍니다.
 Shows the classic portrait message: the unit flashes on the minimap, its portrait talks for the time, the sound plays and the text shows.	옛 초상화 메시지를 표시합니다. 유닛이 미니맵에서 깜빡이고, 초상화가 그 시간 동안 말하고, 사운드가 재생되고, 텍스트가 표시됩니다.
-It pauses the other triggers of the player until the time ends. Set the time to the sound's length. Display text, Talking portrait and Play a sound do the same and do not pause triggers.	시간이 끝날 때까지 그 플레이어의 다른 트리거를 멈춥니다. 시간은 사운드 길이로 설정하세요. 텍스트 보기, 말하는 초상화, 사운드 재생은 같은 일을 하면서 트리거를 멈추지 않습니다.
+The actions after it do not wait for it: in an EUD trigger, they run immediately. For a delay, use a timer. Set the time to the sound's length.	이 액션 뒤의 액션은 기다리지 않습니다. EUD 트리거에서는 바로 실행됩니다. 지연이 필요하면 타이머를 쓰세요. 시간은 사운드 길이로 설정하세요.
 Stops the voices of units, for transmissions and cutscenes.	전송과 컷신을 위해 유닛의 음성을 멈춥니다.
 Starts the voices of units again.	유닛의 음성을 다시 켭니다.
 Moves the player's view.	플레이어의 화면을 옮깁니다.
@@ -9837,7 +9836,8 @@ A leaderboard's label is a text, or one text variable alone. Put the text with i
 "<1>" cannot be a variable name: letters, digits and _ only	"<1>"은(는) 변수 이름으로 쓸 수 없습니다. 영문자, 숫자, _만 사용하세요
 Another variable has the name <1>. Give this one a different name	다른 변수가 이름 <1>을(를) 쓰고 있습니다. 다른 이름을 지정하세요
 Run local block: it is not known what <1> changes. Change only what this player sees, or the game desyncs	로컬 블록: <1>이(가) 무엇을 바꾸는지 알 수 없습니다. 이 플레이어가 보는 것만 바꾸세요. 아니면 동기화가 깨집니다
-Run local block: <t1> holds up the triggers on this computer only, and the game desyncs	로컬 블록: <1>은(는) 이 컴퓨터의 트리거만 지연시키므로 동기화가 깨집니다
+Run local block: <t1> changes the player's wait time on this computer only, and the game desyncs	로컬 블록 실행: <1> 액션은 이 컴퓨터에서만 플레이어의 대기 시간을 바꾸므로 게임 동기화가 깨집니다
+The actions after <t1> do not wait for it: in an EUD trigger, they run immediately. For a delay, use a timer	<1> 뒤의 액션은 기다리지 않습니다. EUD 트리거에서는 바로 실행됩니다. 지연이 필요하면 타이머를 쓰세요
 Run local block: <t1> changes the game on this computer only: the other computers do not do it, and the game desyncs. Put it outside	로컬 블록: <1>은(는) 이 컴퓨터의 게임만 바꿉니다. 다른 컴퓨터는 바뀌지 않아 동기화가 깨집니다. 블록 밖에 두세요
 Return a value works only in a value in Definitions	값 반환은 정의의 값 안에서만 작동합니다
 Return true or false works only in a condition in Definitions	참 또는 거짓 반환은 정의의 조건 안에서만 작동합니다

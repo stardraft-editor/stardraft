@@ -38,6 +38,10 @@ What 1.0 needs: a stable program, and no work lost.
   yet (feedback #340). Build each block in a small map, run it in the simulator, then run the rest in StarCraft. Fix what
   is wrong, and write what is missing as new items for after 1.0. The items below with "Still to check in the game" are
   part of this.
+
+  Done (2026-12-30): each EUD, Classic and Dynamic block ran in the simulator, and the wrong ones are fixed: orders to a
+  dead unit, Cloak, Wait and Transmission in EUD triggers, and calculations, comparisons and loops in Dynamic triggers.
+  Open: the parts that only StarCraft shows (T1 to T9 in `docs/dev/in-game-checks.md`).
 - [ ] **R75 Reliable Cosmonarchy maps.** *Tag:* Mods, Terrain.
   Cosmonarchy opens every map that StarDraft 2 saves, and the mod's terrain gets the correct blends.
 

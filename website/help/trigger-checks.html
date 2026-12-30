@@ -49,7 +49,7 @@
 <p>All the computers in a game run the same triggers. A Run local block runs its actions on one computer only (the player's own). Inside it, an action may change only what each computer keeps for itself: what the player sees and hears (texts, sounds, the screen, the camera). An action that changes the game (units, resources, a location, a wait, the game speed, a random number) makes the computers different, and the game desyncs: it ends for the players.</p>
 <ul>
 <li>Example: "Set resources" inside Run local block. The check gives an error.</li>
-<li>Example: "Wait" inside Run local block: it holds up the triggers on one computer only. The check gives an error.</li>
+<li>Example: "Transmission" inside Run local block: it changes the player's wait time on one computer only. The check gives an error.</li>
 <li>It does not find: game memory that Raw epScript or Set memory changes inside Run local block. The check knows the blocks only, not the addresses in your own code.</li>
 </ul>
 <h2 id="memory">Game memory</h2>

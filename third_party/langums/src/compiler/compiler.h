@@ -69,6 +69,7 @@ namespace LangUMS
         int GetLastTriggerActionId(const Trigger& trigger);
 
         void PushTriggers(const std::vector<Trigger>& triggers, IIRInstruction* jmpTarget = nullptr);
+        void StartNewTrigger(TriggerBuilder& current, unsigned int& nextAddress, IIRInstruction* instruction);
 
         std::vector<Trigger> m_Triggers;
         std::unordered_map<Trigger*, IIRInstruction*> m_JmpPatchups;

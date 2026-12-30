@@ -120,9 +120,10 @@ namespace LangUMS
             case OperatorType::Add:
                 return left + right;
             case OperatorType::Subtract:
-                return left - right;
+                // StarDraft: as in the map, where a register does not go below 0.
+                return left > right ? left - right : 0;
             case OperatorType::Divide:
-                return left / right;
+                return right != 0 ? left / right : 0; // StarDraft: division by 0 stopped the program
             case OperatorType::Multiply:
                 return left * right;
         }

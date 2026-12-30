@@ -1740,7 +1740,7 @@ int main(int argc, char** argv) {
     check(code.find("v_waves[rp1] = (rp1 * 10);") != std::string::npos, "Repeat's counter in an expression and an array target");
     check(code.find("(v_boss.order == EncodeUnitOrder(\"Attack Unit\") && dwread(sd_unitPtr(v_boss) + 0x5C) == sd_unitPtr(v_boss))") != std::string::npos, "a unit's order and its order target");
     check(code.find("v_boss != 0 && v_boss.uniquenessIdentifier == v_boss_gen && v_boss.order == 0 && v_boss.lastAttackingPlayer == P2)") != std::string::npos &&
-              code.find("const ot = dwread(sd_unitPtr(v_boss) + 0x5C);") != std::string::npos && code.find("v_boss = CUnit.from_ptr(ot);") != std::string::npos,
+              code.find("ot = dwread(sd_unitPtr(v_boss) + 0x5C);") != std::string::npos && code.find("v_boss = CUnit.from_ptr(ot);") != std::string::npos,
           "a unit killed by a player; a unit variable set to a unit's order target");
     check(code.find("(v_boss.hp <= 5120)") != std::string::npos && code.find("v_boss.hp += (v_gold) * 256;") != std::string::npos,
           "a unit's hit points: compared and changed in 1/256ths");
@@ -1904,6 +1904,28 @@ int main(int argc, char** argv) {
               code.find("EncodeUnitOrder(\"Move\"), 512, 640, 0);") != std::string::npos && code.find("EncodeUnitOrder(\"Follow\")") != std::string::npos &&
               code.find("import .sdlib.f_sd_orderAt;") != std::string::npos && TriggerSet::helperLibrary().find("function sd_order(u: CUnit") != std::string::npos,
           "one unit's order: none, at a location, at a point, on a unit");
+    {  // an order brings a unit that dies back, and an order on a unit that is gone crashes the game: both are checked first
+        const std::string lib = TriggerSet::helperLibrary();
+        TriggerSet s;
+        TriggerNode boss = TriggerSet::newVariable("boss", TriggerVariable::Kind::Unit);
+        s.roots[0].children.push_back(boss);
+        TriggerNode t = TriggerSet::newTrigger("orders");
+        TriggerCall each = make("act.foreachunit");
+        each.lists[0] = {block("act.unitorder", {"the unit", "107"}), block("act.unitorder", {"the unit", "109"}), block("act.unitorder", {"boss", "110"}),
+                         block("act.unitorderunit", {"the unit", "10", "boss"}), block("act.unitmorph", {"boss", "38"}), block("act.setunitvartarget", {"boss", "boss"})};
+        t.actions = {each};
+        s.roots[2].children.push_back(t);
+        std::vector<TriggerIssue> found;
+        const std::string orders = s.generate(map, found);
+        const std::string lives = "v_boss != 0 && v_boss.order != 0 && v_boss.uniquenessIdentifier == v_boss_gen";
+        check(orders.find("if (cu1.order != 0) sd_order(cu1, EncodeUnitOrder(\"Hold Position\"), ") != std::string::npos, "an order: not to a unit that dies");
+        check(orders.find("if (cu1.order != 0 && " + lives + ") sd_order(cu1, ") != std::string::npos, "an order on a unit: not when that unit is gone");
+        check(orders.find("if (" + lives + ") sd_unitMorph(v_boss, ") != std::string::npos && orders.find("if (" + lives + ") ot = dwread(") != std::string::npos,
+              "morph, and the order's target: not of a unit that is gone");
+        check(orders.find("if (cu1.order != 0) sd_cloak(cu1, 1);") != std::string::npos && orders.find("if (" + lives + ") sd_cloak(v_boss, 0);") != std::string::npos &&
+                  orders.find("import .sdlib.f_sd_cloak;") != std::string::npos && lib.find("if (on) u.secondaryOrder = 109;") != std::string::npos,
+              "cloak and decloak: the secondary order (as the main order, they do nothing)");
+    }
     {  // eudplib can give another unit's address when a unit variable's .ptr is read in two places
         const std::string lib = TriggerSet::helperLibrary();
         size_t reads = 0;
@@ -2220,7 +2242,7 @@ int main(int argc, char** argv) {
     check(hasIssue(found, "has a value only in For each unit"), "checker: \"the unit\" outside a unit loop");
     check(hasIssue(found, "they can miss Exactly", TriggerIssue::Level::Warning), "checker: Exactly on game time");
     check(hasIssue(found, "has a value only in For each player", TriggerIssue::Level::Warning), "checker: current player outside For each player");
-    check(hasIssue(found, "the other triggers of the player stop", TriggerIssue::Level::Warning), "checker: Wait");
+    check(hasIssue(found, "The actions after Wait do not wait for it", TriggerIssue::Level::Warning), "checker: Wait");
     check(hasIssue(found, "no location Nowhere") && hasIssue(found, "Use a value from 1 to 255") && hasIssue(found, "no variable with the name gld"),
           "checker: unknown location, out of range, unknown variable");
     check(!hasIssue(found, "no clear type"), "every block's values have a clear type (Create units with properties too)");
@@ -2261,8 +2283,8 @@ int main(int argc, char** argv) {
              TriggerIssue::Level::Error},
             {"current player where there is none", [&](TriggerNode& t) { t.actions = {make("act.ai")}; }, "has a value only in For each player",
              TriggerIssue::Level::Warning},
-            {"Wait", [&](TriggerNode& t) { t.actions = {make("act.wait")}; }, "the other triggers of the player stop", TriggerIssue::Level::Warning},
-            {"Transmission", [&](TriggerNode& t) { t.actions = {make("act.transmission")}; }, "Display text and Talking portrait do not stop them",
+            {"Wait", [&](TriggerNode& t) { t.actions = {make("act.wait")}; }, "The actions after Wait do not wait for it", TriggerIssue::Level::Warning},
+            {"Transmission", [&](TriggerNode& t) { t.actions = {make("act.transmission")}; }, "The actions after Transmission do not wait for it",
              TriggerIssue::Level::Warning},
             {"Exactly on game time",
              [&](TriggerNode& t) { t.conditions = {block("cond.elapsed", {"Exactly", "10"})}; }, "they can miss Exactly", TriggerIssue::Level::Warning},

@@ -5532,7 +5532,6 @@ Show text	显示文字
 Show text with values	显示带数值的文字
 Set mission objectives	设置任务目标
 Play a sound	播放声音
-Transmission (pauses triggers)	通讯（暂停触发器）
 Mute unit speech	静音单位语音
 Unmute unit speech	取消静音单位语音
 Center the camera	居中镜头
@@ -5561,7 +5560,6 @@ After a delay	延迟后
 At intervals	按间隔
 Sequence (cutscene)	序列（过场）
 Pause (in a sequence)	暂停（序列中）
-Wait (pauses triggers)	等待（暂停触发器）
 Change a variable	更改变量
 Turn a flag on or off	开启或关闭标记
 Random number	随机数
@@ -7915,6 +7913,7 @@ Kills one unit.	击杀一个单位。
 Increases or decreases the hit points, shields or energy of one unit. An increase stops at the unit's maximum. For energy, the maximum is 200, or 250 for a hero or with the energy upgrade. A decrease stops at 0. A unit with no hit points dies.	增加或减少一个单位的生命值、护盾或能量。增加会在单位的最大值处停止。能量的最大值为 200，英雄或有能量升级时为 250。减少时止于 0。没有生命值的单位会死亡。
 Gives one unit an order that needs no place and no target, for example stop, hold position, burrow or siege mode.	给一个单位下达不需要地点和目标的命令，例如停止、保持位置、潜地或攻城模式。
 Give only an order that the unit can do. See Order one unit.	只下达单位能执行的命令。参阅“命令一个单位”。
+Give only an order that the unit can do. Cloak does not take the 25 energy that the button takes.	只下达单位能执行的命令。隐形不会消耗按钮所消耗的 25 点能量。
 Gives one unit an order to a place: the middle of a location. Examples are move, attack move, patrol, and spells on an area.	给一个单位下达针对某地点（位置的中心）的命令。例如移动、攻击移动、巡逻和区域法术。
 Gives one unit an order to a point of the map, in pixels (32 pixels are one tile). Examples are move, attack move, patrol, and spells on an area.	给一个单位下达针对地图某点的命令，单位为像素（32 像素为一个图块）。例如移动、攻击移动、巡逻和区域法术。
 Gives one unit an order on another unit. Examples are attack, follow, repair, load into a transport, and spells on a unit.	给一个单位下达针对另一个单位的命令。例如攻击、跟随、修理、装入运输工具和对单位施放的法术。
@@ -7958,7 +7957,7 @@ Sets the text in the Objectives menu.	设置“目标”菜单中的文本。
 Plays a sound file stored in the map.	播放存储在地图中的声音文件。
 Animates the portrait for the current player.	为当前玩家播放肖像动画。
 Shows the classic portrait message: the unit flashes on the minimap, its portrait talks for the time, the sound plays and the text shows.	显示经典的肖像消息：单位在小地图上闪烁，其肖像说话达指定时间，同时播放声音并显示文本。
-It pauses the other triggers of the player until the time ends. Set the time to the sound's length. Display text, Talking portrait and Play a sound do the same and do not pause triggers.	在时间结束前，它会暂停该玩家的其他触发器。请将时间设为声音的长度。“显示文字”“说话的肖像”和“播放声音”效果相同，且不会暂停触发器。
+The actions after it do not wait for it: in an EUD trigger, they run immediately. For a delay, use a timer. Set the time to the sound's length.	它之后的动作不会等待它：在 EUD 触发器中，它们会立即运行。需要延迟时，请使用计时器。请将时间设为声音的长度。
 Stops the voices of units, for transmissions and cutscenes.	停止单位语音，用于通讯和过场。
 Starts the voices of units again.	重新开启单位语音。
 Moves the player's view.	移动玩家的视图。
@@ -9837,7 +9836,8 @@ A leaderboard's label is a text, or one text variable alone. Put the text with i
 "<1>" cannot be a variable name: letters, digits and _ only	“<1>”不能作为变量名：仅限字母、数字和 _
 Another variable has the name <1>. Give this one a different name	另一个变量名为 <1>。请为此变量另取名称
 Run local block: it is not known what <1> changes. Change only what this player sees, or the game desyncs	本地块：不知道 <1> 会改变什么。请只改变此玩家看到的内容，否则游戏会不同步
-Run local block: <t1> holds up the triggers on this computer only, and the game desyncs	本地块：<1> 只会在这台电脑上阻塞触发器，游戏会不同步
+Run local block: <t1> changes the player's wait time on this computer only, and the game desyncs	运行本地块：<1> 只在这台电脑上改变该玩家的等待时间，游戏会不同步
+The actions after <t1> do not wait for it: in an EUD trigger, they run immediately. For a delay, use a timer	<1> 之后的动作不会等待它：在 EUD 触发器中，它们会立即运行。需要延迟时，请使用计时器
 Run local block: <t1> changes the game on this computer only: the other computers do not do it, and the game desyncs. Put it outside	本地块：<1> 只在这台电脑上改变游戏：其他电脑不会执行，游戏会不同步。请将其放在外面
 Return a value works only in a value in Definitions	返回值仅在定义的值中有效
 Return true or false works only in a condition in Definitions	返回真或假仅在定义的条件中有效

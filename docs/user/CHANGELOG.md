@@ -10,6 +10,11 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Triggers: the warning icon of a condition or an action no longer covers its text.
 - Triggers: when an update adds a choice to a list of a condition or an action, the choice has a dot until you use it.
 - Code panes: Ctrl+wheel changes the text size, and Ctrl+0 resets it.
+- Dynamic triggers: calculations and conditions with variables give the correct result. Before, products, differences, comparisons, "and" and "or", loops in conditions, and amounts from a variable were often wrong.
+- Dynamic triggers: a number divided by 0 is 0. Before, the program stopped in the game.
+- EUD triggers: an order to a dead unit, or to a variable with no unit, does nothing. Before, an order could bring a dying unit back.
+- EUD triggers: Cloak and Decloak work in Order one unit.
+- EUD triggers: Wait is no longer in the list, because the actions after it never waited in an EUD trigger. Use a timer. Maps with a Wait keep it, and Transmission has a warning about this.
 
 ### Map
 

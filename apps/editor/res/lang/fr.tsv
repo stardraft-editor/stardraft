@@ -5532,7 +5532,6 @@ Show text	Faire apparaître un texte
 Show text with values	Faire apparaître un texte avec des valeurs
 Set mission objectives	Définir les objectifs de mission
 Play a sound	Jouer un son
-Transmission (pauses triggers)	Transmission (met les déclencheurs en pause)
 Mute unit speech	Couper la voix des unités
 Unmute unit speech	Rétablir la voix des unités
 Center the camera	Centrer la caméra
@@ -5561,7 +5560,6 @@ After a delay	Après un délai
 At intervals	À intervalles réguliers
 Sequence (cutscene)	Séquence (cinématique)
 Pause (in a sequence)	Pause (dans une séquence)
-Wait (pauses triggers)	Attendre (met les déclencheurs en pause)
 Change a variable	Modifier une variable
 Turn a flag on or off	Activer ou désactiver un flag
 Random number	Nombre aléatoire
@@ -7915,6 +7913,7 @@ Kills one unit.	Tue une unité.
 Increases or decreases the hit points, shields or energy of one unit. An increase stops at the unit's maximum. For energy, the maximum is 200, or 250 for a hero or with the energy upgrade. A decrease stops at 0. A unit with no hit points dies.	Augmente ou réduit les points de vie, les boucliers ou l'énergie d'une unité. Une augmentation s'arrête au maximum de l'unité. Pour l'énergie, le maximum est de 200, ou de 250 pour un héros ou avec l'amélioration d'énergie. Une baisse s'arrête à 0. Une unité sans points de vie meurt.
 Gives one unit an order that needs no place and no target, for example stop, hold position, burrow or siege mode.	Donne à une unité un ordre qui n'a besoin ni de lieu ni de cible, par exemple stop, tenir la position, s'enfouir ou mode siège.
 Give only an order that the unit can do. See Order one unit.	Ne donnez qu'un ordre que l'unité peut exécuter. Voir Donner un ordre à une unité.
+Give only an order that the unit can do. Cloak does not take the 25 energy that the button takes.	Ne donnez qu'un ordre que l'unité peut exécuter. Le camouflage ne prend pas les 25 points d'énergie que prend le bouton.
 Gives one unit an order to a place: the middle of a location. Examples are move, attack move, patrol, and spells on an area.	Donne à une unité un ordre vers un lieu : le centre d'un emplacement. Exemples : se déplacer, avancer en attaquant, patrouiller et les sorts de zone.
 Gives one unit an order to a point of the map, in pixels (32 pixels are one tile). Examples are move, attack move, patrol, and spells on an area.	Donne à une unité un ordre vers un point de la carte, en pixels (32 pixels font une tuile). Exemples : se déplacer, avancer en attaquant, patrouiller et les sorts de zone.
 Gives one unit an order on another unit. Examples are attack, follow, repair, load into a transport, and spells on a unit.	Donne à une unité un ordre sur une autre unité. Exemples : attaquer, suivre, réparer, monter dans un transport et les sorts sur une unité.
@@ -7958,7 +7957,7 @@ Sets the text in the Objectives menu.	Définit le texte du menu Objectifs.
 Plays a sound file stored in the map.	Joue un fichier son enregistré dans la carte.
 Animates the portrait for the current player.	Anime le portrait pour le joueur actuel.
 Shows the classic portrait message: the unit flashes on the minimap, its portrait talks for the time, the sound plays and the text shows.	Affiche le message classique avec portrait : l'unité clignote sur la minicarte, son portrait parle pendant la durée, le son est joué et le texte s'affiche.
-It pauses the other triggers of the player until the time ends. Set the time to the sound's length. Display text, Talking portrait and Play a sound do the same and do not pause triggers.	Met en pause les autres déclencheurs du joueur jusqu'à la fin de la durée. Réglez la durée sur celle du son. Faire apparaître un texte, Portrait parlant et Jouer un son font la même chose sans mettre en pause les déclencheurs.
+The actions after it do not wait for it: in an EUD trigger, they run immediately. For a delay, use a timer. Set the time to the sound's length.	Les actions suivantes ne l'attendent pas : dans un déclencheur EUD, elles s'exécutent aussitôt. Pour un délai, utilisez un minuteur. Réglez la durée sur celle du son.
 Stops the voices of units, for transmissions and cutscenes.	Arrête les voix des unités, pour les transmissions et les cinématiques.
 Starts the voices of units again.	Réactive les voix des unités.
 Moves the player's view.	Déplace la vue du joueur.
@@ -9837,7 +9836,8 @@ A leaderboard's label is a text, or one text variable alone. Put the text with i
 "<1>" cannot be a variable name: letters, digits and _ only	« <1> » ne peut pas être un nom de variable : lettres, chiffres et _ seulement
 Another variable has the name <1>. Give this one a different name	Une autre variable porte le nom <1>. Donnez un autre nom à celle-ci
 Run local block: it is not known what <1> changes. Change only what this player sees, or the game desyncs	Bloc local : on ne sait pas ce que <1> change. Ne changez que ce que ce joueur voit, sinon la partie se désynchronise
-Run local block: <t1> holds up the triggers on this computer only, and the game desyncs	Bloc local : <1> retient les déclencheurs sur cet ordinateur seulement, et la partie se désynchronise
+Run local block: <t1> changes the player's wait time on this computer only, and the game desyncs	Bloc local : <1> change le temps d'attente du joueur sur cet ordinateur seulement, et la partie se désynchronise
+The actions after <t1> do not wait for it: in an EUD trigger, they run immediately. For a delay, use a timer	Les actions après <1> ne l'attendent pas : dans un déclencheur EUD, elles s'exécutent aussitôt. Pour un délai, utilisez un minuteur
 Run local block: <t1> changes the game on this computer only: the other computers do not do it, and the game desyncs. Put it outside	Bloc local : <1> change le jeu sur cet ordinateur seulement : les autres ne le font pas, et la partie se désynchronise. Placez-le à l'extérieur
 Return a value works only in a value in Definitions	Renvoyer une valeur ne marche que dans une valeur des définitions
 Return true or false works only in a condition in Definitions	Renvoyer vrai ou faux ne marche que dans une condition des définitions

@@ -41,4 +41,4 @@ MSG "2. incorrect result :(" [ALL]
 CHKPLAYERS
 SETSW [SWITCH 1] 1
 SETSW [SWITCH 1] 0
-JMP 40
+JMP -3

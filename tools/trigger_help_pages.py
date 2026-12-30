@@ -160,8 +160,6 @@ def effect_texts(b):
     if "cp" in e:
         out.append("It acts for the player that you select. The current player has a value only in For each player." if "who" in names
                    else "It acts for the current player. Put it in For each player.")
-    if "blocking" in e:
-        out.append("It holds up the other triggers of the player until it is complete.")
     if "memory" in e:
         out.append("It reads or writes game memory at an address.")
     if "unitloop" in e:

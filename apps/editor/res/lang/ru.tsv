@@ -5532,7 +5532,6 @@ Show text	Показать текст
 Show text with values	Показать текст со значениями
 Set mission objectives	Задать цели миссии
 Play a sound	Воспроизвести звук
-Transmission (pauses triggers)	Передача (приостанавливает триггеры)
 Mute unit speech	Выключить речь юнитов
 Unmute unit speech	Включить речь юнитов
 Center the camera	Центрировать камеру
@@ -5561,7 +5560,6 @@ After a delay	Через задержку
 At intervals	Через интервалы
 Sequence (cutscene)	Последовательность (сцена)
 Pause (in a sequence)	Пауза (в последовательности)
-Wait (pauses triggers)	Ждать (приостанавливает триггеры)
 Change a variable	Изменить переменную
 Turn a flag on or off	Включить или выключить флаг
 Random number	Случайное число
@@ -7915,6 +7913,7 @@ Kills one unit.	Убивает одного юнита.
 Increases or decreases the hit points, shields or energy of one unit. An increase stops at the unit's maximum. For energy, the maximum is 200, or 250 for a hero or with the energy upgrade. A decrease stops at 0. A unit with no hit points dies.	Увеличивает или уменьшает здоровье, щиты или энергию одного юнита. Увеличение останавливается на максимуме юнита. Для энергии максимум — 200, или 250 у героя или с улучшением энергии. Уменьшение останавливается на 0. Юнит без очков здоровья погибает.
 Gives one unit an order that needs no place and no target, for example stop, hold position, burrow or siege mode.	Отдаёт одному юниту приказ, которому не нужны место и цель, например стоп, держать позицию, закопаться или осадный режим.
 Give only an order that the unit can do. See Order one unit.	Отдавайте только приказ, который юнит может выполнить. См. «Отдать приказ одному юниту».
+Give only an order that the unit can do. Cloak does not take the 25 energy that the button takes.	Отдавайте только приказ, который юнит может выполнить. Маскировка не тратит 25 энергии, которые тратит кнопка.
 Gives one unit an order to a place: the middle of a location. Examples are move, attack move, patrol, and spells on an area.	Отдаёт одному юниту приказ на место: центр локации. Примеры: движение, движение с атакой, патруль и заклинания по области.
 Gives one unit an order to a point of the map, in pixels (32 pixels are one tile). Examples are move, attack move, patrol, and spells on an area.	Отдаёт одному юниту приказ на точку карты в пикселях (32 пикселя — один тайл). Примеры: движение, движение с атакой, патруль и заклинания по области.
 Gives one unit an order on another unit. Examples are attack, follow, repair, load into a transport, and spells on a unit.	Отдаёт одному юниту приказ на другого юнита. Примеры: атака, следование, ремонт, посадка в транспорт и заклинания на юнита.
@@ -7958,7 +7957,7 @@ Sets the text in the Objectives menu.	Задаёт текст в меню «Це
 Plays a sound file stored in the map.	Воспроизводит звуковой файл, сохранённый в карте.
 Animates the portrait for the current player.	Анимирует портрет для текущего игрока.
 Shows the classic portrait message: the unit flashes on the minimap, its portrait talks for the time, the sound plays and the text shows.	Показывает классическое сообщение с портретом: юнит мигает на миникарте, его портрет говорит заданное время, звучит звук и появляется текст.
-It pauses the other triggers of the player until the time ends. Set the time to the sound's length. Display text, Talking portrait and Play a sound do the same and do not pause triggers.	Приостанавливает другие триггеры игрока, пока не выйдет время. Задайте время по длине звука. «Показать текст», «Говорящий портрет» и «Воспроизвести звук» делают то же и не приостанавливают триггеры.
+The actions after it do not wait for it: in an EUD trigger, they run immediately. For a delay, use a timer. Set the time to the sound's length.	Следующие действия её не ждут: в триггере EUD они выполняются сразу. Для задержки используйте таймер. Задайте время по длине звука.
 Stops the voices of units, for transmissions and cutscenes.	Выключает голоса юнитов для передач и сцен.
 Starts the voices of units again.	Снова включает голоса юнитов.
 Moves the player's view.	Перемещает обзор игрока.
@@ -9837,7 +9836,8 @@ A leaderboard's label is a text, or one text variable alone. Put the text with i
 "<1>" cannot be a variable name: letters, digits and _ only	«<1>» не может быть именем переменной: только буквы, цифры и _
 Another variable has the name <1>. Give this one a different name	Имя <1> уже у другой переменной. Дайте этой другое имя
 Run local block: it is not known what <1> changes. Change only what this player sees, or the game desyncs	Локальный блок: неизвестно, что меняет <1>. Меняйте только то, что видит этот игрок, иначе возникнет рассинхронизация
-Run local block: <t1> holds up the triggers on this computer only, and the game desyncs	Локальный блок: <1> задерживает триггеры только на этом компьютере, и возникает рассинхронизация
+Run local block: <t1> changes the player's wait time on this computer only, and the game desyncs	Локальный блок: <1> меняет время ожидания игрока только на этом компьютере, и игра рассинхронизируется
+The actions after <t1> do not wait for it: in an EUD trigger, they run immediately. For a delay, use a timer	Действия после <1> не ждут: в триггере EUD они выполняются сразу. Для задержки используйте таймер
 Run local block: <t1> changes the game on this computer only: the other computers do not do it, and the game desyncs. Put it outside	Локальный блок: <1> меняет игру только на этом компьютере, другие этого не делают, и возникает рассинхронизация. Вынесите его наружу
 Return a value works only in a value in Definitions	Возврат значения работает только в значении из определений
 Return true or false works only in a condition in Definitions	Возврат истины или лжи работает только в условии из определений

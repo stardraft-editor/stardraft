@@ -10,4 +10,4 @@ JSNS [SWITCH 19] +2
 MSG "Finished countdown!" [ALL]
 SETSW [SWITCH 19] 0
 SETSW [SWITCH 1] 0
-JMP 4
+JMP -8

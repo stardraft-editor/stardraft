@@ -99,5 +99,21 @@ Each change is small; the files are otherwise as upstream (CRLF line ends as in 
 17. `parser/parser.cpp`, `.h`: a `-` after a value subtracts, with or without spaces. LangUMS read `20 - 15` as the
     number 20 (also `20 - a`), and in `a -3` it ignored `a`. A number has a `-` only before its digits and no spaces
     between them, and two values with no operator between them are an error (they were ignored).
+18. `compiler/compiler.cpp`: a unit count or an amount from an expression (`move`, `modify`, `set/add/remove_score`,
+    `set/add/remove_deaths`): the action went into the program's own trigger, not into the triggers of the number's bits,
+    so it ran once with a wrong number.
+19. `compiler/compiler.cpp`: a condition read a register in the same trigger that sets it, so it tested the old value
+    (`n = 9; if (n == 9)`), and actions before an expression's amount could run after it. New method `StartNewTrigger`.
+20. `compiler/compiler.cpp`: a product was right only for some numbers (`3 * 7` gave 27). `n * 7` multiplies each bit by
+    the number, and `n * m` adds and doubles, one bit of the right number at a time.
+21. `compiler/ir.cpp`: `a - b`, `<`, `<=`, `>` and `>=` with two expressions, or with the number on the left (`7 < b`), took
+    the two sides in the wrong order or were wrong at the limit.
+22. `compiler/ir.cpp`: `&&` and `||` jumped into the middle of a second part that is longer than one instruction, and
+    `n || 5` tested `n`. A `while` loop in an `if` or in another loop jumped to an absolute instruction number of its own
+    block; its jump is relative now (the `.ir` files in `tools/tests/data/langums` have `JMP -N`).
+23. A number divided by 0 gives 0: before, the game's program never ended its loop, and a constant `5 / 0` stopped
+    StarDraft. A constant subtraction stops at 0, as in the game. `n = n` keeps the number (it doubled it).
+24. `parser/parser.cpp`: `+` with `-`, and `*` with `/`, go from left to right (`a - b + c` was `a - (b + c)`), and `!!x`
+    is not an error.
 
 Not changed (known): `//` starts a comment also inside a string (StarDraft writes `/` in a text as `<2F>`).

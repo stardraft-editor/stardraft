@@ -188,7 +188,8 @@ Users:
   docs, pitfalls and example.
 - TRG-37: A sentence binds its slots by name, never by position.
 - TRG-38: Blocks of the tiers `hidden` and `replaced` are not offered in the block picker or the quick picker. The
-  timing blocks (After a delay, At intervals, Sequence, Pause) are hidden for now.
+  timing blocks (After a delay, At intervals, Sequence, Pause) are hidden for now, and Wait too: it holds nothing in an
+  EUD trigger (TRG-88).
 - TRG-154: A block can have other words that find it in the block picker and Quick add (`blockAliases`): the words
   people type for it that are not in its title. Any of these has "or" and "either"; a block with another title than its
   classic condition or action has the classic name ("bring" finds Units at a location, "play wav" Play a sound). In the block picker the block
@@ -395,6 +396,10 @@ Users:
 - TRG-162: Transmission has a time in milliseconds (3000 by default) and goes into the code as
   `Transmission(unit, where, sound, Add, time, text, 4)`. eudplib writes the time into the action's own time, and the
   game uses that only with Add: with Set to, the time is the action's amount, which eudplib leaves 0.
+- TRG-253: An order to one unit (stop, move, attack, build, morph, train, a hotkey) does nothing when the unit variable is
+  not set or the unit is dead or dies: an order brought a dying unit back, and no unit wrote to address 0. The same is
+  true for the target. Cloak and Decloak set the unit's secondary order (109, 110), as the buttons do; Decloak changes
+  only a unit whose secondary order is Cloak. Cloak does not take the 25 energy. Unit test: `trigger_test`.
 - TRG-163: A camera block for all players (Center the camera, Center the camera on a unit, Pan, Shake) calls the helper
   `sd_centerViewAll`, not eudplib's `CenterViewAll`: it sets the current player to this computer's player, runs
   `CenterView` as the last action of its own trigger, then sets the current player back in a later trigger. The game
@@ -508,7 +513,9 @@ Users:
   trigger to run again (After a delay, At intervals, Sequence, Pan the camera, Shake the camera) give a warning in
   On map start.
 - TRG-87: A block that acts for the current player (effect `cp`) outside For each player gives a warning.
-- TRG-88: A blocking block (Wait, Transmission) gives a warning that it holds up the other triggers of the player.
+- TRG-88: A blocking block (Wait, Transmission) gives a warning that the actions after it do not wait for it: eudplib runs
+  each action of an EUD trigger in its own classic trigger, so the next actions, and the other triggers, run at once
+  (measured in the simulator).
 - TRG-89: A block that reads or writes memory gives an Info. The check does not know if Remastered permits the
   address. A typed address in the .dat data that stops a map (DAT-95) gives a warning with the field's name.
 - TRG-90: For each unit whose actions cost more than 20 gives a "Slow" warning. Kill, remove or give units in a For each unit loop,
@@ -763,6 +770,10 @@ Users:
 - TRG-150: LangUMS's preprocessor replaces a `#define` name as a whole word, not in a string (a constant `P` does not
   change `Player1`); `pause_countdown`, `unpause_countdown`, `mute_unit_speech` and `unmute_unit_speech` are known
   (upstream compared them with `()` in the name). `third_party/langums/README.md` lists the changes.
+- TRG-254: The program runner calculates as the text says: + - * / with whole numbers from left to right (* and / first), a
+  difference below 0 is 0, a number divided by 0 is 0, comparisons of two expressions, `&&`, `||` and `!` with long
+  parts, loops in conditions and loops, and an amount or a unit count from a variable. `random()` has no values in its
+  brackets (0 to 255); `random(10)` is an error. Unit test: `dynamic_triggers_test` runs the triggers of such programs.
 - TRG-151: The page's status line always shows how many triggers a save puts into the map ("On save: N triggers"):
   also with no blocks (0), and when the blocks do not build or their file does not read: then a save compiles the last
   text that built against the map (Editor::dynamicSave), and the line shows that count ("the last ones that built")

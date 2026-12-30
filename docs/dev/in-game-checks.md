@@ -21,6 +21,23 @@ Steps: `docs/dev/research-dynamic-triggers.md`, section 6.2. These replace the i
 | D1-D4 | ScmDraft 2, StarEdit, Chkdraft and EUD Editor 3 keep the `stardraft\dynamic-triggers.*` files when they save | open |
 | Flag 0x08 | Does the game clear a trigger's "disabled" flag on load (then Turn off trigger does nothing; forum report "Turn Off Trigger Doesn't Work")? A second user report says yes (2026-12-28), so the file now also has a Never condition (TRG-19). Check in the game: a trigger that is off does not run, also in a built EUD map. `research-batch-triggers.md` 11.8, G4 there | open |
 
+## Trigger blocks
+
+Each EUD, Classic and Dynamic trigger block ran in the simulator (psi, StarCraft 1.17's rules) on 2026-12-30, alone in a
+small map, and gave the right result, with the fixes of that day. These parts have no answer there:
+
+| Check | What it answers | Status |
+| --- | --- | --- |
+| T1 | EUD: Pause the game stays paused after the trigger ends, and Resume the game continues (R51) | open |
+| T2 | EUD: Transmission shows the portrait and the text, plays the sound for its time, and ends | open |
+| T3 | EUD: a unit's name (the action and the value), and a changed game text, show in the game | open |
+| T4 | EUD: Pan and Shake the camera look smooth (R53) | open |
+| T5 | EUD: Play music, Pause, Resume and Stop are heard, and music starts again at its end | open |
+| T6 | EUD: timers, At intervals and After a delay keep the time in Remastered for 10 minutes (R14) | open |
+| T7 | EUD: 2 players on a LAN with local blocks, texts and sounds: no desync for 10 minutes | open |
+| T8 | EUD: the tile values in Remastered (R58) | open |
+| T9 | Dynamic: a program with variables, a While and a timer gives the same results as in the simulator | open |
+
 ## Pathing problems overlay
 
 Steps: `docs/dev/research-pathing-overlay.md`, Phase 0.

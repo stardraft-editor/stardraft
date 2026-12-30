@@ -1419,8 +1419,9 @@ namespace LangUMS
         }
         else if (op == OperatorType::Subtract)
         {
-            EmitExpression(rhs.get(), instructions, aliases);
+            // Sub takes the top of the stack from the value under it
             EmitExpression(lhs.get(), instructions, aliases);
+            EmitExpression(rhs.get(), instructions, aliases);
             EmitInstruction(new IRSubInstruction(), instructions, expression, aliases);
         }
         else if (op == OperatorType::Multiply)
@@ -1470,12 +1471,14 @@ namespace LangUMS
 
             EmitInstruction(new IRSetRegInstruction(Reg_Temp1, 0), instructions, expression, aliases);
             EmitInstruction(new IRPopInstruction(Reg_Temp0), instructions, expression, aliases);
+            // StarDraft: a number divided by 0 gives 0 (the loop never ended).
+            EmitInstruction(new IRJmpIfEqInstruction(Reg_Temp0, 0, 6), instructions, expression, aliases);
             EmitInstruction(new IRPushInstruction(Reg_Temp0), instructions, expression, aliases);
             EmitInstruction(new IRIncRegInstruction(Reg_Temp1, 1), instructions, expression, aliases);
             EmitInstruction(new IRSubInstruction(), instructions, expression, aliases);
             EmitInstruction(new IRJmpIfSwNotSetInstruction(Switch_ArithmeticUnderflow, -3), instructions, expression, aliases);
-            EmitInstruction(new IRPopInstruction(), instructions, expression, aliases);
             EmitInstruction(new IRDecRegInstruction(Reg_Temp1, 1), instructions, expression, aliases);
+            EmitInstruction(new IRPopInstruction(), instructions, expression, aliases);
             EmitInstruction(new IRPushInstruction(Reg_Temp1), instructions, expression, aliases);
         }
         else if (op == OperatorType::Equals)
@@ -1605,14 +1608,14 @@ namespace LangUMS
                 if (regId == Reg_StackTop)
                 {
                     EmitExpression(rhs.get(), instructions, aliases);
-                    EmitInstruction(new IRJmpIfGrtInstruction(Reg_StackTop, value, 3), instructions, expression, aliases);
+                    EmitInstruction(new IRJmpIfGrtOrEqualInstruction(Reg_StackTop, value, 3), instructions, expression, aliases);
                     EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 0), instructions, expression, aliases);
                     EmitInstruction(new IRJmpInstruction(2), instructions, expression, aliases);
                     EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 1), instructions, expression, aliases);
                 }
                 else
                 {
-                    EmitInstruction(new IRJmpIfGrtInstruction(regId, value, 4), instructions, expression, aliases);
+                    EmitInstruction(new IRJmpIfGrtOrEqualInstruction(regId, value, 4), instructions, expression, aliases);
                     EmitInstruction(new IRPushInstruction(0, true), instructions, expression, aliases);
                     EmitInstruction(new IRJmpInstruction(3), instructions, expression, aliases);
                     EmitInstruction(new IRPopInstruction(), instructions, expression, aliases);
@@ -1661,9 +1664,11 @@ namespace LangUMS
                 EmitExpression(lhs.get(), instructions, aliases);
                 EmitExpression(rhs.get(), instructions, aliases);
                 EmitInstruction(new IRSubInstruction(), instructions, expression, aliases);
-                EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 1), instructions, expression, aliases);
-                EmitInstruction(new IRJmpIfSwNotSetInstruction(Switch_ArithmeticUnderflow, 2), instructions, expression, aliases);
+                // 1 when nothing is left of lhs - rhs
+                EmitInstruction(new IRJmpIfEqInstruction(Reg_StackTop, 0, 3), instructions, expression, aliases);
                 EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 0), instructions, expression, aliases);
+                EmitInstruction(new IRJmpInstruction(2), instructions, expression, aliases);
+                EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 1), instructions, expression, aliases);
             }
         }
         else if (op == OperatorType::LessThan)
@@ -1691,14 +1696,14 @@ namespace LangUMS
                 if (regId == Reg_StackTop)
                 {
                     EmitExpression(rhs.get(), instructions, aliases);
-                    EmitInstruction(new IRJmpIfGrtOrEqualInstruction(Reg_StackTop, value, 3), instructions, expression, aliases);
+                    EmitInstruction(new IRJmpIfGrtInstruction(Reg_StackTop, value, 3), instructions, expression, aliases);
                     EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 0), instructions, expression, aliases);
                     EmitInstruction(new IRJmpInstruction(2), instructions, expression, aliases);
                     EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 1), instructions, expression, aliases);
                 }
                 else
                 {
-                    EmitInstruction(new IRJmpIfGrtOrEqualInstruction(regId, value, 4), instructions, expression, aliases);
+                    EmitInstruction(new IRJmpIfGrtInstruction(regId, value, 4), instructions, expression, aliases);
                     EmitInstruction(new IRPushInstruction(0, true), instructions, expression, aliases);
                     EmitInstruction(new IRJmpInstruction(3), instructions, expression, aliases);
                     EmitInstruction(new IRPopInstruction(), instructions, expression, aliases);
@@ -1746,103 +1751,14 @@ namespace LangUMS
             {
                 EmitExpression(lhs.get(), instructions, aliases);
                 EmitExpression(rhs.get(), instructions, aliases);
-                EmitInstruction(new IRDecRegInstruction(Reg_StackTop + 1, 1), instructions, expression, aliases);
                 EmitInstruction(new IRSubInstruction(), instructions, expression, aliases);
-                EmitInstruction(new IRJmpIfSwNotSetInstruction(Switch_ArithmeticUnderflow, 3), instructions, expression, aliases);
-                EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 0), instructions, expression, aliases);
-                EmitInstruction(new IRJmpInstruction(2), instructions, expression, aliases);
+                // 1 when lhs - rhs is below 0
                 EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 1), instructions, expression, aliases);
+                EmitInstruction(new IRJmpIfSwSetInstruction(Switch_ArithmeticUnderflow, 2), instructions, expression, aliases);
+                EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 0), instructions, expression, aliases);
             }
         }
         else if (op == OperatorType::GreaterThanOrEquals)
-        {
-            if (lhs->GetType() == ASTNodeType::NumberLiteral)
-            {
-                auto numberLiteral = (ASTNumberLiteral*)lhs.get();
-                auto value = numberLiteral->GetValue();
-
-                auto other = rhs.get();
-                auto regId = (int)Reg_StackTop;
-
-                if (other->GetType() == ASTNodeType::Identifier)
-                {
-                    auto identifier = (ASTIdentifier*)other;
-                    regId = RegisterNameToIndex(identifier->GetName(), 0, aliases, expression);
-                }
-                else if (other->GetType() == ASTNodeType::ArrayExpression)
-                {
-                    auto arrayExpression = (ASTArrayExpression*)other;
-                    auto arrayIndex = ParseArrayExpression(arrayExpression->GetIndex());
-                    regId = RegisterNameToIndex(arrayExpression->GetIdentifier(), arrayIndex, aliases, expression);
-                }
-
-                if (regId == Reg_StackTop)
-                {
-                    EmitExpression(rhs.get(), instructions, aliases);
-                    EmitInstruction(new IRJmpIfLessInstruction(Reg_StackTop, value, 3), instructions, expression, aliases);
-                    EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 0), instructions, expression, aliases);
-                    EmitInstruction(new IRJmpInstruction(2), instructions, expression, aliases);
-                    EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 1), instructions, expression, aliases);
-                }
-                else
-                {
-                    EmitInstruction(new IRJmpIfLessInstruction(regId, value, 4), instructions, expression, aliases);
-                    EmitInstruction(new IRPushInstruction(0, true), instructions, expression, aliases);
-                    EmitInstruction(new IRJmpInstruction(3), instructions, expression, aliases);
-                    EmitInstruction(new IRPopInstruction(), instructions, expression, aliases);
-                    EmitInstruction(new IRPushInstruction(1, true), instructions, expression, aliases);
-                }
-            }
-            else if (rhs->GetType() == ASTNodeType::NumberLiteral)
-            {
-                auto numberLiteral = (ASTNumberLiteral*)rhs.get();
-                auto value = numberLiteral->GetValue();
-
-                auto other = lhs.get();
-                auto regId = (int)Reg_StackTop;
-
-                if (other->GetType() == ASTNodeType::Identifier)
-                {
-                    auto identifier = (ASTIdentifier*)other;
-                    regId = RegisterNameToIndex(identifier->GetName(), 0, aliases, expression);
-                }
-                else if (other->GetType() == ASTNodeType::ArrayExpression)
-                {
-                    auto arrayExpression = (ASTArrayExpression*)other;
-                    auto arrayIndex = ParseArrayExpression(arrayExpression->GetIndex());
-                    regId = RegisterNameToIndex(arrayExpression->GetIdentifier(), arrayIndex, aliases, expression);
-                }
-
-                if (regId == Reg_StackTop)
-                {
-                    EmitExpression(lhs.get(), instructions, aliases);
-                    EmitInstruction(new IRJmpIfGrtOrEqualInstruction(Reg_StackTop, value, 3), instructions, expression, aliases);
-                    EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 0), instructions, expression, aliases);
-                    EmitInstruction(new IRJmpInstruction(2), instructions, expression, aliases);
-                    EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 1), instructions, expression, aliases);
-                }
-                else
-                {
-                    EmitInstruction(new IRJmpIfGrtOrEqualInstruction(regId, value, 4), instructions, expression, aliases);
-                    EmitInstruction(new IRPushInstruction(0, true), instructions, expression, aliases);
-                    EmitInstruction(new IRJmpInstruction(3), instructions, expression, aliases);
-                    EmitInstruction(new IRPopInstruction(), instructions, expression, aliases);
-                    EmitInstruction(new IRPushInstruction(1, true), instructions, expression, aliases);
-                }
-            }
-            else
-            {
-                EmitExpression(lhs.get(), instructions, aliases);
-                EmitExpression(rhs.get(), instructions, aliases);
-                EmitInstruction(new IRSubInstruction(), instructions, expression, aliases);
-                EmitInstruction(new IRJmpIfEqInstruction(Reg_StackTop, 0, 4), instructions, expression, aliases);
-                EmitInstruction(new IRJmpIfSwSetInstruction(Switch_ArithmeticUnderflow, 3), instructions, expression, aliases);
-                EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 0), instructions, expression, aliases);
-                EmitInstruction(new IRJmpInstruction(2), instructions, expression, aliases);
-                EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 1), instructions, expression, aliases);
-            }
-        }
-        else if (op == OperatorType::GreaterThan)
         {
             if (lhs->GetType() == ASTNodeType::NumberLiteral)
             {
@@ -1904,6 +1820,93 @@ namespace LangUMS
                 if (regId == Reg_StackTop)
                 {
                     EmitExpression(lhs.get(), instructions, aliases);
+                    EmitInstruction(new IRJmpIfGrtOrEqualInstruction(Reg_StackTop, value, 3), instructions, expression, aliases);
+                    EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 0), instructions, expression, aliases);
+                    EmitInstruction(new IRJmpInstruction(2), instructions, expression, aliases);
+                    EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 1), instructions, expression, aliases);
+                }
+                else
+                {
+                    EmitInstruction(new IRJmpIfGrtOrEqualInstruction(regId, value, 4), instructions, expression, aliases);
+                    EmitInstruction(new IRPushInstruction(0, true), instructions, expression, aliases);
+                    EmitInstruction(new IRJmpInstruction(3), instructions, expression, aliases);
+                    EmitInstruction(new IRPopInstruction(), instructions, expression, aliases);
+                    EmitInstruction(new IRPushInstruction(1, true), instructions, expression, aliases);
+                }
+            }
+            else
+            {
+                EmitExpression(lhs.get(), instructions, aliases);
+                EmitExpression(rhs.get(), instructions, aliases);
+                EmitInstruction(new IRSubInstruction(), instructions, expression, aliases);
+                // 1 when lhs - rhs is not below 0
+                EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 1), instructions, expression, aliases);
+                EmitInstruction(new IRJmpIfSwNotSetInstruction(Switch_ArithmeticUnderflow, 2), instructions, expression, aliases);
+                EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 0), instructions, expression, aliases);
+            }
+        }
+        else if (op == OperatorType::GreaterThan)
+        {
+            if (lhs->GetType() == ASTNodeType::NumberLiteral)
+            {
+                auto numberLiteral = (ASTNumberLiteral*)lhs.get();
+                auto value = numberLiteral->GetValue();
+
+                auto other = rhs.get();
+                auto regId = (int)Reg_StackTop;
+
+                if (other->GetType() == ASTNodeType::Identifier)
+                {
+                    auto identifier = (ASTIdentifier*)other;
+                    regId = RegisterNameToIndex(identifier->GetName(), 0, aliases, expression);
+                }
+                else if (other->GetType() == ASTNodeType::ArrayExpression)
+                {
+                    auto arrayExpression = (ASTArrayExpression*)other;
+                    auto arrayIndex = ParseArrayExpression(arrayExpression->GetIndex());
+                    regId = RegisterNameToIndex(arrayExpression->GetIdentifier(), arrayIndex, aliases, expression);
+                }
+
+                if (regId == Reg_StackTop)
+                {
+                    EmitExpression(rhs.get(), instructions, aliases);
+                    EmitInstruction(new IRJmpIfLessInstruction(Reg_StackTop, value, 3), instructions, expression, aliases);
+                    EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 0), instructions, expression, aliases);
+                    EmitInstruction(new IRJmpInstruction(2), instructions, expression, aliases);
+                    EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 1), instructions, expression, aliases);
+                }
+                else
+                {
+                    EmitInstruction(new IRJmpIfLessInstruction(regId, value, 4), instructions, expression, aliases);
+                    EmitInstruction(new IRPushInstruction(0, true), instructions, expression, aliases);
+                    EmitInstruction(new IRJmpInstruction(3), instructions, expression, aliases);
+                    EmitInstruction(new IRPopInstruction(), instructions, expression, aliases);
+                    EmitInstruction(new IRPushInstruction(1, true), instructions, expression, aliases);
+                }
+            }
+            else if (rhs->GetType() == ASTNodeType::NumberLiteral)
+            {
+                auto numberLiteral = (ASTNumberLiteral*)rhs.get();
+                auto value = numberLiteral->GetValue();
+
+                auto other = lhs.get();
+                auto regId = (int)Reg_StackTop;
+
+                if (other->GetType() == ASTNodeType::Identifier)
+                {
+                    auto identifier = (ASTIdentifier*)other;
+                    regId = RegisterNameToIndex(identifier->GetName(), 0, aliases, expression);
+                }
+                else if (other->GetType() == ASTNodeType::ArrayExpression)
+                {
+                    auto arrayExpression = (ASTArrayExpression*)other;
+                    auto arrayIndex = ParseArrayExpression(arrayExpression->GetIndex());
+                    regId = RegisterNameToIndex(arrayExpression->GetIdentifier(), arrayIndex, aliases, expression);
+                }
+
+                if (regId == Reg_StackTop)
+                {
+                    EmitExpression(lhs.get(), instructions, aliases);
                     EmitInstruction(new IRJmpIfGrtInstruction(Reg_StackTop, value, 3), instructions, expression, aliases);
                     EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 0), instructions, expression, aliases);
                     EmitInstruction(new IRJmpInstruction(2), instructions, expression, aliases);
@@ -1923,10 +1926,11 @@ namespace LangUMS
                 EmitExpression(lhs.get(), instructions, aliases);
                 EmitExpression(rhs.get(), instructions, aliases);
                 EmitInstruction(new IRSubInstruction(), instructions, expression, aliases);
-                EmitInstruction(new IRIncRegInstruction(Reg_StackTop + 1, 1), instructions, expression, aliases);
-                EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 0), instructions, expression, aliases);
-                EmitInstruction(new IRJmpIfSwNotSetInstruction(Switch_ArithmeticUnderflow, 2), instructions, expression, aliases);
+                // 1 when something is left of lhs - rhs
+                EmitInstruction(new IRJmpIfEqInstruction(Reg_StackTop, 0, 3), instructions, expression, aliases);
                 EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 1), instructions, expression, aliases);
+                EmitInstruction(new IRJmpInstruction(2), instructions, expression, aliases);
+                EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 0), instructions, expression, aliases);
             }
         }
         else if (op == OperatorType::And)
@@ -1978,9 +1982,14 @@ namespace LangUMS
             else
             {
                 EmitExpression(lhs.get(), instructions, aliases);
-                EmitInstruction(new IRJmpIfEqInstruction(Reg_StackTop, 0, 6), instructions, expression, aliases);
+                std::vector<std::unique_ptr<IIRInstruction>> rhsInstructions;
+                EmitExpression(rhs.get(), rhsInstructions, aliases);
+                EmitInstruction(new IRJmpIfEqInstruction(Reg_StackTop, 0, (int)rhsInstructions.size() + 5), instructions, expression, aliases);
                 EmitInstruction(new IRPopInstruction(), instructions, expression, aliases);
-                EmitExpression(rhs.get(), instructions, aliases);
+                for (auto& instruction : rhsInstructions)
+                {
+                    instructions.push_back(std::move(instruction));
+                }
                 EmitInstruction(new IRJmpIfEqInstruction(Reg_StackTop, 0, 3), instructions, expression, aliases);
                 EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 1), instructions, expression, aliases);
                 EmitInstruction(new IRJmpInstruction(2), instructions, expression, aliases);
@@ -1994,7 +2003,7 @@ namespace LangUMS
                 auto numberLiteral = (ASTNumberLiteral*)(lhs->GetType() == ASTNodeType::NumberLiteral ? lhs.get() : rhs.get());
                 auto value = numberLiteral->GetValue();
 
-                if (value == 1)
+                if (value != 0)
                 {
                     EmitInstruction(new IRPushInstruction(1, true), instructions, expression, aliases);
                 }
@@ -2036,9 +2045,14 @@ namespace LangUMS
             else
             {
                 EmitExpression(lhs.get(), instructions, aliases);
-                EmitInstruction(new IRJmpIfNotEqInstruction(Reg_StackTop, 0, 6), instructions, expression, aliases);
+                std::vector<std::unique_ptr<IIRInstruction>> rhsInstructions;
+                EmitExpression(rhs.get(), rhsInstructions, aliases);
+                EmitInstruction(new IRJmpIfNotEqInstruction(Reg_StackTop, 0, (int)rhsInstructions.size() + 5), instructions, expression, aliases);
                 EmitInstruction(new IRPopInstruction(), instructions, expression, aliases);
-                EmitExpression(rhs.get(), instructions, aliases);
+                for (auto& instruction : rhsInstructions)
+                {
+                    instructions.push_back(std::move(instruction));
+                }
                 EmitInstruction(new IRJmpIfNotEqInstruction(Reg_StackTop, 0, 3), instructions, expression, aliases);
                 EmitInstruction(new IRSetRegInstruction(Reg_StackTop, 0), instructions, expression, aliases);
                 EmitInstruction(new IRJmpInstruction(2), instructions, expression, aliases);
@@ -2582,7 +2596,7 @@ namespace LangUMS
                     {
                         auto loopStart = instructions.size();
                         EmitBlockStatement((ASTBlockStatement*)body.get(), instructions, aliases);
-                        EmitInstruction(new IRJmpInstruction(loopStart, true), instructions, expression.get(), aliases);
+                        EmitInstruction(new IRJmpInstruction((int)loopStart - (int)instructions.size()), instructions, expression.get(), aliases);
                     }
                 }
                 else if (expression->GetType() == ASTNodeType::Identifier)
@@ -2629,7 +2643,7 @@ namespace LangUMS
                         instructions.push_back(std::move(instruction));
                     }
 
-                    EmitInstruction(new IRJmpInstruction(loopStart, true), instructions, expression.get(), aliases);
+                    EmitInstruction(new IRJmpInstruction((int)loopStart - (int)instructions.size()), instructions, expression.get(), aliases);
                 }
                 else if (expression->GetType() == ASTNodeType::UnaryExpression)
                 {
@@ -2659,7 +2673,7 @@ namespace LangUMS
                         instructions.push_back(std::move(instruction));
                     }
 
-                    EmitInstruction(new IRJmpInstruction(loopStart, true), instructions, expression.get(), aliases);
+                    EmitInstruction(new IRJmpInstruction((int)loopStart - (int)instructions.size()), instructions, expression.get(), aliases);
                 }
                 else
                 {

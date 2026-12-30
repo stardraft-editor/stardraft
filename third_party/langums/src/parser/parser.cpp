@@ -307,10 +307,28 @@ namespace LangUMS
             {
                 auto o1 = token.m_OperatorType;
 
-                while (stack.size() > 0 && stack.back().m_Type == TokenType::Operator)
+                // StarDraft: + and - go from left to right, as * and / do; LangUMS read a - b + c as a - (b + c).
+                auto precedence = [](OperatorType op)
+                {
+                    if (op == OperatorType::Subtract)
+                    {
+                        return (int)OperatorType::Add;
+                    }
+
+                    if (op == OperatorType::Multiply)
+                    {
+                        return (int)OperatorType::Divide;
+                    }
+
+                    return (int)op;
+                };
+
+
+                // StarDraft: a "!" comes before its value: in "!!x", the first one waits for the second.
+                while (o1 != OperatorType::Not && stack.size() > 0 && stack.back().m_Type == TokenType::Operator)
                 {
                     auto o2 = stack.back().m_OperatorType;
-                    if ((int)o1 <= (int)o2)
+                    if (precedence(o1) <= precedence(o2))
                     {
                         output.push_back(stack.back());
                         stack.pop_back();

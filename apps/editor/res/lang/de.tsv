@@ -5532,7 +5532,6 @@ Show text	Text einblenden
 Show text with values	Text mit Werten einblenden
 Set mission objectives	Missionsziele setzen
 Play a sound	Einen Sound abspielen
-Transmission (pauses triggers)	Übertragung (hält Auslöser an)
 Mute unit speech	Einheitensprache stummschalten
 Unmute unit speech	Einheitensprache wieder einschalten
 Center the camera	Kamera zentrieren
@@ -5561,7 +5560,6 @@ After a delay	Nach einer Verzögerung
 At intervals	In Abständen
 Sequence (cutscene)	Sequenz (Zwischensequenz)
 Pause (in a sequence)	Pause (in einer Sequenz)
-Wait (pauses triggers)	Warten (hält Auslöser an)
 Change a variable	Eine Variable ändern
 Turn a flag on or off	Ein Flag ein- oder ausschalten
 Random number	Zufallszahl
@@ -7915,6 +7913,7 @@ Kills one unit.	Tötet eine Einheit.
 Increases or decreases the hit points, shields or energy of one unit. An increase stops at the unit's maximum. For energy, the maximum is 200, or 250 for a hero or with the energy upgrade. A decrease stops at 0. A unit with no hit points dies.	Erhöht oder verringert die Trefferpunkte, Schilde oder Energie einer Einheit. Eine Erhöhung endet beim Maximum der Einheit. Bei Energie ist das Maximum 200, oder 250 bei einem Helden oder mit der Energieverbesserung. Eine Verringerung endet bei 0. Eine Einheit ohne Trefferpunkte stirbt.
 Gives one unit an order that needs no place and no target, for example stop, hold position, burrow or siege mode.	Gibt einer Einheit einen Befehl, der weder Ort noch Ziel braucht, zum Beispiel Anhalten, Position halten, Eingraben oder Belagerungsmodus.
 Give only an order that the unit can do. See Order one unit.	Geben Sie nur einen Befehl, den die Einheit ausführen kann. Siehe „Eine Einheit befehligen“.
+Give only an order that the unit can do. Cloak does not take the 25 energy that the button takes.	Geben Sie nur einen Befehl, den die Einheit ausführen kann. Tarnen kostet nicht die 25 Energie, die der Knopf kostet.
 Gives one unit an order to a place: the middle of a location. Examples are move, attack move, patrol, and spells on an area.	Gibt einer Einheit einen Befehl zu einer Stelle: der Mitte eines Ortes. Beispiele sind Bewegen, angreifend vorrücken, Patrouillieren und Flächenzauber.
 Gives one unit an order to a point of the map, in pixels (32 pixels are one tile). Examples are move, attack move, patrol, and spells on an area.	Gibt einer Einheit einen Befehl zu einem Punkt der Karte in Pixeln (32 Pixel sind ein Feld). Beispiele sind Bewegen, angreifend vorrücken, Patrouillieren und Flächenzauber.
 Gives one unit an order on another unit. Examples are attack, follow, repair, load into a transport, and spells on a unit.	Gibt einer Einheit einen Befehl auf eine andere Einheit. Beispiele sind Angreifen, Folgen, Reparieren, in einen Transporter laden und Zauber auf eine Einheit.
@@ -7958,7 +7957,7 @@ Sets the text in the Objectives menu.	Setzt den Text im Menü „Ziele“.
 Plays a sound file stored in the map.	Spielt eine in der Karte gespeicherte Sounddatei ab.
 Animates the portrait for the current player.	Animiert das Porträt für den aktuellen Spieler.
 Shows the classic portrait message: the unit flashes on the minimap, its portrait talks for the time, the sound plays and the text shows.	Zeigt die klassische Porträtnachricht: Die Einheit blinkt auf der Minikarte, ihr Porträt spricht für die Zeit, der Sound spielt und der Text erscheint.
-It pauses the other triggers of the player until the time ends. Set the time to the sound's length. Display text, Talking portrait and Play a sound do the same and do not pause triggers.	Hält die anderen Auslöser des Spielers an, bis die Zeit um ist. Setzen Sie die Zeit auf die Länge des Sounds. „Text einblenden“, „Sprechendes Porträt“ und „Einen Sound abspielen“ tun dasselbe, ohne Auslöser anzuhalten.
+The actions after it do not wait for it: in an EUD trigger, they run immediately. For a delay, use a timer. Set the time to the sound's length.	Die Aktionen danach warten nicht darauf: In einem EUD-Auslöser laufen sie sofort. Verwenden Sie für eine Verzögerung einen Timer. Setzen Sie die Zeit auf die Länge des Sounds.
 Stops the voices of units, for transmissions and cutscenes.	Stoppt die Stimmen der Einheiten, für Übertragungen und Zwischensequenzen.
 Starts the voices of units again.	Schaltet die Stimmen der Einheiten wieder ein.
 Moves the player's view.	Bewegt die Ansicht des Spielers.
@@ -9837,7 +9836,8 @@ A leaderboard's label is a text, or one text variable alone. Put the text with i
 "<1>" cannot be a variable name: letters, digits and _ only	„<1>“ kann kein Variablenname sein: nur Buchstaben, Ziffern und _
 Another variable has the name <1>. Give this one a different name	Eine andere Variable hat den Namen <1>. Geben Sie dieser einen anderen Namen
 Run local block: it is not known what <1> changes. Change only what this player sees, or the game desyncs	Lokaler Block: Es ist nicht bekannt, was <1> ändert. Ändern Sie nur, was dieser Spieler sieht, sonst verliert das Spiel die Synchronität
-Run local block: <t1> holds up the triggers on this computer only, and the game desyncs	Lokaler Block: <1> hält die Auslöser nur auf diesem Computer auf, und das Spiel verliert die Synchronität
+Run local block: <t1> changes the player's wait time on this computer only, and the game desyncs	Lokaler Block: <1> ändert die Wartezeit des Spielers nur auf diesem Computer, und das Spiel verliert die Synchronität
+The actions after <t1> do not wait for it: in an EUD trigger, they run immediately. For a delay, use a timer	Die Aktionen nach <1> warten nicht darauf: In einem EUD-Auslöser laufen sie sofort. Verwenden Sie für eine Verzögerung einen Timer
 Run local block: <t1> changes the game on this computer only: the other computers do not do it, and the game desyncs. Put it outside	Lokaler Block: <1> ändert das Spiel nur auf diesem Computer: Die anderen tun es nicht, und das Spiel verliert die Synchronität. Setzen Sie es nach außen
 Return a value works only in a value in Definitions	Einen Wert zurückgeben funktioniert nur in einem Wert in den Definitionen
 Return true or false works only in a condition in Definitions	Wahr oder falsch zurückgeben funktioniert nur in einer Bedingung in den Definitionen

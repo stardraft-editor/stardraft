@@ -5532,7 +5532,6 @@ Show text	Mostrar texto
 Show text with values	Mostrar texto con valores
 Set mission objectives	Definir objetivos de misión
 Play a sound	Reproducir un sonido
-Transmission (pauses triggers)	Transmisión (pausa disparadores)
 Mute unit speech	Silenciar voces de unidades
 Unmute unit speech	Activar voces de unidades
 Center the camera	Centrar la cámara
@@ -5561,7 +5560,6 @@ After a delay	Después de una espera
 At intervals	A intervalos
 Sequence (cutscene)	Secuencia (escena)
 Pause (in a sequence)	Pausa (en una secuencia)
-Wait (pauses triggers)	Esperar (pausa disparadores)
 Change a variable	Cambiar una variable
 Turn a flag on or off	Activar o desactivar una marca
 Random number	Número aleatorio
@@ -7915,6 +7913,7 @@ Kills one unit.	Mata una unidad.
 Increases or decreases the hit points, shields or energy of one unit. An increase stops at the unit's maximum. For energy, the maximum is 200, or 250 for a hero or with the energy upgrade. A decrease stops at 0. A unit with no hit points dies.	Aumenta o reduce los puntos de vida, los escudos o la energía de una unidad. Un aumento se detiene en el máximo de la unidad. Para la energía, el máximo es 200, o 250 para un héroe o con la mejora de energía. Una reducción se detiene en 0. Una unidad sin puntos de vida muere.
 Gives one unit an order that needs no place and no target, for example stop, hold position, burrow or siege mode.	Da a una unidad una orden que no necesita lugar ni objetivo, por ejemplo detenerse, mantener posición, enterrarse o modo asedio.
 Give only an order that the unit can do. See Order one unit.	Da solo una orden que la unidad pueda cumplir. Consulta Ordenar a una unidad.
+Give only an order that the unit can do. Cloak does not take the 25 energy that the button takes.	Da solo una orden que la unidad pueda cumplir. Camuflar no gasta los 25 de energía que gasta el botón.
 Gives one unit an order to a place: the middle of a location. Examples are move, attack move, patrol, and spells on an area.	Da a una unidad una orden hacia un lugar: el centro de una ubicación. Por ejemplo: mover, avanzar atacando, patrullar y hechizos sobre un área.
 Gives one unit an order to a point of the map, in pixels (32 pixels are one tile). Examples are move, attack move, patrol, and spells on an area.	Da a una unidad una orden hacia un punto del mapa, en píxeles (32 píxeles son un tile). Por ejemplo: mover, avanzar atacando, patrullar y hechizos sobre un área.
 Gives one unit an order on another unit. Examples are attack, follow, repair, load into a transport, and spells on a unit.	Da a una unidad una orden sobre otra unidad. Por ejemplo: atacar, seguir, reparar, subir a un transporte y hechizos sobre una unidad.
@@ -7958,7 +7957,7 @@ Sets the text in the Objectives menu.	Fija el texto del menú Objetivos.
 Plays a sound file stored in the map.	Reproduce un archivo de sonido guardado en el mapa.
 Animates the portrait for the current player.	Anima el retrato para el jugador actual.
 Shows the classic portrait message: the unit flashes on the minimap, its portrait talks for the time, the sound plays and the text shows.	Muestra el clásico mensaje con retrato: la unidad parpadea en el minimapa, su retrato habla durante el tiempo, suena el sonido y aparece el texto.
-It pauses the other triggers of the player until the time ends. Set the time to the sound's length. Display text, Talking portrait and Play a sound do the same and do not pause triggers.	Pausa los demás disparadores del jugador hasta que acaba el tiempo. Pon el tiempo igual a la duración del sonido. Mostrar texto, Retrato hablando y Reproducir un sonido hacen lo mismo sin pausar disparadores.
+The actions after it do not wait for it: in an EUD trigger, they run immediately. For a delay, use a timer. Set the time to the sound's length.	Las acciones siguientes no la esperan: en un disparador EUD se ejecutan enseguida. Para un retraso, usa un temporizador. Pon el tiempo igual a la duración del sonido.
 Stops the voices of units, for transmissions and cutscenes.	Detiene las voces de las unidades, para transmisiones y escenas.
 Starts the voices of units again.	Vuelve a activar las voces de las unidades.
 Moves the player's view.	Mueve la vista del jugador.
@@ -9837,7 +9836,8 @@ A leaderboard's label is a text, or one text variable alone. Put the text with i
 "<1>" cannot be a variable name: letters, digits and _ only	"<1>" no puede ser un nombre de variable: solo letras, cifras y _
 Another variable has the name <1>. Give this one a different name	Otra variable tiene el nombre <1>. Póngale a esta otro nombre
 Run local block: it is not known what <1> changes. Change only what this player sees, or the game desyncs	Bloque local: no se sabe qué cambia <1>. Cambie solo lo que ve este jugador o se pierde la sincronización
-Run local block: <t1> holds up the triggers on this computer only, and the game desyncs	Bloque local: <1> detiene los disparadores solo en este ordenador y se pierde la sincronización
+Run local block: <t1> changes the player's wait time on this computer only, and the game desyncs	Bloque local: <1> cambia el tiempo de espera del jugador solo en este equipo, y la partida se desincroniza
+The actions after <t1> do not wait for it: in an EUD trigger, they run immediately. For a delay, use a timer	Las acciones después de <1> no la esperan: en un disparador EUD se ejecutan enseguida. Para un retraso, usa un temporizador
 Run local block: <t1> changes the game on this computer only: the other computers do not do it, and the game desyncs. Put it outside	Bloque local: <1> cambia el juego solo en este ordenador: los demás no lo hacen y se pierde la sincronización. Póngalo fuera
 Return a value works only in a value in Definitions	Devolver un valor solo funciona en un valor de Definiciones
 Return true or false works only in a condition in Definitions	Devolver verdadero o falso solo funciona en una condición de Definiciones
