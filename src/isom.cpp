@@ -112,6 +112,20 @@ bool IsomTerrainTable::linked(uint16_t a, uint16_t b) const {
     return false;
 }
 
+uint16_t IsomTerrainTable::levelCopy(uint16_t terrain, uint16_t ground) const {
+    if (copies_.empty()) return 0;
+    for (const auto& p : pairs_)
+        if (p.copyOf == terrain && terrain && p.b == ground) return p.a;
+    return 0;
+}
+
+uint16_t IsomTerrainTable::copyGround(uint16_t t) const {
+    if (t <= names_.size()) return 0;
+    for (const auto& p : pairs_)
+        if (p.copyOf && p.a == t) return p.b;
+    return 0;
+}
+
 bool IsomTerrainTable::twinOnly(uint16_t a, uint16_t b) const {
     bool twin = false;
     for (const auto& p : pairs_)
@@ -207,27 +221,55 @@ std::unique_ptr<IsomTerrainTable> IsomTerrainTable::withExtras(const IsomTerrain
     // Its borders with the other terrains that have the center tiles of its ground: the same pieces again. They have no
     // values in the ISOM: what they are depends on the tiles of the rules file, which its author changes, and a value that
     // moves would break the maps that have it.
-    for (const SameGround& s : same) {
-        if (!t->isTerrain(s.terrain) || !t->isTerrain(s.like) || s.terrain == s.like || s.like == s.ground || t->linked(s.terrain, s.like)) continue;
-        const Pair* home = nullptr;
-        for (const Pair& p : t->pairs_)
-            if (!p.twin && ((p.a == s.terrain && p.b == s.ground) || (!p.ta && p.b == s.terrain && p.a == s.ground))) home = &p;
-        if (!home || t->unsaved_.size() + 14 > size_t(0xFFFF - kUnsavedShapes)) continue;
-        Pair p{uint16_t(kUnsavedShapes + t->unsaved_.size()), s.terrain, s.like, home->ta ? home->ta : s.terrain, home->ta ? home->tb : s.ground, home->tag};
-        p.twin = true, p.savedGround = s.ground;
+    // (home: the border of terrain with ground, which the new one of `as` with `like` looks like and is saved as)
+    auto addLike = [&](const Pair home, uint16_t terrain, uint16_t ground, uint16_t as, uint16_t like) {
+        if (t->unsaved_.size() + 15 > size_t(0xFFFF - kUnsavedShapes)) return false;
+        Pair p{uint16_t(kUnsavedShapes + t->unsaved_.size()), as, like, home.ta ? home.ta : terrain, home.ta ? home.tb : ground, home.tag};
+        p.twin = as == terrain, p.savedGround = home.savedGround ? home.savedGround : ground, p.copyOf = as == terrain ? uint16_t(0) : terrain;
         t->pairs_.push_back(p);
         t->levels_ = true;
         for (const auto& pat : kPairPatterns) {
             std::array<uint16_t, 4> c;
-            for (size_t i = 0; i < 4; ++i) c[i] = pat[i] ? s.ground : s.terrain;
-            t->unsaved_.push_back(t->shapeFor(c));
+            for (size_t i = 0; i < 4; ++i) c[i] = pat[i] ? ground : terrain;
+            t->unsaved_.push_back(t->savedShape(t->shapeFor(c)));
         }
+        return true;
+    };
+    std::vector<SameGround> both;  // (the like ground stands on the terrain as one of its twins: a copy, below)
+    for (const SameGround& s : same) {
+        if (!t->isTerrain(s.terrain) || !t->isTerrain(s.like) || s.terrain == s.like || s.like == s.ground) continue;
+        if (t->linked(s.terrain, s.like)) {
+            // (not where the terrain is the like ground's own one: Higher Dirt painted on Highest Dirt (Higher Dirt) goes down)
+            if (t->twinOnly(s.like, s.terrain)) both.push_back(s);
+            continue;
+        }
+        const Pair* home = nullptr;
+        for (const Pair& p : t->pairs_)
+            if (!p.twin && ((p.a == s.terrain && p.b == s.ground) || (!p.ta && p.b == s.terrain && p.a == s.ground))) home = &p;
+        if (home) addLike(*home, s.terrain, s.ground, s.terrain, s.like);
+    }
+    // A copy of each terrain that has to stand on one that stands on it, and what stands on the terrain on the copy too.
+    for (const SameGround& s : both) {
+        const Pair* home = nullptr;
+        for (const Pair& p : t->pairs_)
+            if (!p.twin && p.ta && p.a == s.terrain && p.b == s.ground) home = &p;
+        const Solid* own = nullptr;
+        for (const Solid& q : t->solids_)
+            if (q.id == s.terrain) own = &q;
+        if (!home || !own || t->unsaved_.size() + 1 > size_t(0xFFFF - kUnsavedShapes)) continue;
+        const uint16_t copy = uint16_t(t->names_.size() + t->copies_.size() + 1);
+        const Solid solid{copy, uint16_t(kUnsavedShapes + t->unsaved_.size()), own->templ, own->tag};
+        t->copies_.push_back(s.terrain), t->unsaved_.push_back(own->shape), t->solids_.push_back(solid);
+        addLike(*home, s.terrain, s.ground, copy, s.like);
+        const std::vector<Pair> before = t->pairs_;
+        for (const Pair& p : before)
+            if (p.b == s.terrain && p.ta && !p.copyOf && p.a != s.like) addLike(p, p.a, s.terrain, p.a, copy);
     }
     if (t->hasUnsaved()) {  // (sameGround: the settle asks for each corner and terrain)
         const size_t n = size_t(t->idCount());
         t->sameGrounds_.assign(n * n, 0);
         for (const Pair& p : t->pairs_)
-            if (p.savedGround && p.a < n && p.b < n) t->sameGrounds_[p.a * n + p.b] = 1;
+            if (p.savedGround && !p.copyOf && p.a < n && p.b < n) t->sameGrounds_[p.a * n + p.b] = 1;
     }
     t->indexShapes();
     return t;
@@ -237,7 +279,8 @@ uint16_t IsomTerrainTable::shapeEnd() const {
     uint16_t end = firstTransition_;
     for (const auto& p : pairs_)
         if (!p.savedGround) end = std::max<uint16_t>(end, uint16_t(p.firstShape + 14));
-    for (const auto& s : solids_) end = std::max<uint16_t>(end, uint16_t(s.shape + 1));
+    for (const auto& s : solids_)
+        if (s.shape < kUnsavedShapes) end = std::max<uint16_t>(end, uint16_t(s.shape + 1));
     return end;
 }
 
@@ -246,7 +289,8 @@ bool IsomTerrainTable::savedTwins(uint16_t shape, uint16_t& ground, std::vector<
     const Pair* own = unsaved_.empty() || solidOf(shape) ? nullptr : pairOf(shape);
     if (!own || own->savedGround) return false;
     for (const Pair& p : pairs_)
-        if (p.savedGround && ((own->a == p.a && own->b == p.savedGround) || (!own->ta && own->b == p.a && own->a == p.savedGround)))
+        // (what stands on a copy: the border names its ground, and load() finds the copy from that ground's own border)
+        if (p.savedGround && baseOf(p.b) == p.b && ((own->a == (p.copyOf ? p.copyOf : p.a) && own->b == p.savedGround) || (!own->ta && own->b == p.a && own->a == p.savedGround)))
             ground = p.savedGround, twins.push_back(p.b);
     return !twins.empty();
 }
@@ -397,7 +441,7 @@ std::vector<uint16_t> IsomTerrainTable::groundsOf(uint16_t terrain) const {
     };
     for (const auto& p : pairs_)
         if (p.ta && p.a == terrain) {
-            if (p.savedGround) add(p.savedGround);  // (a game terrain's own ground: its border is not a mod's)
+            if (p.savedGround && !p.copyOf) add(p.savedGround);  // (a game terrain's own ground: its border is not a mod's)
             add(p.b), twins = twins || p.twin;
         }
     if (!twins) out.clear();
@@ -415,8 +459,10 @@ std::vector<uint16_t> IsomTerrainTable::path(uint16_t from, uint16_t to, const s
         if (t == to) break;
         for (const auto& p : pairs_) {
             if (p.twin && p.a != from && p.a != to) continue;  // (a twin's border: not a way between the twins)
-            if (p.savedGround && !((p.a == from && p.b == to) || (p.a == to && p.b == from)) && !(likes && std::find(likes->begin(), likes->end(), p.b) != likes->end())) continue;
+            if (p.savedGround && !p.copyOf && !((p.a == from && p.b == to) || (p.a == to && p.b == from)) && !(likes && std::find(likes->begin(), likes->end(), p.b) != likes->end())) continue;
             uint16_t n = p.a == t ? p.b : p.b == t ? p.a : 0;
+            // (a copy: not a way between other terrains, so that their distances and edits are as without it)
+            if (n && n != to && baseOf(n) != n && baseOf(from) == from && baseOf(to) == to) continue;
             if (n && avoid && n != to && std::find(avoid->begin(), avoid->end(), n) != avoid->end()) continue;
             if (n && prev[n] < 0) {
                 prev[n] = t;
@@ -600,6 +646,49 @@ void IsomGrid::findSavedTwins() {
             }
         }
     }
+    // A terrain whose border turned out to be on the ground of its copy (levelCopy): the copy, from there through its patch.
+    if (table_->hasCopies()) {
+        queue.clear();
+        std::vector<std::pair<int, int>> changed;
+        auto take = [&](int x, int y, uint16_t from, uint16_t to) {
+            if (corner(x, y) == from) corner(x, y) = to, queue.push_back({x, y});
+        };
+        for (const Border& b : borders)
+            for (int k = 0; k < 4; ++k) {
+                if (b.c[size_t(k)] != b.ground) continue;
+                const uint16_t g = corner(b.x + at[k][0], b.y + at[k][1]);
+                for (int i = 0; i < 4; ++i)
+                    if (const uint16_t c = b.c[size_t(i)]; c != b.ground)
+                        if (const uint16_t copy = table_->levelCopy(c, g)) take(b.x + at[i][0], b.y + at[i][1], c, copy);
+            }
+        for (size_t head = 0; head < queue.size(); ++head) {
+            const auto [cx, cy] = queue[head];
+            const uint16_t copy = corner(cx, cy), from = table_->baseOf(copy);
+            for (const auto& d : at) {
+                const int x = cx + d[0], y = cy + d[1];
+                if (!inGrid(x, y)) continue;
+                changed.push_back({x, y});
+                for (const auto& e : at)
+                    if (isCorner(x + e[0], y + e[1])) take(x + e[0], y + e[1], from, copy);
+            }
+        }
+        // (a corner of the ground by itself in such a patch, which no diamond names: the copy's ground too)
+        for (size_t i = 0, n = changed.size(); i < n; ++i)
+            for (const auto& d : at) {
+                const auto [x, y] = changed[i];
+                const int cx = x + d[0], cy = y + d[1];
+                if (!isCorner(cx, cy) || known[idx(cx, cy)]) continue;
+                for (const auto& e : at)
+                    if (isCorner(x + e[0], y + e[1]))
+                        if (const uint16_t g = table_->copyGround(corner(x + e[0], y + e[1])); g && table_->baseOf(corner(cx, cy)) == corner(cx, cy) && corner(cx, cy) != g) {
+                            corner(cx, cy) = g;
+                            for (const auto& q : at)
+                                if (inGrid(cx + q[0], cy + q[1])) changed.push_back({cx + q[0], cy + q[1]});
+                        }
+            }
+        for (const auto& [x, y] : changed)
+            if (const uint16_t s = table_->shapeFor(cornersOf(x, y))) shapes_[size_t(y) * (rectCols_ + 1) + x] = s;
+    }
     for (const Border& b : borders)
         if (const uint16_t s = table_->shapeFor(cornersOf(b.x, b.y))) shapes_[size_t(b.y) * (rectCols_ + 1) + b.x] = s;
 }
@@ -780,12 +869,94 @@ bool IsomGrid::paint(int x, int y, uint16_t terrain, int brushSize) {
     return apply(locked);
 }
 
-bool IsomGrid::apply(const std::vector<CornerValue>& locked) {
+std::vector<CornerValue> IsomGrid::chooseCopies(std::vector<CornerValue> asked, const std::vector<std::pair<int, int>>& hold) {
+    static const int nb[8][2] = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}};
+    auto idx = [&](int x, int y) { return size_t(y + 1) * (rectCols_ + 3) + (x + 1); };
+    std::map<uint16_t, std::map<uint16_t, uint16_t>> copies;  // (terrain -> ground -> copy)
+    for (const auto& p : table_->pairs())
+        if (p.copyOf) copies[p.copyOf][p.b] = p.a;
+    if (std::none_of(asked.begin(), asked.end(), [&](const CornerValue& c) { return copies.count(table_->baseOf(c.terrain)) != 0; })) return asked;
+    std::vector<uint8_t> kept(corners_.size(), 0);  // (holdNextApply's: they stay)
+    for (const auto& [x, y] : hold)
+        if (isCorner(x, y)) kept[idx(x, y)] = 1;
+    std::unordered_map<size_t, size_t> at;
+    for (size_t i = 0; i < asked.size(); ++i)
+        if (isCorner(asked[i].x, asked[i].y)) at[idx(asked[i].x, asked[i].y)] = i;
+    std::vector<uint8_t> seen(asked.size(), 0);
+    for (size_t first = 0; first < asked.size(); ++first) {
+        const uint16_t t = table_->baseOf(asked[first].terrain);
+        const auto of = copies.find(t);
+        if (seen[first] || of == copies.end() || !isCorner(asked[first].x, asked[first].y)) continue;
+        std::vector<size_t> patch{first};
+        std::vector<std::pair<int, int>> meets;  // (corners of its copies that it meets)
+        seen[first] = 1;
+        bool plain = false, wasPlain = false;  // (it meets the terrain itself; it was that)
+        uint16_t copy = 0, wasCopy = 0;        // (it meets this copy; it was that)
+        uint16_t level = 0;                    // (it comes as level on a ground that is beside it: that copy)
+        bool below = false, changes = false;   // (such a ground comes as raised on it; the edit changes its corners)
+        int own = 0;            // (corners of the terrain's ground around it, and of each copy's)
+        std::map<uint16_t, int> grounds;
+        bool layout = false;    // (the edit makes the ground around it too: what it says is what it is)
+        auto look = [&](int x, int y) {
+            const uint16_t v = corner(x, y);
+            plain = plain || v == t;
+            if (v != t && table_->baseOf(v) == t) copy = v, meets.push_back({x, y});
+        };
+        for (size_t head = 0; head < patch.size(); ++head) {
+            const CornerValue c = asked[patch[head]];
+            // (what the edit replaces says nothing about it, unless the edit changes none of it: tiles made again)
+            const uint16_t was = corner(c.x, c.y);
+            changes = changes || c.stands == CornerValue::Stands::New;
+            if (kept[idx(c.x, c.y)]) look(c.x, c.y);
+            else if (was == t) wasPlain = true;
+            else if (table_->baseOf(was) == t) wasCopy = was, meets.push_back({c.x, c.y});
+            else changes = true;
+            for (const auto& d : nb) {
+                const int x = c.x + d[0], y = c.y + d[1];
+                if (!isCorner(x, y)) continue;
+                const auto it = at.find(idx(x, y));
+                if (it != at.end() && table_->baseOf(asked[it->second].terrain) == t) {
+                    if (!std::exchange(seen[it->second], uint8_t(1))) patch.push_back(it->second);
+                    continue;
+                }
+                const uint16_t v = it == at.end() ? corner(x, y) : asked[it->second].terrain;
+                if (it == at.end()) look(x, y);
+                const auto to = of->second.find(v);
+                if (to != of->second.end() && c.stands == CornerValue::Stands::Level) level = to->second;
+                if (to != of->second.end() && c.stands == CornerValue::Stands::Below) below = true;
+                if (to != of->second.end()) ++grounds[v], layout = layout || (it != at.end() && table_->baseOf(corner(x, y)) != v);
+                else if (table_->linked(t, v)) ++own;
+            }
+        }
+        if (!plain && level) copy = level;
+        else if (below || (!changes && wasPlain)) plain = true;
+        else if (!plain && !copy && !changes) copy = wasCopy;
+        if (!plain && !copy && !layout && !grounds.empty()) {
+            const auto most = std::max_element(grounds.begin(), grounds.end(), [](const auto& a, const auto& b) { return a.second < b.second; });
+            if (most->second >= own) copy = of->second[most->first];
+        }
+        for (size_t i : patch)
+            asked[i].terrain = kept[idx(asked[i].x, asked[i].y)] ? corner(asked[i].x, asked[i].y) : plain || !copy ? t : copy;
+        if (!plain && copy) continue;
+        for (size_t head = 0; head < meets.size(); ++head) {  // (one patch: the copies that it meets are the terrain itself)
+            const auto [x, y] = meets[head];
+            if (corner(x, y) == t || kept[idx(x, y)]) continue;
+            setCorner(x, y, t);
+            for (const auto& d : nb)
+                if (isCorner(x + d[0], y + d[1]) && corner(x + d[0], y + d[1]) != t && table_->baseOf(corner(x + d[0], y + d[1])) == t) meets.push_back({x + d[0], y + d[1]});
+        }
+    }
+    return asked;
+}
+
+bool IsomGrid::apply(const std::vector<CornerValue>& asked) {
     const std::vector<std::pair<int, int>> hold = std::move(holdNext_);
     holdNext_.clear();
-    if (!table_ || locked.empty()) return false;
-    for (const auto& c : locked)
+    if (!table_ || asked.empty()) return false;
+    for (const auto& c : asked)
         if (!table_->isTerrain(c.terrain)) return false;
+    const std::vector<CornerValue> chosen = table_->hasCopies() ? chooseCopies(asked, hold) : std::vector<CornerValue>();
+    const std::vector<CornerValue>& locked = chosen.empty() ? asked : chosen;
     const size_t n = corners_.size();
     if (source_.size() != n) source_.assign(n, 0);
     std::fill(source_.begin(), source_.end(), 0);
@@ -800,7 +971,7 @@ bool IsomGrid::apply(const std::vector<CornerValue>& locked) {
     // (a terrain with twin grounds: the one most around the stroke's first edit is its ground for the whole stroke; the
     // settle does not take the others, so the stroke's ring is one terrain: Caution dragged from Substructure on Jungle
     // out onto Dirt keeps that Substructure, with Jungle around it, and not a seam of the two Substructures that cannot be)
-    avoid_.clear(), likes_.clear();
+    avoid_.clear(), likes_.clear(), ringOf_ = ringCopy_ = 0;
     const uint16_t terrain = locked.front().terrain;
     const std::vector<uint16_t> grounds = table_->groundsOf(terrain);
     if (grounds.size() > 1) {
@@ -821,8 +992,21 @@ bool IsomGrid::apply(const std::vector<CornerValue>& locked) {
         const size_t stroke = strokeTerrain_ == terrain ? size_t(std::find(grounds.begin(), grounds.end(), strokeGround_) - grounds.begin()) : grounds.size();
         if (stroke < grounds.size() && (count[stroke] || !count[best])) best = stroke;
         else if (!count[best]) best = size_t(std::min_element(far.begin(), far.end()) - far.begin());
+        // (its ring around it in the copy's ground: the copy, so the ring is level there too)
+        if (!count[best])
+            for (size_t k = 0; k < grounds.size(); ++k)
+                if (const uint16_t g = table_->copyGround(grounds[k]); g && table_->baseOf(grounds[k]) == grounds[best] &&
+                    std::any_of(locked.begin(), locked.end(), [&](const CornerValue& c) {
+                        return std::any_of(std::begin(nb), std::end(nb), [&](const int(&d)[2]) { return isCorner(c.x + d[0], c.y + d[1]) && corner(c.x + d[0], c.y + d[1]) == g; });
+                    })) {
+                    best = k;
+                    break;
+                }
+        // (a copy's ground needs its own ground around it, which can be one of these)
+        const uint16_t level = table_->copyGround(grounds[best]);
+        if (level) ringOf_ = terrain, ringCopy_ = grounds[best];
         for (size_t k = 0; k < grounds.size(); ++k)
-            if (k != best) avoid_.push_back(grounds[k]);
+            if (k != best && !(level && grounds[k] != table_->baseOf(grounds[best]) && table_->linked(level, grounds[k]))) avoid_.push_back(grounds[k]);
         strokeTerrain_ = terrain, strokeGround_ = grounds[best];
         if (table_->sameGround(terrain, grounds[best])) likes_.assign(1, grounds[best]);
     }
@@ -931,7 +1115,9 @@ void IsomGrid::settleFrom(const std::vector<CornerValue>& seeds, bool markSource
     }
     for (size_t i = 0; i < held_.size(); ++i)  // (settled as they are: the wave fits round them, and they do not start it)
         if (held_[i]) processed[i] = 1;
-    const uint16_t terrains = table_->terrainCount();
+    const std::vector<uint16_t> ringGrounds = ringOf_ ? table_->groundsOf(ringOf_) : std::vector<uint16_t>();
+    uint16_t terrains = table_->terrainCount();
+    while (table_->isTerrain(uint16_t(terrains + 1))) ++terrains;  // (the copies: levelCopy)
     for (size_t head = 0; head < queue.size(); ++head) {
         auto [x, y] = queue[head];
         for (const auto& d : nb) {
@@ -955,11 +1141,15 @@ void IsomGrid::settleFrom(const std::vector<CornerValue>& seeds, bool markSource
             int bestWorst = 1 << 20, bestDist = 1 << 20;
             for (uint16_t t = 1; t <= terrains; ++t) {
                 if (!table_->isTerrain(t) || std::find(avoid_.begin(), avoid_.end(), t) != avoid_.end()) continue;
+                // (a copy: only where the edit or a corner beside has it)
+                if (t > table_->terrainCount() && t != old && t != ringCopy_ && std::find(settled, settled + ns, t) == settled + ns) continue;
                 // (a terrain beside a twin of its ground: only the painted one; Outpost on Outpost does not ring a High
                 // Outpost painted on Snow)
                 bool twinBeside = false;
                 for (int i = 0; i < ns && t != painted_; ++i) twinBeside = twinBeside || table_->twinOnly(t, settled[i]);
                 if (twinBeside) continue;
+                if (ringOf_ && t != ringOf_ && t != ringCopy_ && std::find(settled, settled + ns, ringOf_) != settled + ns && std::find(ringGrounds.begin(), ringGrounds.end(), t) != ringGrounds.end())
+                    continue;
                 // Prefer terrains compatible with every settled neighbor, then the closest to the old one.
                 int w = worst(t), dd = table_->distance(t, old);
                 int key = w <= 1 ? 0 : w;
@@ -1054,14 +1244,14 @@ std::vector<std::pair<int, int>> IsomGrid::cornersOfTerrain(uint16_t t) const {
     std::vector<std::pair<int, int>> out;
     for (int y = -1; y <= rectRows_ + 1; ++y)
         for (int x = -1; x <= rectCols_ + 1; ++x)
-            if (isCorner(x, y) && corner(x, y) == t) out.push_back({x, y});
+            if (isCorner(x, y) && terrainAt(x, y) == t) out.push_back({x, y});
     return out;
 }
 
 uint16_t IsomGrid::terrainAtPixel(int px, int py) const {
     int sx, sy;
     cornerAtPixel(px, py, sx, sy);
-    return isCorner(sx, sy) ? corner(sx, sy) : 0;
+    return terrainAt(sx, sy);
 }
 
 std::vector<std::pair<int, int>> IsomGrid::cornersInRect(int left, int top, int right, int bottom) const {
@@ -1299,12 +1489,19 @@ bool IsomGrid::pushRectToward(int rx, int ry, uint16_t terrain) {
     std::vector<uint16_t> likes = likes_;  // (the stroke's ground, and what the terrains here stood on)
     for (const auto& p : pts)
         if (const uint16_t on = likeAt(p[0], p[1])) likes.push_back(on);
-    for (const auto& p : pts) far = std::max(far, table_->path(terrain, corner(p[0], p[1]), avoid, &likes).size());
+    auto wayTo = [&](uint16_t to) {
+        if (!ringOf_ || terrain != ringOf_ || to == terrain) return table_->path(terrain, to, avoid, &likes);
+        std::vector<uint16_t> way = table_->path(ringCopy_, to, avoid, &likes);  // (through its ring)
+        if (!way.empty() && way.size() > 1 && way[1] == terrain) return table_->path(terrain, to, avoid, &likes);
+        if (!way.empty()) way.insert(way.begin(), terrain);
+        return way;
+    };
+    for (const auto& p : pts) far = std::max(far, wayTo(corner(p[0], p[1])).size());
     if (far <= 1) return false;
     std::vector<CornerValue> moved;
     for (const auto& p : pts) {
         if (!held_.empty() && held_[size_t(p[1] + 1) * (rectCols_ + 3) + (p[0] + 1)]) continue;
-        auto path = table_->path(terrain, corner(p[0], p[1]), avoid, &likes);
+        auto path = wayTo(corner(p[0], p[1]));
         if (path.size() == far) moved.push_back({p[0], p[1], path[path.size() - 2]});
     }
     // Neighbors outside this rect may not accept the new values; settle them too, or a push next to
@@ -1482,7 +1679,7 @@ int IsomGrid::adoptCorners(Chk& chk, const std::vector<CornerValue>& corners) {
     if (!table_) return 0;
     int n = 0;
     for (const CornerValue& c : corners) {
-        if (!isCorner(c.x, c.y) || corner(c.x, c.y) == c.terrain || !table_->isTerrain(c.terrain)) continue;
+        if (!isCorner(c.x, c.y) || terrainAt(c.x, c.y) == c.terrain || !table_->isTerrain(c.terrain)) continue;
         const uint16_t old = corner(c.x, c.y);
         corner(c.x, c.y) = c.terrain;
         bool valid = true;  // (each diamond round the corner: a shape for its four corners)

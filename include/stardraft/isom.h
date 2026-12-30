@@ -42,6 +42,8 @@ public:
         // A twin whose border has no ISOM values of its own (its shapes, from kUnsavedShapes on, are only in memory): the
         // ISOM has the border of a with this ground, and load() finds the twin again from the terrain around it. 0: it has.
         uint16_t savedGround = 0;
+        // a is a copy of this terrain (withExtras: levelCopy); 0: not one.
+        uint16_t copyOf = 0;
     };
     // A terrain of a mod (Tileset::modTerrains): its id (past the game's), the game terrain whose tiles its tiles take
     // the place of (templ), the terrain it borders, its tile pieces (tag: 1 and up), its name, and the game terrain its
@@ -99,10 +101,21 @@ public:
     IsomTerrainTable(uint16_t firstTransition, std::vector<Pair> pairs, std::vector<const char*> names = {});
 
     // A brush terrain: a solid id with a name (some ids below the first transition are unused).
-    bool isTerrain(uint16_t t) const { return t >= 1 && t <= names_.size() && names_[t - 1][0]; }
+    bool isTerrain(uint16_t t) const { return t >= 1 && (t <= names_.size() ? names_[t - 1][0] != 0 : t <= names_.size() + copies_.size()); }
     // Brush terrains (ids 1..n) and their StarEdit names; ids without a name are not brushes.
     uint16_t terrainCount() const { return uint16_t(names_.size()); }
-    const char* terrainName(uint16_t t) const { return t >= 1 && t <= names_.size() ? names_[t - 1] : ""; }
+    const char* terrainName(uint16_t t) const { return t = baseOf(t), t >= 1 && t <= names_.size() ? names_[t - 1] : ""; }
+    // Two terrains with the same center tiles as each other's ground (High Crushed Rock and High Dirt (Crushed Rock)) can
+    // stand on each other both ways, and the corners do not say which one is on the other. The way with no ISOM values of its
+    // own then has a copy of the terrain on top (levelCopy(terrain, ground); 0: none): an id of the grid only, past
+    // terrainCount(), with the terrain's name and tiles. The ISOM has it as the terrain (savedShape). baseOf: the terrain of
+    // a copy, else the id itself.
+    uint16_t baseOf(uint16_t t) const { return t > names_.size() && t <= names_.size() + copies_.size() ? copies_[size_t(t) - names_.size() - 1] : t; }
+    uint16_t levelCopy(uint16_t terrain, uint16_t ground) const;
+    bool hasCopies() const { return !copies_.empty(); }
+    bool hasCopy(uint16_t terrain) const { return std::find(copies_.begin(), copies_.end(), terrain) != copies_.end(); }
+    // The ground of a copy; 0: not a copy.
+    uint16_t copyGround(uint16_t t) const;
     bool linked(uint16_t a, uint16_t b) const;
     // The borders (each: its first shape, the ground a, the terrain b on it).
     const std::vector<Pair>& pairs() const { return pairs_; }
@@ -130,7 +143,8 @@ private:
     struct Solid {
         uint16_t id, shape, templ, tag;
     };
-    int idCount() const { return game_ ? std::max<int>(firstTransition_, int(names_.size()) + 1) : firstTransition_; }
+    int idCount() const { return game_ ? std::max<int>(firstTransition_, int(names_.size() + copies_.size()) + 1) : firstTransition_; }
+    std::vector<uint16_t> copies_;            // (withExtras: the terrain of each copy; their ids come after names_')
     uint16_t firstTransition_;
     std::vector<Pair> pairs_;
     std::vector<const char*> names_;
@@ -171,6 +185,10 @@ std::pair<int, int> starEditCenter(int px, int py, int extent);
 struct CornerValue {
     int x = 0, y = 0;
     uint16_t terrain = 0;
+    // Of a terrain that has a level copy (IsomTerrainTable::levelCopy), as it was where the corner comes from (a copied area, a
+    // map layer): beside the copy's ground it is level on it, or that ground is raised on it. Unknown: apply() finds out; New: from what lies around it, also where
+    // the edit changes no corner.
+    enum class Stands : uint8_t { Unknown, Level, Below, New } stands = Stands::Unknown;
 };
 
 // Brush footprint in map pixels around the cursor. `size` is in diamonds (0.5 steps): a size-1
@@ -225,7 +243,18 @@ public:
 
     // Corner queries.
     bool isCorner(int x, int y) const { return ((x + y) & 1) && x >= -1 && y >= -1 && x <= rectCols_ + 1 && y <= rectRows_ + 1; }
-    uint16_t terrainAt(int x, int y) const { return isCorner(x, y) ? corner(x, y) : 0; }
+    uint16_t terrainAt(int x, int y) const { return isCorner(x, y) ? (table_ ? table_->baseOf(corner(x, y)) : corner(x, y)) : 0; }
+    // As terrainAt, but a copy (IsomTerrainTable::levelCopy) as itself. Its id is of this table only: keep cornerValue instead.
+    uint16_t exactTerrainAt(int x, int y) const { return isCorner(x, y) ? corner(x, y) : 0; }
+    // The corner for apply(), also at another place or in another map: with CornerValue::stands.
+    CornerValue cornerValue(int x, int y) const {
+        const uint16_t exact = exactTerrainAt(x, y), t = terrainAt(x, y);
+        if (exact != t) return {x, y, t, CornerValue::Stands::Level};
+        if (table_ && table_->hasCopy(t))  // (only beside that ground: elsewhere it says nothing about another place)
+            for (const auto& [dx, dy] : {std::pair{1, 1}, {1, -1}, {-1, 1}, {-1, -1}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}})
+                if (table_->levelCopy(t, exactTerrainAt(x + dx, y + dy))) return {x, y, t, CornerValue::Stands::Below};
+        return {x, y, t};
+    }
     // Nearest corner to a map pixel.
     void cornerAtPixel(int px, int py, int& x, int& y) const;
     // Corners covered by a brush centered on a map pixel (at least the nearest corner).
@@ -354,10 +383,16 @@ private:
     // grounds the settle does not take for it this edit (all but the one the stroke started on), so that one stroke makes
     // one ring and not two that cannot meet (apply).
     std::vector<uint16_t> avoid_;
+    // The edit's terrain and the copy (levelCopy) that is its ground: beside the terrain only the copy, not another ground of
+    // it that the copy's own ground needs further out (0, 0: no copy).
+    uint16_t ringOf_ = 0, ringCopy_ = 0;
     // The grounds by center tiles only (SameGround) that the edit may use: the stroke's (likes_), and beside a patch of a
     // terrain the one that it stood on before the edit (on_, per corner: findLikes, likeAt). Any other is never made.
     std::vector<uint16_t> likes_, on_;
     void findLikes(const std::vector<CornerValue>& locked);
+    // The edit's corners with the copies (IsomTerrainTable::levelCopy) that its terrains are there: a patch in the copy's
+    // ground, or one that touches a copy already. A patch that touches the terrain itself is that, and a copy it meets too.
+    std::vector<CornerValue> chooseCopies(std::vector<CornerValue> asked, const std::vector<std::pair<int, int>>& hold);
     uint16_t likeAt(int x, int y) const;
     int settleReach();  // how far an edit's wave goes from its corners (settleFrom)
     uint16_t painted_ = 0;  // (the edit's terrain while it settles: only it takes a twin of its ground beside it)

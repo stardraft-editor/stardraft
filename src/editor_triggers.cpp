@@ -259,10 +259,23 @@ bool Editor::composeLayers(const Bytes& base, LayerStack& stack, std::vector<std
         for (const MapLayer& l : stack.layers) {
             if (!l.visible) continue;
             // (each terrain in turn, fitted to the ones before: two terrains that cannot touch are never both locked)
-            std::map<uint16_t, std::vector<CornerValue>> byTerrain;
+            // (a terrain that can stand level on one that stands on it (IsomTerrainTable::levelCopy) comes after that ground, and
+            // as the map shows it; where the map does not have the layer yet, such as after a move, the ground says it)
+            std::map<std::pair<bool, uint16_t>, std::vector<CornerValue>> byTerrain;
             for (const auto& [at, terrain] : l.corners)
                 if (isom_.isCorner(at.first, at.second)) {
-                    byTerrain[terrain].push_back({at.first, at.second, terrain});
+                    CornerValue c{at.first, at.second, terrain};
+                    const bool both = modTable_ && modTable_->hasCopy(terrain);
+                    if (both && hadGrid) {
+                        bool there = lastGrid.terrainAt(at.first, at.second) == terrain;
+                        for (int dy = -2; there && dy <= 2; ++dy)
+                            for (int dx = -2; there && dx <= 2; ++dx)
+                                if (const auto it = l.corners.find({at.first + dx, at.second + dy}); it != l.corners.end())
+                                    there = !isom_.isCorner(it->first.first, it->first.second) || lastGrid.terrainAt(it->first.first, it->first.second) == it->second;
+                        if (there) c.stands = lastGrid.cornerValue(at.first, at.second).stands;
+                        if (c.stands == CornerValue::Stands::Unknown) c.stands = CornerValue::Stands::New;
+                    }
+                    byTerrain[{both, terrain}].push_back(c);
                     asked[at] = terrain;
                 }
             for (const auto& [terrain, corners] : byTerrain) isom_.apply(corners);

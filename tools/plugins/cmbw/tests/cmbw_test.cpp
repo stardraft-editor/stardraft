@@ -1038,7 +1038,7 @@ int main(int argc, char** argv) {
         // A drag with new variants keeps the two halves of each piece together (MOD-132), and detailed tiles at 0 percent are
         // none (MOD-133).
         int grounds = 0, wrong = 0, dragged = 0, broken = 0, detailed = 0, beside = 0, made = 0, filled = 0, away = 0, rims = 0, rimsLost = 0;
-        int shapes = 0, cut = 0, mixes = 0, leftOver = 0, clicks = 0, redrawn = 0, spread = 0, guards = 0, past = 0, tight = 0;
+        int shapes = 0, cut = 0, mixes = 0, leftOver = 0, clicks = 0, redrawn = 0, spread = 0, guards = 0, past = 0, tight = 0, bothWays = 0, bothWrong = 0;
         const int percent = detailedTilePercent();
         for (uint16_t era = 0; era < 8; ++era) {
             Editor base(data);
@@ -1052,7 +1052,11 @@ int main(int argc, char** argv) {
                 return id;
             };
             std::vector<uint16_t> over;
-            for (const IsomTerrainTable::Pair& p : table->pairs()) {
+            // (a copy, IsomTerrainTable::levelCopy, is the terrain that the brush has; what stands on a copy stands on the terrain)
+            std::vector<IsomTerrainTable::Pair> pairs;
+            for (IsomTerrainTable::Pair p : table->pairs())
+                if (p.savedGround && table->baseOf(p.b) == p.b) p.a = table->baseOf(p.a), pairs.push_back(p);
+            for (const IsomTerrainTable::Pair& p : pairs) {
                 if (!p.savedGround) continue;
                 Editor e(data);
                 if (!e.newMap(64, 64, era, way(p.b, over), err)) continue;
@@ -1137,7 +1141,7 @@ int main(int argc, char** argv) {
             // Several terrains dragged across each other on one of those grounds: each tile is its rect's terrain (a wall that a
             // later terrain took away left squares of its template's ground).
             std::set<uint16_t> on;
-            for (const IsomTerrainTable::Pair& p : table->pairs())
+            for (const IsomTerrainTable::Pair& p : pairs)
                 if (p.savedGround) on.insert(p.b);
             for (uint16_t ground : on) {
                 Editor mix(data);
@@ -1147,7 +1151,7 @@ int main(int argc, char** argv) {
                 for (int y = 60; y < 68; ++y)
                     for (int x = 60; x < 68; ++x) plain.insert(mix.terrain().tiles[size_t(y) * 128 + size_t(x)] >> 4);
                 std::vector<uint16_t> several;
-                for (const IsomTerrainTable::Pair& p : table->pairs())
+                for (const IsomTerrainTable::Pair& p : pairs)
                     if (p.savedGround && p.b == ground) several.push_back(p.a);
                 for (size_t i = 0; i < several.size(); ++i) {
                     const double angle = 3.14159 * double(i) / double(several.size());
@@ -1161,7 +1165,7 @@ int main(int argc, char** argv) {
             }
             // With the edges of such a plateau protected, a brush inside (each corner of it) changes nothing at or past them, also beside the edge,
             // and painting the ground back gives the plateau back (TER-42).
-            for (const IsomTerrainTable::Pair& p : table->pairs()) {
+            for (const IsomTerrainTable::Pair& p : pairs) {
                 if (!p.savedGround) continue;
                 {
                     const double at = 0.85;
@@ -1206,9 +1210,9 @@ int main(int argc, char** argv) {
             }
             // A fill of a large area far from every ground of the terrain: its own ground at the edges, also with thousands
             // of corners (the sum that chooses the ground was too large for an int).
-            for (size_t i = 0; i < table->pairs().size(); ++i) {
-                const IsomTerrainTable::Pair& p = table->pairs()[i];
-                if (!p.savedGround || (i && table->pairs()[i - 1].a == p.a && table->pairs()[i - 1].savedGround)) continue;
+            for (size_t i = 0; i < pairs.size(); ++i) {
+                const IsomTerrainTable::Pair& p = pairs[i];
+                if (!p.savedGround || (i && pairs[i - 1].a == p.a && pairs[i - 1].savedGround)) continue;
                 uint16_t far = 0;  // (a game terrain that is none of its grounds)
                 const auto grounds = table->groundsOf(p.a);
                 for (uint16_t g = 1; g < 64 && !far; ++g)
@@ -1229,6 +1233,141 @@ int main(int argc, char** argv) {
                     for (int x = 0; x < 64; ++x) like += ((x + y) & 1) && table->sameGround(p.a, g.terrainAt(x, y));
                 if (like) ++away, std::printf("      a fill of %s: %d corners of another ground\n", table->terrainName(p.a), like);
                 break;  // (one for each tileset)
+            }
+            // Two terrains that stand on each other (High Crushed Rock and High Dirt (Crushed Rock)): the painted one is on the
+            // other, level or raised as on its own ground, and stays that in later edits, undo, a drag, a fill and a saved map.
+            for (const IsomTerrainTable::Pair& p : table->pairs()) {
+                if (!p.copyOf) continue;
+                const uint16_t top = p.copyOf, low = p.b, copy = p.a;
+                using Corners = std::vector<uint16_t>;
+                const auto exact = [&](const IsomGrid& g) {
+                    Corners all;
+                    for (int y = 0; y <= 96; ++y)
+                        for (int x = 0; x <= 48; ++x) all.push_back(g.exactTerrainAt(x, y));
+                    return all;
+                };
+                const auto has = [&](const Editor& m, uint16_t id) {
+                    const Corners all = exact(m.isomGrid());
+                    return std::count(all.begin(), all.end(), id);
+                };
+                const auto brush = [](Editor& m, uint16_t id, float size, int dx = 0, int dy = 0) { m.paintBrush(1536 + dx, 1536 + dy, id, Brush{Brush::Diamond, size}); };
+                const auto plateau = [&](Editor& m, uint16_t id) {
+                    if (!m.newMap(96, 96, era, way(id, over), err)) return false;
+                    for (size_t i = 0; i < over.size(); ++i) brush(m, over[i], i + 1 < over.size() ? 20.0f : 11.0f);
+                    return true;
+                };
+                const auto same = [&](Editor& m) {  // (opened again: the same terrains; its tiles are the ISOM's)
+                    IsomGrid again;
+                    again.setTileset(&t), again.setTable(table);
+                    bool ok = again.load(m.chk(), err) && exact(again) == exact(m.isomGrid());
+                    for (uint8_t v : m.tilesNotFromIsom()) ok = ok && !v;
+                    return ok;
+                };
+                const auto check = [&](bool ok, const char* what) {
+                    ++bothWays;
+                    if (!ok) ++bothWrong, std::printf("      %s and %s: %s\n", table->terrainName(top), table->terrainName(low), what);
+                };
+                Editor level(data), raised(data);
+                if (!plateau(level, low) || !plateau(raised, top)) continue;
+                const auto lowBefore = has(level, low);
+                brush(level, top, 3);
+                check(has(level, copy) > 0 && !has(level, top) && has(level, low) + has(level, copy) == lowBefore && same(level), "painted on the other one is not level");
+                const Corners levelWas = exact(level.isomGrid());
+                const std::vector<uint16_t> levelTiles = level.terrain().tiles;
+                brush(level, low, 1, 256), brush(level, top, 1, 160, 40);
+                check(!has(level, top) && has(level, copy) > 0 && same(level), "a later edit beside the level border changes it");
+                level.undo(), level.undo();
+                check(exact(level.isomGrid()) == levelWas && level.terrain().tiles == levelTiles, "undo does not bring the level border back");
+                level.beginTerrainStroke();
+                for (int k = 0; k < 10; ++k) brush(level, top, 1, 32 * k);
+                level.endTerrainStroke();
+                check(!has(level, top) && has(level, copy) > 0 && same(level), "a drag from the level patch is not level");
+                level.fillTerrain(1536, 1536, low);
+                check(!has(level, copy) && !has(level, top) && has(level, low) == lowBefore && same(level), "a fill of the level patch with its ground leaves some of it");
+
+                brush(raised, low, 4);
+                check(has(raised, low) > 0 && has(raised, top) > 0 && !has(raised, copy) && same(raised), "the other one on it is not raised");
+                const Corners raisedWas = exact(raised.isomGrid());
+                const auto steps = raised.undoSteps();
+                brush(raised, top, 1, 224), brush(raised, low, 1, -352);
+                check(raised.undoSteps() == steps + 2, "the edits beside the raised border change nothing");
+                check(has(raised, low) > 0 && !has(raised, copy) && same(raised), "a later edit beside the raised border changes it");
+                raised.undo(), raised.undo();
+                check(exact(raised.isomGrid()) == raisedWas, "undo does not bring the raised border back");
+                // (level on the raised one, then dragged out until it meets the terrain below: one terrain, cut open there)
+                brush(raised, top, 1);
+                check(has(raised, copy) > 0 && has(raised, top) > 0 && same(raised), "it is not level on the raised one");
+                raised.beginTerrainStroke();
+                for (int k = 0; k < 16; ++k) brush(raised, top, 1, 32 * k);
+                raised.endTerrainStroke();
+                check(!has(raised, copy) && same(raised), "a drag that meets the terrain below leaves two kinds of it");
+                // Select terrain has the level patch as the terrain (TER-125).
+                Editor from(data), field(data);
+                if (!plateau(from, low) || !plateau(field, top)) continue;
+                brush(from, top, 2);
+                const auto patch = has(from, copy);
+                check(int(from.isomGrid().cornersOfTerrain(top).size()) == int(patch) && from.isomGrid().terrainAtPixel(1536, 1536) == top, "its corners are not in Select terrain");
+                // Copied with its ground, onto a field of the terrain itself: level there too. The same in a map layer that moves.
+                const Rect area{1536 - 384, 1536 - 192, 1536 + 384, 1536 + 192};
+                field.copyTerrain(Rect{1536 - 64, 1536 - 32, 1536 + 64, 1536 + 32}, false, false);
+                field.setTerrainCopies(from.copyTerrain(area, false, false) ? from.terrainCopies() : field.terrainCopies());
+                field.pasteTerrain(1536, 1536, true, Editor::PasteAt::Middle);
+                check(has(field, copy) == patch && has(field, top) > 0 && same(field), "pasted on a field of it, it is not level");
+                // Copied from a place with none of that ground, onto it: level, as the brush makes it.
+                Editor onto(data), source(data);
+                if (plateau(onto, low) && plateau(source, top)) {
+                    source.copyTerrain(Rect{1536 - 128, 1536 - 64, 1536 + 128, 1536 + 64}, false, false);
+                    onto.setTerrainCopies(source.terrainCopies());
+                    onto.pasteTerrain(1536, 1536, true, Editor::PasteAt::Middle);
+                    check(has(onto, copy) > 0 && !has(onto, top) && same(onto), "pasted alone on the other one, it is not level");
+                }
+                // A raised one copied with the terrain around it, onto the other one: still raised.
+                Editor up(data), other(data);
+                if (plateau(up, top) && plateau(other, low)) {
+                    brush(up, low, 2);
+                    up.copyTerrain(Rect{1536 - 320, 1536 - 160, 1536 + 320, 1536 + 160}, false, false);
+                    other.setTerrainCopies(up.terrainCopies());
+                    other.pasteTerrain(1536, 1536, true, Editor::PasteAt::Middle);
+                    check(has(other, top) > 0 && !has(other, copy) && same(other), "a raised one pasted with its ground is not raised");
+                }
+                Editor layered(data);
+                if (plateau(layered, top)) {
+                    const Bytes ground = layered.layerBaseNow();
+                    LayerStack stack;
+                    MapLayer& l = stack.add("Level", 0);
+                    for (int y = 42; y <= 54; ++y)
+                        for (int x = 18; x <= 30; ++x)
+                            if (((x + y) & 1) && std::abs(x - 24) + std::abs(y - 48) <= 6) l.corners[{x, y}] = std::abs(x - 24) + std::abs(y - 48) <= 2 ? top : low;
+                    check(layered.composeLayers(ground, stack) && has(layered, copy) > 0 && has(layered, top) > 0 && same(layered), "in a layer over a field of it, it is not level");
+                    const auto once = exact(layered.isomGrid());
+                    check(layered.composeLayers(ground, stack) && exact(layered.isomGrid()) == once, "a layer made again changes it");
+                }
+                // One corner of the ground in a large level patch: whole after the map is opened again.
+                Editor hole(data);
+                if (!plateau(hole, low)) continue;
+                brush(hole, top, 6), brush(hole, low, 0.5f, 64);
+                check(has(hole, copy) > 0 && !hole.invalidTerrain() && same(hole), "one corner of the ground in it is not right when opened again");
+                // Protected tiles in the level patch: a brush of the terrain that joins it with the terrain itself leaves them.
+                Editor guard(data);
+                if (!plateau(guard, top)) continue;
+                brush(guard, low, 7), brush(guard, top, 2);
+                std::vector<uint8_t> keep(96 * 96, 0);
+                for (int y = 47; y <= 48; ++y)
+                    for (int x = 46; x <= 49; ++x) keep[size_t(y) * 96 + size_t(x)] = 1;
+                const std::vector<uint16_t> tilesWas = guard.terrain().tiles;
+                guard.setProtectedTiles(keep);
+                for (int k = 3; k < 10; ++k) brush(guard, top, 1, 64 * k);
+                bool stays = true;
+                for (size_t i = 0; i < keep.size(); ++i) stays = stays && (!keep[i] || guard.terrain().tiles[i] == tilesWas[i]);
+                check(stays, "protected tiles in it change");
+                // What stands on it stands on its patch there too, and brings a level ring.
+                for (const IsomTerrainTable::Pair& q : table->pairs()) {
+                    if (q.b != copy) continue;
+                    Editor m(data);
+                    if (!plateau(m, low)) continue;
+                    brush(m, q.a, 2);
+                    check(has(m, q.a) > 0 && !has(m, top) && has(m, low) > 0 && same(m), table->terrainName(q.a));
+                }
             }
             // A click with the smallest brush on its own terrain: new variants for the rect under the mouse only (with Stable
             // turns too, where the brush itself goes to the grid: that rect and its copy).
@@ -1296,6 +1435,8 @@ int main(int argc, char** argv) {
         CHECK(mixes > 0 && leftOver == 0, "terrains dragged across each other leave no tiles of another ground");
         std::printf("      %d strokes inside a protected edge\n", guards);
         CHECK(guards > 0 && past == 0 && tight == 0, "a brush inside a protected edge changes nothing past it, and painting back restores the plateau");
+        std::printf("      %d checks of two terrains that stand on each other\n", bothWays);
+        CHECK(bothWays > 0 && bothWrong == 0, "of two terrains that stand on each other, the painted one is on the other, and stays so");
         CHECK(clicks > 0 && spread == 0 && redrawn * 2 > clicks, "a click with brush 0.5 gives new variants only to the place under the mouse");
         std::printf("      %d painted beside, %d at a rim, %d fills\n", beside, rims, filled);
         CHECK(beside > 0 && made == 0, "terrain painted beside a plateau does not bring another ground with the same center tiles");

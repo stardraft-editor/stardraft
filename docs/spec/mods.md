@@ -220,6 +220,12 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   An edit of another terrain does not make such a ground either: beside a plateau, the program uses the ground that this plateau stood on
   before the edit (`IsomGrid::findLikes`), its own or another one. A patch of such a ground with no corner of its own comes back as the
   terrain's own ground after an undo or a reopen; its tiles are the same.
+  Two terrains can each stand on the other (High Crushed Rock and High Dirt that is on Crushed Rock). The painted terrain is then the one on
+  top: High Crushed Rock goes level onto High Dirt, and High Dirt is a raised plateau on High Crushed Rock. The program keeps such a level
+  patch as a copy of its terrain (`IsomTerrainTable::levelCopy`), in memory only: it has the name, the tiles and the ISOM values of the
+  terrain. A level patch that meets the terrain itself becomes one with it. A map layer does
+  not store which of the two it has: a ring of High Dirt with High Crushed Rock inside, both in one layer, is level there after the layer was hidden. A terrain painted on its own ground is not such a copy: Higher
+  Dirt on Highest Dirt (Higher Dirt) goes down to its own level.
   On each of these grounds a terrain has the shape that it has on its own one, with the lowest row of its walls (`IsomGrid::gameWall`).
 - MOD-132: New variants during a stroke (TER-22) take only whole pieces of the terrain's own set, also for a terrain whose template is another
   tileset's.

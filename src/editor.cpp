@@ -1093,7 +1093,7 @@ int Editor::pinProtected(std::vector<CornerValue>& corners, int margin) const {
                     for (int cx = rx; cx <= rx + 1; ++cx)
                         if (const uint16_t t = isom_.terrainAt(cx, cy); isom_.isCorner(cx, cy) && (!table || table->isTerrain(t)) &&
                                                                          pinned.insert({cx, cy}).second)
-                            corners.push_back({cx, cy, t});
+                            corners.push_back(isom_.cornerValue(cx, cy));
     return kept;
 }
 
@@ -3860,7 +3860,11 @@ bool Editor::copyTerrain(const Rect& area, bool withUnits, bool withDoodads, Sel
         if (y < oy || (y == oy && x < ox)) ox = x, oy = y;
     terrainCopyOrigin_ = {ox, oy};
     TerrainClip clip;
-    for (auto [x, y] : cs) clip.corners.push_back({x - ox, y - oy, isom_.terrainAt(x, y)});
+    for (auto [x, y] : cs) {
+        CornerValue c = isom_.cornerValue(x, y);
+        c.x -= ox, c.y -= oy;
+        clip.corners.push_back(c);
+    }
     clip.width = r.right - r.left, clip.height = r.bottom - r.top;
     const int opx = ox * 64, opy = oy * 32;
     if (withUnits)
@@ -3996,7 +4000,7 @@ bool Editor::pasteTerrain(int px, int py, bool correct, PasteAt at) {
     for (size_t k = 0; k < origins.size(); ++k)
         for (const auto& c : terrainClip_.corners) {
             const auto [x, y] = pastedCorner(c.x, c.y, origins[k], flips[k]);  // (from the image of the mouse)
-            corners.push_back({x, y, c.terrain});
+            corners.push_back({x, y, c.terrain, c.stands});
         }
     // Protected tiles: their rects' corners stay (applyTerrain), and they keep their tiles.
     if (pinProtected(corners, kProtectMargin) == 0) {
@@ -4207,7 +4211,7 @@ bool Editor::resizeMap(uint16_t width, uint16_t height, uint16_t era, int shiftX
                 const uint16_t t = isom_.terrainAt(x, y);
                 // (a mod's terrain: itself in the same tileset)
                 const bool own = era == era_ && modTable_ && modTable_->isTerrain(t) && t >= mapTo.size();
-                corners.push_back({x + dx, y + dy, own ? t : t < mapTo.size() ? mapTo[t] : fill});
+                corners.push_back({x + dx, y + dy, own ? t : t < mapTo.size() ? mapTo[t] : fill, own ? isom_.cornerValue(x, y).stands : CornerValue::Stands::Unknown});
             }
     const std::vector<Doodad> oldDoodads = doodads_;
     const bool keepDoodads = era == era_;  // before reload() changes era_
