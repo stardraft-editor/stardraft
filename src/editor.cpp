@@ -2674,6 +2674,7 @@ void Editor::holdMasked(const std::vector<CornerValue>& corners, size_t own) {
 bool Editor::resolveDynamic(std::vector<CornerValue>& corners) const {
     const IsomTerrainTable* table = isomTable();
     if (!table || std::none_of(corners.begin(), corners.end(), [](const CornerValue& c) { return IsomTerrainTable::isDynamic(c.terrain); })) return false;
+    std::erase_if(corners, [&](const CornerValue& c) { return table->isDynamic(c.terrain) && table->dynamicGroup(c.terrain).empty(); });
     static constexpr std::pair<int, int> kBeside[] = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}};  // (in one diamond with it)
     std::map<std::pair<int, int>, size_t> at;
     for (size_t i = 0; i < corners.size(); ++i) at[{corners[i].x, corners[i].y}] = i;
@@ -2682,7 +2683,7 @@ bool Editor::resolveDynamic(std::vector<CornerValue>& corners) const {
     for (size_t i = 0; i < corners.size(); ++i) {
         const CornerValue& c = corners[i];
         if (!table->isDynamic(c.terrain)) continue;
-        const auto& group = table->joinedGroups()[size_t(c.terrain - IsomTerrainTable::kDynamicTerrain)];
+        const auto& group = table->dynamicGroup(c.terrain);
         auto in = [&](uint16_t t) { return std::find(group.begin(), group.end(), t) != group.end(); };
         std::map<uint16_t, int> votes;
         for (const auto& [dx, dy] : kBeside) {
@@ -2712,7 +2713,7 @@ bool Editor::resolveDynamic(std::vector<CornerValue>& corners) const {
         if (!table->isDynamic(c.terrain)) continue;
         if (!picked[i]) {  // (no ground of the group near: the one with the shortest way from the terrain there)
             int bestD = std::numeric_limits<int>::max();
-            for (uint16_t m : table->joinedGroups()[size_t(c.terrain - IsomTerrainTable::kDynamicTerrain)])
+            for (uint16_t m : table->dynamicGroup(c.terrain))
                 if (const int d = table->distance(m, isom_.terrainAt(c.x, c.y)); d < bestD) bestD = d, picked[i] = m;
         }
         c.terrain = picked[i];
@@ -3015,7 +3016,8 @@ bool Editor::sameBrushTerrain(uint16_t a, uint16_t b) const {
     if (a == b) return true;
     if (IsomTerrainTable::isDynamic(b)) {
         const IsomTerrainTable* table = isomTable();
-        const auto& group = table->joinedGroups()[size_t(b - IsomTerrainTable::kDynamicTerrain)];
+        if (!table) return false;
+        const auto& group = table->dynamicGroup(b);
         return std::find(group.begin(), group.end(), table->baseOf(a)) != group.end();
     }
     const Tileset::ModTerrain *x = tileset_.modTerrain(a), *y = tileset_.modTerrain(b);

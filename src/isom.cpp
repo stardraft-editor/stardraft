@@ -965,6 +965,12 @@ void IsomGrid::findJoined() {
             const uint16_t now = corner(x, y);
             if (std::all_of(names.begin(), names.begin() + n, [&](uint16_t t) { return t == now; })) continue;
             if (!std::all_of(names.begin(), names.begin() + n, [&](uint16_t t) { return table_->joinRelated(t, now); })) continue;
+            // (only where one of the joined terrains is: two grounds alone keep the terrain that the ISOM gave the corner)
+            bool near = false;
+            for (const auto& [dx, dy] : {std::pair{-1, 0}, {1, 0}, {0, -1}, {0, 1}})
+                if (inGrid(x + dx, y + dy))
+                    for (const uint16_t t : table_->corners(shapeAt(x + dx, y + dy))) near = near || table_->isJoinedTerrain(t);
+            if (!near) continue;
             uint16_t best = now;
             auto times = [&](uint16_t t) { return std::count(names.begin(), names.begin() + n, t); };
             for (size_t i = 0; i < n; ++i)
@@ -1389,13 +1395,17 @@ std::vector<CornerValue> IsomGrid::giveWay(const std::vector<CornerValue>& locke
 }
 
 bool IsomGrid::apply(const std::vector<CornerValue>& asked) {
-    const std::vector<std::pair<int, int>> hold = std::move(holdNext_);
+    std::vector<std::pair<int, int>> hold = std::move(holdNext_);
     holdNext_.clear();
     copies_ = std::exchange(copiesNext_, {});
-    const bool join = std::exchange(joinNext_, false);
+    const bool joinAsked = std::exchange(joinNext_, false);
     if (!table_ || asked.empty()) return false;
     for (const auto& c : asked)
         if (!table_->isTerrain(c.terrain)) return false;
+    const bool join = joinAsked || joinsIn(asked);
+    if (join && !joinAsked)  // (a joined plateau that comes as it was: the repair fits the ground round it, not the plateau)
+        for (const auto& c : asked)
+            if (table_->isJoinedTerrain(c.terrain)) hold.push_back({c.x, c.y});
     std::vector<CornerValue> chosen = table_->hasCopies() ? chooseCopies(asked, hold) : std::vector<CornerValue>();
     if (table_->hasExtras() && std::any_of(asked.begin(), asked.end(), [&](const CornerValue& c) { return c.terrain != asked.front().terrain; })) {
         if (chosen.empty()) chosen = asked;
@@ -1906,6 +1916,26 @@ void IsomGrid::setCorner(int x, int y, uint16_t terrain) {
         const auto of = cornersOf(c[0], c[1]);
         if (uint16_t s = table_->shapeFor(of); s || (s = table_->savedOnlyShape(of)) != 0) shapes_[i] = s;
     }
+}
+
+bool IsomGrid::joinsIn(const std::vector<CornerValue>& corners) const {
+    if (!table_ || !table_->hasJoined() || corners.empty()) return false;
+    if (std::all_of(corners.begin(), corners.end(), [&](const CornerValue& c) { return c.terrain == corners.front().terrain; })) return false;
+    std::map<std::pair<int, int>, uint16_t> at;
+    for (const auto& c : corners)
+        if (table_->isJoinedTerrain(c.terrain)) at[{c.x, c.y}] = c.terrain;
+    static const int nb[4][2] = {{1, 1}, {1, -1}, {2, 0}, {0, 2}};  // (each two of one diamond, once)
+    for (const auto& [p, t] : at)
+        for (const auto& d : nb)
+            if (const auto to = at.find({p.first + d[0], p.second + d[1]}); to != at.end() && table_->joined(t, to->second)) return true;
+    return false;
+}
+
+bool IsomGrid::joinedIn(const std::vector<uint8_t>& places, const std::vector<CornerValue>& corners) const {
+    return std::any_of(corners.begin(), corners.end(), [&](const CornerValue& c) {
+        const size_t i = size_t(c.y + 1) * (rectCols_ + 3) + (c.x + 1);
+        return isCorner(c.x, c.y) && i < places.size() && places[i];
+    });
 }
 
 std::vector<uint8_t> IsomGrid::joinedPlaces() const {

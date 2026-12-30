@@ -45,6 +45,12 @@ void panelStore(PanelState& s) {
 // The units that the map's game data does not have (another mod, or the mod changed) are not picked any more.
 void paletteDropUnknown() {
     AppState& a = appState();
+    if (a.ed && a.mode == Mode::Terrain) {  // (High Dirt (*): the terrain rules can have fewer of them now)
+        const auto gone = [&](int v) { return v >= 0 && IsomTerrainTable::isDynamic(uint16_t(v)) && a.ed->plainTerrain(uint16_t(v)) == uint16_t(v); };
+        std::erase_if(shellPaletteChosen(), gone);
+        if (gone(a.palette)) a.palette = shellPaletteChosen().empty() ? -1 : shellPaletteChosen().back();
+        return;
+    }
     if (!a.ed || a.mode != Mode::Units) return;
     const int count = int(a.ed->unitTypes().size());
     if (!count) return;  // (no map is open in it yet)
