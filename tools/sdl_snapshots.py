@@ -3423,10 +3423,10 @@ dock
 drag 1450,657-200,900
 wait 100
 dock
-drag 178,398-1450,300
+drag 178,347-1450,300
 wait 100
 dock
-drag 1450,124-120,398
+drag 1450,124-120,347
 wait 100
 dock
 """,
@@ -10153,6 +10153,9 @@ CHECKS.update({"map-tiles-move-ground": check_terrain_move(True), "map-terrain-m
 # one tile: that tile.
 SELECT_EDGES = ["--key", "V", "--key", "Ctrl+0", "--drag", "700,302-838,432", "--drag", "709,310-713,314"]
 SCRIPTS["selnearest"] = "command options.selnearest\n"
+# A small window (SHL-7): the minimap gives its room to the Terrain palette, whose list has Platform to click.
+CASES += [("map-terrain-list-short", ["--mode", "terrain", "--size", "1000x600", "--click", "170,517"], "map")]
+CHECKS["map-terrain-list-short"] = lambda o: None if re.search(r"^click 170,517: .*: Painting Platform", o, re.M) else "the list has no Platform to click"
 
 
 def check_crig_row(row):

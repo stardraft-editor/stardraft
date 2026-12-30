@@ -47,7 +47,8 @@ between two groups, are splitters that the user drags. A double click on a gap g
 
 SHL-7: One group of a column takes the room that is left: the last one that shows a palette, else the last. The minimap is as high
 as the map's shape asks, at most half of the column; dragged, from 80 px to three quarters of the column. It letterboxes the
-map.
+map. When the column is short, the minimap gets lower (to 80 px), also when it was dragged, until the palette has its tools, its rows
+and a heading with three terrains of its list. Test: `map-terrain-list-short`.
 
 SHL-151: A drag of a tab, or of a panel's window by its strip, shows in blue where the panel goes: a line between a
 group's tabs; the whole group (the end of its tabs); its upper or lower third (a group of its own over or under it); at the

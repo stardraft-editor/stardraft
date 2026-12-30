@@ -42,6 +42,7 @@ struct LayoutInput {
 // A themed look: a group's frame is drawn on a box this much larger than the group (96-dpi pixels); its picture reaches 3 more
 // (skin.txt: outset). kFrameGap: the room between two frames, and between a frame and the side's edge.
 constexpr int kFrameReach = 8, kFrameOuter = kFrameReach + 3, kFrameGap = 6;
+constexpr int kLeastListH = 170;  // three terrains and a heading: what a palette's list has while the minimap can give room
 inline bool panelIsList(int p) { return p < kModeCount || p >= kPanelCopy; }  // (a palette: it takes the room it gets)
 
 // A group of the side bars: its tabs, and under them the panel that shows. A mode's panel: its tools, its own options,
@@ -133,6 +134,8 @@ inline MainLayout computeLayout(const LayoutInput& in) {
         }
         for (int i = 0; i < n; ++i)
             if (panelIsList(shows[size_t(i)])) fill = i;
+        // The rows between a palette's tools and its list: the owner, the section, the search.
+        const auto rowsOf = [](Mode m) { return (m == Mode::Units || m == Mode::Sprites) + (m == Mode::Units || m == Mode::Doodads || m == Mode::Sprites) + !modePanelPlain(m); };
         const int room = std::max(1, h - mtop - 2 * edge - (n - 1) * gap);
         int sum = 0;
         for (int i = 0; i < n; ++i) {
@@ -151,9 +154,7 @@ inline MainLayout computeLayout(const LayoutInput& in) {
                 // Its tools, its rows and a few items of its list, when the side has them.
                 int need = tabsRowH + pad + sc(100);
                 if (p < kModeCount) {
-                    const Mode m = Mode(p);
-                    const int rows = (m == Mode::Units || m == Mode::Sprites) + (m == Mode::Units || m == Mode::Doodads || m == Mode::Sprites) + !modePanelPlain(m);
-                    need += in.toolStripOf(inner, m) + pad + rows * (rowH + pad);
+                    need += in.toolStripOf(inner, Mode(p)) + pad + rowsOf(Mode(p)) * (rowH + pad);
                 }
                 hs[size_t(i)] = own > 0 ? std::max(sc(own), sc(160)) : std::max(room / n, std::min(need, room * 45 / 100)), least[size_t(i)] = sc(160);
             }
@@ -166,6 +167,15 @@ inline MainLayout computeLayout(const LayoutInput& in) {
             if (i == fill || panelIsList(shows[size_t(i)]) == (k >= n)) continue;
             const int give = std::min(over, std::max(0, hs[size_t(i)] - least[size_t(i)]));
             hs[size_t(i)] -= give, sum -= give, over -= give;
+        }
+        // A palette's tools can be higher than that: the minimap gives more, until three rows of its list show.
+        if (const int p = shows[size_t(fill)]; over <= 0 && p < kModeCount) {
+            int more = sum + tabsRowH + pad + in.toolStripOf(inner, Mode(p)) + pad + rowsOf(Mode(p)) * (rowH + pad) + sc(kLeastListH) - room;
+            for (int i = n - 1; i >= 0 && more > 0; --i) {
+                if (shows[size_t(i)] != kPanelMinimap) continue;
+                const int give = std::min(more, std::max(0, hs[size_t(i)] - least[size_t(i)]));
+                hs[size_t(i)] -= give, sum -= give, more -= give;
+            }
         }
         if (over > 0)
             for (int i = 0; i < n; ++i) hs[size_t(i)] = room / n;

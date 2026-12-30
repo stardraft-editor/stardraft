@@ -16,6 +16,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Terrain > Tile and Custom: a right-click or Esc that stops the brush also clears the selected tiles.
 - Symmetry lines are easier to see on light terrain, such as snow.
 - Protected terrain: painting beside protected tiles no longer changes the terrain on the other side of them.
+- Terrain in a small window: the Minimap gets smaller, so that the list of terrains always shows. Before, the tools could cover the whole side.
 - Isometric brush: with size 0.5, a click on the same terrain gives new variants only to the place you click. Before, up to 4 places changed.
 
 ### Look and words
