@@ -20,7 +20,7 @@ import subprocess
 import sys
 import tempfile
 
-KINDS = ["invalid", "lost", "runaway", "unmapped", "empty", "height", "undo", "reopen", "uneven"]
+KINDS = ["invalid", "lost", "runaway", "unmapped", "empty", "height", "undo", "reopen", "uneven", "mixed"]
 TILESETS = ["Badlands", "Space", "Installation", "Ash World", "Jungle", "Desert", "Ice", "Twilight"]
 CASES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tests", "data", "terrain_sim_cases.txt")
 SHARDS = 3  # (the pairs of a mod's tileset, in this many programs)

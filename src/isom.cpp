@@ -376,9 +376,17 @@ bool IsomTerrainTable::templateRect(uint16_t left, uint16_t right, uint16_t& gam
             else if (!pairs[0] && !pairs[1] && tag != sd->tag) return false;
         }
     for (int d = 0; d < 2; ++d)
-        if (!pairs[d] && !solid[d])
-            for (uint16_t t : corners(shapes[d]))
-                if (t && mapped(t) < 0) add(t, t);
+        if (!pairs[d] && !solid[d]) {
+            const auto c = corners(shapes[d]);
+            // (a border of the game's terrains beside a mod terrain's: its own tiles, never the template's. Snow beside Mud on
+            // Dirt, whose Dirt is High Snow in the template, would be High Snow on Snow: no such rect, the ground needs more room)
+            const bool border = std::any_of(c.begin(), c.end(), [&](uint16_t t) { return t != c[0]; });
+            for (uint16_t t : c) {
+                const int i = t ? mapped(t) : -1;
+                if (border && i >= 0 && map[size_t(i)].second != t) return false;
+                if (t && i < 0) add(t, t);
+            }
+        }
     for (int i = 0; i < n; ++i)  // (two terrains of the rect as one template terrain: the pieces would show one of them)
         for (int j = i + 1; j < n; ++j)
             if (map[size_t(i)].second == map[size_t(j)].second) return false;
@@ -1671,6 +1679,17 @@ bool IsomGrid::rectTileable(int rx, int ry) const {
     if (table_ && table_->hasExtras()) {  // (a mod's terrain: the tiles of its template)
         uint16_t gl = 0, gr = 0, tag = 0;
         if (!table_->templateRect(left, right, gl, gr, tag)) return false;
+        // (a template of another tileset has no third terrain: Snow beside Ice on Dirt would get tiles of Dirt only)
+        if (foreignTag(tag) && gl != gr) {
+            const auto cl = table_->corners(left), cr = table_->corners(right);
+            uint16_t two[2] = {cl[0], 0};
+            for (const auto& c : {cl, cr})
+                for (uint16_t t : c) {
+                    if (t == two[0] || t == two[1]) continue;
+                    if (two[1]) return false;
+                    two[1] = t;
+                }
+        }
         const auto& gs = tiles_->groups(par, gl, gr);
         // piecesOnly_: a rect of a mod's terrain must be one its set has a piece for (not a rect where its border meets
         // another terrain's), or the template's solid rect (a terrain of edges only: the template's own tiles inside it).
@@ -1738,11 +1757,21 @@ bool IsomGrid::fixRectMinimal(int rx, int ry, uint16_t prefer, bool stacks, bool
     // Tileable neighbors stay tileable, and (with `stacks`) stacking ones keep stacking.
     auto stacking = [&](int x, int y) { return stacksWithAbove(x, y) && stacksWithAbove(x, y + 1); };
     auto good = [&](int x, int y) { return rectTileable(x, y) && (!stacks || stacking(x, y)); };
-    std::vector<std::pair<int, int>> nearRects, nearStacking;
+    // (the fix for a rect with no piece: a rect beside it that has only the game's tiles keeps those at least. Else the two
+    // fixes took turns, one breaking what the other repaired)
+    const bool pieces = piecesOnly_;
+    auto gameTiles = [&](int x, int y) {
+        piecesOnly_ = false;
+        const bool has = rectTileable(x, y);
+        piecesOnly_ = pieces;
+        return has;
+    };
+    std::vector<std::pair<int, int>> nearRects, nearGame, nearStacking;
     for (int y = ry - 3; y <= ry + 3; ++y)  // every rect a changed corner can reach
         for (int x = rx - 3; x <= rx + 3; ++x) {
             if (x < 0 || y < 0 || x >= rectCols_ || y >= rectRows_ || (x == rx && y == ry)) continue;
             if (rectTileable(x, y)) nearRects.push_back({x, y});
+            else if (pieces && gameTiles(x, y)) nearGame.push_back({x, y});
             if (stacks && stacking(x, y)) nearStacking.push_back({x, y});
         }
     auto diamondsValid = [&](const std::vector<std::pair<int, int>>& changed) {
@@ -1814,6 +1843,8 @@ bool IsomGrid::fixRectMinimal(int rx, int ry, uint16_t prefer, bool stacks, bool
                     bool ok = diamondsValid(changed) && good(rx, ry);
                     for (size_t r = 0; ok && r < nearRects.size(); ++r)
                         if (touched(nearRects[r].first, nearRects[r].second)) ok = rectTileable(nearRects[r].first, nearRects[r].second);
+                    for (size_t r = 0; ok && r < nearGame.size(); ++r)
+                        if (touched(nearGame[r].first, nearGame[r].second)) ok = gameTiles(nearGame[r].first, nearGame[r].second);
                     // (stacking reads the rects above and below; with levels, their templates read rects 2 rows on and a
                     // column aside too)
                     const int sx = table_->hasLevels() ? 1 : 0, sy = table_->hasLevels() ? 3 : 1;
@@ -2108,7 +2139,9 @@ void IsomGrid::evenCopies() {
 }
 
 void IsomGrid::repairPasses(bool careful, const std::function<void()>& passDone) {
-    size_t lastBad = SIZE_MAX;  // (a pass that leaves no fewer untileable rects than the one before: the end)
+    size_t lastBad = SIZE_MAX;  // (the fewest untileable rects of the passes so far)
+    constexpr int kNoBetter = 3;
+    int noBetter = 0;           // (passes in a row that leave no fewer)
     for (int pass = 0; pass < 16; ++pass) {
         bool changed = false;
         size_t bad = 0;
@@ -2137,10 +2170,11 @@ void IsomGrid::repairPasses(bool careful, const std::function<void()>& passDone)
                 changed |= fixRectMinimal(rx, ry, sourceNear(rx, ry)) || pushRect(rx, ry, careful);
             }
         if (changed) passDone();
-        // (a mod's terrains: a pass that leaves no fewer untileable rects is the end; only the pieces-only fixes left: they
-        // run on while they change)
-        if (!changed || (table_->hasExtras() && bad && bad >= lastBad)) break;
-        lastBad = bad;
+        // (a mod's terrains: passes that leave no fewer untileable rects are the end; one or two can, where a push moves the
+        // broken place on to where there is room. Only the pieces-only fixes left: they run on while they change)
+        noBetter = bad && bad >= lastBad ? noBetter + 1 : 0;
+        if (!changed || (table_->hasExtras() && noBetter >= kNoBetter)) break;
+        lastBad = std::min(lastBad, bad);
     }
 }
 
