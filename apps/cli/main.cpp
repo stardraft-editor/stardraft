@@ -54,6 +54,7 @@
 #include "stardraft/terrain_learn.h"
 #include "stardraft/remix_run.h"
 #include "stardraft/settings.h"
+#include "stardraft/trigger_cards.h"
 #include "stardraft/mods/cmbw.h"  // (feedback: the plugin's install folder)
 #include "mcp_system.h"
 #include "pathing_repair.h"

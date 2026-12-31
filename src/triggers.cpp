@@ -200,6 +200,11 @@ std::map<std::string, TriggerType> makeTypes() {
     add("ChatNumber", "which number", TriggerPicker::Choice, {{"1", "first"}, {"2", "second"}, {"3", "third"}, {"4", "fourth"}, {"5", "fifth"}});
     add("TimerTarget", "timer", TriggerPicker::Variable, {}, "A timer (a variable in Definitions).");
     add("MenuTarget", "text menu", TriggerPicker::Variable, {}, "A text menu (made in Definitions).");
+    add("CardTarget", "command card", TriggerPicker::Variable, {}, "A command card (made in Definitions).");
+    add("CardOff", "when it cannot be clicked", TriggerPicker::Choice, {{"gray", "gray"}, {"hide", "hidden"}});
+    std::vector<TriggerChoice> cardKeys{{"", "none"}, {"esc", "Esc"}};
+    for (char k = 'a'; k <= 'z'; ++k) cardKeys.push_back({std::string(1, k), std::string(1, char(k - 32))});
+    add("CardKey", "hotkey", TriggerPicker::Choice, cardKeys);
     add("TimerState", "timer's state", TriggerPicker::Choice, {{"ends", "ends"}, {"running", "is running"}, {"paused", "is paused"}, {"stopped", "is stopped"}});
     add("TimerDo", "what to do", TriggerPicker::Choice, {{"start", "Start"}, {"stop", "Stop"}, {"pause", "Pause"}, {"resume", "Resume"}});
     add("TimerLength", "length", TriggerPicker::Number, {}, "How long this round runs. Empty: the timer's own length.");
@@ -813,6 +818,7 @@ const char* TriggerVariable::kindLabel(Kind k) {
     case Kind::UnitGroup: return "unit group";
     case Kind::Timer: return "timer";
     case Kind::Menu: return "text menu";
+    case Kind::Card: return "command card";
     }
     return "number";
 }
@@ -1017,6 +1023,7 @@ struct ExprParser {
         case TriggerVariable::Kind::Unit: return fail(name + " is a unit, not a number");
         case TriggerVariable::Kind::UnitGroup: return fail(name + " is a unit group, not a number");
         case TriggerVariable::Kind::Menu: return fail(name + " is a text menu, not a number");
+        case TriggerVariable::Kind::Card: return fail(name + " is a command card, not a number");
         case TriggerVariable::Kind::Text:
             if (v.holds == "Text") return fail(name + " is a text parameter. Use it in a text, as {" + name + "}");
             if (!v.holds.empty()) return fail(name + " says which property. Select it where a block asks for the property");
@@ -1158,7 +1165,23 @@ TriggerNode TriggerSet::newVariable(const std::string& name, TriggerVariable::Ki
         hide.args = {"current"};
         v.children.back().actions.push_back(std::move(hide));
     }
+    if (kind == TriggerVariable::Kind::Card) v.variable.initial.clear();
     return v;
+}
+
+TriggerNode TriggerSet::newCardButton(int place, const std::string& text) {
+    TriggerNode n;
+    n.kind = TriggerNode::Kind::Trigger;
+    n.line.push_back(TriggerCall::make(*TriggerDef::find(TriggerNode::kCardButton)));
+    n.line[0].args[TriggerNode::ButtonText] = text;
+    n.line[0].args[TriggerNode::ButtonPlace] = std::to_string(std::clamp(place, 1, TriggerVariable::kCardPlaces));
+    return n;
+}
+int TriggerNode::buttonPlace() const { return std::clamp(std::atoi(buttonValue(ButtonPlace).c_str()), 1, TriggerVariable::kCardPlaces); }
+const TriggerNode* TriggerNode::buttonAt(int place) const {
+    for (const TriggerNode& b : children)
+        if (b.isButton() && b.buttonPlace() == place) return &b;
+    return nullptr;
 }
 
 TriggerNode TriggerSet::newMenuLine(const std::string& text) {
@@ -1173,8 +1196,17 @@ std::string TriggerNode::lineText() const { return line.empty() || line[0].args.
 std::string TriggerNode::shownName() const {
     if (!isLine()) return name;
     std::string out;
-    for (const char ch : lineText())
+    for (const char ch : lineText()) {
+        if (ch == '\n' && isButton() && !out.empty()) break;
         if (static_cast<unsigned char>(ch) >= 0x20) out += ch;
+    }
+    if (out.empty() && isButton()) {  // (no text: what the game's button does, else its place)
+        const std::string game = buttonValue(ButtonGame);
+        size_t at = 0;
+        for (int k = 0; k < 3 && at != std::string::npos; ++k) at = game.find(',', at + (k > 0));
+        const ButtonFunctionDef* f = game.empty() || at == std::string::npos ? nullptr : ButtonSets::action(uint32_t(std::strtoul(game.c_str() + at + 1, nullptr, 0)));
+        return f ? f->name : "Button " + std::to_string(buttonPlace());
+    }
     return out;
 }
 std::string TriggerSet::nameOf(const TriggerNode* node) const {
@@ -1190,7 +1222,8 @@ std::string TriggerSet::nameOf(const TriggerNode* node) const {
     return menu + ": " + node->shownName();
 }
 bool TriggerSet::fitsIn(const TriggerNode& node, const TriggerNode& parent) {
-    if (parent.isMenu()) return node.isLine() && int(parent.children.size()) < TriggerVariable::kMenuLines;
+    if (parent.isMenu()) return node.isLine() && !node.isButton() && int(parent.children.size()) < TriggerVariable::kMenuLines;
+    if (parent.isCard()) return node.isButton() && !parent.buttonAt(node.buttonPlace());
     return !node.isLine() && (parent.kind == TriggerNode::Kind::Category || parent.kind == TriggerNode::Kind::Folder);
 }
 
@@ -1270,6 +1303,7 @@ const char* varKindName(TriggerVariable::Kind k) {
     case TriggerVariable::Kind::UnitGroup: return "unitgroup";
     case TriggerVariable::Kind::Timer: return "timer";
     case TriggerVariable::Kind::Menu: return "menu";
+    case TriggerVariable::Kind::Card: return "card";
     default: return "number";
     }
 }
@@ -1283,6 +1317,7 @@ TriggerVariable::Kind varKindOf(const std::string& s) {
     if (s == "unitgroup") return TriggerVariable::Kind::UnitGroup;
     if (s == "timer") return TriggerVariable::Kind::Timer;
     if (s == "menu") return TriggerVariable::Kind::Menu;
+    if (s == "card") return TriggerVariable::Kind::Card;
     return TriggerVariable::Kind::Number;
 }
 
@@ -1336,7 +1371,7 @@ void writeCalls(std::ostringstream& o, const std::vector<TriggerCall>& calls, co
 const char* const kCategoryIds[3] = {"definitions", "map_start", "trigger_cycle"};
 
 void writeNode(std::ostringstream& o, const TriggerNode& n, const std::string& pad, const char* id = nullptr) {
-    o << pad << "{\"kind\": \"" << (n.isLine() ? "line" : kindName(n.kind)) << "\"";
+    o << pad << "{\"kind\": \"" << (n.isButton() ? "button" : n.isLine() ? "line" : kindName(n.kind)) << "\"";
     if (id) o << ", \"id\": \"" << id << "\"";
     if (!n.isLine()) o << ", \"name\": " << quote(n.name);
     if (!n.enabled) o << ", \"enabled\": false";
@@ -1366,7 +1401,7 @@ void writeNode(std::ostringstream& o, const TriggerNode& n, const std::string& p
               << (n.variable.timerAtStart ? "map" : "trigger") << "\", \"per\": \"" << (n.variable.timerEachPlayer ? "player" : "game") << "\"";
         if (n.variable.kind == TriggerVariable::Kind::Unit && n.variable.unitEachPlayer) o << ", \"per\": \"player\"";
         o << ", \"initial\": " << quote(n.variable.initial);
-        if (!n.isMenu()) {
+        if (!n.isMenu() && !n.isCard()) {
             o << n.extra << "}";
             return;
         }
@@ -1589,12 +1624,23 @@ TriggerNode readNode(const Json& j, bool blocks = true) {  // (blocks: with thei
         n.line = readCalls(j.get("text"));
         if (n.line.size() != 1 || n.line[0].def != "act.showtext") n.line = TriggerSet::newMenuLine("").line;
     }
+    if (k == "button") {
+        n.line = readCalls(j.get("text"));
+        if (n.line.size() != 1 || n.line[0].def != TriggerNode::kCardButton) n.line = TriggerSet::newCardButton(1).line;
+        n.line[0].args[TriggerNode::ButtonPlace] = std::to_string(n.buttonPlace());
+    }
     if (blocks) n.conditions = readCalls(j.get("conditions")), n.actions = readCalls(j.get("actions"));
     if (const Json* c = j.get("children"))
         for (const Json& child : c->items) n.children.push_back(readNode(child, blocks));
-    // Lines are in text menus only, and nothing else is, at most 11 (a file that somebody edited can have others).
-    std::erase_if(n.children, [&](const TriggerNode& c) { return c.isLine() != n.isMenu(); });
+    // Lines are in text menus only, and nothing else is, at most 11; the same for buttons and command cards (a file that somebody edited can have others).
+    std::erase_if(n.children, [&](const TriggerNode& c) { return c.isLine() != (n.isMenu() || n.isCard()) || c.isButton() != n.isCard(); });
     if (n.isMenu() && int(n.children.size()) > TriggerVariable::kMenuLines) n.children.resize(size_t(TriggerVariable::kMenuLines));
+    if (n.isCard()) {  // (one button for a place, in the order of the places)
+        std::vector<TriggerNode> buttons;
+        for (int place = 1; place <= TriggerVariable::kCardPlaces; ++place)
+            if (const TriggerNode* b = n.buttonAt(place)) buttons.push_back(*b);
+        n.children = std::move(buttons);
+    }
     n.extra = extraFields(j, {"kind", "id", "name", "enabled", "once", "comment", "sentence", "type", "size", "sizeFrom", "initial", "holds", "unit", "end", "start", "per", "values", "own", "params", "text", "conditions", "actions", "children"});
     return n;
 }
@@ -1837,7 +1883,7 @@ int TriggerSet::formatVersion() const {
         for (const auto& p : n.params) params |= !old.count(paramType(p));
         timer |= n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Timer;
         units |= n.kind == TriggerNode::Kind::Variable && n.variable.unitEachPlayer;
-        menus |= n.isMenu();
+        menus |= n.isMenu() || n.isCard();
         items |= n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Array && !n.variable.playerValues.empty();
         typed |= n.kind == TriggerNode::Kind::Variable && !n.variable.holds.empty() &&
                  (n.variable.kind != TriggerVariable::Kind::PerPlayer || (n.variable.holds != "UnitType" && n.variable.holds != "Location"));
@@ -1849,7 +1895,7 @@ int TriggerSet::formatVersion() const {
             const TriggerDef* d = TriggerDef::find(c.def);
             timer |= d && !d->own && d->param("timer") >= 0;
             typed |= c.def == "act.newvar";
-            menus |= c.def == "act.menushow" || c.def == "act.menuhide" || c.def == "cond.menuopen" || c.def == "act.textfx" || c.def == "act.textfxhide";
+            menus |= c.def == "act.menushow" || c.def == "act.menuhide" || c.def == "cond.menuopen" || c.def.rfind("act.card", 0) == 0 || c.def == "cond.cardopen" || c.def == "act.textfx" || c.def == "act.textfxhide";
         });
     }
     return menus ? kFormatVersion : items ? 9 : units ? 8 : typed ? 7 : params ? 6 : timer ? 5 : 4;
@@ -1900,6 +1946,10 @@ TriggerNode* TriggerSet::at(const std::vector<int>& path) {
 
 const TriggerNode* TriggerSet::at(const std::vector<int>& path) const { return const_cast<TriggerSet*>(this)->at(path); }
 
+int TriggerSet::cardIndex(const TriggerNode& card, int place) {
+    return int(std::count_if(card.children.begin(), card.children.end(), [&](const TriggerNode& b) { return b.buttonPlace() < place; }));
+}
+
 std::vector<int> TriggerSet::move(const std::vector<int>& from, const std::vector<int>& parent, int index) {
     if (from.size() < 2) return {};  // categories stay where they are
     if (parent.size() >= from.size() && std::equal(from.begin(), from.end(), parent.begin())) return {};  // into itself
@@ -1913,6 +1963,7 @@ std::vector<int> TriggerSet::move(const std::vector<int>& from, const std::vecto
         --p[fromParent.size()];
     if (p == fromParent && index > from.back()) --index;
     dest = at(p);
+    if (dest->isCard()) index = cardIndex(*dest, node.buttonPlace());
     if (index < 0 || index > int(dest->children.size())) index = int(dest->children.size());
     dest->children.insert(dest->children.begin() + index, std::move(node));
     p.push_back(index);
@@ -1945,6 +1996,10 @@ std::vector<std::vector<int>> TriggerSet::moveAll(const std::vector<std::vector<
     const auto top = topPaths(paths);
     const TriggerNode* dest = at(parent);
     if (top.empty() || !dest) return {};
+    if (dest->isCard() || (at(top[0]) && at(top[0])->isButton())) {
+        const std::vector<int> to = top.size() == 1 ? move(top[0], parent, index) : std::vector<int>{};
+        return to.empty() ? std::vector<std::vector<int>>{} : std::vector<std::vector<int>>{to};
+    }
     int added = 0;  // (lines that come into a text menu from others)
     for (const auto& p : top) added += !(p.size() == parent.size() + 1 && std::equal(parent.begin(), parent.end(), p.begin()));
     if (dest->isMenu() && int(dest->children.size()) + added > TriggerVariable::kMenuLines) return {};

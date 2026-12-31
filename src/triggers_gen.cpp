@@ -144,6 +144,22 @@ std::string TriggerSet::helperLibrary() {
                "    const a = EUDArray.cast(g);\n    const n = a[0];\n    if (n >= room) return;\n    const p = sd_unitPtr(u);\n"
                "    for (var i = 0; i < n; i++) {\n        if (a[1 + 2 * i] == p) return;  // in it already\n    }\n"
                "    a[1 + 2 * n] = p;\n    a[2 + 2 * n] = u.uniquenessIdentifier;\n    a[0] = n + 1;\n}\n";
+    out += "// The buttons of a set (0x5187E8 + 12 x set: count, address). While a command card shows there, on this computer only, its\n"
+           "// own buttons are kept here, and the changes of the triggers go into them.\n"
+           "const sd_setKept = EUDArray(250);\n"
+           "const sd_setKeptCount = EUDArray(250);\n"
+           "const sd_setKeptList = EUDArray(250);\n"
+           "function sd_setCountOf(set) {\n    if (sd_setKept[set] != 0) return sd_setKeptCount[set];\n    return dwread(0x5187E8 + 12 * set);\n}\n"
+           "function sd_setListOf(set) {\n    if (sd_setKept[set] != 0) return sd_setKeptList[set];\n    return dwread(0x5187EC + 12 * set);\n}\n"
+           "function sd_setPut(set, count, address) {\n"
+           "    if (sd_setKept[set] != 0) {\n        sd_setKeptCount[set] = count;\n        sd_setKeptList[set] = address;\n        return;\n    }\n"
+           "    dwwrite(0x5187E8 + 12 * set, count);\n    dwwrite(0x5187EC + 12 * set, address);\n}\n"
+           "function sd_setShow(set, count, address) {  // this computer only: a command card in the place of the set's buttons\n"
+           "    if (sd_setKept[set] == 0) {\n        sd_setKeptCount[set] = dwread(0x5187E8 + 12 * set);\n        sd_setKeptList[set] = dwread(0x5187EC + 12 * set);\n        sd_setKept[set] = 1;\n    }\n"
+           "    dwwrite(0x5187E8 + 12 * set, count);\n    dwwrite(0x5187EC + 12 * set, address);\n}\n"
+           "function sd_setBack(set) {  // this computer only: the set's own buttons again\n"
+           "    if (sd_setKept[set] == 0) return;\n    sd_setKept[set] = 0;\n"
+           "    dwwrite(0x5187E8 + 12 * set, sd_setKeptCount[set]);\n    dwwrite(0x5187EC + 12 * set, sd_setKeptList[set]);\n}\n";
     out += "// Replace a button. The game's buttons are not written: the first change of a set (0x5187E8 + 12 x set: count, address)\n"
                "// copies it. A set has two copies of 32 buttons: the first as the Buttons tab lists them, which the triggers' numbers\n"
                "// are for, and the second for the game, in the order of the places. The game does not show a button that comes after\n"
@@ -175,8 +191,8 @@ std::string TriggerSet::helperLibrary() {
                "    if (other != 0) {\n"
                "        if (other != to) repmovsd_epd(to, other, 321);\n"
                "    } else {\n"
-               "        const game = EPD(dwread(0x5187EC + 12 * set));\n"
-               "        var n = dwread(0x5187E8 + 12 * set);\n"
+               "        const game = EPD(sd_setListOf(set));\n"
+               "        var n = sd_setCountOf(set);\n"
                "        if (n > 32) n = 32;\n"
                "        const order = sd_buttonOrders[set];\n"
                "        for (var i = 0; i < n; i++) {\n"
@@ -192,8 +208,7 @@ std::string TriggerSet::helperLibrary() {
                "// The unit shows the buttons of the set. A later Replace a button for the unit starts from them, with that set's numbers.\n"
                "function sd_unitButtons(unit, set) {\n"
                "    if (unit >= 250 || set >= 250 || unit == set) return;\n"
-               "    dwwrite(0x5187E8 + 12 * unit, dwread(0x5187E8 + 12 * set));\n"
-               "    dwwrite(0x5187EC + 12 * unit, dwread(0x5187EC + 12 * set));\n"
+               "    sd_setPut(unit, sd_setCountOf(set), sd_setListOf(set));\n"
                "    if (sd_buttonList[set] != 0) sd_buttonFrom[unit] = sd_buttonList[set];\n"
                "    else sd_buttonFrom[unit] = sd_buttonFrom[set];\n"
                "    sd_buttonOrders[unit] = sd_buttonOrders[set];\n"
@@ -243,8 +258,7 @@ std::string TriggerSet::helperLibrary() {
                "            sd_buttonNext[at] = sd_buttonNext[at] + 1;\n"
                "        }\n"
                "    }\n"
-               "    dwwrite(0x5187EC + 12 * set, 0x58A364 + 4 * show);\n"
-               "    dwwrite(0x5187E8 + 12 * set, shown);\n"
+               "    sd_setPut(set, shown, 0x58A364 + 4 * show);\n"
                "}\n";
     out += "function sd_min(a, b) {\n    if (a < b) return a;\n    return b;\n}\n";
     out += "function sd_locAddr(loc) {  // a location's address: its left, top, right and bottom, 4 bytes each\n    return 0x58DC60 + 20 * (loc - 1);\n}\n";
@@ -345,19 +359,21 @@ std::string TriggerSet::helperLibrary() {
            "    if (pct <= 0) pct = 100;\n"
            "    for (var i = 0; i < 7; i++) {\n        var ms = sd_speedBase[i] * 100 / pct;\n        if (ms < 1) ms = 1;\n"
            "        dwwrite(0x5124D8 + 4 * i, ms);\n    }\n}\n";
-    // Refresh buttons: a Scanner Sweep of Player 12 at the selected unit, gone at once: the game draws the buttons again.
-    out += "function sd_refreshButtons() {\n"
+    // Refresh buttons: a Kakaru of Player 8, gone at once: the game draws the buttons again. (In StarCraft: Remastered a unit of
+    // Player 12 does not do that.)
+    out += "function sd_refreshButtons() {  // 1: done; 0: the game has no room for the unit\n"
            "    if (Memory(0x628438, AtLeast, 0x59CCA8)) {\n"
            "        const checkCCMU = Memory(0x628438, Exactly, 0);\n"
            "        const restoreFlags = SetMemoryX(0x6615D4, SetTo, 0, 0xFFFF);\n"
            "        const setRemoveTimer = SetMemoryXEPD(0, SetTo, 1, 0xFFFF);\n"
            "        maskread_epd(EPD(0x6615D4), 0xFFFF, ret=list(EPD(restoreFlags) + 5));\n"
            "        cunitepdread_epd(EPD(0x628438), ret=list(EPD(checkCCMU) + 2, EPD(setRemoveTimer) + 4));\n"
-           "        DoActions(list(SetMemoryX(0x6615D4, SetTo, 2, 0xFFFF), CreateUnit(1, 94, 64, 11), restoreFlags));\n"
+           "        DoActions(list(SetMemoryX(0x6615D4, SetTo, 2, 0xFFFF), CreateUnit(1, 94, 64, 7), restoreFlags));\n"
            "        if (!checkCCMU) {\n"
            "            DoActions(list(SetMemory(setRemoveTimer + 16, Add, 0x110 / 4), setRemoveTimer));\n"
+           "            return 1;\n"
            "        }\n"
-           "    }\n}\n";
+           "    }\n    return 0;\n}\n";
     out += "function sd_diff(a, b) {  // the larger one minus the smaller one\n    if (a < b) return b - a;\n    return a - b;\n}\n"
            "function sd_clamp(a, low, high) {\n    if (a < low) return low;\n    if (a > high) return high;\n    return a;\n}\n"
            "function sd_playerCount() {  // Player 1 to Player 8 in the game\n    var n = 0;\n"
@@ -566,15 +582,16 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     std::vector<TimerDecl> timers;
     // Variables (Definitions), in tree order.
     std::string decls, constDecls;
-    std::vector<const TriggerNode*> timerNodes, menuNodes;
-    const auto menuShown = [&](const std::string& name) {  // (epScript shows no menu: it has no name for one)
+    std::vector<const TriggerNode*> timerNodes, menuNodes, cardNodes;
+    // (epScript shows no menu and no command card: it has no name for one)
+    const auto shownBy = [&](const std::string& name, const std::vector<const char*>& defs, const char* param) {
         bool shown = false;
         std::function<void(const TriggerNode&)> in = [&](const TriggerNode& n) {
             if (!n.enabled) return;
             for (const auto& ch : n.children) in(ch);
             if (n.kind != TriggerNode::Kind::Trigger) return;
             eachCall(const_cast<TriggerNode&>(n), [&](TriggerCall& c) {  // (only looked at)
-                shown |= c.enabled && c.def == "act.menushow" && Gen::raw(c, *TriggerDef::find(c.def), "menu") == name;
+                shown |= c.enabled && std::find(defs.begin(), defs.end(), c.def) != defs.end() && Gen::raw(c, *TriggerDef::find(c.def), param) == name;
             });
         };
         for (const auto& r : roots) in(r);
@@ -627,7 +644,18 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                 g.menuNumbers[&n] = int(menuNodes.size()) + 1;
                 menuNodes.push_back(&n);
                 if (!options.turbo) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, n.name + " needs EUD Turbo. Turn it on in the project settings"});
-                if (!menuShown(n.name)) issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, "No trigger shows " + n.name + ". Add the action Show a text menu"});
+                if (!shownBy(n.name, {"act.menushow"}, "menu")) issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, "No trigger shows " + n.name + ". Add the action Show a text menu"});
+                return;
+            }
+            if (n.isCard()) {
+                g.cardNumbers[&n] = int(cardNodes.size()) + 1;
+                cardNodes.push_back(&n);
+                if (!options.turbo) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, n.name + " needs EUD Turbo. Turn it on in the project settings"});
+                if (n.variable.playerValues.empty() && !shownBy(n.name, {"act.cardshow", "act.cardset"}, "card"))
+                    issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, "No unit type and no trigger shows " + n.name + ". Select a unit type, or add the action Show a command card"});
+                for (const std::string& u : n.variable.playerValues)
+                    if (const int unit = std::atoi(u.c_str()); unit < 0 || unit >= kCardSets)
+                        issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, (size_t(unit) < map.unitNames.size() ? map.unitNames[size_t(unit)] : u) + " cannot show a command card. Use another unit type"});
                 return;
             }
             const std::string code = triggerVariableCode(n.name), holds = TriggerSet::paramFixed(n.variable.holds) ? "" : n.variable.holds;
@@ -731,7 +759,8 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                 break;
             }
             case TriggerVariable::Kind::Timer:
-            case TriggerVariable::Kind::Menu: break;  // (above)
+            case TriggerVariable::Kind::Menu:
+            case TriggerVariable::Kind::Card: break;  // (above)
             case TriggerVariable::Kind::UnitGroup: {  // how many, then each unit's address and its slot's generation
                 const int room = std::clamp(n.variable.size, 1, 1700);
                 decls += "const " + code + " = EUDArray(" + std::to_string(1 + 2 * room) + ");  // " + n.name + " (unit group, room for " + std::to_string(room) +
@@ -894,6 +923,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     });
     for (size_t i = 1; i < roots.size() && i < 3; ++i) defineUsed(roots[i]);
     for (const TriggerNode* m : menuNodes) useOwn(*m);
+    for (const TriggerNode* m : cardNodes) useOwn(*m);
     eachDefinition(*this, [&](const TriggerNode& n) {  // (one that no trigger uses: checked with its default values)
         if (Gen::hasFixed(n) && !g.copies.count(&n) && whereOf.count(&n)) define(copyOf(n, {}));
     });
@@ -934,6 +964,81 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         if (!clicks) issues.push_back({TriggerIssue::Level::Warning, m, nullptr, -1, "No line of " + m->name + " has an action. A click does nothing"});
         menus.push_back(std::move(menu));
     }
+    // The command cards: each button's text, its conditions, and a function with its actions, for the player that sees it.
+    std::vector<CardDecl> cards;
+    int cardRoom = 0;
+    const auto setGameButton = [](CardButton& b, const std::vector<uint32_t>& f) {
+        b.game = true, b.gameCondition = f[2], b.gameAction = f[3], b.gameConditionValue = uint16_t(f[4]), b.gameActionValue = uint16_t(f[5]);
+        b.gameText = uint16_t(f[6]), b.gameTextOff = uint16_t(f[7]);
+    };
+    std::map<int, const TriggerNode*> cardOfUnit;
+    for (const TriggerNode* m : cardNodes) {
+        CardDecl card;
+        card.name = m->name, card.function = functionName(m->name, "card_"), card.comment = g.nodeMark(*m);
+        std::istringstream comment(m->comment);
+        for (std::string line; std::getline(comment, line);) card.comment += "// " + line + "\n";
+        g.atMapStart = g.inMapStart = false;
+        for (const std::string& u : m->variable.playerValues) {
+            const int unit = std::atoi(u.c_str());
+            if (unit < 0 || unit >= kCardSets) continue;  // (an error: above)
+            if (const auto [it, fresh] = cardOfUnit.emplace(unit, m); !fresh) {
+                if (it->second != m)
+                    issues.push_back({TriggerIssue::Level::Error, m, nullptr, -1, (size_t(unit) < map.unitNames.size() ? map.unitNames[size_t(unit)] : u) + " shows " + it->second->name + " already. A unit type shows one command card"});
+                continue;
+            }
+            card.units.push_back(unit);
+        }
+        for (const TriggerNode& n : m->children) {
+            const TriggerDef* d = n.isButton() ? TriggerDef::find(TriggerNode::kCardButton) : nullptr;
+            if (!n.enabled || !d) continue;
+            CardButton b;
+            b.place = n.buttonPlace(), b.icon = std::clamp(std::atoi(n.buttonValue(TriggerNode::ButtonIcon).c_str()), 0, 65535);
+            const std::string key = n.buttonValue(TriggerNode::ButtonKey);
+            b.key = key == "esc" ? 27 : key.size() == 1 && key[0] >= 'a' && key[0] <= 'z' ? key[0] : 0;
+            b.hide = n.buttonValue(TriggerNode::ButtonOff) == "hide";
+            // One of the game's buttons, and the others that the unit has in the same place (Burrow and Unburrow: the game shows one of them).
+            std::vector<std::vector<uint32_t>> others;
+            if (const std::string game = n.buttonValue(TriggerNode::ButtonGame); !game.empty()) {
+                bool good = true;
+                std::stringstream parts(game);
+                for (std::string part; std::getline(parts, part, ';');) {
+                    std::vector<uint32_t> f;
+                    std::stringstream ss(part);
+                    for (std::string x; std::getline(ss, x, ',');) f.push_back(uint32_t(std::strtoul(x.c_str(), nullptr, 0)));
+                    good &= f.size() == 8 && others.size() < 3;
+                    others.push_back(std::move(f));
+                }
+                if (good) setGameButton(b, others[0]), others.erase(others.begin());
+                else others.clear(), issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "Select the game's button again"});
+            }
+            g.trigger = &n;
+            g.counters = g.unitLoops = 0;
+            g.paramList.clear(), g.paramNames.clear();
+            g.playerLoops = g.playerBase = 1;  // (the current player is the one that sees the card)
+            g.formatText(n.line[0], *d, b.format, b.values, b.before);
+            if (!b.values.empty()) cardRoom = std::max(cardRoom, g.textRoom(n.lineText()));
+            if (b.values.empty() && b.format.size() > size_t(kCardTextRoom))
+                issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "The tooltip is too long. Use " + std::to_string(kCardTextRoom) + " letters or fewer"});
+            std::string cond = g.conditions(n.conditions, "&&");
+            if (!g.asPlayerFns.empty()) functions += "// Conditions checked as another player\n" + std::exchange(g.asPlayerFns, {}) + "\n";
+            if (stripMarks(cond) != "Always()") b.condition = cond;
+            const std::string acts = b.game ? std::string() : g.actions(n.actions);
+            if (!acts.empty()) {
+                b.action = functionName(n.shownName(), card.function + "_");
+                functions += g.nodeMark(n) + "// " + m->name + ": a click on " + n.shownName() + "\nfunction " + b.action + "() {\n" + indentLines(acts, "    ") + "}\n\n";
+            } else if (!b.game) {
+                issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, "The button has no action. A click does nothing"});
+            }
+            g.playerLoops = g.playerBase = 0;
+            card.buttons.push_back(b);
+            for (const std::vector<uint32_t>& f : others) b.icon = int(f[1] & 0xFFFF), setGameButton(b, f), card.buttons.push_back(b);
+        }
+        if (card.buttons.empty()) issues.push_back({TriggerIssue::Level::Warning, m, nullptr, -1, m->name + " has no buttons"});
+        cards.push_back(std::move(card));
+    }
+    const CardCode cardParts = g.cardBlocks || !cards.empty() ? cardCode(cards, cardRoom) : CardCode{};
+    if (!cards.empty()) g.helpers.insert("refresh");
+    if (g.cardBlocks || !cards.empty()) g.helpers.insert("cardsets");
     if (!menus.empty()) g.menuBlocks = true;
     const MenuCode menuParts = g.menuBlocks ? menuCode(menus) : MenuCode{};
     if (g.menuBlocks) g.helpers.insert("clearmsg");
@@ -999,6 +1104,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             {"buttons", "sd_setButton sd_buttonMemory"},
             {"buttonorder", "sd_buttonOrder"},
             {"unitbuttons", "sd_unitButtons"},
+            {"cardsets", "sd_setShow sd_setBack"},
             {"min", "sd_min"},
             {"diff", "sd_diff"},
             {"clamp", "sd_clamp"},
@@ -1044,8 +1150,9 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     if (!timer.declarations.empty()) out += timer.declarations + "\n";
     if (g.textFx) out += textFxDeclarations(g.fxRoom) + "\n";
     if (!menuParts.declarations.empty()) out += menuParts.declarations + "\n";
+    if (!cardParts.declarations.empty()) out += cardParts.declarations + "\n";
     // Keys and mouse buttons the triggers read: euddraft's MSQC plugin fills these (Build writes its [MSQC] lines).
-    if (const std::string inputs = msqcDeclarations(stripMarks(functions + menuParts.functions + calls[1] + calls[2])); !inputs.empty())
+    if (const std::string inputs = msqcDeclarations(stripMarks(functions + menuParts.functions + cardParts.functions + calls[1] + calls[2])); !inputs.empty())
         out += "// Keyboard and mouse (sent to every player by euddraft's MSQC plugin; msqc_Here: this computer only)\n" + inputs + "\n";
     if (!pickedDecls.empty() || !g.globals.empty()) out += "// Units picked on the map, timers\n" + pickedDecls + g.globals + "\n";
     // The chat blocks. euddraft's chatEvent plugin gives the place of a new chat line of this computer's own player (each
@@ -1099,7 +1206,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         }
         out += "\n";
     }
-    functions += menuParts.functions;
+    functions += menuParts.functions + cardParts.functions;
     out += functions;
     out += "function onPluginStart() {\n";
     if (g.helpers.count("buttons")) {  // (a set that a variable names can be any: room for 32 of those)
@@ -1120,10 +1227,10 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     if (!picked.empty()) out += "    foreach (cu : EUDLoopCUnit()) {\n" + picked + "    }\n";
     if (!textStarts.empty())  // StringBuffer changes only the current player's copy: as each player, on their own computer
         out += "    const sd_cp = getcurpl();\n    setcurpl(getuserplayerid());\n" + textStarts + "    setcurpl(sd_cp);\n";
-    out += std::string(g.musicTracks ? "    sd_music.sd_musicLoad();\n" : "") + unitStarts + timer.starts + calls[1] + "}\n\n";
+    out += std::string(g.musicTracks ? "    sd_music.sd_musicLoad();\n" : "") + unitStarts + timer.starts + cardParts.start + calls[1] + "}\n\n";
     const bool mouse = (functions + calls[1] + calls[2]).find("msqc_Mouse") != std::string::npos;
     out += "function afterTriggerExec() {\n" + std::string(mouse ? "    msqc_keepMouse();\n" : "") + chatCycle + g.perCycle +
-           (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + timer.cycle + calls[2] + (g.textFx ? textFxCycle() : "") + menuParts.cycle + "}\n";
+           (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + timer.cycle + calls[2] + (g.textFx ? textFxCycle() : "") + menuParts.cycle + cardParts.cycle + "}\n";
     if (!g.copies.empty()) {
         mergeCopyIssues(g);
         for (auto& m : g.marks) {

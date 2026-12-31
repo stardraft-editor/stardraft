@@ -465,6 +465,105 @@ static void menuTests(const fs::path& dir) {
     const MenuSpan left = menuSpan("Close"), middle = menuSpan("\x13" "Close"), right = menuSpan("\x12" "Close");
     check(left.left == 0 && left.right == 62 && middle.left == 288 && middle.right == 459 && right.left == 576 && right.right == 853, "where a line can be clicked");
 }
+
+// --- Command cards (TRG-300 to TRG-311) -----------------------------------------------------------------------------------
+static void cardTests(const fs::path& dir) {
+    using Kind = TriggerVariable::Kind;
+    using N = TriggerNode;
+    const auto has = [](const std::string& code, const std::string& part) { return code.find(part) != std::string::npos; };
+    std::vector<TriggerIssue> is;
+    std::string err;
+    const auto button = [](int place, const std::string& text, std::vector<TriggerCall> conditions, std::vector<TriggerCall> actions) {
+        TriggerNode n = TriggerSet::newCardButton(place, text);
+        n.line[0].args[N::ButtonIcon] = "228";
+        n.conditions = std::move(conditions), n.actions = std::move(actions);
+        return n;
+    };
+    TriggerSet s;
+    TriggerNode gold = TriggerSet::newVariable("gold", Kind::PerPlayer), stock = TriggerSet::newVariable("stock", Kind::Number), shop = TriggerSet::newVariable("shop", Kind::Card),
+                more = TriggerSet::newVariable("more", Kind::Card);
+    check(shop.isCard() && !shop.isMenu() && shop.children.empty() && button(3, "x", {}, {}).isButton(), "a new command card has no buttons");
+    shop.variable.playerValues = {"0", "106"};
+    shop.children = {button(1, "Buy: {gold}\nof {stock}", {timerBlock("cond.compare", {"gold", ">=", "50"}), timerBlock("cond.compare", {"stock", ">=", "1"})},
+                            {timerBlock("act.setvar", {"Subtract", "50", "gold"}), timerBlock("act.setvar", {"Subtract", "1", "stock"})}),
+                     button(5, "More", {}, {timerBlock("act.cardshow", {"more", "current"})}), button(9, "", {}, {})};
+    shop.children[0].line[0].args[N::ButtonKey] = "q", shop.children[2].line[0].args[N::ButtonGame] = "9,228,4358144,4334656,0,0,664,0";
+    more.children = {button(9, "Back", {}, {timerBlock("act.cardback", {"current"})})};
+    s.roots[0].children = {gold, stock, shop, more};
+    const std::string text = s.text();
+    check(has(text, "\"type\": \"card\"") && has(text, "\"kind\": \"button\"") && s.save(dir / "cards.json", err), "a set with command cards saves");
+    TriggerSet back;
+    check(back.load(dir / "cards.json", err) && back.text() == text && back.roots[0].children[2].children[0].buttonValue(N::ButtonKey) == "q" &&
+              back.roots[0].children[2].variable.playerValues.size() == 2,
+          "a set with command cards loads and saves the same");
+
+    TriggerBuildOptions turbo, slow;
+    slow.turbo = false;
+    const std::string code = (is.clear(), s.generate({}, is, turbo));
+    check(is.empty(), "a command card of two unit types has no problems" + (is.empty() ? std::string() : ": " + is[0].message));
+    check(has(code, "v_gold[getcurpl()] >= 50") && has(code, "v_stock >= 1") && has(code, "v_gold[getcurpl()] -= 50;") && has(code, "v_stock -= 1;"),
+          "a button's conditions and actions use the player's own variable and the whole game's");
+    const std::vector<std::string> msqc = msqcLinesFor(code);
+    check(msqc.size() == 1 && has(msqc[0], "msqc_card_send") && has(msqc[0], "msqc_card_recv"), "a click goes to every computer");
+    check(!has((is.clear(), TriggerSet().generate({}, is, turbo)), "sd_card"), "a set with no command card has no code for them");
+    is.clear(), s.generate({}, is, slow);
+    check(hasIssue(is, "needs EUD Turbo"), "a command card needs EUD Turbo");
+    {  // two of the game's buttons in one place; a hotkey with no tooltip; names that end as the code's own; a unit type of the clicks
+        TriggerSet t = s;
+        TriggerNode& c = t.roots[0].children[2];
+        c.children[2].line[0].args[N::ButtonGame] = "1,228,4358144,4334656,0,0,664,0;1,229,4358145,4334657,0,0,665,0";
+        c.children[1].line[0].args[N::ButtonText].clear(), c.children[1].line[0].args[N::ButtonKey] = "w";
+        TriggerNode list = TriggerSet::newVariable("shop_list", Kind::Card);
+        list.children = {button(1, "tips", {}, {timerBlock("act.cardset", {"219", "more", "all"})})};
+        t.roots[0].children.push_back(list);
+        const std::string made = (is.clear(), t.generate({}, is, turbo));
+        check(has(made, "4334656") && has(made, "4334657"), "a button of the game keeps the other one of its place");
+        check(has(made, "sd_cardTip(4, 119, "), "a button with no tooltip has its hotkey");
+        check(has(made, "const card_shop__list = ") && has(made, "const card_shop_list__list = "), "the code's own names are no card's name");
+        check(hasIssue(is, "cannot show a command card"), "a unit type of the clicks cannot get a card");
+        TriggerSet moved = s;
+        check(moved.moveAll({{0, 2, 2}}, {0, 3}, 0).empty() && moved.text() == s.text(), "a button does not go to a place that is taken");
+    }
+
+    const auto problems = [&](const std::function<void(TriggerNode& card, TriggerSet& set)>& change) {
+        TriggerSet t = s;
+        change(t.roots[0].children[2], t);
+        is.clear();
+        t.generate({}, is, turbo);
+    };
+    problems([](TriggerNode& c, TriggerSet&) { c.variable.playerValues.clear(); });
+    check(hasIssue(is, "No unit type and no trigger shows shop", TriggerIssue::Level::Warning), "a card that nothing shows");
+    problems([](TriggerNode& c, TriggerSet&) { c.variable.playerValues.push_back("212"); });
+    check(hasIssue(is, "cannot show a command card"), "a unit type whose button set the cards use");
+    problems([](TriggerNode&, TriggerSet& t) { t.roots[0].children[3].variable.playerValues = {"0"}; });
+    check(hasIssue(is, "shows shop already"), "two cards for one unit type");
+    problems([](TriggerNode& c, TriggerSet&) { c.children[0].line[0].args[0] = std::string(500, 'x'); });
+    check(hasIssue(is, "The tooltip is too long"), "a tooltip that is too long");
+    problems([](TriggerNode& c, TriggerSet&) { c.children[0].actions.clear(); });
+    check(hasIssue(is, "The button has no action", TriggerIssue::Level::Warning) && !hasIssue(is, "no buttons", TriggerIssue::Level::Warning), "a button with no action");
+    problems([](TriggerNode& c, TriggerSet&) { c.children[2].line[0].args[N::ButtonGame] = "9,x"; });
+    check(hasIssue(is, "Select the game's button again"), "one of the game's buttons that cannot be read");
+    problems([](TriggerNode& c, TriggerSet&) { c.children[1].actions[0].args[0].clear(); });
+    check(hasIssue(is, "Select a command card"), "a block with no command card");
+
+    {  // a file that somebody edited: two buttons in one place, a place that is not there, a text menu's line
+        TriggerSet odd;
+        odd.roots[0].children = {TriggerSet::newVariable("c", Kind::Card)};
+        odd.roots[0].children[0].children = {button(5, "b", {}, {}), button(2, "a", {}, {}), button(5, "again", {}, {}), TriggerSet::newMenuLine("x")};
+        check(odd.save(dir / "cards_odd.json", err) && odd.load(dir / "cards_odd.json", err), "an edited file loads");
+        const auto& c = odd.roots[0].children[0].children;
+        check(c.size() == 2 && c[0].buttonPlace() == 2 && c[1].buttonPlace() == 5 && c[1].shownName() == "b", "a card has one button in a place, in the order of the places");
+    }
+    // Buttons stay in command cards, one in each place.
+    check(s.move({0, 2, 0}, {2}, 0).empty() && s.move({0, 0}, {0, 2}, 0).empty(), "a button stays in a card, and nothing else goes into one");
+    check(s.move({0, 2, 2}, {0, 3}, 0).empty(), "a button does not go where one is");
+    check(s.move({0, 2, 1}, {0, 3}, 1) == std::vector<int>{0, 3, 0} && s.at({0, 3})->children.size() == 2, "a button goes to its place in another card");
+    s.renameVariable("gold", "money");
+    check(has(s.text(), "Buy: {money}"), "a renamed variable is renamed in a tooltip");
+    TriggerObjectRef o;
+    o.kind = TriggerObjectRef::Kind::Variable, o.name = "money";
+    check(triggerUsesOf(s, o).size() == 3, "the uses of a variable in a card's buttons: " + std::to_string(triggerUsesOf(s, o).size()));
+}
 static void timerTests(const fs::path& dir) {
     using Kind = TriggerVariable::Kind;
     const auto has = [](const std::string& code, const std::string& part) { return code.find(part) != std::string::npos; };
@@ -816,7 +915,7 @@ int main(int argc, char** argv) {
                 if (d.param(p.type.substr(8)) < 0) unknownTypes.insert(d.id + ":" + p.type);
             } else if (!triggerType(p.type)) unknownTypes.insert(p.type);
             else if (!triggerTypeClear(p.type)) ++unclear;
-            if (d.sentence.find("{" + p.name + "}") == std::string::npos) unknownTypes.insert(d.id + ":" + p.name + " not in its sentence");
+            if (d.id != TriggerNode::kCardButton && d.sentence.find("{" + p.name + "}") == std::string::npos) unknownTypes.insert(d.id + ":" + p.name + " not in its sentence");
         }
     }
     check(conds >= 30 && acts >= 60, "the library: " + std::to_string(conds) + " conditions, " + std::to_string(acts) + " actions");
@@ -3443,6 +3542,7 @@ H1: 00
     timerTests(dir);
     textFxTests();
     menuTests(dir);
+    cardTests(dir);
     std::printf("%d failures\n", failures);
     return failures ? 1 : 0;
 }

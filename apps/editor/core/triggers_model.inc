@@ -349,7 +349,7 @@ void trigOwnNamesUnique(const std::vector<int>& path) {
     std::set<std::string> names;
     std::function<void(TriggerNode&, bool)> walk = [&](TriggerNode& n, bool change) {
         if (&n == node && !change) return;
-        if (n.kind == TriggerNode::Kind::Trigger) {
+        if (n.kind == TriggerNode::Kind::Trigger && !n.isLine()) {
             const std::string base = n.name;
             for (int k = 2; change && names.count(n.name); ++k) n.name = base + " " + std::to_string(k);
             names.insert(n.name);
@@ -360,18 +360,33 @@ void trigOwnNamesUnique(const std::vector<int>& path) {
     walk(*node, true);
 }
 
-// Where something that is no menu line goes when a line is selected: after its menu.
+// Where something that is no menu line goes when a line (or a command card's button) is selected: after its menu.
 std::vector<int> trigOutOfMenu(std::vector<int> at) {
     if (const TriggerNode* n = gTE.set.at(at); n && n->isLine()) at.pop_back();
     return at;
 }
-// Whether lines can go into the menu that `at` is, or is a line of (with a message when they cannot).
-bool trigLinesFit(const std::vector<int>& at, size_t count) {
+// Whether `line` can be in `n`: a line in a text menu, a button in a command card.
+bool trigHolds(const TriggerNode& n, const TriggerNode& line) { return line.isButton() ? n.isCard() : line.isLine() && n.isMenu(); }
+// Whether lines can go into the menu that `at` is, or is a line of (with a message when they cannot). `button`: a command card's.
+bool trigLinesFit(const std::vector<int>& at, size_t count, bool button) {
     const TriggerNode* n = gTE.set.at(at);
     if (n && n->isLine()) n = gTE.set.at(std::vector<int>(at.begin(), at.end() - 1));
+    if (button) {
+        if (!n || !n->isCard()) return setMessage(L"Select a command card first"), false;
+        if (n->children.size() + count > size_t(TriggerVariable::kCardPlaces)) return setMessage(L"A command card has at most 9 buttons"), false;
+        return true;
+    }
     if (!n || !n->isMenu()) return setMessage(L"Select a text menu first"), false;
     if (n->children.size() + count > size_t(TriggerVariable::kMenuLines)) return setMessage(L"A text menu has at most 11 lines"), false;
     return true;
+}
+// A button that goes into a card: in its own place, or the first free one when a button is there. Returns its index.
+int trigPlaceButton(const TriggerNode& card, TriggerNode& button) {
+    int place = button.buttonPlace();
+    for (int p = 1; card.buttonAt(place) && p <= TriggerVariable::kCardPlaces; ++p)
+        if (!card.buttonAt(p)) place = p;
+    button.line[0].args[TriggerNode::ButtonPlace] = std::to_string(place);
+    return TriggerSet::cardIndex(card, place);
 }
 
 // Inserts a node: inside a category or folder, or after a trigger or variable (in its parent). Returns its path.
@@ -381,8 +396,9 @@ std::vector<int> trigInsertNode(std::vector<int> at, TriggerNode node) {  // (a 
     if (!n) return {};
     std::vector<int> parent = at;
     int index = -1;
-    if (n->kind == TriggerNode::Kind::Trigger || (n->kind == TriggerNode::Kind::Variable && !(node.isLine() && n->isMenu()))) parent.pop_back(), index = at.back() + 1;
+    if (n->kind == TriggerNode::Kind::Trigger || (n->kind == TriggerNode::Kind::Variable && !trigHolds(*n, node))) parent.pop_back(), index = at.back() + 1;
     TriggerNode* p = gTE.set.at(parent);
+    if (node.isButton()) index = trigPlaceButton(*p, node);
     if (index < 0) index = int(p->children.size());
     p->children.insert(p->children.begin() + index, std::move(node));
     std::vector<int> path = parent;
@@ -453,7 +469,7 @@ std::string trigTypeBaseName(const std::string& type) {
 // `what`: the value of an item of trigVariableKindItems.
 void trigAddVariable(std::vector<int> at, const std::string& what) {
     at = trigOutOfMenu(std::move(at));
-    static const char* bases[] = {"number", "flag", "perPlayer", "list", "unit", "CONSTANT", "text", "units", "timer", "menu"};
+    static const char* bases[] = {"number", "flag", "perPlayer", "list", "unit", "CONSTANT", "text", "units", "timer", "menu", "card"};
     static_assert(std::size(bases) == TriggerVariable::kKinds, "a name for each kind of variable");
     TriggerNode* n = gTE.set.at(at);
     if (!n) return;
@@ -523,7 +539,7 @@ void trigDelete(const std::vector<int>& path) {
     if (!gSelfTest) {
         const std::wstring what = n->kind == TriggerNode::Kind::Folder ? L"the folder \"" + widen(n->name) + L"\" and everything in it"
                                 : n->kind == TriggerNode::Kind::Variable ? tr(L"the variable \"") + widen(n->name) + L"\""
-                                : tr(n->isLine() ? L"the line \"" : L"the trigger \"") + widen(n->shownName()) + L"\"";
+                                : tr(n->isButton() ? L"the button \"" : n->isLine() ? L"the line \"" : L"the trigger \"") + widen(n->shownName()) + L"\"";
         if (!trigAskDelete(tr(L"Delete ") + what + L"?")) return;
     }
     gTE.set.remove(path);
@@ -1072,22 +1088,24 @@ void trigCopy(bool cut) {
 // Several nodes at `at` (as trigInsertNode takes it; behind: after it, also when it is a folder), one after the other with no gap:
 // one undo step; they are chosen then.
 void trigInsertNodes(std::vector<int> at, std::vector<TriggerNode> nodes, bool behind = false) {
-    const bool lines = !nodes.empty() && nodes[0].isLine();
-    std::erase_if(nodes, [&](const TriggerNode& n) { return n.isLine() != lines; });
-    if (lines && !trigLinesFit(at, nodes.size())) return;
+    const bool lines = !nodes.empty() && nodes[0].isLine(), buttons = lines && nodes[0].isButton();
+    std::erase_if(nodes, [&](const TriggerNode& n) { return n.isLine() != lines || n.isButton() != buttons; });
+    if (lines && !trigLinesFit(at, nodes.size(), buttons)) return;
     if (!lines) at = trigOutOfMenu(std::move(at));
     std::vector<std::vector<int>> added;
     for (TriggerNode& node : nodes) {
         const TriggerNode* n = gTE.set.at(at);
         std::vector<int> parent = at;
-        const bool after = behind || !added.empty() || n->kind == TriggerNode::Kind::Trigger || (n->kind == TriggerNode::Kind::Variable && !(lines && n->isMenu()));
+        const bool after = (behind && !trigHolds(*n, node)) || !added.empty() || n->kind == TriggerNode::Kind::Trigger || (n->kind == TriggerNode::Kind::Variable && !trigHolds(*n, node));
         if (after) parent.pop_back();
         TriggerNode* p = gTE.set.at(parent);
         if (!lines) node.name = trigUniqueName(*p, node.name, node.kind == TriggerNode::Kind::Variable);
-        const int index = after ? at.back() + 1 : int(p->children.size());
+        const int index = buttons ? trigPlaceButton(*p, node) : after ? at.back() + 1 : int(p->children.size());
         p->children.insert(p->children.begin() + index, std::move(node));
         at = parent, at.push_back(index);
         trigOwnNamesUnique(at);
+        if (buttons)  // (a button goes in its place: those after it moved)
+            for (auto& was : added) was.back() += was.back() >= index;
         added.push_back(at);
     }
     trigSave();
@@ -1120,7 +1138,7 @@ void trigDuplicate() {
     }
     TriggerNode node = *n;
     std::vector<int> parent(gTE.sel.begin(), gTE.sel.end() - 1);
-    if (node.isLine() ? !trigLinesFit(gTE.sel, 1) : false) return;
+    if (node.isLine() && !trigLinesFit(gTE.sel, 1, node.isButton())) return;
     if (!node.isLine()) node.name = trigUniqueName(*gTE.set.at(parent), node.name, node.kind == TriggerNode::Kind::Variable);
     const std::vector<int> path = trigInsertNode(gTE.sel, std::move(node));
     trigSave();
@@ -1143,7 +1161,7 @@ void trigPaste() {
         return setMessage(tr(L"Pasted ") + std::to_wstring(gTrigClip.nodes.size()) + tr(L" items"));
     }
     TriggerNode node = gTrigClip.nodes[0];
-    if (node.isLine() && !trigLinesFit(gTE.sel, 1)) return;
+    if (node.isLine() && !trigLinesFit(gTE.sel, 1, node.isButton())) return;
     std::vector<int> parent = trigOutOfMenu(gTE.sel);
     if (const TriggerNode* at = gTE.set.at(parent); at->kind == TriggerNode::Kind::Trigger || at->kind == TriggerNode::Kind::Variable) parent.pop_back();
     if (!node.isLine()) node.name = trigUniqueName(*gTE.set.at(parent), node.name, node.kind == TriggerNode::Kind::Variable);

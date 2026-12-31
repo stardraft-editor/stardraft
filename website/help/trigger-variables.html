@@ -13,6 +13,7 @@
 <tr><td>A number that never changes, and that you use in many places: a price</td><td><a href="#constant">Constant</a></td></tr>
 <tr><td>A time that counts by itself: the next wave</td><td><a href="#timer">Timer</a></td></tr>
 <tr><td>Lines on the screen that players click: a shop</td><td><a href="#text-menu">Text menu</a></td></tr>
+<tr><td>Buttons of a unit that do what you want: a hero's upgrades</td><td><a href="#command-card">Command card</a></td></tr>
 <tr><td>Many values of one sort: the size of each wave</td><td><a href="#list">List</a></td></tr>
 <tr><td>One value for each player: each player's gold</td><td><a href="#player-array">Player array</a></td></tr>
 </table>
@@ -107,6 +108,20 @@
 </ul>
 <p><strong>Example:</strong> a text menu shop with the line "Marine: 50 gold". It can be clicked when gold is at least 50. When it is clicked, subtract 50 from gold and create a Marine for the current player.</p>
 <p><strong>Watch out:</strong> a player sees one menu at a time. The menu uses the message lines, so it covers chat and other texts there. In the game, the click also goes to the map below the text.</p>
+<h2 id="command-card">Command card</h2>
+<p>The 9 buttons that a player sees when they select a unit. Each button has its own icon, tooltip, hotkey and actions. The project needs EUD Turbo.</p>
+<ul>
+<li>Click Add unit type to select the units that show the card. All players see it from map start.</li>
+<li>Click an empty place to add a button, and type its tooltip. Drag a button to move it.</li>
+<li>Below the card, add the actions of the selected button at When it is clicked. The current player is the player who clicked.</li>
+<li>Add conditions at Can be clicked when. While they are false, the button is gray. To hide it, change Else to Hidden.</li>
+<li>Button puts one of the game's own buttons on the card: Move, Stop, Attack. To start from a unit's buttons, make a card and click Copy buttons of a unit type.</li>
+<li>The tooltip, the conditions and the actions can use all your variables, as in a <a href="#text-menu">text menu</a>.</li>
+<li>For a second page, make another card. A button opens it with <a href="eud-triggers.html#act-cardshow">Show a command card</a>, and a button on it closes it with <a href="eud-triggers.html#act-cardback">Go back to the unit's command card</a>.</li>
+<li>To give a unit type other buttons later in the game, use <a href="eud-triggers.html#act-cardset">Set a unit type's command card</a>.</li>
+</ul>
+<p><strong>Example:</strong> a command card hero for Jim Raynor (Marine), with Move, Stop and Attack, and a button "Heal: 30 gold". It can be clicked when gold is at least 30. When it is clicked, subtract 30 from gold and set the hero's hit points.</p>
+<p><strong>Watch out:</strong> the card shows only while all the units that the player has selected show the same card.</p>
 <h2 id="local">Variables that only one trigger needs</h2>
 <p><a href="eud-triggers.html#act-newvar">New local variable</a> is an action. Its variable is there only for the actions after it in the same list, and it starts again from its value each time. Use it for a count or a sum inside one trigger. To keep a value from one trigger cycle to the next, use a variable in Definitions.</p>
 <p><strong>Example:</strong> "new number count = 0", then For each unit with "change count: add 1", then display "You have {count} units".</p>

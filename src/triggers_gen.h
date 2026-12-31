@@ -9,6 +9,7 @@
 #include "stardraft/game_time.h"
 #include "stardraft/media.h"
 #include "stardraft/msqc.h"
+#include "stardraft/trigger_cards.h"
 #include "stardraft/trigger_menus.h"
 #include "stardraft/trigger_text_fx.h"
 #include "stardraft/trigger_timers.h"
@@ -256,6 +257,7 @@ struct Gen {
     std::map<std::pair<std::string, std::string>, int> chatNumbers;
     int fxRoom = 0;                            // the bytes of the longest text with an effect
     bool textFx = false;                       // a text with an effect (trigger_text_fx.h): a text on a line stops it
+    bool cardBlocks = false;                   // a block of the command cards (trigger_cards.h)
     bool menuBlocks = false;                   // a block of the text menus (trigger_menus.h)
     bool music = false;                        // Play music: the music's player in afterTriggerExec
     bool musicTracks = false;                  // Play music track and the others: generated/sdmusic.eps (media.h)
@@ -1001,6 +1003,7 @@ struct Gen {
         };
         if (type == "Flag" || type == "FlagTarget") return var.kind == TriggerVariable::Kind::Flag ? code : wrong("flag");
         if (type == "MenuTarget") return var.kind == TriggerVariable::Kind::Menu ? code : wrong("text menu");
+        if (type == "CardTarget") return var.kind == TriggerVariable::Kind::Card ? code : wrong("command card");
         if (type == "TimerTarget") return var.kind == TriggerVariable::Kind::Timer ? code : wrong("timer");
         if (type == "UnitTarget") {
             if (var.kind != TriggerVariable::Kind::Unit) return wrong("unit variable");
@@ -1143,6 +1146,12 @@ struct Gen {
             menuBlocks = true;
             const std::string player = playerNumber(c, d->param("player"), raw(c, *d, "player"));
             return n ? "(sd_menuOpen[" + player + "] == " + std::to_string(n) + ")" : "Never()";
+        }
+        if (d->id == "cond.cardopen") {
+            const int n = cardNumber(c, *d);
+            cardBlocks = true;
+            const std::string player = playerNumber(c, d->param("player"), raw(c, *d, "player"));
+            return n ? "(sd_cardNow[" + player + "] == " + std::to_string(n) + ")" : "Never()";
         }
         if (d->id == "cond.timer") {
             const std::string place = timerPlace(c, *d), state = arg(c, *d, "state");
@@ -1416,6 +1425,26 @@ struct Gen {
         const auto n = it == vars.end() ? menuNumbers.end() : menuNumbers.find(it->second);
         return n == menuNumbers.end() ? 0 : n->second;
     }
+    std::map<const TriggerNode*, int> cardNumbers;  // the same for the command cards
+    int cardNumber(const TriggerCall& c, const TriggerDef& d) {
+        const std::string name = raw(c, d, "card");
+        if (name.empty()) return issue(TriggerIssue::Level::Error, &c, d.param("card"), "Select a command card"), 0;
+        target(c, d.param("card"), "CardTarget", name);  // (its check)
+        const auto it = vars.find(name);
+        const auto n = it == vars.end() ? cardNumbers.end() : cardNumbers.find(it->second);
+        return n == cardNumbers.end() ? 0 : n->second;
+    }
+    // The room that a text with values takes: eudplib writes each part in whole groups of 4 bytes; a text variable has 4 for each of its letters.
+    int textRoom(const std::string& text) const {
+        int room = 16;
+        for (const auto& p : triggerTextParts(text)) {
+            const auto tv = p.kind == TriggerTextPart::Kind::Expression ? vars.find(p.text) : vars.end();
+            room += p.kind == TriggerTextPart::Kind::Words ? 2 * int(p.text.size()) + 8
+                    : tv != vars.end() && tv->second->variable.kind == TriggerVariable::Kind::Text ? 4 * std::clamp(tv->second->variable.size, 1, TriggerVariable::kTextRoomMax) + 8
+                    : p.format == "s" || p.format == "t" ? 1024 : 64;
+        }
+        return room;
+    }
     std::string actionBody(const TriggerCall& c) {
         const TriggerDef* d = TriggerDef::find(c.def);
         if (!d || d->condition || d->value) {
@@ -1664,7 +1693,7 @@ struct Gen {
             return "sd_unitButtons(" + u + ", " + s + ");" + tag + "\n";
         }
         // EUD Editor 3's BtnRefresh: a unit made for an instant has the game build the card again. The unit is a
-        // Kakaru of Player 12 (neutral; EUD Editor 3 makes an Interceptor of Player 8), at Anywhere; its remove timer
+        // Kakaru of Player 8 (a unit of Player 12 does not do it in Remastered), at Anywhere; its remove timer
         // takes it away on the next frame. Its StarEdit availability flags (units.dat, 0x661518 + 2 * 94) allow it for
         // the CreateUnit and are put back after it (made or not). Nothing is made when every unit slot is used.
         if (id == "act.refreshbuttons") {
@@ -1690,14 +1719,7 @@ struct Gen {
             if (id == "act.textfxhide") return "sd_fxHide(" + at + out + ", " + frames("ms", 1) + ");" + tag + "\n";
             std::string fmt, values, before;
             formatText(c, *d, fmt, values, before);
-            int room = 16;  // (eudplib writes each part in whole groups of 4 bytes; a text variable has 4 for each of its letters)
-            for (const auto& p : triggerTextParts(raw(c, *d, "text"))) {
-                const auto tv = p.kind == TriggerTextPart::Kind::Expression ? vars.find(p.text) : vars.end();
-                room += p.kind == TriggerTextPart::Kind::Words ? 2 * int(p.text.size()) + 8
-                        : tv != vars.end() && tv->second->variable.kind == TriggerVariable::Kind::Text ? 4 * std::clamp(tv->second->variable.size, 1, TriggerVariable::kTextRoomMax) + 8
-                        : p.format == "s" || p.format == "t" ? 1024 : 64;
-            }
-            fxRoom = std::max(fxRoom, room);
+            fxRoom = std::max(fxRoom, textRoom(raw(c, *d, "text")));
             // (every computer makes the text: a value in it that changes the game, as a random number, does so on all of them)
             return before + "sprintf(sd_fxNew, " + quote(fmt) + values + ");" + tag + "\nsd_fxShow(" + at + choice("in", textFxIn(raw(c, *d, "in"))) + ", " +
                    choice("hold", textFxHold(raw(c, *d, "hold"))) + ", " + out + ", " + choice("colors", textFxColors(raw(c, *d, "colors"))) + ", " + frames("ms", 1) + ", " + frames("s", 1000) + ");\n";
@@ -1712,6 +1734,19 @@ struct Gen {
             const std::string call = "sd_menuShow(";
             if (all) return "for (var plMenu = 0; plMenu < 8; plMenu++) " + call + "plMenu, " + std::to_string(n) + ");" + tag + "\n";
             return call + "getcurpl(), " + std::to_string(n) + ");" + tag + "\n";
+        }
+        if (id == "act.cardshow" || id == "act.cardback" || id == "act.cardset" || id == "act.cardreset") {
+            const bool gives = id == "act.cardset" || id == "act.cardreset";
+            const int n = d->param("card") >= 0 ? cardNumber(c, *d) : 0;
+            if (d->param("card") >= 0 && !n) return "";
+            if (raw(c, *d, "to") == "current" && noCurrentPlayer())
+                issue(TriggerIssue::Level::Warning, &c, d->param("to"), "\"the current player\" has a value only in For each player");
+            cardBlocks = true;
+            if (const std::string type = gives ? raw(c, *d, "unit") : ""; !type.empty() && type.size() < 4 && type.find_first_not_of("0123456789") == std::string::npos && std::atoi(type.c_str()) >= kCardSets)
+                issue(TriggerIssue::Level::Error, &c, d->param("unit"), "This unit type cannot show a command card. Use another unit type");
+            const std::string unit = gives ? arg(c, *d, "unit") : "", end = std::to_string(n) + ");" + tag + "\n";
+            const auto call = [&](const std::string& p) { return gives ? "sd_cardGive(" + p + ", " + unit + ", " + end : "sd_cardShow(" + p + ", " + end; };
+            return all ? "for (var plCard = 0; plCard < 8; plCard++) " + call("plCard") : call("getcurpl()");
         }
         if (id == "act.clearmessages") {  // a text that shows nothing on each of the 11 message lines (not the center line)
             helpers.insert("clearmsg");

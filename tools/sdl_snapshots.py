@@ -6645,6 +6645,35 @@ CASES += [("menus-page", MENUS + ["--trig", "0:1", "{menus}"], "map"),
           ("menus-blocks", MENUS + ["--trig", "2:0", "{menus}"], "map")]
 # Typing in the lines: at the end of one, Enter and a new one; a color for the text typed next; a row under the last line;
 # Backspace in the empty line; and Undo of the typing.
+# Command cards (TRG-300 to TRG-311): the page of a card, of a button, of one of the game's buttons, an empty card, the light theme, a
+# small window and a trigger with the blocks.
+CASES += [("cards-page", MENUS + ["--trig", "0:1", "{cards}"], "map"),
+          ("cards-button", MENUS + ["--trig", "0:1:2", "{cards}"], "map"),
+          ("cards-button-light", MENUS + ["--theme", "light", "--trig", "0:1:2", "{cards}"], "map"),
+          ("cards-button-small", ["--size", "1000x640", "--workspace", "triggers", "--trig", "0:1:2", "{cards}"], "map"),
+          ("cards-game", MENUS + ["--trig", "0:1:0", "{cards}"], "map"),
+          ("cards-empty", MENUS + ["--trig", "0:3", "{cards}"], "map"),
+          ("cards-blocks", MENUS + ["--trig", "2:0", "{cards}"], "map")]
+# A new button that is typed, a button dragged to a free place and to one that has a button, the wheel on the hotkey, one of the game's
+# buttons, the buttons of a unit type, a deleted button, a copy (it goes to a free place), and Undo.
+CASES += [("cards-new", MENUS + ["--script", "{script:cardnew}", "--trig", "0:1", "{cards}"], "map"),
+          ("cards-drag", MENUS + ["--trig", "0:1:2", "--drag", "546,219-421,343", "{cards}"], "map"),
+          ("cards-swap", MENUS + ["--trig", "0:1:2", "--drag", "546,219-484,219", "{cards}"], "map"),
+          ("cards-wheel", MENUS + ["--trig", "0:1:2", "--wheel", "800,229,0,-1", "{cards}"], "map"),
+          ("cards-pick-game", MENUS + ["--trig", "0:1:4", "--click", "800,201", "--type", "patrol", "--key", "Enter", "{cards}"], "map"),
+          ("cards-copy-unit", MENUS + ["--trig", "0:3", "--click", "680,205", "--type", "terran marine", "--key", "Enter", "{cards}"], "map"),
+          ("cards-delete", MENUS + ["--trig", "0:1:2", "--box", "0", "--click", "546,219", "--key", "Del", "{cards}"], "map"),
+          ("cards-duplicate", MENUS + ["--trig", "0:1:2", "--click", "200,230", "--key", "Ctrl+D", "{cards}"], "map"),
+          ("cards-undo", MENUS + ["--script", "{script:cardundo}", "--trig", "0:1:2", "{cards}"], "map")]
+SCRIPTS["cardnew"] = """click 421,281
+type Fire
+wait 900
+"""
+SCRIPTS["cardundo"] = """drag 546,219-421,343
+wait 100
+command edit.undo
+wait 300
+"""
 SCRIPTS["menutype"] = """click 1000,222
 key End
 type  now
@@ -9122,6 +9151,35 @@ def check_menu(row, *lines):  # the selected row, and the texts of the rows (the
     return check
 
 
+def check_card(selected, *buttons):  # the place that is selected (0: none), and (place, words of its line) of each button
+    def check(output):
+        shown = output[output.rfind("command card units"):]
+        got = re.findall(r"^  place (\d)(\*?): (.*)$", shown, re.M)
+        at = [int(p) for p, star, _ in got if star]
+        ok = [int(p) for p, _, _ in got] == [p for p, _ in buttons] and all(w in t for (_, _, t), (_, w) in zip(got, buttons)) and at == ([selected] if selected else [])
+        return None if ok else f"the card: {got}"
+    return check
+
+
+HERO = {1: "game 1,228,", 2: "Dig for gold", 3: "Heal", 5: "Secret", 9: "More"}
+
+
+def hero_card(selected, **changes):  # HERO with p<place>="words" changed (None: gone)
+    card = {**HERO, **{int(k[1:]): v for k, v in changes.items()}}
+    return check_card(selected, *sorted((p, w) for p, w in card.items() if w))
+
+
+CHECKS.update({
+    "cards-new": hero_card(4, p4="Fire"),
+    "cards-drag": hero_card(7, p3=None, p7="Heal"),
+    "cards-swap": hero_card(2, p2="Heal", p3="Dig for gold"),
+    "cards-wheel": hero_card(3, p3='key "x"'),
+    "cards-pick-game": hero_card(9, p9="game "),
+    "cards-copy-unit": lambda o: None if re.search(r"command card units 0\r?\n(  place \d: icon \d+ key \"\" gray game .*\r?\n?){5,}", o) else "the marine's buttons are not in the card",
+    "cards-delete": hero_card(0, p3=None),
+    "cards-duplicate": hero_card(4, p4="Heal"),
+    "cards-undo": hero_card(3),
+})
 SHOP_LINES = [(0, "<03>Shop: <04>{gold}<03> gold"), (2, "Marine: 50 gold"), (3, "Medic: 75 gold  <05>{stock} left"), (4, "More"), (5, "Close")]
 CHECKS.update({
     "menus-type": check_menu(3, SHOP_LINES[0], (2, "Marine: 50 gold now"), (3, "Firebat"), (4, "Medic: 75 gold  <05>{stock} left"), (5, "More"), (6, "Close")),
@@ -10414,6 +10472,50 @@ def write_menu_project(folder, map_path):
         json.dump(doc, f, indent=1)
 
 
+def write_card_project(folder, map_path):
+    # A hero's command card (a game button, a price, a hidden button, a second page), and a trigger that opens the second page.
+    if os.path.exists(folder):
+        return
+    os.makedirs(folder)
+    shutil.copyfile(map_path, os.path.join(folder, "Cards.scx"))
+    with open(os.path.join(folder, "project.stardraft"), "w", encoding="utf-8") as f:
+        f.write("[project]\nname: Cards\nmap: Cards.scx\noutput: Cards_EUD.scx\n\n[eudTurbo]\n\n[generated/triggers.eps]\n")
+
+    def block(kind, **values):
+        return {"type": kind, "args": values}
+
+    def button(place, icon, text, key="", off="gray", game="", conditions=(), actions=()):
+        return {"kind": "button", "text": [block("act.cardbutton", text=text, place=str(place), icon=str(icon), key=key, off=off, game=game)],
+                "conditions": list(conditions), "actions": list(actions)}
+
+    def card(name, units, buttons):
+        return {"kind": "variable", "name": name, "type": "card", "size": 8, "initial": "", "values": [str(u) for u in units], "children": buttons}
+
+    def have(n):
+        return block("cond.compare", a="gold", cmp=">=", b=str(n))
+
+    def change(how, n, var):
+        return block("act.setvar", mod=how, value=str(n), var=var)
+
+    doc = {"format": "stardraft-triggers", "version": 10, "categories": [
+        {"kind": "category", "id": "definitions", "name": "Definitions", "children": [
+            {"kind": "variable", "name": "gold", "type": "perplayer", "size": 8, "initial": "0"},
+            card("hero", [0, 20], [
+                button(1, 228, "", game="1,228,4358080,4334656,0,0,664,0"),
+                button(2, 236, "\x04Dig for gold\nYou have \x03{gold}\x04 gold.", key="q", actions=[change("Add", 10, "gold")]),
+                button(3, 238, "\x04Heal: 30 gold", key="w", conditions=[have(30)], actions=[change("Subtract", 30, "gold")]),
+                button(5, 240, "\x04Secret", key="e", off="hide", conditions=[have(500)]),
+                button(9, 241, "\x04More", key="r", actions=[block("act.cardshow", card="more", to="current")])]),
+            card("more", [], [button(9, 236, "\x04Back", key="esc", actions=[block("act.cardback", to="current")])]),
+            card("empty", [], [])]},
+        {"kind": "category", "id": "map_start", "name": "On map start", "children": []},
+        {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [
+            {"kind": "trigger", "name": "Open more", "conditions": [block("cond.cardopen", card="more", player="P1")],
+             "actions": [block("act.cardshow", card="more", to="P1"), block("act.cardset", unit="0", card="hero", to="P1"), block("act.cardreset", unit="0", to="all")]}]}]}
+    with open(os.path.join(folder, "triggers.json"), "w", encoding="utf-8") as f:
+        json.dump(doc, f, indent=1)
+
+
 def write_timer_project(folder, map_path):
     # Three timers (one that nothing starts and that is shorter than a cycle) and a trigger with each of their blocks.
     if os.path.exists(folder):
@@ -10767,7 +10869,7 @@ def main():
         if os.path.exists(png):
             os.replace(png, png + ".old")  # (a PNG from an earlier run does not count; never deleted)
         cmd = [a.exe]
-        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{snapmap}", "{protectedmap}", "{koreanmap}", "{timers}", "{menus}", "{buttons}", "{errproject}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
+        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{snapmap}", "{protectedmap}", "{koreanmap}", "{timers}", "{menus}", "{cards}", "{buttons}", "{errproject}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
         # {newdir}: a new empty folder in --out for each run (a folder is never deleted)
         newdir = tempfile.mkdtemp(prefix=name + "-", dir=a.out) if any("{newdir}" in x for x in args) else ""
         # {kodir}: the same, its name in Korean with spaces (a path that is not ASCII: the save and the open)
@@ -10832,6 +10934,9 @@ def main():
         menus = os.path.join(a.out, "menus")
         if any("{menus}" in x for x in args):
             write_once(menus, lambda: write_menu_project(menus, a.map))
+        cards = os.path.join(a.out, "cards")
+        if any("{cards}" in x for x in args):
+            write_once(cards, lambda: write_card_project(cards, a.map))
         if any("{timers}" in x for x in args):
             write_once(timers, lambda: write_timer_project(timers, a.map))
         typed = os.path.join(a.out, "typed")
@@ -11004,7 +11109,7 @@ def main():
         paths = dict(map2=map2, snapmap=os.path.join(ROOT, "tools", "tests", "data", "snapshots", "map.scx"), errproject=errproject, brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, xmlmod=xmlmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, protectedmap=protectedmap, koreanmap=koreanmap, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, sheetpng=sheetpng, dotpng=dotpng, wirepng=wirepng, photojpg=photojpg, photopng=photopng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, htmllong=htmllong, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
-                     timers=os.path.join(timers, "project.stardraft"), menus=os.path.join(menus, "project.stardraft"), buttons=os.path.join(buttons, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), typededit=os.path.join(typededit, "project.stardraft"), typedlocs=os.path.join(typededit, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),
+                     timers=os.path.join(timers, "project.stardraft"), menus=os.path.join(menus, "project.stardraft"), cards=os.path.join(cards, "project.stardraft"), buttons=os.path.join(buttons, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), typededit=os.path.join(typededit, "project.stardraft"), typedlocs=os.path.join(typededit, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),
                      heroes=os.path.join(heroes, "project.stardraft"))
 
         def script(m):  # {script:<name>}: SCRIPTS[name] with the paths, as a file in --out
