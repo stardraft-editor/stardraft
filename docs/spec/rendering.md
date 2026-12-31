@@ -386,6 +386,7 @@ Other files of this area:
 - `shaders/solid.hlsl`: solid rectangles, lines and text glyph quads.
 - `shaders/recolor.hlsl`: a mod's palette recolor over the drawn map.
 - `shaders/downsample.hlsl`: box filter of a block-compressed atlas into an RGBA target.
+- `shaders/palette.hlsl`: the SD tiles in the palette's colors, for the water and lava that move.
 - `apps/common/wintypes.h`: the plain Win32 value types that the portable code uses.
 - `apps/common/desktop_xdg.h`: the XDG desktop parts (Linux and the BSDs).
 - `apps/editor/mac_app_delegate.h`: macOS: the app delegate.
