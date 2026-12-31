@@ -469,7 +469,7 @@ also the lines of the boxes and the scroll bars); the frames keep their material
 SHL-91: General's Mouse section has the choice of what holding the middle button does (scroll, or drag the map). Keyboard shortcuts is
 one view that fills the tab (SHL-131).
 
-SHL-92: Map has Smooth zoom and Smooth pan, Map layers (off by default, OBJ-109), Unit names, Map unit limit (one number for standard maps and one for EUD
+SHL-92: Map has Smooth zoom and Smooth pan, Map layers (off by default, OBJ-109), Unit warnings (on by default, OBJ-121), Unit names, Map unit limit (one number for standard maps and one for EUD
 projects) and Ask about missing start locations.
 
 SHL-93: Folders has the working folder (where new projects go; default `Documents/StarDraft`; Browse and Default) and

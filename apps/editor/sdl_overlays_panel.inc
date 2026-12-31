@@ -400,8 +400,10 @@ bool OverlaysPanel::mouse(const draw::MouseEvent& e) {
             const draw::Rect d = details_[size_t(at)];
             sdlPopupMenu(*this, {d.left, d.bottom}, rows_[size_t(at)]->detailMenu(), rows_[size_t(at)]->label());
         } else if (at >= 0) {
-            if (previewing_) previewing_ = gDisplayPreview = false;  // (the preview's overlay stays on)
-            else rows_[size_t(at)]->run();         // (an overlay that was on: off)
+            const bool shows = previewing_ && rows_[size_t(at)]->on();
+            if (previewing_) previewing_ = gDisplayPreview = false;
+            // (the preview's overlay stays on; an overlay that was on: off; Unit warnings that are off in Program options: it says so)
+            if (!shows) rows_[size_t(at)]->run();
         }
         invalidate();
         return true;

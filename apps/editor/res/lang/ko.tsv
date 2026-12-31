@@ -3484,6 +3484,13 @@ Select a base in the panel to play	재생하려면 패널에서 기지를 선택
 &Invert selection	선택 반전(&I)
 Unit warnings	유닛 경고
 Unit &warnings	유닛 경고(&W)
+&Hide unit warnings	유닛 경고 숨기기(&H)
+Show on the map	맵에 표시
+Off: no map shows a triangle on units that the game does not create	끄면 게임이 만들지 않는 유닛의 삼각형이 어떤 맵에도 표시되지 않습니다
+Turned on unit warnings	유닛 경고를 켰습니다
+Turned off unit warnings	유닛 경고를 껐습니다
+Unit warnings are off. Turn them on in Options > Program options > Map.	유닛 경고가 꺼져 있습니다. 옵션 > 프로그램 옵션 > 맵에서 켜세요.
+Unit warnings for all maps	모든 맵에서 유닛 경고 표시
 The game does not create this unit: it is partly outside the map	게임이 이 유닛을 만들지 않습니다: 일부가 맵 밖에 있습니다
 The game does not create this unit: it cannot stand on this ground	게임이 이 유닛을 만들지 않습니다: 이 지형에 서 있을 수 없습니다
 Showed warnings on units that the game does not create	게임이 만들지 않는 유닛에 경고를 표시했습니다

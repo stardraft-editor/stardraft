@@ -688,6 +688,12 @@ CASES += [
     # OBJ-121: a Marine in the map's last row of tiles has a warning, one in the middle has none;
     # the status bar says why. OBJ-122: three Marines on one place, then Select > Stacked units (item 10.5) selects them.
     ("map-unit-warnings", ["--mode", "units", "--script", "{script:unitwarnings}"], "map"),
+    # The menu of the unit with the warning has Hide unit warnings; the other unit's has not, and theirs has it only while they show.
+    ("map-hide-unit-warnings", ["--mode", "units", "--script", "{script:hidewarnings}"], "map"),
+    # Program options > Map > Unit warnings off: a map that has them on shows none, and the menu of a unit has no Hide unit warnings.
+    # The switch hides them at once, and gives them back.
+    ("map-unit-warnings-off", ["--settings", "{setting:Settings/ShowUnitWarnings=0}", "--mode", "units", "--script", "{script:warningsoff}"], "map"),
+    ("map-unit-warnings-switch", ["--mode", "units", "--script", "{script:warningsswitch}"], "map"),
     ("map-select-stacked", ["--mode", "units", "--script", "{script:selectstacked}"], "map"),
     ("map-stack-cycle", ["--mode", "units", "--script", "{script:stackcycle}"], "map"),
     # OBJ-114: Hide in a new location's menu (item 11).
@@ -3404,6 +3410,11 @@ stats
     "stackcycle": STACK_PLACE + "click 700,650\nclick 700,650\nclick 700,650\nclick 700,650\nclick 700,650\ndrag 700,650-640,680\n",
     "unitlocation": STACK_PLACE + "click 700,650:Menu=Create location\n",
     "unitwarnings": "click 1386,429\nclick 700,650\nclick 760,949:Shift\nkey Esc\nclick 760,949\n",
+    # (the unit at the map's bottom edge has a warning, the one in the middle has none)
+    "warningsoff": "click 1386,429\nclick 760,949:Shift\nkey Esc\nclick 760,949:Menu=Copy position\n",
+    "warningsswitch": "click 1386,429\nclick 760,949:Shift\nkey Esc\ncommand options.unitWarnings\nclick 760,949\ncommand options.unitWarnings\nclick 760,949\n",
+    "hidewarnings": "click 1386,429\nclick 700,650\nclick 760,949:Shift\nkey Esc\nclick 700,650:Menu=Copy position\nkey Esc\n"
+                    "click 760,949:Menu=Hide unit warnings\nclick 760,949:Menu=Copy position\n",
     "selectstacked": STACK_PLACE + "click 1386,429\nclick 900,650\nkey Esc\nclick 900,650:Menu=Stacked units\n",
     "stackmenu": STACK_PLACE + "click 700,650:Menu10.3\nkey Down\nkey Enter\n",
     # The Marine stays picked (no Esc): Alt+click on the stack is the pipette (map-stack-pipette).
@@ -6435,6 +6446,35 @@ def check_unit_warnings(output):
     ])
 
 
+def check_hide_unit_warnings(output):
+    """None when only the menu of the unit whose warning shows has Hide unit warnings, and it hides them."""
+    menus = re.split(r"^click .*:Menu=.*$", output, flags=re.M)[:-1]  # (each menu's items are before its click's line)
+    has = ["menu: Hide unit warnings" in m for m in menus]
+    if has != [False, True, False]:
+        return f"Hide unit warnings is in the menus {has}, not only in the second"
+    return expect(output, 8, [
+        ("the units do not have one warning that shows", lambda s: s[3]["warningsshown"] == "1" and int(s[3]["unitwarnings"]) >= 1),
+        ("Hide unit warnings did not hide them", lambda s: s[5]["warningsshown"] == "1" and s[6]["warningsshown"] == "0"),
+        ("the unit has no warning for the status bar", lambda s: s[7]["unitwarnings"] == s[3]["unitwarnings"]),
+    ])
+
+
+def check_unit_warnings_off(output):
+    """None when a unit has a warning, and Program options' switch (off) shows it neither on the map nor in the unit's menu."""
+    if "menu: Hide unit warnings" in output:
+        return "the menu of the unit has Hide unit warnings"
+    return expect(output, 4, [
+        ("the unit has no warning", lambda s: int(s[3]["unitwarnings"]) >= 1),
+        ("the map shows the warnings", lambda s: s[3]["warningsshown"] == "0"),
+    ])
+
+
+def check_unit_warnings_switch(output):
+    """None when Program options > Map > Unit warnings hides the warnings of the open map, and shows them again."""
+    shown = [s["warningsshown"] for s in steps(output) if s["input"].startswith("click 760,949")]
+    return None if shown == ["1", "0", "1"] else f"the warnings showed {shown}, not on, off, on"
+
+
 def check_undo_midstroke(output):
     """None when the stroke painted (the Ctrl+Z during it did nothing) and one Undo after it took the stroke back."""
     return expect(output, 4, [
@@ -8457,7 +8497,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-pathing-problems": check_pathing_problems, "map-pathing-problems-select": check_pathing_select,
           "map-palette-float": check_palette_float, "map-palette-docked": check_palette_docked,
           "map-palette-float-settings": check_palette_settings, "map-palette-float-units": check_palette_units, "map-palette-second-pick": check_palette_second_pick, "map-strip-other-side": check_strip_other_side, "map-palette-float-multi": check_palette_float_multi, "map-palette-float-shared": check_palette_float_shared, "map-location-multi": check_location_multi, "map-panels-own": check_panels_own, "map-panels-float": check_panels_float, "map-palette-float-keys": check_palette_keys,
-          "map-stack-list": check_stack_list, "map-unit-warnings": check_unit_warnings,
+          "map-stack-list": check_stack_list, "map-unit-warnings": check_unit_warnings, "map-hide-unit-warnings": check_hide_unit_warnings,
+          "map-unit-warnings-off": check_unit_warnings_off, "map-unit-warnings-switch": check_unit_warnings_switch,
           "map-select-stacked": lambda o: None if steps(o)[-1]["selected"] >= 3 and "stacked units" in o else "the stacked units are not selected", "map-stack-cycle": check_stack_cycle, "map-stack-menu": check_stack_menu,
           "map-layers-variations": check_layers_variations, "map-layers-hidden": check_layers_hidden,
           "map-stack-pipette": check_stack_pipette, "cmbw-players-askosi": check_players_askosi,
