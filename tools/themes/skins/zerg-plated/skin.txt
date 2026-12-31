@@ -12,8 +12,8 @@ token chipDim 38 26 23
 token bad 255 140 128
 token bg 20 13 12
 token panel 32 19 16
-token ctl 46 51 68
-token ctlHot 64 72 98
+token ctl 56 46 46
+token ctlHot 78 62 58
 token ctlDown 8 5 10
 token field 6 4 9
 token dim 196 176 166
@@ -29,7 +29,7 @@ token thumbHot 200 130 96
 token rowLine 54 34 28
 token gripDot 170 110 86
 token rowHot 58 32 25
-token hot 46 51 68
+token hot 56 46 46
 token rail 25 16 14
 tile panel 4 4 512 512  0 0 0 0  0 0
 tile bg 524 4 512 512  0 0 0 0  0 0
