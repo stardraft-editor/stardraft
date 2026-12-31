@@ -326,6 +326,7 @@ bool loadStarImage(const GameData& data, int layer, GraphicsQuality quality, boo
     out.texScale = float(f.pxPerMap) / 4.0f;
     out.teamColor = {};
     out.frames.clear();
+    const int step = std::max(1, int(full));
     int box = 1;
     for (const auto& r : f.layers[size_t(layer)].rects) box = std::max({box, int(r[2] * full), int(r[3] * full)});
     out.boxWidth = out.boxHeight = box, out.boxGuessed = false;
@@ -333,7 +334,8 @@ bool loadStarImage(const GameData& data, int layer, GraphicsQuality quality, boo
         AnimImage::Frame fr;
         fr.x = uint16_t(r[0] * full), fr.y = uint16_t(r[1] * full);
         fr.width = uint16_t(r[2] * full), fr.height = uint16_t(r[3] * full);
-        fr.xOff = int16_t((box - fr.width) / 2), fr.yOff = int16_t((box - fr.height) / 2);  // (its middle: the star's place)
+        // (its middle: the star's place, on a whole pixel of the file, so that each star's pixels are drawn whole)
+        fr.xOff = int16_t((box - fr.width) / 2 / step * step), fr.yOff = int16_t((box - fr.height) / 2 / step * step);
         out.frames.push_back(fr);
     }
     return true;

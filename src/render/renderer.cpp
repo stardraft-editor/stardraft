@@ -1423,12 +1423,13 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
         }
         const size_t fi = size_t(s.frame) < t->frames.size() ? size_t(s.frame) : 0;
         const ImageTex::Frame& f = t->frames[fi];
-        // On the map's pixel grid, as the game draws: whole-pixel origin and integer box halves, so no
-        // sprite lands between pixels (visible with nearest-neighbour sampling).
+        // The origin and the box halves are whole map pixels. The frame's place in the box is exact: an HD frame's is in
+        // quarters of a map pixel, and each frame is trimmed on its own, so rounding it moved the picture from frame to
+        // frame (a Hatchery jumped up and down). An SD frame's is whole.
         const float ox = std::floor(s.x), oy = std::floor(s.y);
-        float boxL = ox - std::floor(t->boxW / 2.0f), boxT = oy - std::floor(t->boxH / 2.0f);
-        float left = std::round(s.flip ? ox + (ox - (boxL + f.x + f.w)) : boxL + f.x);
-        float top = std::round(boxT + f.y);
+        const float boxL = ox - std::floor(t->boxW / 2.0f), boxT = oy - std::floor(t->boxH / 2.0f);
+        const float left = s.flip ? ox + (ox - (boxL + f.x + f.w)) : boxL + f.x;
+        const float top = boxT + f.y;
         if (left > viewR || top > viewB || left + f.w < viewL || top + f.h < viewT) continue;  // off screen
         // An SD frame on its page: within the frame's load budget, as image().
         auto onPage = [&](ImageTex& im, int id, size_t k) {

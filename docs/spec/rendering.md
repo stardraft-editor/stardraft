@@ -86,8 +86,9 @@ Sprites that bend what is under them (cloak, EMP shockwave) draw after the other
 draw last in batches of their own (additive, depth-tested, not written to the depth buffer). The rectangles, lines
 and text of the scene draw after all sprites.
 
-RND-22: A sprite's origin and box are on the map's pixel grid (a whole-pixel origin and integer halves of the box), so no
-sprite is between pixels.
+RND-22: A sprite's origin and box are on the map's pixel grid (a whole-pixel origin and integer halves of the box). A frame's
+place in the box is exact and is never rounded: an HD frame's place is in quarters of a map pixel, and each frame is trimmed
+on its own, so a rounded place moves the picture between the frames of an animation.
 
 RND-23: Sprites are sampled with the nearest texel unless the view is zoomed out. Sprite textures have no mipmaps.
 

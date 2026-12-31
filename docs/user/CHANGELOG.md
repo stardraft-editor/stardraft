@@ -18,6 +18,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### Map
 
+- HD graphics: buildings such as the Hatchery, Spire and Queen's Nest no longer jump up and down by a few pixels while they animate. Other animated units and effects are steadier too.
 - A Refinery on the map shows as the finished building. Before, it looked half built.
 - Overlays are more see-through: the default transparency is now 80%, not 60%. If you set your own, it stays the same.
 - Overlay colors (Program options > Overlays) can be Clear. For example, show only the tiles where buildings cannot go.
