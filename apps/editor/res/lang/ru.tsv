@@ -3455,6 +3455,12 @@ Select a base in the panel to play	Выберите базу на панели, 
 Unit warnings	Предупреждения о юнитах
 Unit &warnings	&Предупреждения о юнитах
 &Hide unit warnings	&Скрыть предупреждения о юнитах
+Show on the map	Показывать на карте
+Off: no map shows a triangle on units that the game does not create	Выключено: ни одна карта не показывает треугольник над юнитами, которых игра не создаёт
+Turned on unit warnings	Предупреждения о юнитах включены
+Turned off unit warnings	Предупреждения о юнитах выключены
+Unit warnings are off. Turn them on in Options > Program options > Map.	Предупреждения о юнитах выключены. Включите их в Параметры > Параметры программы > Карта.
+Unit warnings for all maps	Предупреждения о юнитах для всех карт
 The game does not create this unit: it is partly outside the map	Игра не создаёт этот юнит: он частично за пределами карты
 The game does not create this unit: it cannot stand on this ground	Игра не создаёт этот юнит: он не может стоять на этой поверхности
 Showed warnings on units that the game does not create	Показаны предупреждения у юнитов, которых игра не создаёт

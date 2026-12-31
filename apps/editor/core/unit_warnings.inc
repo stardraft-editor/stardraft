@@ -22,8 +22,11 @@ const std::vector<char>& unitWarnings(const Editor& ed) {
 }
 
 // Unit i has a warning triangle on the map now (its menu has Hide unit warnings).
+extern bool gDisplayPreview;  // (core/map_display.inc)
+// The triangles show on this map: Program options > Map > Unit warnings (every map), and the map's own display.
+bool unitWarningsOn() { return gUnitWarningsOption && gLayers.unitWarnings && gLayers.units; }
 bool unitWarningShows(const Editor& ed, int i) {
-    if (!gLayers.unitWarnings || !gLayers.units) return false;
+    if (!unitWarningsOn()) return false;
     const std::vector<char>& on = unitWarnings(ed);
     return i >= 0 && size_t(i) < on.size() && on[size_t(i)];
 }
@@ -41,7 +44,7 @@ std::wstring unitWarningText(const Editor& ed, int i) {
 
 void addUnitWarnings(render::Scene& s, float moveDX, float moveDY) {
     const AppState& app = appState();
-    if (!gLayers.unitWarnings || !gLayers.units || gLiveScene || !app.ed || !app.ed->isOpen() || app.zoom <= 0) return;
+    if (!unitWarningsOn() || gLiveScene || !app.ed || !app.ed->isOpen() || app.zoom <= 0) return;
     const Editor& ed = *app.ed;
     const std::vector<char>& on = unitWarnings(ed);
     int vw, vh;
@@ -81,6 +84,10 @@ void addUnitWarnings(render::Scene& s, float moveDX, float moveDY) {
 }
 
 void toggleUnitWarnings() {
+    if (!gUnitWarningsOption) {  // (the Display card's row; the menu's item is gray)
+        if (!gDisplayPreview) setMessage(L"Unit warnings are off. Turn them on in Options > Program options > Map.");
+        return;
+    }
     gLayers.unitWarnings = !gLayers.unitWarnings;
     setMessage(std::wstring(tr(gLayers.unitWarnings ? L"Showed warnings on units that the game does not create"
                                                     : L"Hid the unit warnings. Show them in View > Map content.")));

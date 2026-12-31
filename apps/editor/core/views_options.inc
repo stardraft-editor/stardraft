@@ -38,6 +38,7 @@ struct OptionsValues {
     int immersiveLevel = 4;   // ... its strength, 1 to 4 (a slider while it is on)
     bool smoothZoom = true, smoothPan = true;  // Map > Map view: the zoom and the jumps glide (view.smoothZoom, view.smoothPan)
     bool mapLayers = false;   // Map > Map view: Map layers for a map without layers too (options.mapLayers)
+    bool unitWarnings = true;  // Map > Map view: the warning triangles, on any map (options.unitWarnings)
     bool keyHints = true;    // Appearance > Status bar: the tool's keys (view.keyHints)
     bool askStartLocations = true;  // Saving maps: a save asks when the map has no start locations (AskStartLocations)
     bool manyStartLocations = false;  // Placing units: more than one start location for each player (ManyStartLocations)
@@ -201,6 +202,9 @@ public:
         mapLayers_.setLabel(L"Show for all maps");
         mapLayers_.setTip(L"Off: only a map that has layers shows Map layers");
         mapLayers_.onChange = [this](bool) { host_.command(ID_OPT_MAPLAYERS); };
+        unitWarnings_.setLabel(L"Show on the map");
+        unitWarnings_.setTip(L"Off: no map shows a triangle on units that the game does not create");
+        unitWarnings_.onChange = [this](bool) { host_.command(ID_OPT_UNITWARNINGS); };
         keyHints_.setLabel(L"Show key hints");
         keyHints_.setTip(L"Show the active tool's keys in the status bar");
         keyHints_.onChange = [this](bool) { host_.command(ID_VIEW_KEYHINTS); };
@@ -230,7 +234,7 @@ public:
         previews_.onChange = [this](bool) { host_.command(ID_OPT_PREVIEWS); };
         for (auto* c : {static_cast<draw::View*>(&lastProject_), static_cast<draw::View*>(&lastSession_), static_cast<draw::View*>(&tintIcons_), static_cast<draw::View*>(&diagnostics_), static_cast<draw::View*>(&immersive_), static_cast<draw::View*>(&askStart_), static_cast<draw::View*>(&manyStarts_), static_cast<draw::View*>(&fileTerrains_), static_cast<draw::View*>(&passages_),
                         static_cast<draw::View*>(&updates_), static_cast<draw::View*>(&previews_), static_cast<draw::View*>(&smoothZoom_), static_cast<draw::View*>(&smoothPan_),
-                        static_cast<draw::View*>(&keyHints_), static_cast<draw::View*>(&mapLayers_)})
+                        static_cast<draw::View*>(&keyHints_), static_cast<draw::View*>(&mapLayers_), static_cast<draw::View*>(&unitWarnings_)})
             add(*c, {0, 0, 0, 0}), c->setVisible(false);
         language_.onChange = [this](int i) {
             if (i >= 0 && i < int(langChoices_.size())) host_.command(ID_OPT_LANG + langChoices_[size_t(i)]);
@@ -546,7 +550,7 @@ private:
     stardraft::kit::Button middleSeg_[2], crashSeg_[3], gpuSeg_[4];
     stardraft::kit::Button agentBrowse_, agentSet_[2], agentCopy_[2], browse_, defaultFolder_, installBrowse_, cmbwBrowse_, overrideBrowse_, passagesBrowse_, check_, restart_, reset_, maps_, close_;
     stardraft::kit::ScrollBar bar_;  // at the content's right when it is taller than its room
-    stardraft::kit::CheckBox lastProject_, lastSession_, tintIcons_, diagnostics_, immersive_, askStart_, manyStarts_, passages_, updates_, previews_, smoothZoom_, smoothPan_, keyHints_, mapLayers_;
+    stardraft::kit::CheckBox lastProject_, lastSession_, tintIcons_, diagnostics_, immersive_, askStart_, manyStarts_, passages_, updates_, previews_, smoothZoom_, smoothPan_, keyHints_, mapLayers_, unitWarnings_;
     // The terrain rules override (Cosmonarchy BW): on or off, its file under it
     stardraft::kit::CheckBox fileTerrains_;
     stardraft::kit::ListView strip_;  // the tabs, a list at the left side
@@ -609,7 +613,7 @@ void OptionsView::sync(const OptionsValues& v) {
     accents_ = v.accents;
     immersive_.setOn(v.immersive);
     lastProject_.setOn(v.openLast), lastSession_.setOn(v.openSession), tintIcons_.setOn(v.tintIcons), diagnostics_.setOn(v.diagnostics), askStart_.setOn(v.askStartLocations), manyStarts_.setOn(v.manyStartLocations), updates_.setOn(v.checkUpdates), previews_.setOn(v.previews);
-    smoothZoom_.setOn(v.smoothZoom), smoothPan_.setOn(v.smoothPan), keyHints_.setOn(v.keyHints), mapLayers_.setOn(v.mapLayers);
+    smoothZoom_.setOn(v.smoothZoom), smoothPan_.setOn(v.smoothPan), keyHints_.setOn(v.keyHints), mapLayers_.setOn(v.mapLayers), unitWarnings_.setOn(v.unitWarnings);
     // The languages offered (rebuilt when they change), the chosen one.
     if (langChoices_.size() != v.languages.size() || !std::equal(langChoices_.begin(), langChoices_.end(), v.languages.begin(), [](int a, const auto& b) {
             return a == b.first;
@@ -928,6 +932,9 @@ void OptionsView::paint(draw::Canvas& c) {
         const draw::Rect lr{fx, y, fx + scale(24) + c.measure(mapLayers_.label()), y + rowH};
         place(mapLayers_, lr, true);
         parts_["maplayers"] = lr;
+        y += rowH;
+        label(L"Unit warnings");
+        checkRow(y, unitWarnings_, "unitwarnings");
         y += rowH + pad;
     }
 

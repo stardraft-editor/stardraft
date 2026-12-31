@@ -340,6 +340,9 @@ except that layers are flattened into the sections.
   row above count as such), unless it overlaps an earlier unit and its center is walkable. Buildings on any ground, units on units
   and air units have no warning. Traps and doors were not tested and have none, and Cosmonarchy BW maps have none.
   The menu of a unit with a triangle has Hide unit warnings: it turns Unit warnings off for this map (VIEW-131).
+  Program options > Map > Unit warnings (on by default, the setting `ShowUnitWarnings`) turns them off on every map, also on
+  maps that have them on. View > Map content > Unit warnings is then gray, and each map keeps its own choice for later. The
+  status bar still says why for the selected unit.
 - OBJ-84: Stars in space (View > Graphics) is on by default and draws the game's parallax stars over tiles that are all space.
 - OBJ-85: The Measure tools are read only: their marked tiles are not in the map's undo (TER-121).
 
