@@ -36,7 +36,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Display card: a Transparency slider, and a button that opens the overlay options.
 - A copied location keeps its name when you paste it into a map that has no location with that name. Before, it always got "copy1" behind its name.
 - Overlays work while a simulation runs: the eye in the tool bar opens the Display card. Unit collision boxes follow the moving units.
-- Unit warnings: right-click a unit that has a warning triangle and select Hide unit warnings, for example on an EUD map where the unit is there on purpose. This hides the triangles on that map only. View > Map content > Unit warnings shows them again.
+- Unit warnings: right-click a unit that has a warning triangle and select Hide unit warnings, for example on an EUD map where the unit is there on purpose. Maps that you already opened keep their own setting. View > Map content > Unit warnings shows them again.
 - Two overlays have shorter names: Blocked town hall areas and Blocked resource areas.
 
 ### Collaborative editing
