@@ -459,13 +459,14 @@ static SDL_PropertiesID deviceProperties() {
 }
 
 #ifdef STARDRAFT_SHADERS_DXIL
-bool allCardsHaveD3d12FeatureLevel12(const std::string& known, std::string& cards);  // (d3d12_probe.cpp)
+bool allCardsHaveD3d12FeatureLevel12(const std::string& known, std::string& cards, bool ask12, bool& oldGeforce);  // (d3d12_probe.cpp)
 #endif
 
 bool Renderer::Impl::createDevice(std::string& err) {
     // Windows: Direct3D 12 when every video card has it at feature level 12_0 (it uses about a third of Vulkan's video
     // memory, and that memory does not grow as maps open and close), else Vulkan first: an old video card's Direct3D 12
-    // (feature level 11_0, as the GeForce GTX 770's) stopped the whole computer (0.8.5). Then the other, then Direct3D
+    // (feature level 11_0, as the GeForce GTX 770's) stopped the whole computer (0.8.5). An old GeForce starts with WARP:
+    // Vulkan stopped the GTX 750 Ti too (0.9.9.1); Program options > Graphics can choose Vulkan. Then the other, then Direct3D
     // 12 on WARP (the software device of Windows: slow, but the program starts on video cards that have neither).
     // setPreferredDriver (Program options) goes first; the skipped drivers go only when no other is left (a start that
     // a driver stopped: main_sdl.cpp's gpu-skip.txt). STARDRAFT_GPU_DRIVER "direct3d12", "vulkan" or "warp" asks for
@@ -493,11 +494,14 @@ bool Renderer::Impl::createDevice(std::string& err) {
     std::string errors;
     std::vector<const char*> order = {"vulkan", "direct3d12", "warp"};
     // (the probe opens each card's Direct3D 12 driver: as a try, its start is marked first, so a start that it stops
-    // leaves Direct3D 12 out the next time; not at all when it is left out already)
+    // leaves Direct3D 12 out the next time; when it is left out already, only Direct3D 11 is asked)
     const bool d3d12Skipped = ("," + skipped + ",").find(",direct3d12,") != std::string::npos;
-    if (preferred.empty() && only.empty() && !d3d12Skipped) {
-        if (tryHook) tryHook("direct3d12");
-        if (allCardsHaveD3d12FeatureLevel12(knownCards, cards)) std::swap(order[0], order[1]);
+    if (preferred.empty() && only.empty()) {
+        if (tryHook && !d3d12Skipped) tryHook("direct3d12");
+        bool oldGeforce = false;
+        if (allCardsHaveD3d12FeatureLevel12(knownCards, cards, !d3d12Skipped, oldGeforce)) std::swap(order[0], order[1]);
+        // (an old GeForce: its Vulkan and its Direct3D 12 both stop the whole computer. Slow, but it starts)
+        else if (oldGeforce) order = {"warp", "vulkan", "direct3d12"};
         // (an old video card whose Vulkan stopped a start: the software device, before its Direct3D 12 can stop it too)
         else if (("," + skipped + ",").find(",vulkan,") != std::string::npos) std::swap(order[1], order[2]);
     }

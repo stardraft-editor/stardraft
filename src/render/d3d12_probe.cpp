@@ -4,6 +4,9 @@
 // starts on a Windows without them.
 // Direct3D 11 says the feature level first: to ask Direct3D 12 opens the card's Direct3D 12 driver, which may stop the
 // whole computer on those old cards by itself (a report of 0.9.9.1: a GeForce GTX 750 Ti). Only a card with 12_0 is asked then.
+// `oldGeforce`: the computer's NVIDIA cards are all below 12_0 (it has one or more). Their Vulkan stops the computer too
+// (GTX 750 Ti: only WARP starts), so the renderer's Automatic draws with WARP there.
+// Without `ask12` (Direct3D 12 is left out) only Direct3D 11 is asked, for `oldGeforce`, and the result is false.
 // To ask a card opens its driver (about 100 ms of the start for a fast card). `cards` gets the cards and their driver
 // versions when they all have it; with the same text as `known` (an earlier start's `cards`) no card is asked again.
 #define WIN32_LEAN_AND_MEAN
@@ -11,6 +14,7 @@
 #include <windows.h>
 
 #include <cstdio>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -20,8 +24,8 @@
 
 namespace stardraft::render {
 
-bool allCardsHaveD3d12FeatureLevel12(const std::string& known, std::string& cards) {
-    cards.clear();
+bool allCardsHaveD3d12FeatureLevel12(const std::string& known, std::string& cards, bool ask12, bool& oldGeforce) {
+    cards.clear(), oldGeforce = false;
     HMODULE dxgi = LoadLibraryW(L"dxgi.dll");
     HMODULE d3d11 = LoadLibraryW(L"d3d11.dll");
     HMODULE d3d12 = LoadLibraryW(L"d3d12.dll");
@@ -34,6 +38,7 @@ bool allCardsHaveD3d12FeatureLevel12(const std::string& known, std::string& card
     IDXGIFactory1* factory = nullptr;
     if (createFactory && createDevice && createDevice11 && SUCCEEDED(createFactory(__uuidof(IDXGIFactory1), reinterpret_cast<void**>(&factory)))) {
         std::vector<IDXGIAdapter1*> list;  // (not the software devices)
+        std::vector<bool> nvidia;          // (each one of `list`)
         std::string now;                   // each card and its driver's version ("": a card did not say)
         bool said = true;
         IDXGIAdapter1* adapter = nullptr;
@@ -44,6 +49,7 @@ bool allCardsHaveD3d12FeatureLevel12(const std::string& known, std::string& card
                 continue;
             }
             list.push_back(adapter);
+            nvidia.push_back(desc.VendorId == 0x10DE);
             LARGE_INTEGER version{};
             said = said && SUCCEEDED(adapter->CheckInterfaceSupport(__uuidof(IDXGIDevice), &version));
             char text[96];
@@ -52,14 +58,21 @@ bool allCardsHaveD3d12FeatureLevel12(const std::string& known, std::string& card
             now += text;
         }
         if (!said) now.clear();
-        all = !list.empty();
-        if (now.empty() || now != known) {
+        all = ask12 && !list.empty();
+        if (!ask12 || now.empty() || now != known) {
             // (no device is given back: null pointers ask only whether one could be. Every card is asked with Direct3D
             // 11 before the first one with Direct3D 12)
-            const D3D_FEATURE_LEVEL level = D3D_FEATURE_LEVEL_12_0;
-            for (IDXGIAdapter1* a : list)
-                all = all && SUCCEEDED(createDevice11(a, D3D_DRIVER_TYPE_UNKNOWN, nullptr, 0, &level, 1, D3D11_SDK_VERSION, nullptr, nullptr, nullptr));
-            for (IDXGIAdapter1* a : list) all = all && SUCCEEDED(createDevice(a, level, __uuidof(ID3D12Device), nullptr));
+            const D3D_FEATURE_LEVEL levels[] = {D3D_FEATURE_LEVEL_12_0, D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_1, D3D_FEATURE_LEVEL_10_0};
+            bool newGeforce = false;
+            for (size_t i = 0; i < list.size(); ++i) {
+                D3D_FEATURE_LEVEL has{};
+                const bool said11 = SUCCEEDED(createDevice11(list[i], D3D_DRIVER_TYPE_UNKNOWN, nullptr, 0, levels, UINT(std::size(levels)), D3D11_SDK_VERSION, nullptr, &has, nullptr));
+                const bool has12 = said11 && has >= D3D_FEATURE_LEVEL_12_0;
+                all = all && has12;
+                if (nvidia[i] && said11) (has12 ? newGeforce : oldGeforce) = true;
+            }
+            oldGeforce = oldGeforce && !newGeforce;  // (with a newer one too, that one draws)
+            for (IDXGIAdapter1* a : list) all = all && SUCCEEDED(createDevice(a, D3D_FEATURE_LEVEL_12_0, __uuidof(ID3D12Device), nullptr));
         }
         for (IDXGIAdapter1* a : list) a->Release();
         factory->Release();

@@ -33,7 +33,8 @@ RND-5: On Windows, the driver order is Vulkan first, then Direct3D 12, then Dire
 device). When every video card has Direct3D 12 at feature level 12_0, Direct3D 12 goes first (it uses about a third of
 Vulkan's video memory). Direct3D 11 says the feature level first. Direct3D 12 is not opened on a computer with a card
 below 12_0 to ask this, because its driver can stop the whole computer (GeForce GTX 770). When Vulkan stopped a start on
-such a computer, WARP goes before Direct3D 12.
+such a computer, WARP goes before Direct3D 12. When the computer's only NVIDIA cards are below 12_0, WARP goes first:
+Vulkan stops them too (GTX 750 Ti).
 
 RND-6: The driver that the user chooses (Program options > Graphics) goes first. A driver that stopped an earlier
 start, or that a crash was in (SVC-38), (`gpu-skip.txt`) is left out, unless no other is left. `STARDRAFT_GPU_DRIVER` set to `direct3d12`, `vulkan` or
