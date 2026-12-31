@@ -103,6 +103,8 @@ constexpr int kPalPin = 0xDF00;  // the View menu's Pin / Unpin item
 constexpr int kPalPinUp = 0xDF01, kPalPinDown = 0xDF02;  // ... a pinned doodad's Move up and Move down
 constexpr int kPalMask = 0xDF03;  // ... a terrain's Add to the mask / Remove from the mask (as Alt+click)
 
+constexpr int kPalDynamic = 0xDF04;  // ... Dynamic borders only (gDynamicBordersOnly)
+
 // The orders of the palette in `mode` (the Sort button's menu, and in the View menu): `sort` checked; `tiers`: the units
 // have tech tiers (a mod's), so Sort by tier is there. Locations have no categories: by number is their first order.
 void paletteSortItems(MenuModel& m, Mode mode, PaletteSort sort, bool tiers) {
@@ -169,10 +171,14 @@ void sortLocationItems(const AppState& app, std::vector<int>& all) {
 // checked; `panel`: the menu of a palette panel (Close panel in place of the floating palette's item); `tiers`: the
 // units have tech tiers (a mod's), so Sort by tier is there.
 MenuModel paletteMenuModel(Mode mode, const PaletteView& v, int pin, PaletteSort sort, bool panel, bool tiers = false, int pinMoves = 0,
-                           int mask = -1) {
+                           int mask = -1, bool dynamic = false) {
     MenuModel m;
     if (mask >= 0) {  // (a terrain's row: its mask item, as Alt+click; mask 1: it is in the mask)
         m.push_back(menuItem(kPalMask, mask ? tr(L"Remove from &mask") : tr(L"Add to &mask"), tr(L"Alt+click")));
+        m.push_back(menuSeparator());
+    }
+    if (dynamic) {
+        m.push_back(menuItem(kPalDynamic, tr(L"Dynamic &borders only"), {}, false, gDynamicBordersOnly));
         m.push_back(menuSeparator());
     }
     if (pin >= 0) {
@@ -432,12 +438,28 @@ bool paletteShiftPick(AppState& app, const std::vector<PaletteRow>& rows, int ro
     return true;
 }
 
+// The Isometric list has dynamic terrains: its menu has Dynamic borders only.
+bool paletteHasDynamic(Mode mode, bool rect) {
+    const AppState& app = appState();
+    return mode == Mode::Terrain && !rect && app.ed && app.ed->isOpen() && app.ed->isomTable() && app.ed->isomTable()->hasJoined();
+}
+// Where the mask has a terrain of the list: itself, or its dynamic terrain (end: not in the mask).
+std::vector<uint16_t>::iterator paletteMaskFind(const Editor& ed, std::vector<uint16_t>& mask, int value) {
+    const auto it = std::find(mask.begin(), mask.end(), uint16_t(value));
+    const uint16_t dynamic = it == mask.end() && ed.isomTable() ? ed.isomTable()->dynamicOf(uint16_t(value)) : uint16_t(0);
+    return dynamic ? std::find(mask.begin(), mask.end(), dynamic) : it;
+}
+bool paletteMaskHas(const Editor& ed, int value) {
+    std::vector<uint16_t> mask = ed.terrainMask();
+    return value >= 0 && paletteMaskFind(ed, mask, value) != mask.end();
+}
+
 // Alt+click in Terrain's list: the terrain goes into the mask (painting changes only the masked terrains) or out of it.
 void paletteMaskToggle(AppState& app, int value) {
     if (!app.ed || value < 0) return;
 
     std::vector<uint16_t> mask = app.ed->terrainMask();
-    if (const auto it = std::find(mask.begin(), mask.end(), uint16_t(value)); it != mask.end()) mask.erase(it);
+    if (const auto it = paletteMaskFind(*app.ed, mask, value); it != mask.end()) mask.erase(it);
     else mask.push_back(uint16_t(value));
     setMessage(mask.empty() ? tr(L"No mask: painting changes all terrains") : tr(L"Mask: painting changes only the terrains with an outline. Alt+click takes one out."));
     app.ed->setTerrainMask(std::move(mask));

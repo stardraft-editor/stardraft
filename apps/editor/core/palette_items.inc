@@ -160,7 +160,8 @@ std::vector<PaletteUnit> paletteItems(AppState& app) {
         const auto* groups = app.terrainRect || !ed.isomTable() ? nullptr : &ed.isomTable()->joinedGroups();
         std::function<void(int, const std::wstring&)> add = [&](int value, const std::wstring& label) {
             for (size_t k = 0; groups && k < groups->size(); ++k)
-                if (const uint16_t dynamic = uint16_t(IsomTerrainTable::kDynamicTerrain + k); int((*groups)[k].front()) == value) add(dynamic, widen(ed.terrainName(dynamic)));
+                if (const uint16_t dynamic = uint16_t(IsomTerrainTable::kDynamicTerrain + k); int((*groups)[k].front()) == value) add(dynamic, paletteItemNameOf(Mode::Terrain, dynamic));
+            if (gDynamicBordersOnly && groups && ed.isomTable()->isJoinedTerrain(uint16_t(value))) return;
             PaletteUnit u;
             u.value = value, u.order = int(out.size()), u.label = label;
             u.section = std::wstring(tr(kTilesetNames[ed.era() & 7])) + L" terrain";
@@ -238,6 +239,13 @@ std::vector<PaletteUnit> paletteItems(AppState& app) {
     return app.mode == Mode::Units ? paletteUnits(app) : out;
 }
 
+
+// The terrain list's terrains, in its order (rebuildList: the number keys and the kept pick).
+std::vector<int> paletteTerrainValues(AppState& app) {
+    std::vector<int> values;
+    for (const PaletteUnit& u : paletteItems(app)) values.push_back(u.value);
+    return values;
+}
 
 // The section names of the palette's items, in their order (the section box lists them): a mod's main categories
 // ("Terran units") first.

@@ -350,11 +350,13 @@ std::wstring unitShortName(const UnitType& t) {
     return n;
 }
 
+std::wstring paletteItemNameOf(Mode mode, int v);       // (names.inc)
+std::vector<int> paletteTerrainValues(AppState& app);  // (palette_items.inc)
 std::wstring itemLabel(const AppState& app, int v) {
     Editor& ed = *app.ed;
     switch (app.mode) {
     case Mode::Terrain: {
-        return widen(ed.terrainName(uint16_t(v)));
+        return paletteItemNameOf(Mode::Terrain, v);
     }
     case Mode::Units:
         return v < 0 ? L"(Select / move)" : unitTag(ed.unitTypes()[uint16_t(v)]) + L"   " + unitShortName(ed.unitTypes()[uint16_t(v)]);
@@ -385,11 +387,7 @@ void rebuildList(AppState& app) {
         std::vector<int> all;
         switch (app.mode) {
         case Mode::Terrain:
-            if (const IsomTerrainTable* t = IsomTerrainTable::forEra(ed.era()); t && ed.canPaintTerrain()) {
-                for (uint16_t i = 1; i <= t->terrainCount(); ++i)
-                    if (t->isTerrain(i)) all.push_back(i);
-                for (const Tileset::ModTerrain& m : ed.tileset().modTerrains) all.push_back(m.id);  // (a mod's own: Cosmonarchy tabs)
-            }
+            all = paletteTerrainValues(app);
             break;
 
         case Mode::Units: break;  // in the unit palette (side bar)

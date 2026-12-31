@@ -248,7 +248,7 @@ bool pipette(AppState& app, float wx, float wy) {
             tilesReveal(v), tilesPick(v, true), tilesToBrush();  // (this tile alone; Ctrl+click adds it: tilesAddFromMap)
             return true;
         }
-        if (const uint16_t t = ed.terrainAt(int(wx), int(wy))) return pickUnit(app, t, false), true;
+        if (const uint16_t t = ed.terrainAt(int(wx), int(wy))) return pickUnit(app, dynamicTerrainFor(ed, t), false), true;
         return false;
     case Mode::Units:
         if (const int u = ed.unitAt(int(wx), int(wy)); u >= 0) {
@@ -544,7 +544,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
         }
         if (ctrl) {
             // Eyedropper: pick the terrain under the cursor as the brush terrain.
-            uint16_t t = ed.paletteTerrainOf(ed.paletteTerrainAt(int(wx), int(wy)));  // (a mod terrain's piece: that mod terrain; a variant: its terrain)
+            uint16_t t = dynamicTerrainFor(ed, ed.paletteTerrainOf(ed.paletteTerrainAt(int(wx), int(wy))));  // (a mod terrain's piece: that mod terrain; a variant: its terrain)
             if (selectPalette(app, t) < 0 && shellClearFilter()) {  // hidden by the filter: clear it and look again
                 rebuildList(app);
                 selectPalette(app, t);
@@ -554,7 +554,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
             if (currentTool(app) == TSelect || currentTool(app) == TErase) app.toolByMode[int(Mode::Terrain)] = TBrush, app.terrainPasting = false;
             app.palette = t;
             fillToolCombo(app), updateStatus(app);
-            setMessage(app, tr(L"Painting ") + widen(ed.terrainName(t)) +
+            setMessage(app, tr(L"Painting ") + paletteItemNameOf(Mode::Terrain, t) +
                                 L" (selected with Ctrl+click)");
             app.drag = Drag::None;
             break;

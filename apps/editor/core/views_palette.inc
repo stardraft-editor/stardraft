@@ -195,7 +195,7 @@ struct PaletteGridView : draw::View {
                 if (words.empty()) c.text(t, e.label, eye && locationIsHidden(*app.ed, e.value) ? kDim : kText, draw::kMiddle | draw::kEllipsis);
                 else drawMatched(c, t, e.label, words, kText);
             }
-            if (mode == Mode::Terrain && app.ed && std::ranges::find(app.ed->terrainMask(), uint16_t(e.value)) != app.ed->terrainMask().end())
+            if (mode == Mode::Terrain && app.ed && paletteMaskHas(*app.ed, e.value))
                 maskMarker(c, r);  // (in the mask: paletteMaskToggle)
         }
         if (app.ed && rows.empty())  // nothing agrees with the search: only None, dim, where the first row goes

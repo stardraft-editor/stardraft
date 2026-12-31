@@ -257,6 +257,10 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   (`IsomGrid::findJoined`). High Dirt (*) is of the brush only: the map has High Dirt (Mud) there. Only (*) joins terrains. An edit
   beside a plateau that is already joined keeps it joined (`IsomGrid::joinedPlaces`), and so do a paste, a resize and a map layer (`IsomGrid::joinsIn`). All other painting is as without the groups. In a
   terrain mask, High Dirt (*) is each terrain of its group.
+  The right-click menu of the Isometric list (and its View button) has Dynamic borders only (`gDynamicBordersOnly`, off by default, kept in the
+  settings) when the tileset has such groups. On: the list hides High Dirt (Dirt), High Dirt (Mud) and High Dirt (Jungle), and High Dirt (*) has the
+  name High Dirt. The picked terrains and the terrains in the mask that it hides become High Dirt. Rectangle's terrain list always has each terrain.
+  In Isometric, the pipette (Alt+click) and Ctrl+click on the map take High Dirt (*) for each terrain of the group, with the option on or off.
   A stroke of (*) is fitted as if all grounds of the group were the lowest one (`IsomGrid::applyOnOneGround`): the plateau has the shape that High
   Dirt (Dirt) has on Dirt, and the ground outside it does not change, except for the step below. A group has only terrains whose ground stands on that lowest one, over one or
   more others. Where something near the stroke has no place on the lowest ground, the stroke is fitted as a paste is.
