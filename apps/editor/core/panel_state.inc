@@ -42,13 +42,45 @@ void panelStore(PanelState& s) {
     if (a.ed) s.mirrors = a.ed->mirrors(), s.turns = a.ed->turns(), s.turnScale = a.ed->turnScale(), s.stableTurns = a.ed->stableTurns();
     if (a.ed) s.copyOptions = a.ed->copyOptions();
 }
-// The units that the map's game data does not have (another mod, or the mod changed) are not picked any more.
+// The Isometric list's menu, Dynamic borders only: of the terrains that join, the list has only the dynamic one, High Dirt,
+// and not High Dirt (Dirt) and High Dirt (Jungle). Kept in the settings.
+bool gDynamicBordersOnly = false;
+// The dynamic terrain that a terrain is a part of, in Isometric (the pipette's pick); any other terrain: itself.
+uint16_t dynamicTerrainFor(const Editor& ed, uint16_t t) {
+    const IsomTerrainTable* table = appState().terrainRect ? nullptr : ed.isomTable();
+    const uint16_t dynamic = table ? table->dynamicOf(t) : uint16_t(0);
+    return dynamic ? dynamic : t;
+}
+// With Dynamic borders only, the terrains in the mask that Isometric's list hides become their dynamic terrains.
+void dynamicTerrainMask(Editor* ed) {
+    if (!gDynamicBordersOnly || !ed || !ed->isomTable() || ed->terrainMask().empty()) return;
+    std::vector<uint16_t> mask;
+    for (uint16_t t : ed->terrainMask()) {
+        if (const uint16_t dynamic = ed->isomTable()->dynamicOf(t)) t = dynamic;
+        if (std::find(mask.begin(), mask.end(), t) == mask.end()) mask.push_back(t);
+    }
+    if (mask != ed->terrainMask()) ed->setTerrainMask(std::move(mask));
+}
+void setDynamicBordersOnly(bool on) {
+    gDynamicBordersOnly = on;
+    dynamicTerrainMask(appState().ed.get());
+    for (Doc& d : gDocs) dynamicTerrainMask(d.ed.get());  // (the tabs at the back)
+    appState().dirty = true;
+}
+// The units that the map's game data does not have (another mod, or the mod changed) are not picked any more. With Dynamic
+// borders only, a pick that the list hides becomes its dynamic terrain.
 void paletteDropUnknown() {
     AppState& a = appState();
     if (a.ed && a.mode == Mode::Terrain) {  // (High Dirt (*): the terrain rules can have fewer of them now)
         const auto gone = [&](int v) { return v >= 0 && IsomTerrainTable::isDynamic(uint16_t(v)) && a.ed->plainTerrain(uint16_t(v)) == uint16_t(v); };
         std::erase_if(shellPaletteChosen(), gone);
         if (gone(a.palette)) a.palette = shellPaletteChosen().empty() ? -1 : shellPaletteChosen().back();
+        if (!gDynamicBordersOnly) return;
+        std::vector<int> shown;
+        for (int v : shellPaletteChosen())
+            if (const int e = v < 0 ? v : int(dynamicTerrainFor(*a.ed, uint16_t(v))); std::find(shown.begin(), shown.end(), e) == shown.end()) shown.push_back(e);
+        shellPaletteChosen() = std::move(shown);
+        if (a.palette >= 0) a.palette = dynamicTerrainFor(*a.ed, uint16_t(a.palette));
         return;
     }
     if (!a.ed || a.mode != Mode::Units) return;

@@ -59,7 +59,7 @@ PanelWindow* palettePanelOf(const PalettePanelView& v) {
 
 // The panel's rows in its mode, order and search; its pick shows while its mode is the active one.
 void palettePanelRebuild(PalettePanelView& v) {
-    const std::vector<PaletteUnit> units = paletteUnitsOf(v.mode);
+    const std::vector<PaletteUnit> units = paletteUnitsOf(v.mode, v.state());
     // The section box: all, then the type's sections (a section that is gone goes back to all), as the side bar's.
     const std::vector<std::wstring> names = paletteSectionNames(units);
     std::vector<kit::DropdownItem> items;
@@ -80,6 +80,16 @@ void palettePanelRebuild(PalettePanelView& v) {
     for (size_t i = 0; i < std::size(kPanelModes); ++i)
         if (kPanelModes[i] == v.mode) v.type.setValue(int(i));
     v.invalidate();
+}
+// Dynamic borders only changed: no Terrain palette of this tab has a pick that its list hides.
+void palettePanelsTerrainPicks() {
+    const auto fix = [](PanelState& s) {
+        if (&s == gActivePanel) return paletteDropUnknown();
+        PanelScope own(&s);  // (as it takes the state: paletteDropUnknown)
+    };
+    fix(dockedPanel(Mode::Terrain));
+    for (auto& p : gPanels)
+        if (p->doc == activeDocKey() && p->view->mode == Mode::Terrain) fix(p->view->state());
 }
 void palettePanelsRebuild() {
     for (auto& p : gPanels)
@@ -463,7 +473,7 @@ std::unique_ptr<PanelWindow> palettePanelMake(Mode m, const PaletteView& view, P
         shellFocusView();
     };
     v.sections.onChange = [pv](int i) {
-        const std::vector<std::wstring> names = paletteSectionNames(paletteUnitsOf(pv->mode));
+        const std::vector<std::wstring> names = paletteSectionNames(paletteUnitsOf(pv->mode, pv->state()));
         pv->section = i <= 0 || i > int(names.size()) ? std::wstring() : names[size_t(i - 1)];
         pv->list.scrollTo(0);
         palettePanelRebuild(*pv);

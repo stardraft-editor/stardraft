@@ -744,6 +744,18 @@ CASES += [
     # Solid on a new Cosmonarchy map (Badlands): Asphalt (Grass), a mod terrain, puts its fill pieces.
     ("cmbw-solid-brush", ["--cmbw", "--solid", "--key", "Q", "--type", "asphalt (grass)", "--key", "Enter", "--key", "B",
                           "--click", "560,690", "--move", "560,690"], "cmbw"),
+    # MOD-139: the Isometric list's menu, Dynamic borders only (off: High Dirt (*) and each High Dirt; on: High Dirt alone), and
+    # the pipette on High Dirt (Dirt), which takes the dynamic one in both.
+    ("cmbw-dynamic-menu", ["--cmbw", "--mode", "terrain", "--rclick", "150,800"], "cmbw"),
+    ("cmbw-dynamic-only", ["--cmbw", "--mode", "terrain", "--key", "Q", "--type", "high dirt (dirt)", "--key", "Enter", "--rclick", "150,800:2", "--rclick", "150,800:99"], "cmbw"),
+    ("cmbw-dynamic-pipette", ["--cmbw", "--mode", "terrain", "--key", "Q", "--type", "high dirt (dirt)", "--key", "Enter", "--key", "B",
+                              "--drag", "700,450-1000,600", "--click", "850,525:Alt"], "cmbw"),
+    # ... the pick stays through Tile and back (Ctrl+Alt+3, 1); a pick and a mask of Rectangle's list become the dynamic one.
+    ("cmbw-dynamic-kinds", ["--cmbw", "--mode", "terrain", "--key", "Q", "--type", "high dirt (*)", "--key", "Enter", "--key", "Ctrl+Alt+3", "--key", "Ctrl+Alt+1"], "cmbw"),
+    ("cmbw-dynamic-kinds-only", ["--cmbw", "--settings", "{setting:Settings/DynamicBordersOnly=1}", "--mode", "terrain", "--key", "Ctrl+Alt+2", "--key", "Q",
+                                 "--type", "high dirt (dirt)", "--key", "Enter", "--click", "pal=High Dirt (Dirt):Alt", "--key", "Ctrl+Alt+1"], "cmbw"),
+    ("cmbw-dynamic-pipette-only", ["--cmbw", "--settings", "{setting:Settings/DynamicBordersOnly=1}", "--mode", "terrain", "--key", "Q", "--type", "high dirt",
+                                   "--key", "Enter", "--key", "B", "--drag", "700,450-1000,600", "--key", "V", "--click", "850,525:Ctrl"], "cmbw"),
     # Rectangle's variants of a Cosmonarchy terrain's fill (Structure (Dirt), the game's Structure tiles), as the mod's maps
     # have them: subtiles 0 to 8 all as often, 10 to 14 seldom (the game's rule).
     ("cmbw-rect-variants", ["--cmbw", "--histbox", "8,8,119,119", "--solid", "--key", "Q", "--type", "structure (dirt)", "--key", "Enter",
@@ -9084,6 +9096,12 @@ CHECKS.update({
     "triggers-paste-menu": lambda o: None if "menu: Paste" in o and "Pasted Timers 2" in o else "the empty space's Paste did not paste the trigger",
     "map-custom-terrain": check_custom_terrain, "map-custom-other-tileset": check_custom_other_tileset,
     "map-solid-brush": check_solid_brush, "map-solid-size3": check_solid_size3, "map-solid-mirror": check_solid_mirror,
+    "cmbw-dynamic-menu": lambda o: None if "menu: Dynamic borders only\n" in o.replace("\r", "") else "the list's menu has no Dynamic borders only, or it is on",
+    "cmbw-dynamic-only": lambda o: None if "menu: Dynamic borders only (checked)" in o else "the menu's item did not turn Dynamic borders only on",
+    "cmbw-dynamic-pipette": lambda o: None if "Painting High Dirt (*)" in o else "the pipette did not take the dynamic terrain",
+    "cmbw-dynamic-kinds": lambda o: None if solid_steps(o)[-1][2].get("palette") == "65280" else "Isometric did not have the dynamic terrain picked",
+    "cmbw-dynamic-kinds-only": lambda o: None if solid_steps(o)[-1][2].get("palette") == "65280" else "Isometric did not have the dynamic terrain picked",
+    "cmbw-dynamic-pipette-only": lambda o: None if "Painting High Dirt (selected with Ctrl+click)" in o else "Ctrl+click did not take the dynamic terrain",
     "cmbw-solid-brush": check_cmbw_solid, "map-rect-variants": check_rect_variants(16), "map-terrain-kind-keys": check_terrain_kind_keys, "map-terrain-tools-file": check_terrain_tools("rect"),
     "map-terrain-tools-new": check_terrain_tools("rect"), "map-terrain-tools-computer": check_terrain_tools("iso"), "map-rect-variants-repeat": check_rect_variants_repeat, "cmbw-rect-variants": check_rect_variants(18),
     "help-index": check_help_page("index", "", "StarDraft 2 help"),
