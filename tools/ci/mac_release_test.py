@@ -274,7 +274,7 @@ def part_snapshots(a, out, exe):
 def stats_lines(text):
     return [(int(m.group(1)), float(m.group(2)), float(m.group(3)), float(m.group(4)), int(m.group(5)), float(m.group(6)), float(m.group(7)))
             for m in re.finditer(r"^stats: loop (\d+), step \d+: working set ([-\d.]+) MB \(peak [-\d.]+\), private ([-\d.]+) MB, GPU ([-\d.]+) MB "
-                                 r"\(shared [-\d.]+\), (\d+) bitmaps .*frames \d+, ([\d.]+) ms on average, ([\d.]+) ms at most", text, re.M)]
+                                 r"\(shared [-\d.]+\), (?:heap [-\d.]+ MB, )?(\d+) bitmaps .*frames \d+, ([\d.]+) ms on average, ([\d.]+) ms at most", text, re.M)]
 
 
 def part_soak(a, out, exe):
