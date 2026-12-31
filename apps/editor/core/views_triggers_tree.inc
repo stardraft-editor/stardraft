@@ -47,7 +47,7 @@ public:
     virtual void treeSelected(const std::vector<int>& path) = 0;  // the user selected a node
     // The label typed in place (Enter, or the focus left the field); not called for an empty text or Escape.
     virtual void treeRename(const std::vector<int>& path, const std::string& name) = 0;
-    virtual void treeEditLine() = 0;  // F2 on a text menu's line: its text, on the menu's page
+    virtual void treeEditLine() = 0;  // F2 on a text menu's line or a command card's button: its text, on the page
     virtual void treeDelete(const std::vector<int>& path) = 0;  // Delete
     // A drag dropped `from` as the `index`th child of `parent` (index as TriggerSet::move takes it: before the removal).
     virtual void treeMove(const std::vector<int>& from, const std::vector<int>& parent, int index) = 0;
@@ -116,13 +116,14 @@ public:
             [&](stardraft::kit::TreeNode& parent, const TriggerNode& n, std::vector<int> path, const std::string& key) {
                 static const UiIcon glyphs[4] = {UiIcon::Log, UiIcon::Folder, UiIcon::Triggers, UiIcon::Tag};
                 stardraft::kit::TreeNode& t = parent.addChild(trigTreeLabel(n, issues, path[0] == 0),
-                    int(n.isMenu() || n.isLine() ? UiIcon::DatStrings
+                    int(n.isCard() || n.isButton() ? UiIcon::DatButtons
+                        : n.isMenu() || n.isLine() ? UiIcon::DatStrings
                         : path[0] == 0 && n.kind == TriggerNode::Kind::Trigger ? trigOwnIcon(n.own)
                         : n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Timer ? UiIcon::Recent  // (a clock)
                         : n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Effect ? UiIcon::Effect
                                                                                                                   : glyphs[int(n.kind) & 3]), paths_.size());
                 t.expanded = !closed_.count(key);
-                t.folder = n.kind == TriggerNode::Kind::Category || n.kind == TriggerNode::Kind::Folder || n.isMenu();
+                t.folder = n.kind == TriggerNode::Kind::Category || n.kind == TriggerNode::Kind::Folder || n.isMenu() || n.isCard();
                 Info inf;
                 inf.kind = n.kind, inf.key = key;
                 if (path.size() == 1) {  // a category: how many triggers it has

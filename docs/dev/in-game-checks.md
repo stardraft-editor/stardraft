@@ -54,6 +54,24 @@ The text menus of Definitions (`include/stardraft/trigger_menus.h`, TRG-270 to T
 | M5 | 2 players over Battle.net for 10 minutes | open |
 | M6 | A click on a line also selects or orders units under the text, as any click on the map | open |
 
+## Command cards
+
+The command cards of Definitions (`include/stardraft/trigger_cards.h`, TRG-300 to TRG-311), in Remastered 1.23.10 with test maps, 2026-12-31.
+
+| Check | What it answers | Status |
+| --- | --- | --- |
+| C1 | `0x68C14C` has the button set that shows on this computer (228: none, 229: the player selects a target). It can be read; a write does nothing | passed 2026-12-31 |
+| C2 | The button action `0x459AF0` opens a button set: a click and the hotkey change `0x68C14C` to it | passed 2026-12-31 |
+| C3 | The game draws the buttons again after a Kakaru of Player 8 is created. A unit of Player 12 has no effect | passed 2026-12-31 |
+| C4 | A button set whose address is 0 stops the game when a target is canceled. Writes to `0x68C1B0`, `0x68C1F8` and `0x68AC74` stop it too | passed 2026-12-31 (the code does neither) |
+| C5 | Gray, hidden and normal buttons by conditions; tooltips with values; hotkeys; a second page and Esc; Move and Cancel of the game; a unit type's own buttons again | passed 2026-12-31 (HD; the card also in SD) |
+| C6 | 2 players on local UDP: each has their own card, page, gold and tooltips, no desync | passed 2026-12-31 (about 10 seconds) |
+| C9 | The condition "It has interceptors" (`0x4286E0`) is gray for a Marine and a Command Center, and so is "It has scarabs" (`0x4286A0`). "The tech is researched" is gray only for a real technology that the player can research and has not; for technology 26, 33 and 35 to 43 the button does not show, whatever the player has | passed 2026-12-31 |
+| C10 | A control for the checks of a desync, 2 players on local UDP: when an SCV costs 50 on one computer and 100 on the other, the second player is out of the game 1.5 seconds after the first one trains it | passed 2026-12-31 (it desyncs, as it must) |
+| C11 | Each computer writes its own mineral and gas cost of the unit types 210 to 227, and the tooltips show them. The click's action takes the player's own price on every computer: both players are in the game after 28 seconds, with the right minerals | passed 2026-12-31 |
+| C7 | 2 players over Battle.net for 10 minutes | open |
+| C8 | A group of units with different buttons, and a card on a building that trains | open |
+
 ## Texts with an effect
 
 Show text with an effect (`include/stardraft/trigger_text_fx.h`, TRG-290 to TRG-296), in Remastered 1.23.10 with test maps, 2026-12-31.

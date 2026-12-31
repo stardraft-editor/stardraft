@@ -93,7 +93,7 @@ std::string trigVariableTopic() {
     if (!n || n->kind != TriggerNode::Kind::Variable) return "";
     const K k = n->variable.kind;
     const char* place = k == K::Number ? (n->variable.holds.empty() ? "number" : "type") : k == K::Flag ? "flag" : k == K::PerPlayer ? "player-array" : k == K::Array ? "list"
-                        : k == K::Unit ? "unit" : k == K::Constant ? "constant" : k == K::Text ? "text" : k == K::Timer ? "timer" : k == K::Menu ? "text-menu" : "trigger-variables";
+                        : k == K::Unit ? "unit" : k == K::Constant ? "constant" : k == K::Text ? "text" : k == K::Timer ? "timer" : k == K::Menu ? "text-menu" : k == K::Card ? "command-card" : "trigger-variables";
     return std::string("trigger-variables#") + place;
 }
 

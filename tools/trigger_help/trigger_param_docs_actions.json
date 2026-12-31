@@ -253,6 +253,22 @@
   "act.menuhide": {
     "to": "The players whose text menu goes. All players is the default."
   },
+  "act.cardshow": {
+    "card": "The command card to show: a command card from Definitions.",
+    "to": "The players whose selected units show it. The current player is the default."
+  },
+  "act.cardback": {
+    "to": "The players whose opened card closes. The current player is the default."
+  },
+  "act.cardset": {
+    "unit": "The unit type that gets the card.",
+    "card": "The command card: a command card from Definitions.",
+    "to": "The players who see it. All players is the default."
+  },
+  "act.cardreset": {
+    "unit": "The unit type that gets its own buttons again.",
+    "to": "The players who see them. All players is the default."
+  },
   "act.objectives": {
     "text": "The text to show in the Objectives menu.",
     "to": "The players who get the objectives text. All players is the default."

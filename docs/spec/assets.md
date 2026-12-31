@@ -263,7 +263,7 @@ The Assets workspace lets a user see these, listen to them, add and remove them,
   `include/stardraft/map_file.h` and `src/map_file.cpp` (`archiveNameUsable`, the archive's files),
   `include/stardraft/editor.h` and `src/editor_triggers.cpp` (`setArchiveFiles`, `removeArchiveFile`, `renameArchiveFile`,
   `soundReferences`, `keepInExport`, `exportFlattened`, `moveMapString`), `src/project_build.cpp` (`gameSoundFiles`).
-- Pictures: `include/stardraft/effect_picture.h`, `src/effect_picture.cpp` (the search), `effect_picture_kit.cpp` (the dots' art),
+- Pictures: `include/stardraft/effect_picture.h`, `src/effect_picture.cpp` (the search), `effect_picture_kit.cpp` and `src/effect_picture_kit.h` (the dots' art),
   `effect_picture_code.cpp` (the map's code), `src/data/picture_dots.inc`, `apps/editor/core/pictures_model.inc`, `views_pictures.inc`.
 - Core: `apps/editor/core/views_files.inc` (the page), `media_model.inc` (the lists and their undo),
   `sound_lists.inc` (sound names, game sounds, bytes of a sound), `views_map_strings.inc`, `strings.inc`,

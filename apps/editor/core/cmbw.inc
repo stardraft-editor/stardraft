@@ -264,6 +264,7 @@ bool cmbwIsTerrainOverride(const fs::path& f) {
 // (its terrains and its brushes; the map's tiles stay). False: not the override, or no map open.
 int gTerrainRulesRev = 0;  // (one more each time: the palette's terrain pictures are made again)
 const GameData* cmbwGameData(std::string& err);
+void paletteDropUnknown();  // (panel_state.inc)
 bool cmbwReloadTerrainRules(const fs::path& f) {
     gOverrideAsked = {};  // (the file may be new)
     if (!cmbwIsTerrainOverride(f)) return false;
@@ -278,6 +279,7 @@ bool cmbwReloadTerrainRules(const fs::path& f) {
     for (Doc& d : gDocs) reload(d.ed.get());  // (the tabs at the back: theirs too)
     if (!any) return false;
     ++gTerrainRulesRev;
+    paletteDropUnknown();
     shellPaletteRebuilt();  // (the Terrain palette: the terrains as the file has them)
     return true;
 }

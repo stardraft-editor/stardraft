@@ -98,6 +98,7 @@ struct Sim {
         if (!t) return false;
         for (uint16_t i = 1; i <= t->terrainCount(); ++i)
             if (t->isTerrain(i)) ids.push_back(i), names[i] = t->terrainName(i);
+        for (size_t k = 0; k < t->joinedGroups().size(); ++k) dynamic.push_back(uint16_t(IsomTerrainTable::kDynamicTerrain + k)), names[dynamic.back()] = t->dynamicName(dynamic.back());
         for (const auto& m : tileset.modTerrains) {
             auto &own = pieces.emplace_back(), &null = gaps.emplace_back();
             for (size_t i = 0; i < m.pieces.size(); ++i)
@@ -120,6 +121,11 @@ struct Sim {
             heights[t] = int(std::max_element(most, most + 3) - most);
         }
         return true;
+    }
+    std::vector<uint16_t> dynamic;  // ("High Dirt (Dynamic)": of the brush only)
+    // The terrains that painting `t` can give: those of a dynamic one's group, or itself.
+    std::vector<uint16_t> givenBy(uint16_t t) const {
+        return IsomTerrainTable::isDynamic(t) ? work->isomTable()->joinedGroups()[size_t(t - IsomTerrainTable::kDynamicTerrain)] : std::vector<uint16_t>{t};
     }
     std::map<uint16_t, std::set<std::pair<int, int>>> fills;
     std::map<uint16_t, int> heights;
@@ -177,6 +183,13 @@ struct Sim {
         }
     }
 
+    // With the terrains that join one of them: where they meet, the tiles are of any of them.
+    static std::set<uint16_t> withJoined(const Editor& e, std::set<uint16_t> of) {
+        const std::set<uint16_t> there = of;
+        for (const auto& group : e.isomTable()->joinedGroups())
+            if (std::any_of(group.begin(), group.end(), [&](uint16_t t) { return there.count(t) != 0; })) of.insert(group.begin(), group.end());
+        return of;
+    }
     // The tile is of a border of the game, and that border's terrains are in `of`.
     bool gameBorder(uint16_t tile, const std::set<uint16_t>& of) const {
         const IsomTerrainTable& game = *IsomTerrainTable::forEra(era);
@@ -209,7 +222,7 @@ struct Sim {
                 bool modHere = false;
                 for (const auto& [cx, cy] : {std::pair{x - 1, ay}, {x, ay - 1}, {x + 1, ay}, {x, ay + 1}, {x + 2, by}, {x + 1, by - 1}, {x + 1, by + 1}})
                     if (const uint16_t t = g.isCorner(cx, cy) ? g.terrainAt(cx, cy) : uint16_t(0)) here.insert(t), modHere = modHere || !IsomTerrainTable::forEra(era)->isTerrain(t);
-                if (modHere && here.size() > 2 && !(mod && pieces[tag - 1u].count({left, right})) && !gameBorder(left, here)) {
+                if (modHere && here.size() > 2 && !(mod && pieces[tag - 1u].count({left, right})) && !gameBorder(left, withJoined(e, here))) {
                     std::string all;
                     for (const uint16_t t : here) all += (all.empty() ? "" : ", ") + name(t);
                     miss(r, Mixed, x, y, all);
@@ -272,6 +285,7 @@ struct Sim {
                 }
             }
         // What the edit asked for.
+        const std::vector<uint16_t> given = givenBy(d.terrain);
         std::vector<std::pair<int, int>> asked;
         if (d.kind <= Circle) asked = g.brushCorners(d.at[0].first, d.at[0].second, Brush{Brush::Shape(d.kind), d.size});
         else if (d.kind == Stroke || d.kind == Line) {
@@ -280,7 +294,7 @@ struct Sim {
         }
         if (d.kind <= Circle)  // (a stroke's later dabs can move its first ones' edges)
             for (const auto& [x, y] : asked)
-                if (g.isCorner(x, y) && x >= 1 && y >= 1 && x < g.rectCols() - 1 && y < g.rectRows() - 1 && g.terrainAt(x, y) != d.terrain) miss(r, Lost, x, y, name(g.terrainAt(x, y)) + " there");
+                if (g.isCorner(x, y) && x >= 1 && y >= 1 && x < g.rectCols() - 1 && y < g.rectRows() - 1 && std::find(given.begin(), given.end(), g.terrainAt(x, y)) == given.end()) miss(r, Lost, x, y, name(g.terrainAt(x, y)) + " there");
         if (d.kind <= Line)
             for (int y = 0; y < g.rectRows(); ++y)
                 for (int x = 0; x < g.rectCols(); ++x)
@@ -296,10 +310,10 @@ struct Sim {
                     if (!g.isCorner(x, y) || !old || g.terrainAt(x, y) == old) continue;
                     auto& way = ways[old];
                     if (way.empty()) way = table.stepsTo(old, 0, {}, {});
-                    int need = way[d.terrain];
-                    if (need >= IsomTerrainTable::kNoWay) need = table.distance(old, d.terrain);
+                    int need = 0;
+                    for (const uint16_t to : given) need = std::max(need, way[to] >= IsomTerrainTable::kNoWay ? table.distance(old, to) : way[to]);
                     std::vector<uint16_t> up;  // (or down over their own grounds to the first under both, and up)
-                    for (uint16_t t = d.terrain; t && up.size() < 24; t = table.ownGround(t)) up.push_back(t);
+                    for (uint16_t t = given.front(); t && up.size() < 24; t = table.ownGround(t)) up.push_back(t);
                     int down = 0;
                     for (uint16_t t = old; t && down < 24; t = table.ownGround(t), ++down)
                         if (const auto at = std::find(up.begin(), up.end(), t); at != up.end()) {
@@ -565,6 +579,12 @@ int main(int argc, char** argv) {
                 std::mt19937 rng(run * 977 + sim.era);
                 uint16_t of[4];
                 for (uint16_t& t : of) t = sim.ids[rng() % sim.ids.size()];
+                if (opt.count("--dynamic") && std::atoi(opt["--dynamic"].c_str())) {  // (one of the group's, their grounds and what stands there)
+                    if (sim.dynamic.empty()) break;
+                    of[0] = sim.dynamic[rng() % sim.dynamic.size()];
+                    const auto group = sim.givenBy(of[0]);
+                    for (int k = 1; k < 3; ++k) of[k] = sim.work->isomTable()->ownGround(group[rng() % group.size()]);
+                }
                 Editor& e = sim.fresh();
                 std::vector<Edit> edits;
                 const bool mirror = std::atoi(opt["--symmetry"].c_str()) != 0;

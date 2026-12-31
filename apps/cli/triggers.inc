@@ -122,7 +122,7 @@ TriggerVariable::Kind variableKind(const std::string& name) {
     if (const auto it = shorter.find(name); it != shorter.end()) return it->second;
     for (int k = 0; k < TriggerVariable::kKinds; ++k)
         if (name == TriggerVariable::kindLabel(TriggerVariable::Kind(k))) return TriggerVariable::Kind(k);
-    fail("kind must be one of: number, flag, per player, array, unit, constant, text, unit group, timer, text menu, effect");
+    fail("kind must be one of: number, flag, per player, array, unit, constant, text, unit group, timer, text menu, command card, effect");
 }
 // What a number, a constant, a list or a player array holds ("holds": "UnitType", "Location", "Dat:weapons"), with its default value.
 void readHolds(TriggerNode& n, const Json& op) {
@@ -149,6 +149,9 @@ Json nodeJson(const TriggerNode& n, const std::vector<int>& path) {
         Json conds = jarr(), acts = jarr();
         for (const TriggerCall& c : n.conditions) conds.items.push_back(blockJson(c));
         for (const TriggerCall& c : n.actions) acts.items.push_back(blockJson(c));
+        if (n.isButton())
+            return o.add("path", pathText(path)).add("kind", "button").add("enabled", n.enabled).add("place", n.buttonPlace()).add("icon", std::atoi(n.buttonValue(TriggerNode::ButtonIcon).c_str())).add("text", n.lineText())
+                .add("key", n.buttonValue(TriggerNode::ButtonKey)).add("off", n.buttonValue(TriggerNode::ButtonOff)).add("game", n.buttonValue(TriggerNode::ButtonGame)).add("conditions", conds).add("actions", acts);
         return o.add("path", pathText(path)).add("kind", "line").add("enabled", n.enabled).add("text", n.lineText()).add("conditions", conds).add("actions", acts);
     }
     o.add("path", pathText(path)).add("name", n.name).add("enabled", n.enabled).add("comment", n.comment);
@@ -180,6 +183,11 @@ Json nodeJson(const TriggerNode& n, const std::vector<int>& path) {
         o.add("repeat", n.variable.effectRepeat).add("layers", layers).add("sounds", sounds);
     }
     if (n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Unit) o.add("per", n.variable.unitEachPlayer ? "player" : "game");
+    if (n.isCard()) {
+        Json units = jarr();
+        for (const std::string& u : n.variable.playerValues) units.items.push_back(jnum(std::atoi(u.c_str())));
+        o.add("units", units);
+    }
     if (n.kind == TriggerNode::Kind::Trigger) {
         Json conds = jarr(), acts = jarr();
         for (const TriggerCall& c : n.conditions) conds.items.push_back(blockJson(c));
@@ -309,6 +317,46 @@ void readLines(TriggerNode& n, const Json& op) {
     n.children = std::move(lines);
 }
 
+// A command card's "units" (the types that show it) and "buttons": {"place", "icon", "text", "key", "off", "game", "conditions", "actions"}.
+void readCardButton(TriggerNode& b, const Json& j) {
+    const auto put = [&](const char* name, TriggerNode::ButtonValue v) {
+        if (const Json* x = j.get(name)) b.line[0].args[size_t(v)] = x->type == Json::Type::String ? x->s : std::to_string(int(num(j, name)));
+    };
+    put("text", TriggerNode::ButtonText), put("icon", TriggerNode::ButtonIcon), put("key", TriggerNode::ButtonKey), put("off", TriggerNode::ButtonOff), put("game", TriggerNode::ButtonGame);
+    const auto& a = b.line[0].args;
+    const std::string &key = a[TriggerNode::ButtonKey], &off = a[TriggerNode::ButtonOff], &icon = a[TriggerNode::ButtonIcon];
+    if (!key.empty() && key != "esc" && !(key.size() == 1 && key[0] >= 'a' && key[0] <= 'z')) fail("\"key\" is a letter from a to z, esc, or empty");
+    if (off != "gray" && off != "hide") fail("\"off\" is gray or hide");
+    if (icon.empty() || icon.size() > 4 || icon.find_first_not_of("0123456789") != std::string::npos) fail("\"icon\" is the number of an icon");
+    b.line[0].normalizeText();
+}
+void readCard(TriggerNode& n, const Json& op) {
+    if (op.get("units")) {
+        if (!n.isCard()) fail("\"units\" is for a command card");
+        n.variable.playerValues.clear();
+        for (const Json& u : arrayOf(op, "units")) {
+            const std::string id = u.type == Json::Type::String ? u.s : std::to_string(int(u.n));
+            if (id.empty() || id.size() > 3 || id.find_first_not_of("0123456789") != std::string::npos || std::atoi(id.c_str()) >= kCardSets)
+                fail("\"units\" has the numbers of unit types, 0 to " + std::to_string(kCardSets - 1));
+            n.variable.playerValues.push_back(std::to_string(std::atoi(id.c_str())));
+        }
+    }
+    if (!op.get("buttons")) return;
+    if (!n.isCard()) fail("\"buttons\" is for a command card");
+    n.children.clear();
+    for (const Json& j : arrayOf(op, "buttons")) {
+        const int place = int(num(j, "place"));
+        if (place < 1 || place > TriggerVariable::kCardPlaces || n.buttonAt(place)) fail("each button of a command card has a place of its own, 1 to 9");
+        TriggerNode b = TriggerSet::newCardButton(place);
+        readCardButton(b, j);
+        if (j.get("conditions"))
+            for (const Json& c : arrayOf(j, "conditions")) b.conditions.push_back(blockFromJson(c));
+        if (j.get("actions"))
+            for (const Json& c : arrayOf(j, "actions")) b.actions.push_back(blockFromJson(c));
+        n.children.insert(n.children.begin() + TriggerSet::cardIndex(n, place), std::move(b));
+    }
+}
+
 // One edit of the set (throws CliError on a bad one).
 void applyTriggerOp(TriggerSet& set, const Json& op) {
     set.publishBlocks(), set.fitCalls();  // (an own block that an earlier op made)
@@ -328,6 +376,7 @@ void applyTriggerOp(TriggerSet& set, const Json& op) {
             if (op.get("size")) n.variable.size = int(num(op, "size"));
             readTimer(n, op), readEffect(n, op);
             readLines(n, op);
+            readCard(n, op);
         } else {
             n = TriggerSet::newTrigger(title);
             readOwn(set, n, op);
@@ -361,7 +410,14 @@ void applyTriggerOp(TriggerSet& set, const Json& op) {
         if (op.get("initial") && n.kind == TriggerNode::Kind::Variable) n.variable.initial = textOf(op, "initial");
         readTimer(n, op), readEffect(n, op);
         readLines(n, op);
-        if (op.get("text")) {  // (a text menu's line)
+        readCard(n, op);
+        if (n.isButton()) readCardButton(n, op);
+        if (n.isButton() && op.get("place")) {  // (n moves in its card: after the other changes, below)
+            const std::vector<int> path = nodePath(textOf(op, "path"));
+            const TriggerNode* there = nodeAt(set, std::vector<int>(path.begin(), path.end() - 1)).buttonAt(int(num(op, "place")));
+            if (num(op, "place") < 1 || num(op, "place") > TriggerVariable::kCardPlaces || (there && there != &n)) fail("\"place\" is a free place of the card, 1 to 9");
+        }
+        if (op.get("text") && !n.isButton()) {  // (a text menu's line)
             if (!n.isLine()) fail("only a line of a text menu has a text");
             if (textOf(op, "text").find('\n') != std::string::npos) fail("a line of a text menu is one line of text");
             n.line[0].args[0] = textOf(op, "text"), n.line[0].normalizeText();
@@ -376,6 +432,14 @@ void applyTriggerOp(TriggerSet& set, const Json& op) {
                 n.actions.clear();
                 for (const Json& j : arrayOf(op, "actions")) n.actions.push_back(blockFromJson(j));
             }
+        }
+        if (n.isButton() && op.get("place")) {
+            const std::vector<int> path = nodePath(textOf(op, "path"));
+            TriggerNode& card = nodeAt(set, std::vector<int>(path.begin(), path.end() - 1));
+            TriggerNode moved = n;
+            moved.line[0].args[TriggerNode::ButtonPlace] = std::to_string(int(num(op, "place")));
+            card.children.erase(card.children.begin() + path.back());
+            card.children.insert(card.children.begin() + TriggerSet::cardIndex(card, moved.buttonPlace()), std::move(moved));
         }
     } else if (name == "delete_node") {
         const std::vector<int> p = nodePath(textOf(op, "path"));

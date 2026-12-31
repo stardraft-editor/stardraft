@@ -235,7 +235,7 @@ Users:
 - TRG-42: Unit types are saved by id (groups 229-232 are Any unit, Men, Buildings, Factories). Locations are saved by
   number (1-255, Anywhere 64). Names in older files are changed to ids when the file opens (`upgradeNames`).
 - TRG-43: `triggers.json` is the source of the triggers. `generated/triggers.eps` is output and is never read back.
-- TRG-44: A variable has one kind: Number, Flag, PerPlayer, Array, Unit, Constant, Text, UnitGroup, Timer (TRG-207) or Menu (TRG-270). New
+- TRG-44: A variable has one kind: Number, Flag, PerPlayer, Array, Unit, Constant, Text, UnitGroup, Timer (TRG-207), Menu (TRG-270) or Card (TRG-300). New
   kinds go at the end of the list.
 - TRG-45: A variable name has letters, digits and `_`, does not start with a digit, and is not `counter` or `current`.
   A rename changes every use of the variable in values and expressions.
@@ -1034,6 +1034,36 @@ An effect is images of the game, blended in layers and shown at a place. What th
 - TRG-296: The selected block plays its text with the effect below its sentence, again and again, by the same steps as the game (`textFxFrame`). A value shows
   as its name, and the text stays for at most 4 seconds.
 
+### Command cards
+
+- TRG-300: A command card is a kind of variable (`card`) in Definitions with up to 9 buttons, its children, one for each place (1 to 3 is the
+  top row). A button (`button` in the file) has a tooltip as Display text has a text (colors, values, more than one line), an icon, a hotkey (a
+  letter, Esc or none), conditions and actions. A file with a command card, or with one of its blocks, has version 10. A button goes only into a
+  command card, and nothing else does; a button that is pasted or moved to a place that is taken goes to the first free one, or stays.
+- TRG-301: The card's unit types (`values`) show it from map start, for every player. A unit type has one card. Set a unit type's command card and Give a
+  unit type its own buttons change it later, for some players or for all.
+- TRG-302: A button can be clicked while its conditions are true. While they are false it is gray, or hidden (Else). A button that is off is not on the card.
+- TRG-303: A button can be one of the game's own (Move, Stop, a train button): the game runs its action, with the game's own condition too, and it has the
+  game's tooltip and hotkey until the button has a tooltip of its own. Where a unit type has more than one button in a place (Burrow and Unburrow), the
+  card's button has them all, and the game shows one of them.
+- TRG-304: A click, or the hotkey, goes to every computer (MSQC); then every computer checks the conditions again and runs the actions, with the player who
+  clicked as the current player. The buttons, their icons and their tooltips are written only on the player's own computer and change nothing else (TRG-I2).
+- TRG-305: Variables work as in a text menu (TRG-280): those of the whole game, and the player's own, in the tooltip, the conditions and the actions.
+- TRG-306: Show a command card opens another card for the units that the player has selected: a second page. Go back to the unit's command card closes it, and
+  so does another selection. The player sees a card while all the selected units are their own and have the same buttons.
+- TRG-307: The clicks use the button sets 210 to 227, of units that have no buttons (traps, the start location, the flag, crystals), so these unit types cannot
+  show a card. The tooltips use the strings 1346 to 1507 of `stat_txt.tbl`. A tooltip has at most 480 letters.
+- TRG-312: Replace a button and Change a unit type's button set change a unit type's own buttons, also while it shows a command card. They come back with
+  those changes.
+- TRG-308: A command card needs EUD Turbo (an error without it). Errors: two cards for a unit type, a unit type from 210 (also in Set a unit type's command card), a tooltip that is too long, a
+  game button that cannot be read. Warnings: nothing shows the card; a card with no buttons; a button with no action.
+- TRG-309: The page of a command card has the 9 places as the game shows them. A click on a free place makes a button there, with the caret in its tooltip; a click
+  on a button selects it. A drag moves a button; the button that is there takes its place. Del deletes it. The unit types are above
+  the places. An empty card can take the buttons of a unit type.
+- TRG-310: Beside the places are the selected button's fields: Button (its own, or one of the game's), Icon, Hotkey, Else (only when the button has conditions) and
+  the tooltip. Under them are its conditions ("Can be clicked when") and actions ("When it is clicked"). One of the game's buttons has no actions.
+- TRG-311: The tree, Find in triggers and the code name a button by the first line of its tooltip, without the colors. Typing is saved as in a text menu (TRG-279).
+
 ## 3. Invariants
 
 - TRG-I1: The same triggers always generate byte-identical epScript.
@@ -1105,10 +1135,11 @@ Classic triggers and settings:
 
 EUD blocks:
 - `include/stardraft/trigger_effects.h`, `src/trigger_effects.cpp`: the code of the effects, the looks and the ready-made effects.
-- `apps/editor/core/views_effect.inc`: the page of an effect (EffectPageView) and its pictures.
+- `apps/editor/core/views_effect.inc`, `apps/editor/core/views_effects.inc`: the page of an effect (EffectPageView) and its pictures.
 - `include/stardraft/trigger_text_fx.h`, `src/trigger_text_fx.cpp`: the texts with an effect: the game's code and the preview's steps (TRG-290 to TRG-296);
   cases `textfx-play`, `textfx-play-light`, `textfx-play-small`.
 - `include/stardraft/trigger_menus.h`, `src/trigger_menus.cpp`: the code of the text menus; `apps/editor/core/views_text_menu.inc`: their page.
+- `include/stardraft/trigger_cards.h`, `src/trigger_cards.cpp`: the code of the command cards; `apps/editor/core/views_command_card.inc`: their page.
 - `include/stardraft/trigger_timers.h`, `src/trigger_timers.cpp`: the code of the timer variables (tables, helper functions, the lines of each
   cycle); `tools/timer_check.py` runs that code against an exact model (Python 3.12 and eudplib, by hand)
 - `include/stardraft/triggers.h`, `src/triggers.cpp`: types, properties, block library access, model, file, expressions.
@@ -1198,7 +1229,7 @@ Other files of this area:
   `map-classictext-menu`, `map-classictext-plus`, `map-classictext-plain` (TRG-230),
   `map-classictrig-comment`, `map-classictrig-quickadd`, `map-classictrig-edits`, `map-classictrig-shot`,
   `project-trig-gametext`, `project-trig-icons`, `project-trigpop-text`, `project-trigpop-colors`,
-  `project-trigpop-number`, `project-trigpop-unit`, `project-varpop-kind`, `project-varpop-holds`, `timers-*` (TRG-207 to TRG-214), `menus-*` (TRG-270 to TRG-279),
+  `project-trigpop-number`, `project-trigpop-unit`, `project-varpop-kind`, `project-varpop-holds`, `timers-*` (TRG-207 to TRG-214), `menus-*` (TRG-270 to TRG-279), `cards-*` (TRG-300 to TRG-311),
   `project-varpop-player`, `project-rclick-code`, `data-triggers-edits`, `data-triggers-quickadd`,
   `data-triggers-check-help`, `data-triggers-not`, `data-triggers-undo-history`, `data-value-insert`,
   `data-tree-typeahead`, `map-briefing-add`, `map-briefing-text-shot`, `project-briefing`, `map-briefing-quit`,

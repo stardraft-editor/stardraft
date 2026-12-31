@@ -8,6 +8,7 @@
 constexpr int kStripRadius = 4;         // every box (the kit's kRadius)
 
 void setTerrainRect(bool rect);
+void paletteDropUnknown();  // (panel_state.inc)
 bool objectSprayOn();
 void shellMenuAt(draw::View& from, draw::Point at, const MenuModel& m, const std::wstring& on, std::function<void(int)> pick);  // (sdl_panels.inc)
 
@@ -164,7 +165,8 @@ void setTerrainKind(int kind) {
     stampsPanelSync();
     if (shellViewShown()) shellRelayout();  // the strip's height (no mirrors in Rectangle)
     fillToolCombo(app);  // tilesSync: the Tiles grid or the terrain palette
-    if (kind == 3 || was == 3) rebuildList(app);  // (Solid: the terrain list with its pick)
+    if (!rect) paletteDropUnknown(), dynamicTerrainMask(app.ed.get());  // (Hide border variants: Isometric's list hides some of Solid's terrains)
+    if (kind == 3 || !rect) rebuildList(app);  // (Solid: the terrain list with its pick)
     updateStatus();
     setMessage(kind == 3 ? L"Rectangle: the tools place the tiles inside a terrain. Select a terrain in the list."
                : kind == 2 ? L"Custom: the tools place your custom terrain. Select custom terrain in the list."
@@ -341,7 +343,7 @@ std::wstring stripMaskText() {
     const Editor& ed = *appState().ed;
     std::wstring t;
     const auto& tm = ed.terrainMask();
-    for (size_t i = 0; i < tm.size() && i < 3; ++i) t += (i ? L", " : L"") + widen(ed.terrainName(tm[i]));
+    for (size_t i = 0; i < tm.size() && i < 3; ++i) t += (i ? L", " : L"") + paletteItemNameOf(Mode::Terrain, tm[i]);
     if (tm.size() > 3) t += L" +" + std::to_wstring(tm.size() - 3);
     if (const size_t n = ed.tileMask().size()) t += (t.empty() ? L"" : L"  \x00b7  ") + std::to_wstring(n) + (n == 1 ? tr(L" tile") : tr(L" tiles"));
     return tr(L"Mask: ") + t;

@@ -10,7 +10,7 @@ public:
     // The menu that is selected, or whose line is; its path.
     static TriggerNode* menu() {
         TriggerNode* n = trigSelectedNode();
-        return !n ? nullptr : n->isMenu() ? n : n->isLine() && gTE.sel.size() > 1 ? gTE.set.at(menuPath()) : nullptr;
+        return !n ? nullptr : n->isMenu() ? n : n->isLine() && !n->isButton() && gTE.sel.size() > 1 ? gTE.set.at(menuPath()) : nullptr;
     }
     static std::vector<int> menuPath() {
         const TriggerNode* n = trigSelectedNode();

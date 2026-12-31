@@ -132,6 +132,7 @@ void paletteMenuSdl(PaletteGridView& pal, draw::View& from, draw::Point at, int 
 void palettePanelNew(Mode m, const PaletteView& v, PaletteSort sort, draw::View* nearView);
 void palettePanelClose(PalettePanelView& p);
 void palettePanelRebuild(PalettePanelView& p);
+void palettePanelsTerrainPicks();
 kit::Button gViewBtnSdl{L"View", kit::Tone::Normal, [] {  // the View menu under the button (as the Windows View button)
     paletteMenuSdl(gPalList, gViewBtnSdl, {0, gViewBtnSdl.height()}, -1);
 }};
@@ -231,12 +232,15 @@ std::wstring lowerPanelText(std::wstring t) {
     return t;
 }
 
-// The items of a mode (paletteItems reads the mode from the app state: the mode is set for the call only).
-std::vector<PaletteUnit> paletteUnitsOf(Mode m) {
+// The items of a panel in mode `m` (paletteItems reads the mode, and Isometric or Rectangle, from the app state: they are
+// the panel's for the call only).
+std::vector<PaletteUnit> paletteUnitsOf(Mode m, PanelState& of) {
     const Mode saved = gState.mode;
+    const bool rect = gState.terrainRect;
+    if (m == Mode::Terrain) gState.terrainRect = panelFresh(of).terrainRect;
     gState.mode = m;
     std::vector<PaletteUnit> units = paletteItems(gState);
-    gState.mode = saved;
+    gState.mode = saved, gState.terrainRect = rect;
     return units;
 }
 
@@ -288,17 +292,23 @@ void paletteMenuSdl(PaletteGridView& pal, draw::View& from, draw::Point at, int 
     const std::vector<uint16_t> shown = paletteShownDoodads(pal.rows);  // (Move up and Move down: among the pins shown)
     int mask = -1;  // (a terrain: in the mask or not)
     if (mode == Mode::Terrain && value >= 0 && gState.ed) {
-
-        const auto& tm = gState.ed->terrainMask();
-        mask = std::find(tm.begin(), tm.end(), uint16_t(value)) != tm.end() ? 1 : 0;
+        mask = paletteMaskHas(*gState.ed, value) ? 1 : 0;
     }
-    const MenuModel model = paletteMenuModel(mode, view, pin, sort, panel && !panel->floating, tiers, pin == 1 ? doodadPinMovesOff(value, shown) : 0, mask);
+    const MenuModel model = paletteMenuModel(mode, view, pin, sort, panel && !panel->floating, tiers, pin == 1 ? doodadPinMovesOff(value, shown) : 0, mask,
+                                             paletteHasDynamic(mode, mode == Mode::Terrain && panelFresh(panel ? panel->state() : dockedPanel(mode)).terrainRect));
     const std::wstring on = sdlFeedbackOn(from, at, panel ? L"a palette panel" : L"the palette");
     sdlPopupMenu(from, at, sdlModelItems(model, [value, mode, panel, view, sort, shown](int id) {
         if (id == kPalPin) return doodadPinToggle(value);
         if (id == kPalMask) {
             paletteMaskToggle(gState, value);
             gPalList.invalidate(), otherPanelsInvalidate();
+            return invalidateMapView();
+        }
+        if (id == kPalDynamic) {
+            setHideBorderVariants(!gHideBorderVariants);
+            palettePanelsTerrainPicks();
+            shellPaletteRebuilt();
+            shellSettingsChanged();
             return invalidateMapView();
         }
         if (id == kPalPinUp || id == kPalPinDown) return doodadPinMove(value, id == kPalPinUp ? -1 : 1, shown);
@@ -497,7 +507,7 @@ void rebuildPaletteRows() {
         }
         gPalRowsMode = m, gPalRowsTab = tab;
     }
-    const std::vector<PaletteUnit> units = paletteUnitsOf(gState.mode);
+    const std::vector<PaletteUnit> units = paletteUnitsOf(gState.mode, dockedPanel(gState.mode));
     fillSectionBox(paletteSectionNames(units));
     int pinned = 0;
     gPalList.searchWords = lowerPanelText(gSearchSdl.text());
@@ -530,7 +540,7 @@ void rebuildOtherRows(Mode m) {
         list.setRows(std::move(rows), m, 0);
         return;
     }
-    const std::vector<PaletteUnit> units = paletteUnitsOf(m);
+    const std::vector<PaletteUnit> units = paletteUnitsOf(m, dockedPanel(m));
     std::wstring section;
     if (m == Mode::Units || m == Mode::Doodads || m == Mode::Sprites) {
         const std::vector<std::wstring> names = paletteSectionNames(units);

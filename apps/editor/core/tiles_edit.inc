@@ -582,7 +582,7 @@ std::vector<Editor::TileAt> solidTiles(std::vector<std::pair<int, int>> rects, c
     for (const auto& [rx, ry] : rects) {
         if (rx < 0 || ry < 0 || 2 * rx >= ed.width() || ry >= ed.height()) continue;
         uint16_t l = 0, r = 0;
-        const uint16_t terrain = terrainOf ? terrainOf(rx, ry) : uint16_t(appState().palette);
+        const uint16_t terrain = ed.plainTerrain(terrainOf ? terrainOf(rx, ry) : uint16_t(appState().palette));
         if (!solidRectTiles(ed.tileset(), terrain, work, rx, ry, uint32_t(rng()), l, r)) continue;
         // One half only (the brush's edge, or a copy's, splits the rect): the other half keeps its tile, and this half is
         // a tile of its own side (left or right by x), at random. When the other half is this terrain's own tile, this half

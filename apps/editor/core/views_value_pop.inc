@@ -391,7 +391,7 @@ inline std::vector<ListPickItem> valuePopInsertItems(const ValuePopSpec& spec) {
     if (spec.inRepeat) items.push_back({L"counter", L"This loop", "counter"});
     for (const auto& [name, node] : trigVariables()) {
         const auto k = node->variable.kind;
-        if (k == TriggerVariable::Kind::Unit || k == TriggerVariable::Kind::Menu || k == TriggerVariable::Kind::Effect || node->variable.holds == "Switch" || node->variable.holds.rfind("Property:", 0) == 0) continue;
+        if (k == TriggerVariable::Kind::Unit || k == TriggerVariable::Kind::Menu || k == TriggerVariable::Kind::Card || k == TriggerVariable::Kind::Effect || node->variable.holds == "Switch" || node->variable.holds.rfind("Property:", 0) == 0) continue;
         if (k == TriggerVariable::Kind::Timer) {  // its three values (the last one is a value from the game)
             items.push_back({widen(name) + tr(L": seconds left"), L"Timers", name});
             items.push_back({widen(name) + tr(L": minutes and seconds left"), L"Timers", name + ":m"});

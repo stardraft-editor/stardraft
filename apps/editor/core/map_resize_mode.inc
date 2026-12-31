@@ -46,7 +46,7 @@ void mapResizeStop(const std::wstring& message) {
 // The terrain of the new ground: the terrain picked in the Terrain palette (its brush's), else the tileset's first.
 uint16_t mapResizeFill(const AppState& app) {
     if (app.mode == Mode::Terrain && app.palette > 0 && app.ed) {
-        if (const IsomTerrainTable* t = IsomTerrainTable::forEra(app.ed->era()); t && t->isTerrain(uint16_t(app.palette))) return uint16_t(app.palette);
+        if (const IsomTerrainTable* t = IsomTerrainTable::forEra(app.ed->era()); t && t->isTerrain(app.ed->plainTerrain(uint16_t(app.palette)))) return app.ed->plainTerrain(uint16_t(app.palette));
     }
     return gMapResize.v.fill;
 }

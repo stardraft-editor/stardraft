@@ -21,6 +21,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <set>
 #include <string>
 #include <unordered_map>
@@ -61,6 +62,7 @@ public:
         uint16_t terrain, ground, like;
     };
     static constexpr uint16_t kUnsavedShapes = 4096;  // (the first value that the 12 bits of an ISOM value cannot hold)
+    static constexpr uint16_t kJoinedShapes = 0x8000;  // (from here on: the diamonds of joined terrains, below)
 
     // Table for a tileset (all eight are known).
     static const IsomTerrainTable* forEra(uint16_t era);
@@ -69,10 +71,43 @@ public:
     static constexpr int kExtraSlots = 80;  // (the mod terrains of a tileset that withExtras makes room for before twins)
     static constexpr uint16_t kMoreIds = 64 + kExtraSlots, kMoreCount = 100;  // (Tileset::kMoreModTerrainIds: their shapes from the top down)
     static std::unique_ptr<IsomTerrainTable> withExtras(const IsomTerrainTable& game, const std::vector<Extra>& extras, uint16_t firstValue,
-                                                        const std::vector<SameGround>& same = {});
+                                                        const std::vector<SameGround>& same = {}, const std::vector<std::vector<uint16_t>>& joined = {});
+    // Joined terrains: they have the same center tiles and height, and each has its own ground (Hot Lava (Jungle) and Lava
+    // (Dirt)). They can be beside each other, and each can be beside the grounds of the others where they meet. A diamond
+    // of them that no border has gets a shape in memory; its tiles are those of the nearest border (drawn), and so is its
+    // value in the ISOM (savedShape).
+    bool joined(uint16_t a, uint16_t b) const { return a < joinOf_.size() && b < joinOf_.size() && a != b && joinOf_[a] && joinOf_[a] == joinOf_[b]; }
+    bool isJoinedTerrain(uint16_t t) const { return t < joinOf_.size() && joinOf_[t]; }
+    bool hasJoined() const { return !joins_.empty(); }
+    // Each group of joined terrains is also a terrain to paint with, "High Dirt (Dynamic)": an id of the brush only, which
+    // Editor::resolveDynamic changes into the terrain of the group that fits the ground at each corner.
+    static constexpr uint16_t kDynamicTerrain = 0xFF00;
+    static bool isDynamic(uint16_t t) { return t >= kDynamicTerrain; }
+    const std::vector<std::vector<uint16_t>>& joinedGroups() const { return joins_; }
+    // The terrains of a dynamic one (empty: not one of this table's, as a pick from before the rules changed).
+    const std::vector<uint16_t>& dynamicGroup(uint16_t t) const {
+        static const std::vector<uint16_t> none;
+        const size_t k = isDynamic(t) ? size_t(t - kDynamicTerrain) : SIZE_MAX;
+        return k < joins_.size() ? joins_[k] : none;
+    }
+    uint16_t dynamicOf(uint16_t t) const { return isJoinedTerrain(t) ? uint16_t(kDynamicTerrain + joinOf_[t] - 1) : uint16_t(0); }  // (of a joined one)
+    const std::vector<uint16_t>& dynamicGrounds(uint16_t t) const { return joinGrounds_[size_t(t - kDynamicTerrain)]; }
+    std::string dynamicName(uint16_t t) const;
+    // The terrain of a dynamic one's group that stands on `ground`, best by its own border (0: none).
+    uint16_t joinedOn(uint16_t dynamic, uint16_t ground) const;
+    // The steps from t to the nearest of `to` and the terrains joined with it.
+    int joinDistance(uint16_t t, uint16_t to) const;
+    // Two terrains that the ISOM can mix up where joined terrains meet: joined ones, or two grounds of joined ones.
+    bool joinRelated(uint16_t a, uint16_t b) const;
+    static bool isJoined(uint16_t shape) { return shape >= kJoinedShapes; }
+    // The shapes of a rect's two diamonds with the borders whose tiles it gets (others than its own: with a joined diamond).
+    std::pair<uint16_t, uint16_t> drawn(uint16_t left, uint16_t right) const;
     // The shape that the ISOM has for a shape: itself, or for a border with no values of its own (Pair::savedGround) the
     // same border on the ground that it is saved with.
-    uint16_t savedShape(uint16_t shape) const { return shape < kUnsavedShapes ? shape : unsaved_[size_t(shape - kUnsavedShapes)]; }
+    uint16_t savedShape(uint16_t shape) const {
+        if (isJoined(shape)) shape = drawn(shape, shape).first;
+        return shape < kUnsavedShapes ? shape : unsaved_[size_t(shape - kUnsavedShapes)];
+    }
     // The twins that a border of the ISOM can stand for: `ground`, the one of its two terrains that they take the place of,
     // and them. False: none.
     bool savedTwins(uint16_t shape, uint16_t& ground, std::vector<uint16_t>& twins) const;
@@ -160,6 +195,20 @@ private:
     struct Solid {
         uint16_t id, shape, templ, tag;
     };
+    std::vector<uint16_t> joinOf_;              // (withExtras: per terrain, the number of its joined ones in joins_, from 1; 0: none)
+    std::vector<std::vector<uint16_t>> joins_, joinGrounds_;  // (the terrains, and their grounds)
+    struct JoinedShapes {  // (found when they are asked for; shared with withSavedOnly's table, so that their numbers are the same)
+        std::mutex lock;
+        std::map<std::array<uint16_t, 4>, uint16_t> shapes;  // (0: none)
+        std::vector<std::array<uint16_t, 4>> corners;
+        std::unordered_map<uint32_t, std::pair<uint16_t, uint16_t>> drawn;
+    };
+    std::shared_ptr<JoinedShapes> found_;
+    bool mixesJoined(uint16_t left, uint16_t right) const;
+    uint16_t strictShape(const std::array<uint16_t, 4>& corners) const;
+    uint16_t joinedShape(const std::array<uint16_t, 4>& corners) const;
+    bool strictRect(uint16_t left, uint16_t right, uint16_t& gameLeft, uint16_t& gameRight, uint16_t& tag) const;
+    std::pair<uint16_t, uint16_t> findDrawn(const std::array<uint16_t, 4>& left, const std::array<uint16_t, 4>& right) const;
     int idCount() const { return game_ ? std::max<int>(firstTransition_, int(names_.size() + copies_.size()) + 1) : firstTransition_; }
     std::vector<uint16_t> copies_;            // (withExtras: the terrain of each copy; their ids come after names_')
     uint16_t firstTransition_;
@@ -263,6 +312,12 @@ public:
     // widens transitions where no tiles exist, and (in store()) fixes cliff stacks. Returns false
     // if a terrain is not valid for the tileset.
     bool apply(const std::vector<CornerValue>& locked);
+    // The next apply paints a dynamic terrain (Editor::resolveDynamic): its terrains join, and the ground beside them stays.
+    void joinNextApply(bool on) { joinNext_ = on; }
+    // Joined terrains meet in these corners (a paste, a resize or a layer with a joined plateau): apply() joins them too.
+    bool joinsIn(const std::vector<CornerValue>& corners) const;
+    std::vector<uint8_t> joinedPlaces() const;  // (per corner: of a plateau that has joined terrains somewhere)
+    bool joinedIn(const std::vector<uint8_t>& places, const std::vector<CornerValue>& corners) const;  // (one of them is of these)
     // The next apply keeps these corners as they are: its repair fits round them, and they do not start it (the terrain mask).
     void holdNextApply(std::vector<std::pair<int, int>> corners) { holdNext_ = std::move(corners); }
     // A copy of the symmetry, on corners: x' = a x + b y + ox, y' = c x + d y + oy.
@@ -434,6 +489,40 @@ private:
     // The grounds by center tiles only (SameGround) that the edit may use: the stroke's (likes_), and beside a patch of a
     // terrain the one that it stood on before the edit (on_, per corner: findLikes, likeAt). Any other is never made.
     std::vector<uint16_t> likes_, on_;
+    // Per corner: a terrain joined with the painted one. It stays, and what the edit makes beside it fits any of the joined.
+    std::vector<uint8_t> partner_;
+    bool partnerAt(int x, int y) const { return partner_.size() == corners_.size() && partner_[size_t(y + 1) * (rectCols_ + 3) + (x + 1)] != 0; }
+    // (partner_: the ones whose neighbors only have to fit one of the joined terrains; stays_: the ones that also keep their
+    // terrain, as everything painted fits one of the joined)
+    std::vector<uint8_t> stays_;
+    // A dynamic stroke, fitted as if the grounds of its group were one: so the ground beside it stays as it is. False: a
+    // terrain near it has no place on that one ground (nothing changed).
+    bool applyOnOneGround(const std::vector<CornerValue>& asked);
+    std::vector<uint8_t> oneGround_;  // (per corner: changed or asked for by one since the last store(), which moves no terrain there)
+    // Where grounds of joined terrains meet at their cliff: the cliff's piece there is on one of them. Its tiles with only
+    // ground take those of the grounds' own border, so the edge goes on up to the cliff.
+    void putGroundEdges(Chk& chk, const std::vector<uint8_t>& rects);
+    void putGroundEdges(Chk& chk, uint16_t cliff, const std::vector<std::pair<int, int>>& at);  // (one dynamic terrain's)
+    // The dynamic terrain whose cliff is in a rect where two of its grounds meet (0: none). (Lava (Dynamic) on Dirt alone is none,
+    // and beside High Dirt (Lava) Lava is a ground.)
+    uint16_t edgeCliff(int rx, int ry) const;
+    // A rect's two diamonds with each terrain of the dynamic one `cliff` as the ground it stands on. False: no shape.
+    bool groundsUnder(int rx, int ry, uint16_t cliff, uint16_t& left, uint16_t& right) const;
+    const std::set<int>& groundMegatiles(uint16_t ground);  // (every picture of a ground's own tiles)
+    std::map<uint16_t, std::set<int>> groundMegatiles_;
+    // The ground edges beside a dynamic stroke's cliff: one that runs along the cliff goes a step away from it, as the
+    // cliff's pieces have one ground.
+    void easeGroundEdges(const std::vector<CornerValue>& changed);
+    int edgeCuts(int rx, int ry);  // (the halves of a rect where the cliff's ground ends in a straight cut)
+    std::pair<int, int> rectPictures(uint16_t left, uint16_t right, int parity) const;  // (its two megatiles, 0: not known)
+    std::map<uint64_t, int> edgeCuts_;  // (edgeCuts, by the rect's shapes)
+    bool underGround_ = false;  // (putGroundEdges makes the grounds' tiles now)
+    bool joinNext_ = false;  // (joinNextApply)
+    // Joined terrains may meet at these corners in this edit: each of them was of a joined plateau before it, or the stroke is a dynamic one. (A
+    // terrain painted as itself, High Dirt (Mud), gets its own ground round it.)
+    bool mayJoin(std::initializer_list<std::pair<int, int>> corners) const;
+    bool mayJoinAt(int x, int y) const { return mayJoin({{x - 1, y}, {x, y - 1}, {x + 1, y}, {x, y + 1}}); }  // (a diamond's)
+    void findJoined();  // (load: the corners where joined terrains meet)
     void findLikes(const std::vector<CornerValue>& locked);
     // The edit's corners with the copies (IsomTerrainTable::levelCopy) that its terrains are there: a patch in the copy's
     // ground, or one that touches a copy already. A patch that touches the terrain itself is that, and a copy it meets too.

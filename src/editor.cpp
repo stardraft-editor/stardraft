@@ -645,7 +645,28 @@ void Editor::buildModTable() {
         const std::vector<uint16_t> grounds = IsomTerrainTable::gameGrounds(*game);
         for (uint16_t id = 1; id < grounds.size(); ++id)
             if (grounds[id] && game->isTerrain(id)) addSame(id, grounds[id]);
-        modTable_ = IsomTerrainTable::withExtras(*game, extras, std::max<uint16_t>(game->shapeEnd(), uint16_t(tiles->shapeCount())), same);
+        // The terrains with the same center tiles and height, on grounds of one height: Hot Lava (Jungle) and Lava (Dirt) are one
+        // lava where they meet. Not one that is on another of them.
+        std::vector<std::vector<uint16_t>> joined;
+        auto groundOf = [&](uint16_t id) { const Tileset::ModTerrain* m = tileset_.modTerrain(id); return m ? m->ground : id < grounds.size() ? grounds[id] : uint16_t(0); };
+        auto above = [&](uint16_t a, uint16_t b) {
+            for (int n = 0; n < 16 && a; ++n)
+                if ((a = groundOf(a)) == b) return true;
+            return false;
+        };
+        for (const auto& [id, tilesOf] : inside) {
+            if (tilesOf.empty() || !groundOf(id) || height(id) < 0) continue;
+            const auto fits = [&, id = id, &tilesOf = tilesOf](const std::vector<uint16_t>& of) {
+                return std::all_of(of.begin(), of.end(), [&](uint16_t o) {
+                    return inside.at(o) == tilesOf && height(o) == height(id) && height(groundOf(o)) == height(groundOf(id)) && !above(o, id) && !above(id, o);
+                });
+            };
+            const auto of = std::find_if(joined.begin(), joined.end(), fits);
+            if (of != joined.end()) of->push_back(id);
+            else joined.push_back({id});
+        }
+        std::erase_if(joined, [](const auto& of) { return of.size() < 2; });
+        modTable_ = IsomTerrainTable::withExtras(*game, extras, std::max<uint16_t>(game->shapeEnd(), uint16_t(tiles->shapeCount())), same, joined);
     }
 }
 
@@ -1291,7 +1312,7 @@ uint16_t Editor::brushTerrain(int px, int py, uint16_t terrain) {
 
 void Editor::paintTerrain(int px, int py, uint16_t terrain, int brushSize) {
     if (!isomOk_) return;
-    if (protectedCount_ || !terrainMask_.empty() || copyOptions_.terrain >= 0 ||
+    if (protectedCount_ || !terrainMask_.empty() || copyOptions_.terrain >= 0 || IsomTerrainTable::isDynamic(terrain) ||
         std::any_of(copyOptions_.choices.begin(), copyOptions_.choices.end(), [](const CopyChoice& c) { return c.terrain >= 0; })) {
         // The common brush path resolves each copy's terrain and keeps protected tiles.
         paintBrush(px, py, terrain, Brush{Brush::Diamond, float(std::max(1, brushSize))});
@@ -2569,6 +2590,10 @@ void Editor::clearMasks() {
 void Editor::setTerrainMask(std::vector<uint16_t> terrains) {
     terrainMask_ = std::move(terrains);
     terrainMaskIds_ = terrainMask_;
+    if (const IsomTerrainTable* table = isomTable())  // (High Dirt (Dynamic): each High Dirt)
+        for (uint16_t t : terrainMask_)
+            if (const size_t k = size_t(t) - IsomTerrainTable::kDynamicTerrain; IsomTerrainTable::isDynamic(t) && k < table->joinedGroups().size())
+                terrainMaskIds_.insert(terrainMaskIds_.end(), table->joinedGroups()[k].begin(), table->joinedGroups()[k].end());
     // (as brushTerrain: a mod terrain's brush can paint the terrains with its set)
     for (uint16_t t : terrainMask_)
         if (const Tileset::ModTerrain* own = tileset_.modTerrain(t); own && !own->pieces.empty())
@@ -2625,16 +2650,68 @@ void Editor::holdMasked(const std::vector<CornerValue>& corners, size_t own) {
     isom_.holdNextApply(std::move(hold));
 }
 
+bool Editor::resolveDynamic(std::vector<CornerValue>& corners) const {
+    const IsomTerrainTable* table = isomTable();
+    if (!table || std::none_of(corners.begin(), corners.end(), [](const CornerValue& c) { return IsomTerrainTable::isDynamic(c.terrain); })) return false;
+    std::erase_if(corners, [&](const CornerValue& c) { return table->isDynamic(c.terrain) && table->dynamicGroup(c.terrain).empty(); });
+    static constexpr std::pair<int, int> kBeside[] = {{1, 1}, {1, -1}, {-1, 1}, {-1, -1}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}};  // (in one diamond with it)
+    std::map<std::pair<int, int>, size_t> at;
+    for (size_t i = 0; i < corners.size(); ++i) at[{corners[i].x, corners[i].y}] = i;
+    std::vector<uint16_t> picked(corners.size(), 0);
+    std::vector<size_t> queue;
+    for (size_t i = 0; i < corners.size(); ++i) {
+        const CornerValue& c = corners[i];
+        if (!table->isDynamic(c.terrain)) continue;
+        const auto& group = table->dynamicGroup(c.terrain);
+        auto in = [&](uint16_t t) { return std::find(group.begin(), group.end(), t) != group.end(); };
+        std::map<uint16_t, int> votes;
+        for (const auto& [dx, dy] : kBeside) {
+            const int x = c.x + dx, y = c.y + dy;
+            if (!isom_.isCorner(x, y)) continue;
+            const auto to = at.find({x, y});
+            const uint16_t there = to == at.end() ? isom_.terrainAt(x, y) : corners[to->second].terrain;
+            if (!there || table->isDynamic(there)) continue;
+            // (the ground beside it decides; then the group's own terrain there)
+            if (const uint16_t m = table->joinedOn(c.terrain, table->baseOf(there))) votes[m] += 100;
+            else if (in(there)) votes[there] += 1;
+        }
+        const uint16_t now = isom_.terrainAt(c.x, c.y);
+        int best = 0;
+        for (const auto& [m, n] : votes)
+            if (n > best || (n == best && m == now)) best = n, picked[i] = m;
+        if (best < 100 && in(now)) picked[i] = now;  // (inside the terrain already)
+        if (picked[i]) queue.push_back(i);
+    }
+    for (size_t k = 0; k < queue.size(); ++k)
+        for (const auto& [dx, dy] : kBeside)
+            if (const auto to = at.find({corners[queue[k]].x + dx, corners[queue[k]].y + dy});
+                to != at.end() && !picked[to->second] && corners[to->second].terrain == corners[queue[k]].terrain)
+                picked[to->second] = picked[queue[k]], queue.push_back(to->second);
+    for (size_t i = 0; i < corners.size(); ++i) {
+        CornerValue& c = corners[i];
+        if (!table->isDynamic(c.terrain)) continue;
+        if (!picked[i]) {  // (no ground of the group near: the one with the shortest way from the terrain there)
+            int bestD = std::numeric_limits<int>::max();
+            for (uint16_t m : table->dynamicGroup(c.terrain))
+                if (const int d = table->distance(m, isom_.terrainAt(c.x, c.y)); d < bestD) bestD = d, picked[i] = m;
+        }
+        c.terrain = picked[i];
+    }
+    return true;
+}
+
 bool Editor::applyTerrain(const std::vector<CornerValue>& asked, bool overPlaced) {
     if (!isomOk_ || asked.empty()) return false;
     // Protected tiles near the edit: their rects' corners stay as they are (the old engine locks them, and the repair
     // fits the terrain around them); the edit's corners on them go.
     std::vector<CornerValue> corners = asked;
+    const bool join = resolveDynamic(corners);
     maskCorners(corners);
     if (corners.empty()) return false;
+    isom_.joinNextApply(join);
     noteCorners(corners);
     if (const int kept = pinProtected(corners, kProtectMargin); kept >= 0) {
-        if (!kept) return false;
+        if (!kept) return isom_.joinNextApply(false), false;
         int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
         for (size_t i = 0; i < size_t(kept); ++i)
             x0 = std::min(x0, corners[i].x), y0 = std::min(y0, corners[i].y), x1 = std::max(x1, corners[i].x), y1 = std::max(y1, corners[i].y);
@@ -2895,7 +2972,7 @@ bool Editor::paintBrush(int px, int py, uint16_t terrain, const Brush& brush, bo
         for (const auto& c : corners) x0 = std::min(x0, c.x), y0 = std::min(y0, c.y), x1 = std::max(x1, c.x), y1 = std::max(y1, c.y);
         nearProtected = protectedNear(x0, y0, x1, y1, kProtectMargin);
     }
-    const bool coreBrush = useCore() && brush.starEdit() && !nearProtected && terrainMask_.empty();
+    const bool coreBrush = useCore() && brush.starEdit() && !nearProtected && terrainMask_.empty() && !IsomTerrainTable::isDynamic(terrain);
     if (coreBrush) noteCorners(corners);
     if (coreBrush) ok = applyCoreBrush(px, py, terrain, int(brush.size));
     else ok = applyTerrain(corners, true);
@@ -2916,6 +2993,12 @@ bool Editor::brushAllTerrain(int px, int py, const Brush& brush, uint16_t terrai
 
 bool Editor::sameBrushTerrain(uint16_t a, uint16_t b) const {
     if (a == b) return true;
+    if (IsomTerrainTable::isDynamic(b)) {
+        const IsomTerrainTable* table = isomTable();
+        if (!table) return false;
+        const auto& group = table->dynamicGroup(b);
+        return std::find(group.begin(), group.end(), table->baseOf(a)) != group.end();
+    }
     const Tileset::ModTerrain *x = tileset_.modTerrain(a), *y = tileset_.modTerrain(b);
     return x && y && !x->pieces.empty() && !y->pieces.empty() && x->pieces[0] == y->pieces[0] && x->fillKey == y->fillKey;
 }
@@ -3635,6 +3718,7 @@ int Editor::applyDabs(const std::vector<std::vector<CornerValue>>& dabs) {
     seedTiles();
     int changed = 0;
     for (std::vector<CornerValue> dab : dabs) {
+        const bool join = resolveDynamic(dab);
         maskCorners(dab);
         if (dab.empty()) continue;
         noteCorners(dab);
@@ -3644,6 +3728,7 @@ int Editor::applyDabs(const std::vector<std::vector<CornerValue>>& dabs) {
         const int mine = pinProtected(dab, kProtectMargin);  // (near protected tiles: their corners stay; -1: none near)
         if (mine == 0) continue;
         holdMasked(dab, mine > 0 ? size_t(mine) : SIZE_MAX);
+        isom_.joinNextApply(join);
         if (!isom_.apply(dab)) continue;
         markPlacedTilesDirty(std::vector<CornerValue>(dab.begin(), mine > 0 ? dab.begin() + mine : dab.end()));
         std::string err;

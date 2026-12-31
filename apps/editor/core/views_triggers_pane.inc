@@ -47,7 +47,7 @@ std::string trigShownSentence(const TriggerDef& d, const TriggerCall& call) {
     const auto vars = trigVariables();
     return trigSentence(d.shownSentence(call, &vars));
 }
-// A timer, text menu or effect block that has none yet, also in the values: the project's first one.
+// A timer, text menu, command card or effect block that has none yet, also in the values: the project's first one.
 void trigFillTimer(TriggerCall& call) {
     std::function<const TriggerNode*(const TriggerNode&, TriggerVariable::Kind)> first = [&](const TriggerNode& n, TriggerVariable::Kind kind) -> const TriggerNode* {
         if (n.kind == TriggerNode::Kind::Variable && n.variable.kind == kind) return &n;
@@ -56,7 +56,7 @@ void trigFillTimer(TriggerCall& call) {
         return nullptr;
     };
     if (const TriggerDef* d = TriggerDef::find(call.def); d && !d->own)
-        for (const auto& [param, kind] : {std::pair{"timer", TriggerVariable::Kind::Timer}, std::pair{"menu", TriggerVariable::Kind::Menu}, std::pair{"effect", TriggerVariable::Kind::Effect}})
+        for (const auto& [param, kind] : {std::pair{"timer", TriggerVariable::Kind::Timer}, std::pair{"menu", TriggerVariable::Kind::Menu}, std::pair{"card", TriggerVariable::Kind::Card}, std::pair{"effect", TriggerVariable::Kind::Effect}})
             if (const int t = d->param(param); t >= 0 && t < int(call.args.size()) && call.args[size_t(t)].empty())
                 for (const auto& r : gTE.set.roots)
                     if (const TriggerNode* n = first(r, kind)) {
@@ -124,7 +124,7 @@ inline std::vector<ListPickItem> trigVariableKindItems(bool groups) {
     }
     kind(K::Array, L"More values"), kind(K::PerPlayer, L"More values");
     if (groups) kind(K::UnitGroup, L"More values");
-    kind(K::Menu, L"On the screen");
+    kind(K::Menu, L"On the screen"), kind(K::Card, L"On the screen");
     return items;
 }
 // The item of trigVariableKindItems that a variable has.
@@ -243,7 +243,7 @@ bool trigInsideEffect(TriggerNode& t, const TrigListRef& r, const char* effect) 
         walk.via.push_back(r.via[i]);
         walk.list = i + 1 < r.via.size() ? r.via[i + 1].first : r.list;
     }
-    return t.isLine() && !std::strcmp(effect, "curplayer");  // (a menu line: the player who sees it)
+    return t.isLine() && !std::strcmp(effect, "curplayer");  // (a menu line or a card's button: the player who sees it)
 }
 bool trigInUnitLoop(TriggerNode& t, const TrigListRef& r) { return trigInsideEffect(t, r, "theunit"); }
 
@@ -640,7 +640,7 @@ std::wstring trigValueText(const std::string& type, const std::string& v) {
     case TriggerPicker::UnitRef: return v.empty() ? tr(L"(a unit)") : !v.empty() && v[0] == '@' ? trigPickedUnitName(v) : trigUnitVariableText(v);
     case TriggerPicker::Variable:
         if (type == "UnitTarget" && !v.empty()) return trigUnitVariableText(v);
-        return v.empty() ? (type == "TimerTarget" ? tr(L"(a timer)") : type == "MenuTarget" ? tr(L"(a text menu)") : type == "EffectTarget" ? tr(L"(an effect)") : tr(L"(a variable)")) : widen(v);
+        return v.empty() ? (type == "TimerTarget" ? tr(L"(a timer)") : type == "MenuTarget" ? tr(L"(a text menu)") : type == "CardTarget" ? tr(L"(a command card)") : type == "EffectTarget" ? tr(L"(an effect)") : tr(L"(a variable)")) : widen(v);
     case TriggerPicker::Sound: return v.empty() ? tr(L"(a sound)") : widen(fs::path(v).filename().string());
     case TriggerPicker::MusicTrack: return v.empty() ? tr(L"(a music track)") : L"\"" + widen(v) + L"\"";
     case TriggerPicker::DotImage: return v.empty() ? tr(L"(a dot image)") : L"\"" + widen(v) + L"\"";
@@ -1850,7 +1850,7 @@ private:
             }
             y += scale(30);
         };
-        if (!v.isMenu()) drawTitle(c, widen(v.name), x0, w, y);  // (a text menu: over its lines, views_text_menu.inc)
+        if (!v.isMenu() && !v.isCard()) drawTitle(c, widen(v.name), x0, w, y);  // (a text menu, a command card: over its page)
         const std::string holds = v.variable.kind == TriggerVariable::Kind::Text ? "" : v.variable.holds;
         const auto held = [&](const std::string& value) { return value.empty() ? std::wstring(holds.empty() ? L"0" : L"\x2014") : holds.empty() ? widen(value) : trigHeldText(holds, value); };
         row(L"Kind", v.variable.kind == TriggerVariable::Kind::Number ? trigVariableText(v.variable) : trigKindName(v.variable.kind), 0, true);
@@ -1973,7 +1973,7 @@ private:
         gTP.lines.clear(), gTP.params.clear(), gTP.folds.clear(), gTP.adds.clear(), gTP.varHits.clear(), gTP.paramRows.clear(), gTP.rowButtons.clear(), gTP.sounds.clear(), gTP.tips.clear();
         gTP.title = {}, gTP.comment = {}, gTP.once = {}, gTP.addButtons.clear(), gTP.issueHelp.clear();
         gTrigFixLinks.clear();
-        const bool code = gTE.project && !(trigSelectedNode() && (trigSelectedNode()->isMenu() || trigSelectedNode()->isLine()));  // (a text menu's page has the buttons)
+        const bool code = gTE.project && !(trigSelectedNode() && (trigSelectedNode()->isMenu() || trigSelectedNode()->isCard() || trigSelectedNode()->isLine()));  // (a text menu's or a command card's page has the buttons)
         gTP.codeToggle = gTP.codeMenu = {};
         if (code) gTP.codeToggle = {rc.right - scale(64), scale(10), rc.right - scale(34), scale(40)}, gTP.codeMenu = {rc.right - scale(34), scale(10), rc.right - scale(14), scale(40)};  // </>: the code pane
         const int x0 = scale(20), w = std::max(scale(100), int(rc.right) - 2 * x0);
@@ -2039,7 +2039,8 @@ private:
                 }
             y += scale(6);
             const wchar_t* titles[2] = {t->isLine() ? L"Can be clicked when" : L"Conditions", t->isLine() ? L"When it is clicked" : L"Actions"};
-            for (int sec = 0; sec < 2; ++sec) {
+            const int sections = t->isButton() && !t->buttonValue(TriggerNode::ButtonGame).empty() && t->actions.empty() ? 1 : 2;  // (the game's button has its own action)
+            for (int sec = 0; sec < sections; ++sec) {
                 RECT hr{x0, y, x0 + w, y + scale(28)};
                 gTP.heading[sec] = hr;
                 // A section heading (ui::sectionHeader's text and line) with its fold chevron.

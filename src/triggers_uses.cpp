@@ -189,6 +189,7 @@ bool triggerVariableUses(const TriggerVariable& v, const TriggerObjectRef& o) {
     }
     if (o.kind == TriggerObjectRef::Kind::Trigger) return false;
     const bool unitType = o.kind == TriggerObjectRef::Kind::UnitType;
+    if (v.kind == TriggerVariable::Kind::Card) return unitType && o.unitType >= 0 && std::find(v.playerValues.begin(), v.playerValues.end(), std::to_string(o.unitType)) != v.playerValues.end();
     if (v.holds != (unitType ? "UnitType" : "Location") || (unitType ? o.unitType : o.location) < 0) return false;
     const std::string value = std::to_string(unitType ? o.unitType : o.location + 1);
     if (v.kind != TriggerVariable::Kind::PerPlayer && v.initial == value) return true;
@@ -222,7 +223,7 @@ std::vector<TriggerUse> triggerUsesOf(const TriggerSet& set, const TriggerObject
         }
         if (n.kind == TriggerNode::Kind::Variable) {
             if (triggerVariableUses(n.variable, o)) out.push_back({path, nullptr});
-            if (!n.isMenu()) return;
+            if (!n.isMenu() && !n.isCard()) return;
         }
         for (size_t i = 0; i < n.children.size(); ++i) {
             path.push_back(int(i));

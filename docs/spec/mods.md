@@ -257,6 +257,24 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   for the edge of the Mud and the edge of the Snow. A rect with the corners of all three is only right with a piece of the rules, or where the
   ground is the same terrain in the mod terrain's template (`IsomTerrainTable::templateRect`, `IsomGrid::rectTileable`). Else the repair moves the
   terrain apart. A fix for a rect that has no piece never takes the tiles of a rect beside it.
+- MOD-141: Terrains with the same tile groups at their center and the same height, on grounds of one height, have one more entry in the Isometric list:
+  High Dirt (Dynamic) for High Dirt (Dirt), High Dirt (Mud) and High Dirt (Jungle). The program finds these groups from the tiles
+  (`IsomTerrainTable::joinedGroups`); a rules file does not list them. Each corner that High Dirt (Dynamic) paints becomes the terrain whose ground is beside
+  it, else the one of the nearest corner (`Editor::resolveDynamic`), and the terrains of the group join there: one plateau, with a cliff foot for
+  each ground. The map's ISOM has the borders and tiles that exist for the nearest of these terrains, and the plateau joins again when the map opens
+  (`IsomGrid::findJoined`). High Dirt (Dynamic) is of the brush only: the map has High Dirt (Mud) there. Only (Dynamic) joins terrains. An edit
+  beside a plateau that is already joined keeps it joined (`IsomGrid::joinedPlaces`), and so do a paste, a resize and a map layer (`IsomGrid::joinsIn`). All other painting is as without the groups. In a
+  terrain mask, High Dirt (Dynamic) is each terrain of its group.
+  The right-click menu of the Isometric list (and its View button) has Hide border variants (`gHideBorderVariants`, off by default, kept in the
+  settings) when the tileset has such groups. On: the list hides High Dirt (Dirt), High Dirt (Mud) and High Dirt (Jungle), and High Dirt (Dynamic) has the
+  name High Dirt. The picked terrains and the terrains in the mask that it hides become High Dirt. Rectangle's terrain list always has each terrain.
+  In Isometric, the pipette (Alt+click) and Ctrl+click on the map take High Dirt (Dynamic) for each terrain of the group, with the option on or off.
+  A stroke of (Dynamic) is fitted as if all grounds of the group were the lowest one (`IsomGrid::applyOnOneGround`): the plateau has the shape that High
+  Dirt (Dirt) has on Dirt, and the ground outside it does not change, except for the step below. A group has only terrains whose ground stands on that lowest one, over one or
+  more others. Where something near the stroke has no place on the lowest ground, the stroke is fitted as a paste is.
+  Where the edge between two grounds comes to the cliff, the tiles that have only ground there are those of the grounds' own border
+  (`IsomGrid::putGroundEdges`), so the edge has no straight cut. Where the edge runs along the cliff, the ground at the cliff's foot grows by one
+  corner at most three corners from the cliff (`IsomGrid::easeGroundEdges`), as a cliff piece has one ground.
 - MOD-136: A terrain whose template is another tileset's needs only that tileset's tile groups (`Tileset::loadGroups`, CV5): the program does not
   read that tileset's pictures or terrain rules when a map opens.
 - MOD-132: New variants during a stroke (TER-22) take only whole pieces of the terrain's own set, also for a terrain whose template is another
