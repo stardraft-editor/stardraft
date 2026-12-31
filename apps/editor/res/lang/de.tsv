@@ -4761,6 +4761,8 @@ Turned on keep doodads when painting	Behalten von Doodads beim Malen eingeschalt
 Turned off keep doodads when painting	Behalten von Doodads beim Malen ausgeschaltet
 Turned on sprite animations	Sprite-Animationen eingeschaltet
 Turned off sprite animations	Sprite-Animationen ausgeschaltet
+Turned on water and lava animations	Wasser- und Lava-Animationen eingeschaltet
+Turned off water and lava animations	Wasser- und Lava-Animationen ausgeschaltet
 Click to put the unit back in the picture	Klicken, um die Einheit wieder ins Bild zu setzen
 Include units	Einheiten einbeziehen
 Player 12 (neutral)	Spieler 12 (neutral)
@@ -4776,6 +4778,7 @@ Cu&t	Auss&chneiden
 Select &all	&Alles auswählen
 Re&name location	Ort umbe&nennen
 Animate s&prites	Sprites &animieren
+Animate &water and lava	&Wasser und Lava animieren
 T&riggers	&Auslöser
 A&llow extra start locations	Zusätzliche Startorte &erlauben
 Finding mirrored tile artwork. Escape cancels.	Gespiegelte Feldgrafik wird gesucht. Esc bricht ab.

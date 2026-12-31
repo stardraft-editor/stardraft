@@ -4787,6 +4787,8 @@ Turned on keep doodads when painting	칠할 때 장식물 유지를 켰습니다
 Turned off keep doodads when painting	칠할 때 장식물 유지를 껐습니다
 Turned on sprite animations	스프라이트 애니메이션을 켰습니다
 Turned off sprite animations	스프라이트 애니메이션을 껐습니다
+Turned on water and lava animations	물과 용암 애니메이션을 켰습니다
+Turned off water and lava animations	물과 용암 애니메이션을 껐습니다
 PNG pictures (*.png)	PNG 그림 (*.png)
 Turned the copy (experimental)	복사본을 돌렸습니다(실험적)
 Turned the terrain (experimental)	지형을 돌렸습니다(실험적)
@@ -4798,6 +4800,7 @@ Cu&t	잘라내기(&T)
 Select &all	모두 선택(&A)
 Re&name location	로케이션 이름 바꾸기(&N)
 Animate s&prites	스프라이트 애니메이션 재생(&P)
+Animate &water and lava	물과 용암 애니메이션 재생(&W)
 T&riggers	트리거(&R)
 A&llow extra start locations	추가 시작 위치 허용(&L)
 Finding mirrored tile artwork. Escape cancels.	대칭 타일 그림을 찾는 중입니다. Esc를 누르면 취소됩니다.

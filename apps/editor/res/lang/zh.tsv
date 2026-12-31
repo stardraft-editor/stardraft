@@ -4761,6 +4761,8 @@ Turned on keep doodads when painting	已开启绘制时保留装饰物
 Turned off keep doodads when painting	已关闭绘制时保留装饰物
 Turned on sprite animations	已开启精灵动画
 Turned off sprite animations	已关闭精灵动画
+Turned on water and lava animations	已开启水和熔岩动画
+Turned off water and lava animations	已关闭水和熔岩动画
 Click to put the unit back in the picture	点击以将单位放回画面中
 Include units	包括单位
 Player 12 (neutral)	玩家 12（中立）
@@ -4776,6 +4778,7 @@ Cu&t	剪切(&T)
 Select &all	全选(&A)
 Re&name location	重命名位置(&N)
 Animate s&prites	播放精灵动画(&P)
+Animate &water and lava	播放水和熔岩动画(&W)
 T&riggers	触发器(&R)
 A&llow extra start locations	允许额外起始位置(&L)
 Finding mirrored tile artwork. Escape cancels.	正在查找镜像图块图像。按 Esc 取消。

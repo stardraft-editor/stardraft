@@ -746,6 +746,11 @@ bool commandMapEdit(AppState& app, int id) {
         setMessage(app.animateSprites ? L"Turned on sprite animations" : L"Turned off sprite animations");
         app.dirty = true;
         break;
+    case ID_OPT_ANIMATEWATER:
+        app.animateWater = !app.animateWater;
+        setMessage(app.animateWater ? L"Turned on water and lava animations" : L"Turned off water and lava animations");
+        app.dirty = true;
+        break;
     case ID_OPT_SNAPVALID:
     case ID_OPT_STRICT:
     case ID_OPT_ILLEGAL:
@@ -864,6 +869,7 @@ int mapMenuCheck(int id) {
     }
     case ID_OPT_ANIMATE: return app.animate;
     case ID_OPT_ANIMATESPRITES: return app.animateSprites;
+    case ID_OPT_ANIMATEWATER: return app.animateWater;
     case ID_OPT_SNAPBUILDINGS: return app.snapBuildings;
     case ID_OPT_DRAGBACK: return app.dragSnapBack && !app.allowIllegalUnits;
     case ID_OPT_DRAGOBJECTS: return app.dragObjects;

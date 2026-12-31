@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <map>
 #include <set>
+#include <span>
 #include <string>
 #include <tuple>
 #include <unordered_set>
@@ -33,6 +34,16 @@ struct TileGroup {
 struct Rgb {
     uint8_t r = 0, g = 0, b = 0;
 };
+
+// Palette cycling: how the game moves water and lava in SD. The colors of a range of the palette go round in it, one
+// place at a time, all ranges of a tileset together. (The game's table, read from its program file: Space Platform and
+// Installation have none.)
+struct PaletteCycle {
+    uint8_t first = 0, last = 0;  // (last: in the range)
+};
+std::span<const PaletteCycle> paletteCycles(uint16_t era);
+// The palette after `step` steps (0: as in the file): a color goes to the next higher index, the last one to the first.
+std::array<Rgb, 256> cycledPalette(const std::array<Rgb, 256>& palette, uint16_t era, uint64_t step);
 
 
 // A piece of a mod terrain: {the game's left tile group, the mod's left tile, its right tile}, and which variant of that

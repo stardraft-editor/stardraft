@@ -35,6 +35,11 @@ struct Stats {
     int sprites = 0;
     int imagesResident = 0;
     int imagesPending = 0;  // images not drawn this frame because they are still loading
+    // Water or lava that can move is in the frame's view (HD: known once a frame with Scene::terrainTime has read its
+    // files), and the seconds from one of its pictures to the next: 0: it moves all the time (HD), else a step of the
+    // colors (SD).
+    bool terrainMoves = false;
+    double terrainStep = 0;
     double cpuMs = 0;
 };
 
@@ -144,6 +149,9 @@ public:
     // Per-frame budget (ms) for loading new sprite images; the rest load on later frames.
     void setLoadBudget(double ms);
     Stats stats() const;
+
+    // The seconds between two steps of the colors of water and lava in SD (Scene::terrainTime).
+    static constexpr double kTerrainStep = 8 / 60.0;
 
 private:
     struct Impl;

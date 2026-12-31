@@ -4761,6 +4761,8 @@ Turned on keep doodads when painting	Manter adornos ao pintar ativado
 Turned off keep doodads when painting	Manter adornos ao pintar desativado
 Turned on sprite animations	Animações de sprites ativadas
 Turned off sprite animations	Animações de sprites desativadas
+Turned on water and lava animations	Animações de água e lava ativadas
+Turned off water and lava animations	Animações de água e lava desativadas
 Click to put the unit back in the picture	Clique para devolver a unidade à imagem
 Include units	Incluir unidades
 Player 12 (neutral)	Jogador 12 (neutro)
@@ -4776,6 +4778,7 @@ Cu&t	Recor&tar
 Select &all	Selecionar &tudo
 Re&name location	Re&nomear local
 Animate s&prites	Animar s&prites
+Animate &water and lava	Animar á&gua e lava
 T&riggers	&Gatilhos
 A&llow extra start locations	Permitir locais iniciais &extras
 Finding mirrored tile artwork. Escape cancels.	Procurando a arte do bloco espelhado. Esc cancela.

@@ -555,6 +555,9 @@ CASES += [
     # that blocks the line of sight, buildable ground; the status bar tells what the colors are.
     # View > Display > Fog of war (core/fog_layer.inc, roadmap R32): the map is dark where the
     # Units palette's player sees nothing when the game starts (here: only a start location, which sees nothing).
+    # View > Graphics > Animate water and lava (RND-80): the water after 3 seconds, still with the option off, the menu.
+    ("map-water-moves", ["--wait", "3000"], "map"),
+    ("map-water-still", ["--settings", "{setting:Settings/AnimateWater=0}", "--wait", "3000"], "map"),
     ("map-view-fog", ["--mode", "units", "--command", "view.fog"], "map"),
     # View > Ranges > Sight with all units selected: what they reveal in the game, the rest dark with soft edges (OBJ-107).
     ("map-ranges-sight", ["--mode", "units", "--key", "Ctrl+A", "--command", "view.ranges.sight"], "map"),

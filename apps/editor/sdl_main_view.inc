@@ -205,6 +205,8 @@ void drawMapFrame(SDL_GPUCommandBuffer* cmd, int w, int h) {
     gRenderer->setLight(light[0], light[1], light[2]);
     // The scene (core/map_scene.inc), with the units' idle animations at the game's speed (View > Graphics > Animate units; moved on above).
     render::Scene scene = buildScene();
+    scene.terrainTime = terrainTimeNow();  // (View > Graphics > Animate water and lava; exported pictures have their own scene)
+    gTerrainPainted = animNowMs();
     gameViewScene(scene, w, h);  // (View > In-game view: core/map_scene.inc)
     funModeScene(scene);  // (Options > Fun mode: core/fun_mode.inc)
     static const std::vector<std::pair<int, uint16_t>> kNoTiles;

@@ -46,6 +46,7 @@ const std::vector<AppSetting>& appSettings() {
         SD_SETTING("RandomFacing", shellState().randomFacing, bool),
         SD_SETTING("Animate", shellState().animate, bool),
         SD_SETTING("AnimateSprites", shellState().animateSprites, bool),
+        SD_SETTING("AnimateWater", shellState().animateWater, bool),
         SD_SETTING("DoodadCheck", shellState().doodadCheck, bool),
         SD_SETTING("DoodadNearest", shellState().doodadNearest, bool),
         SD_SETTING("PaintToProtected", shellState().paintToProtected, bool),

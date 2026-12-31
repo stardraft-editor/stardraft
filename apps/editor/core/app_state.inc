@@ -75,6 +75,7 @@ struct AppState {
     bool snapBuildings = true;      // Options > Units: buildings snap to tile edges (on every path; other units: snapUnits)
     bool animate = true;             // Options: units play their idle animations
     bool animateSprites = false;     // View > Graphics > Animate sprites: the map's sprites play their iscript (core/map_scene.inc)
+    bool animateWater = true;        // View > Graphics > Animate water and lava (core/map_scene.inc)
     bool dragSnapBack = true;        // Options: dragged units go back to the last position where they fit
     bool dragObjects = true;         // Options: a drag moves units, doodads, sprites and locations (off: a click only selects)
     int immersiveLevel = 4;          // ... its strength, 1 (low) to 4 (the most: the view shakes too)

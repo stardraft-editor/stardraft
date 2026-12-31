@@ -4761,6 +4761,8 @@ Turned on keep doodads when painting	Сохранение декораций п�
 Turned off keep doodads when painting	Сохранение декораций при рисовании выключено
 Turned on sprite animations	Анимация спрайтов включена
 Turned off sprite animations	Анимация спрайтов выключена
+Turned on water and lava animations	Анимация воды и лавы включена
+Turned off water and lava animations	Анимация воды и лавы выключена
 Click to put the unit back in the picture	Щёлкните, чтобы вернуть юнит в кадр
 Include units	Включить юниты
 Player 12 (neutral)	Игрок 12 (нейтральный)
@@ -4776,6 +4778,7 @@ Cu&t	Выре&зать
 Select &all	Выделить &всё
 Re&name location	Переименовать &локацию
 Animate s&prites	Анимировать с&прайты
+Animate &water and lava	Анимировать &воду и лаву
 T&riggers	Т&риггеры
 A&llow extra start locations	Р&азрешить доп. стартовые позиции
 Finding mirrored tile artwork. Escape cancels.	Поиск отражённого изображения тайла. Esc — отмена.

@@ -31,6 +31,8 @@
 #ifdef STARDRAFT_SHADERS_DXIL
 #include "shaders/downsample_ps.h"
 #include "shaders/downsample_vs.h"
+#include "shaders/palette_ps.h"
+#include "shaders/palette_vs.h"
 #include "shaders/recolor_ps.h"
 #include "shaders/recolor_vs.h"
 #include "shaders/solid_ps.h"
@@ -44,6 +46,10 @@
 #include "gen/downsample_ps_spirv.h"
 #include "gen/downsample_vs_msl.h"
 #include "gen/downsample_vs_spirv.h"
+#include "gen/palette_ps_msl.h"
+#include "gen/palette_ps_spirv.h"
+#include "gen/palette_vs_msl.h"
+#include "gen/palette_vs_spirv.h"
 #include "gen/solid_ps_msl.h"
 #include "gen/solid_ps_spirv.h"
 #include "gen/solid_vs_msl.h"
@@ -82,7 +88,27 @@ struct TerrainUniforms {
     float camera[2], zoom, maxLod;
     float viewport[2], mapTiles[2];
     float atlasSize[2], tileTexels, atlasCols;
+    float effect, fade, bend[2];
+    float layers[4];
+    float largeOffset[2], smallOffset[2];
+    float largeSize, smallSize, glint, phase;
+    float maskSize[2], maskTexels, maskCols;
 };
+static_assert(sizeof(TerrainUniforms) == 128);
+
+// Moving water and lava in HD art (docs/dev/notes/moving-water.md says which values are read, measured and estimated).
+// The game bends its screen by a part of the screen's size; here it is map pixels, so that the zoom changes nothing.
+namespace liquid {
+// Measured in the game at 2560 x 1440 and 60 pictures a second (docs/dev/notes/moving-water.md); its shaders have the rest.
+constexpr float kScreenW = 2560 / 3.0f, kScreenH = 480;  // the map pixels that the game's screen shows (16:9)
+constexpr float kBendX = 0.019f * kScreenW, kBendY = 0.029f * kScreenH;
+constexpr float kLargeSize = 160, kSmallSize = 32;     // map pixels that one picture of the ripples covers
+constexpr double kFramesPerSecond = 10;                // of the ripples' pictures
+constexpr double kClock = 0.96;                        // the shaders' time in one second (16 ms for each 1/60 s)
+constexpr float kGlint = 0.08f;                        // the mean of the game's light, which is stronger in the middle of its screen
+constexpr float kNoiseSize = 64;                       // lava: map pixels that the noise covers
+constexpr float kHeatX = 1.9f / 3, kHeatY = 0.5f / 3;  // (1.9 and 0.5 pixels of that screen)
+}  // namespace liquid
 struct SpriteUniforms {
     float camera[2], zoom, firstInstance;
     float viewport[2], pad[2];
@@ -178,6 +204,7 @@ struct Renderer::Impl {
     SDL_GPUGraphicsPipeline* lightPipe = nullptr;  // solidPipe times what is there (setLight)
     float light[3] = {1, 1, 1};
     SDL_GPUGraphicsPipeline* downPipe = nullptr;  // RGBA8 target, no depth
+    SDL_GPUGraphicsPipeline* palettePipe = nullptr;  // the SD atlas from its palette indices (cycleSdAtlas)
     SDL_GPUGraphicsPipeline* gradePipe = nullptr;  // setColorGrade (Direct3D 12 only): the target's format, no depth
     SDL_GPUTexture* gradeSource = nullptr;         // (a copy of the target that the pass reads)
     uint32_t gradeW = 0, gradeH = 0;
@@ -189,6 +216,7 @@ struct Renderer::Impl {
     SDL_GPUSampler* pointClamp = nullptr;
     SDL_GPUSampler* linearClamp = nullptr;
     SDL_GPUSampler* linearMip = nullptr;
+    SDL_GPUSampler* linearRepeat = nullptr;  // the ripples' pictures
     SDL_GPUTexture* blackTex = nullptr;
 
     // Terrain
@@ -212,6 +240,26 @@ struct Renderer::Impl {
     float hdAtlasW = 0, hdAtlasH = 0, hdTile = 0, hdCols = 1;
     SDL_GPUTexture* sdAtlas = nullptr;
     float sdAtlasW = 0, sdAtlasH = 0, sdCols = 1;
+    // Moving water and lava. SD: the palette's colors go round (stardraft/tileset.h, paletteCycles): the atlas is drawn
+    // again from its palette indices at each step. sdIndices: made at the first step.
+    SDL_GPUTexture* sdIndices = nullptr;
+    uint64_t sdStep = 0;            // the step that the SD atlas shows
+    std::vector<uint8_t> sdMoves;   // each megatile: it has a color that goes round
+    std::vector<uint8_t> sdIndexPixels() const;
+    void cycleSdAtlas(SDL_GPUCommandBuffer* cmd, uint64_t step);
+    // HD: the terrain shader bends what a liquid shows. Its files are read on a worker when a frame first moves.
+    TerrainEffect liquid;           // (its pictures go when they are on the GPU; maskOf stays)
+    enum class LiquidState { None, Reading, Ready } liquidState = LiquidState::None;
+    std::future<std::shared_ptr<TerrainEffect>> liquidReading;
+    SDL_GPUTexture *maskIndex = nullptr, *maskAtlas = nullptr, *ripplesLarge = nullptr, *ripplesSmall = nullptr;
+    float maskW = 0, maskH = 0, maskCols = 1;
+    int largeFrames = 1, smallFrames = 1;
+    SDL_GPUTexture *noIndex = nullptr, *noRipples = nullptr;  // (bound when nothing moves: never read)
+    void takeLiquid(bool wanted, bool wait);
+    void freeLiquid();
+    bool finishLiquid(TerrainEffect& e);
+    SDL_GPUTexture* uploadLayers(SDL_GPUTextureFormat format, int size, const std::vector<Bytes>& layers);
+    bool movesInView(const Camera& cam, uint32_t w, uint32_t h) const;
     std::vector<uint16_t> pendingTerrain;  // what the tile index shows: baseTerrain with the preview's cells
     bool terrainDirty = false;  // the tile index needs pendingTerrain: all of it (terrainAll), else terrainBox's tiles
     bool terrainAll = true;
@@ -365,7 +413,8 @@ struct Renderer::Impl {
     SDL_GPUShader* shader(const ShaderCode& code, SDL_GPUShaderStage stage, const char* entry, uint32_t samplers,
                           uint32_t storageBuffers, uint32_t uniforms);
     bool createPipelines(std::string& err);
-    SDL_GPUTexture* createTexture(SDL_GPUTextureFormat fmt, uint32_t w, uint32_t h, uint32_t levels, SDL_GPUTextureUsageFlags usage);
+    // (`layers`: above 0, an array of that many pictures)
+    SDL_GPUTexture* createTexture(SDL_GPUTextureFormat fmt, uint32_t w, uint32_t h, uint32_t levels, SDL_GPUTextureUsageFlags usage, uint32_t layers = 0);
     // Upload `bytes` into mip 0 of `tex` via a temporary transfer buffer in its own command buffer.
     bool uploadTexture(SDL_GPUTexture* tex, uint32_t w, uint32_t h, const void* bytes, size_t size, bool genMips);
     void reloadTileset();
@@ -515,10 +564,17 @@ bool Renderer::Impl::createDevice(std::string& err) {
     s.mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_LINEAR;
     s.max_lod = 16;
     linearMip = SDL_CreateGPUSampler(device, &s);
+    s.mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_NEAREST, s.max_lod = 0;
+    s.address_mode_u = s.address_mode_v = SDL_GPU_SAMPLERADDRESSMODE_REPEAT;
+    linearRepeat = SDL_CreateGPUSampler(device, &s);
     blackTex = createTexture(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, 1, 1, 1, SDL_GPU_TEXTUREUSAGE_SAMPLER);
     uint32_t black = 0;
     uploadTexture(blackTex, 1, 1, &black, 4, false);
-    return pointClamp && linearClamp && linearMip && blackTex;
+    const uint16_t none = TerrainEffect::kNoMask;
+    noIndex = createTexture(SDL_GPU_TEXTUREFORMAT_R16_UINT, 1, 1, 1, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+    uploadTexture(noIndex, 1, 1, &none, 2, false);
+    noRipples = uploadLayers(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, 1, {Bytes(4, 0)});
+    return pointClamp && linearClamp && linearMip && linearRepeat && blackTex && noIndex && noRipples;
 }
 
 SDL_GPUShader* Renderer::Impl::shader(const ShaderCode& code, SDL_GPUShaderStage stage, const char* entry, uint32_t samplers,
@@ -539,7 +595,7 @@ SDL_GPUShader* Renderer::Impl::shader(const ShaderCode& code, SDL_GPUShaderStage
 
 bool Renderer::Impl::createPipelines(std::string& err) {
     SDL_GPUShader* tvs = shader(STARDRAFT_SHADER(terrain_vs), SDL_GPU_SHADERSTAGE_VERTEX, "VSMain", 0, 0, 0);
-    SDL_GPUShader* tps = shader(STARDRAFT_SHADER(terrain_ps), SDL_GPU_SHADERSTAGE_FRAGMENT, "PSMain", 2, 0, 1);
+    SDL_GPUShader* tps = shader(STARDRAFT_SHADER(terrain_ps), SDL_GPU_SHADERSTAGE_FRAGMENT, "PSMain", 7, 0, 1);
     SDL_GPUShader* svs = shader(STARDRAFT_SHADER(sprite_vs), SDL_GPU_SHADERSTAGE_VERTEX, "VSMain", 0, 1, 1);
     SDL_GPUShader* sps = shader(STARDRAFT_SHADER(sprite_ps), SDL_GPU_SHADERSTAGE_FRAGMENT, "PSMain", 3, 0, 1);
     SDL_GPUShader* rvs = shader(STARDRAFT_SHADER(solid_vs), SDL_GPU_SHADERSTAGE_VERTEX, "VSMain", 0, 1, 1);
@@ -634,6 +690,12 @@ bool Renderer::Impl::createPipelines(std::string& err) {
     downPipe = dvs && dps ? SDL_CreateGPUGraphicsPipeline(device, &di) : nullptr;
     if (dvs) SDL_ReleaseGPUShader(device, dvs);
     if (dps) SDL_ReleaseGPUShader(device, dps);
+    dvs = shader(STARDRAFT_SHADER(palette_vs), SDL_GPU_SHADERSTAGE_VERTEX, "VSMain", 0, 0, 0);
+    dps = shader(STARDRAFT_SHADER(palette_ps), SDL_GPU_SHADERSTAGE_FRAGMENT, "PSMain", 1, 0, 1);
+    di.vertex_shader = dvs, di.fragment_shader = dps;
+    palettePipe = dvs && dps ? SDL_CreateGPUGraphicsPipeline(device, &di) : nullptr;
+    if (dvs) SDL_ReleaseGPUShader(device, dvs);
+    if (dps) SDL_ReleaseGPUShader(device, dps);
 #ifdef STARDRAFT_SHADERS_DXIL
     if (shaderFormat == SDL_GPU_SHADERFORMAT_DXIL) {  // (setColorGrade's pass: no SPIR-V or MSL of it)
         SDL_GPUShader* gvs = shader(ShaderCode{g_recolor_vs, nullptr, nullptr, sizeof g_recolor_vs, 0, 0}, SDL_GPU_SHADERSTAGE_VERTEX, "VSMain", 0, 0, 0);
@@ -648,7 +710,7 @@ bool Renderer::Impl::createPipelines(std::string& err) {
         if (gps) SDL_ReleaseGPUShader(device, gps);
     }
 #endif
-    if (!terrainPipe || !spritePipe || !glowPipe || !solidPipe || !lightPipe || !downPipe) {
+    if (!terrainPipe || !spritePipe || !glowPipe || !solidPipe || !lightPipe || !downPipe || !palettePipe) {
         err = std::string("pipeline creation failed: ") + SDL_GetError();
         return false;
     }
@@ -677,7 +739,7 @@ bool Renderer::attach(SDL_Window* window, std::string& error) {
     SDL_SetGPUSwapchainParameters(r.device, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, SDL_GPU_PRESENTMODE_VSYNC);
     const SDL_GPUTextureFormat format = SDL_GetGPUSwapchainTextureFormat(r.device, window);
     if (r.pipelinesReady && format == r.colorFormat) return true;
-    for (SDL_GPUGraphicsPipeline*& p : {std::ref(r.terrainPipe), std::ref(r.terrainBlendPipe), std::ref(r.spritePipe), std::ref(r.glowPipe), std::ref(r.solidPipe), std::ref(r.lightPipe), std::ref(r.downPipe), std::ref(r.gradePipe)})
+    for (SDL_GPUGraphicsPipeline*& p : {std::ref(r.terrainPipe), std::ref(r.terrainBlendPipe), std::ref(r.spritePipe), std::ref(r.glowPipe), std::ref(r.solidPipe), std::ref(r.lightPipe), std::ref(r.downPipe), std::ref(r.palettePipe), std::ref(r.gradePipe)})
         if (p) SDL_ReleaseGPUGraphicsPipeline(r.device, p), p = nullptr;
     r.colorFormat = format;
     return r.pipelinesReady = r.createPipelines(error);
@@ -842,15 +904,16 @@ void Renderer::shutdown() {
     r.hdReading = {};
     SDL_WaitForGPUIdle(r.device);
     r.freeImages();
-    for (SDL_GPUTexture* t : {r.offscreen, r.depth, r.backdrop, r.blackTex, r.tileIndex, r.hdAtlas, r.hdDown, r.sdAtlas})
+    r.freeLiquid();
+    for (SDL_GPUTexture* t : {r.offscreen, r.depth, r.backdrop, r.blackTex, r.tileIndex, r.hdAtlas, r.hdDown, r.sdAtlas, r.sdIndices, r.noIndex, r.noRipples})
         if (t) SDL_ReleaseGPUTexture(r.device, t);
     for (SDL_GPUBuffer* b : {r.instanceBuf, r.rectBuf, r.underBuf})
         if (b) SDL_ReleaseGPUBuffer(r.device, b);
     if (r.uploadBuf) SDL_ReleaseGPUTransferBuffer(r.device, r.uploadBuf);
-    for (SDL_GPUSampler* s : {r.pointClamp, r.linearClamp, r.linearMip})
+    for (SDL_GPUSampler* s : {r.pointClamp, r.linearClamp, r.linearMip, r.linearRepeat})
         if (s) SDL_ReleaseGPUSampler(r.device, s);
     if (r.gradeSource) SDL_ReleaseGPUTexture(r.device, r.gradeSource);
-    for (SDL_GPUGraphicsPipeline* p : {r.terrainPipe, r.terrainBlendPipe, r.spritePipe, r.glowPipe, r.solidPipe, r.lightPipe, r.downPipe, r.gradePipe})
+    for (SDL_GPUGraphicsPipeline* p : {r.terrainPipe, r.terrainBlendPipe, r.spritePipe, r.glowPipe, r.solidPipe, r.lightPipe, r.downPipe, r.palettePipe, r.gradePipe})
         if (p) SDL_ReleaseGPUGraphicsPipeline(r.device, p);
     if (r.overlayIndex) SDL_ReleaseGPUTexture(r.device, r.overlayIndex);
     if (r.overlayUpload) SDL_ReleaseGPUTransferBuffer(r.device, r.overlayUpload);
@@ -862,14 +925,14 @@ void Renderer::shutdown() {
 // --- Resources ---------------------------------------------------------------------------------
 
 SDL_GPUTexture* Renderer::Impl::createTexture(SDL_GPUTextureFormat fmt, uint32_t w, uint32_t h, uint32_t levels,
-                                              SDL_GPUTextureUsageFlags usage) {
+                                              SDL_GPUTextureUsageFlags usage, uint32_t layers) {
     SDL_GPUTextureCreateInfo ti{};
-    ti.type = SDL_GPU_TEXTURETYPE_2D;
+    ti.type = layers ? SDL_GPU_TEXTURETYPE_2D_ARRAY : SDL_GPU_TEXTURETYPE_2D;
     ti.format = fmt;
     ti.usage = usage;
     ti.width = w;
     ti.height = h;
-    ti.layer_count_or_depth = 1;
+    ti.layer_count_or_depth = std::max(layers, 1u);
     ti.num_levels = levels;
     return SDL_CreateGPUTexture(device, &ti);
 }
@@ -903,6 +966,7 @@ bool Renderer::Impl::uploadTexture(SDL_GPUTexture* tex, uint32_t w, uint32_t h, 
 
 void Renderer::Impl::buildSdAtlas() {
     if (sdAtlas) SDL_ReleaseGPUTexture(device, sdAtlas), sdAtlas = nullptr;
+    if (sdIndices) SDL_ReleaseGPUTexture(device, sdIndices), sdIndices = nullptr;
     const Tileset& ts = *tileset;
     size_t n = ts.megatiles.size();
     uint32_t cols = uint32_t(std::ceil(std::sqrt(double(n))));
@@ -912,36 +976,195 @@ void Renderer::Impl::buildSdAtlas() {
                             SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET);
     sdAtlasW = float(w), sdAtlasH = float(h), sdCols = float(cols);
     uploadSdAtlas();
+    // Which megatiles have a color that goes round.
+    std::array<bool, 256> round{};
+    for (const PaletteCycle& c : paletteCycles(era))
+        for (int i = c.first; i <= c.last; ++i) round[size_t(i)] = true;
+    std::vector<uint8_t> mini(ts.minitiles.size());
+    for (size_t i = 0; i < mini.size(); ++i) mini[i] = std::any_of(ts.minitiles[i].begin(), ts.minitiles[i].end(), [&](uint8_t p) { return round[p]; });
+    sdMoves.assign(n, 0);
+    for (size_t m = 0; m < n; ++m)
+        for (uint32_t ref : ts.megatiles[m]) sdMoves[m] |= (ref >> 1) < mini.size() && mini[ref >> 1];
 }
 
-// The SD tiles' pixels in the colors of the color map now. Each pixel is a palette index: the 256 colors are looked up
-// once, not for each pixel (a tileset has millions: a look-up for each took 40 ms of a map's first frame).
-void Renderer::Impl::uploadSdAtlas() {
-    if (!sdAtlas) return;
+// The palette index of each pixel of the SD atlas.
+std::vector<uint8_t> Renderer::Impl::sdIndexPixels() const {
     const Tileset& ts = *tileset;
-    std::array<std::array<uint8_t, 4>, 256> colors;
-    for (size_t i = 0; i < colors.size(); ++i) {
-        Rgb c = ts.palette[i];
-        if (colorMap) colorMap(c.r, c.g, c.b);
-        colors[i] = {c.r, c.g, c.b, 255};
-    }
     const uint32_t w = uint32_t(sdAtlasW), h = uint32_t(sdAtlasH), cols = uint32_t(sdCols);
-    std::vector<uint8_t> px(size_t(w) * h * 4, 0);
+    std::vector<uint8_t> px(size_t(w) * h, 0);
     const size_t n = std::min(ts.megatiles.size(), size_t(cols) * (h / 32));  // (never more than the atlas has room for)
     for (size_t m = 0; m < n; ++m) {
         const uint32_t ox = uint32_t(m % cols) * 32, oy = uint32_t(m / cols) * 32;
         for (int k = 0; k < 16; ++k) {
             const uint32_t ref = ts.megatiles[m][k];
             const size_t mini = ref >> 1;
-            const bool flip = ref & 1;
             if (mini >= ts.minitiles.size()) continue;
             const auto& src = ts.minitiles[mini];
             for (int y = 0; y < 8; ++y) {
-                uint8_t* d = &px[(size_t(oy + (k / 4) * 8 + y) * w + ox + (k % 4) * 8) * 4];
-                for (int x = 0; x < 8; ++x, d += 4) std::memcpy(d, colors[src[y * 8 + (flip ? 7 - x : x)]].data(), 4);
+                uint8_t* d = &px[size_t(oy + (k / 4) * 8 + y) * w + ox + (k % 4) * 8];
+                for (int x = 0; x < 8; ++x) d[x] = src[y * 8 + (ref & 1 ? 7 - x : x)];
             }
         }
     }
+    return px;
+}
+
+// The SD atlas in the palette after `step` steps of its cycling colors, and its mipmaps (0.1 ms of the GPU).
+void Renderer::Impl::cycleSdAtlas(SDL_GPUCommandBuffer* cmd, uint64_t step) {
+    if (step == sdStep || !sdAtlas || !tileset) return;
+    if (!sdIndices) {
+        const std::vector<uint8_t> px = sdIndexPixels();
+        sdIndices = createTexture(SDL_GPU_TEXTUREFORMAT_R8_UINT, uint32_t(sdAtlasW), uint32_t(sdAtlasH), 1, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+        if (!uploadTexture(sdIndices, uint32_t(sdAtlasW), uint32_t(sdAtlasH), px.data(), px.size(), false)) return;
+    }
+    float colors[256][4];
+    const std::array<Rgb, 256> palette = cycledPalette(tileset->palette, era, step);
+    for (size_t i = 0; i < 256; ++i) {
+        Rgb c = palette[i];
+        if (colorMap) colorMap(c.r, c.g, c.b);
+        colors[i][0] = float(c.r) / 255, colors[i][1] = float(c.g) / 255, colors[i][2] = float(c.b) / 255, colors[i][3] = 1;
+    }
+    SDL_GPUColorTargetInfo ct{};
+    ct.texture = sdAtlas;
+    ct.load_op = SDL_GPU_LOADOP_DONT_CARE;
+    ct.store_op = SDL_GPU_STOREOP_STORE;
+    SDL_GPURenderPass* pass = SDL_BeginGPURenderPass(cmd, &ct, 1, nullptr);
+    SDL_BindGPUGraphicsPipeline(pass, palettePipe);
+    SDL_GPUTextureSamplerBinding b{sdIndices, pointClamp};
+    SDL_BindGPUFragmentSamplers(pass, 0, &b, 1);
+    SDL_PushGPUFragmentUniformData(cmd, 0, colors, sizeof colors);
+    SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
+    SDL_EndGPURenderPass(pass);
+    SDL_GenerateMipmapsForGPUTexture(cmd, sdAtlas);
+    sdStep = step;
+}
+
+// Pictures of one size as an array texture.
+SDL_GPUTexture* Renderer::Impl::uploadLayers(SDL_GPUTextureFormat format, int size, const std::vector<Bytes>& layers) {
+    if (layers.empty() || size <= 0) return nullptr;
+    const uint32_t bytes = SDL_CalculateGPUTextureFormatSize(format, uint32_t(size), uint32_t(size), 1), n = uint32_t(layers.size());
+    SDL_GPUTexture* t = createTexture(format, uint32_t(size), uint32_t(size), 1, SDL_GPU_TEXTUREUSAGE_SAMPLER, n);
+    SDL_GPUTransferBufferCreateInfo ti{};
+    ti.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, ti.size = bytes * n;
+    SDL_GPUTransferBuffer* tb = t ? SDL_CreateGPUTransferBuffer(device, &ti) : nullptr;
+    uint8_t* p = tb ? static_cast<uint8_t*>(SDL_MapGPUTransferBuffer(device, tb, false)) : nullptr;
+    if (!p) {
+        if (tb) SDL_ReleaseGPUTransferBuffer(device, tb);
+        if (t) SDL_ReleaseGPUTexture(device, t);
+        return nullptr;
+    }
+    for (uint32_t i = 0; i < n; ++i) std::memcpy(p + size_t(i) * bytes, layers[i].data(), std::min<size_t>(bytes, layers[i].size()));
+    SDL_UnmapGPUTransferBuffer(device, tb);
+    SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(device);
+    SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(cmd);
+    for (uint32_t i = 0; i < n; ++i) {
+        SDL_GPUTextureTransferInfo src{};
+        src.transfer_buffer = tb, src.offset = i * bytes;
+        SDL_GPUTextureRegion dst{};
+        dst.texture = t, dst.layer = i, dst.w = dst.h = uint32_t(size), dst.d = 1;
+        SDL_UploadToGPUTexture(copy, &src, &dst, false);
+    }
+    SDL_EndGPUCopyPass(copy);
+    SDL_SubmitGPUCommandBuffer(cmd);
+    SDL_ReleaseGPUTransferBuffer(device, tb);
+    return t;
+}
+
+void Renderer::Impl::freeLiquid() {
+    if (liquidReading.valid()) liquidReading.wait();  // (another tileset's read: its result is not used)
+    liquidReading = {};
+    for (SDL_GPUTexture** t : {&maskIndex, &maskAtlas, &ripplesLarge, &ripplesSmall})
+        if (*t) SDL_ReleaseGPUTexture(device, *t), *t = nullptr;
+    liquid = TerrainEffect{}, liquidState = LiquidState::None;
+}
+
+// The files of the HD water or lava, when a frame first moves (`wanted`); `wait`: until they are there.
+void Renderer::Impl::takeLiquid(bool wanted, bool wait) {
+    if (liquidState == LiquidState::None && wanted && data && artQuality() != GraphicsQuality::SD) {
+        const GameData* d = data;
+        const uint16_t e = era;
+        const GraphicsQuality q = artQuality();
+        const bool cb = carbot;
+        liquidState = LiquidState::Reading;
+        liquidReading = std::async(std::launch::async, [d, e, q, cb] {
+            auto out = std::make_shared<TerrainEffect>();
+            std::string err;  // (none: the tileset's water stands still)
+            loadTerrainEffect(*d, e, q, *out, err, cb, true);
+            return out;
+        });
+    }
+    if (liquidState != LiquidState::Reading || !liquidReading.valid()) return;
+    if (!wait && liquidReading.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return;
+    const std::shared_ptr<TerrainEffect> e = liquidReading.get();
+    liquidState = LiquidState::Ready;
+    if (e->kind != TerrainEffect::None && finishLiquid(*e)) liquid = std::move(*e);
+}
+
+bool Renderer::Impl::finishLiquid(TerrainEffect& e) {
+    constexpr uint32_t kIndexSide = 256;  // (256 megatiles a row, as terrain.hlsl reads it)
+    std::vector<uint16_t> index(size_t(kIndexSide) * kIndexSide, TerrainEffect::kNoMask);
+    std::copy_n(e.maskOf.begin(), std::min(e.maskOf.size(), index.size()), index.begin());
+    maskIndex = createTexture(SDL_GPU_TEXTUREFORMAT_R16_UINT, kIndexSide, kIndexSide, 1, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+    bool ok = uploadTexture(maskIndex, kIndexSide, kIndexSide, index.data(), index.size() * 2, false);
+    // The masks in a square grid, whole blocks (as the HD atlas).
+    const uint32_t blocks = uint32_t(e.maskSize) / 4, n = uint32_t(e.masks.size());
+    const uint32_t cols = uint32_t(std::ceil(std::sqrt(double(n)))), rows = (n + cols - 1) / cols;
+    const size_t rowBytes = size_t(cols) * blocks * 8;
+    std::vector<uint8_t> atlas(rowBytes * rows * blocks, 0);
+    for (uint32_t m = 0; m < n; ++m)
+        for (uint32_t r = 0; r < blocks; ++r)
+            std::memcpy(&atlas[(size_t(m / cols) * blocks + r) * rowBytes + size_t(m % cols) * blocks * 8], &e.masks[m][size_t(r) * blocks * 8], size_t(blocks) * 8);
+    maskW = float(cols * e.maskSize), maskH = float(rows * e.maskSize), maskCols = float(cols);
+    maskAtlas = createTexture(SDL_GPU_TEXTUREFORMAT_BC1_RGBA_UNORM, uint32_t(maskW), uint32_t(maskH), 1, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+    ok = ok && uploadTexture(maskAtlas, uint32_t(maskW), uint32_t(maskH), atlas.data(), atlas.size(), false);
+    if (e.kind == TerrainEffect::Heat) {
+        std::vector<Bytes> one;
+        one.push_back(std::move(e.noise));
+        ripplesLarge = uploadLayers(SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, e.noiseSize, one);
+        ok = ok && ripplesLarge;
+    } else {
+        ripplesLarge = uploadLayers(SDL_GPU_TEXTUREFORMAT_BC1_RGBA_UNORM, e.large.size, e.large.frames);
+        ripplesSmall = uploadLayers(SDL_GPU_TEXTUREFORMAT_BC1_RGBA_UNORM, e.fine.size, e.fine.frames);
+        ok = ok && ripplesLarge && ripplesSmall;
+    }
+    largeFrames = std::max(1, int(e.large.frames.size())), smallFrames = std::max(1, int(e.fine.frames.size()));
+    e.masks = {}, e.large.frames = {}, e.fine.frames = {}, e.noise = {};
+    return ok;
+}
+
+// Water or lava that moves is in the view (the terrain and the layer over it).
+bool Renderer::Impl::movesInView(const Camera& cam, uint32_t w, uint32_t h) const {
+    const bool hd = artQuality() != GraphicsQuality::SD;
+    if (hd ? liquid.kind == TerrainEffect::None : paletteCycles(era).empty()) return false;
+    const auto tile = [&](float at, int origin, int size) { return std::clamp(int(std::floor(at / 32.0f)) + origin, 0, size); };
+    const int x0 = tile(cam.x, originX, mapW), x1 = tile(cam.x + float(w) / cam.zoom, originX, mapW - 1);
+    const int y0 = tile(cam.y, originY, mapH), y1 = tile(cam.y + float(h) / cam.zoom, originY, mapH - 1);
+    const auto moves = [&](uint16_t mega) { return hd ? liquid.has(mega) : mega < sdMoves.size() && sdMoves[mega]; };
+    const bool over = !overlayRects.empty() && overlayMegas.size() == pendingTerrain.size();
+    if (pendingTerrain.size() != size_t(mapW) * mapH) return false;
+    for (int y = y0; y <= y1 && y < mapH; ++y)
+        for (int x = x0; x <= x1 && x < mapW; ++x) {
+            const size_t i = size_t(y) * mapW + size_t(x);
+            if (moves(pendingTerrain[i]) || (over && moves(overlayMegas[i]))) return true;
+        }
+    return false;
+}
+
+// The SD tiles' pixels in the colors of the color map now. Each pixel is a palette index: the 256 colors are looked up
+// once, not for each pixel (a tileset has millions: a look-up for each took 40 ms of a map's first frame).
+void Renderer::Impl::uploadSdAtlas() {
+    if (!sdAtlas) return;
+    std::array<std::array<uint8_t, 4>, 256> colors;
+    for (size_t i = 0; i < colors.size(); ++i) {
+        Rgb c = tileset->palette[i];
+        if (colorMap) colorMap(c.r, c.g, c.b);
+        colors[i] = {c.r, c.g, c.b, 255};
+    }
+    const uint32_t w = uint32_t(sdAtlasW), h = uint32_t(sdAtlasH);
+    sdStep = 0;
+    const std::vector<uint8_t> indices = sdIndexPixels();
+    std::vector<uint8_t> px(indices.size() * 4);
+    for (size_t i = 0; i < indices.size(); ++i) std::memcpy(&px[i * 4], colors[indices[i]].data(), 4);
     uploadTexture(sdAtlas, w, h, px.data(), px.size(), true);
 }
 
@@ -1020,7 +1243,7 @@ void Renderer::Impl::reloadTileset() {
     const size_t size = tileset->groups.size() * 1000003u + tileset->megatiles.size() * 1009u + tileset->minitiles.size();
     const bool other = era != loadedEra || tileset != loadedTileset || size != loadedTilesetSize;
     if (other) buildSdAtlas();
-    if (other || quality != loadedQuality || carbot != loadedCarbot) buildHdAtlas();
+    if (other || quality != loadedQuality || carbot != loadedCarbot) freeLiquid(), buildHdAtlas();
     loadedTileset = tileset, loadedTilesetSize = size;
     if (quality != loadedQuality || carbot != loadedCarbot) freeImages();
     loadedEra = era;
@@ -1113,7 +1336,9 @@ void Renderer::releaseMapData() {
     if (r.hdReading.valid()) r.hdReading.wait();
     r.hdReading = {};
     r.freeImages();
-    for (SDL_GPUTexture** t : {&r.sdAtlas, &r.hdAtlas, &r.hdDown, &r.tileIndex, &r.overlayIndex, &r.gradeSource})
+    r.freeLiquid();
+    r.sdMoves.clear(), r.sdStep = 0;
+    for (SDL_GPUTexture** t : {&r.sdAtlas, &r.sdIndices, &r.hdAtlas, &r.hdDown, &r.tileIndex, &r.overlayIndex, &r.gradeSource})
         if (*t) SDL_ReleaseGPUTexture(r.device, *t), *t = nullptr;
     r.gradeW = r.gradeH = 0;
     r.tileIndexW = r.tileIndexH = 0, r.overlayIndexW = r.overlayIndexH = 0;
@@ -1390,7 +1615,9 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
     if (colorDirty) colorDirty = false, recolorArt();
     takeHdTiles(loadBudgetMs >= 1e6);
     takeImages(frameStart);
-    if (hdReading.valid()) ++stats.imagesPending;  // (the HD tiles still reading: the program paints again, as for the sprites)
+    // (the water's files after the tiles: a map shows its terrain first)
+    takeLiquid(scene.terrainTime >= 0 && !hdReading.valid(), loadBudgetMs >= 1e6);
+    if (hdReading.valid() || liquidState == LiquidState::Reading) ++stats.imagesPending;  // (still reading: the program paints again, as for the sprites)
     ensureDepth(w, h);
     const Camera& cam = scene.camera;
     const float mapPxH = std::max<float>((realH ? realH : mapH) * 32.0f, 1);
@@ -1696,6 +1923,13 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
         }
     }
 
+    // Moving water and lava: in SD the atlas in the colors of this step (still: step 0, the palette as it is).
+    const bool sdArt = artQuality() == GraphicsQuality::SD;
+    stats.terrainMoves = movesInView(cam, w, h);
+    stats.terrainStep = sdArt ? kTerrainStep : 0;
+    if (!(sdArt && scene.terrainTime >= 0)) cycleSdAtlas(cmd, 0);
+    else if (stats.terrainMoves) cycleSdAtlas(cmd, uint64_t(scene.terrainTime / kTerrainStep));
+
     SDL_GPUColorTargetInfo ct{};
     ct.texture = bends ? backdrop : target;
     ct.clear_color = {0.07f, 0.07f, 0.08f, 1};
@@ -1728,19 +1962,50 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
         u.tileTexels = hdFull ? hdTile : 32.0f;
         u.atlasCols = hdFull || hdSmall ? hdCols : sdCols;
         u.maxLod = hdFull ? 0.0f : 5.0f;  // 32 px megatiles: level 5 is one texel per megatile
+        const bool moves = !sdArt && scene.terrainTime >= 0 && stats.terrainMoves && (hdFull || hdSmall);
+        if (moves) {
+            // (each offset without its whole part: a float keeps its precision when the program runs for days)
+            const double time = scene.terrainTime * liquid::kClock, t = time / 20;
+            const auto part = [](double v) { return float(v - std::floor(v)); };
+            u.maskSize[0] = maskW, u.maskSize[1] = maskH, u.maskTexels = float(liquid.maskSize), u.maskCols = maskCols;
+            if (liquid.kind == TerrainEffect::Water) {
+                u.effect = 1;
+                const double at = scene.terrainTime * liquid::kFramesPerSecond;
+                const uint64_t f = uint64_t(at);
+                u.fade = part(at);
+                u.layers[0] = float(f % largeFrames), u.layers[1] = float((f + 1) % largeFrames);
+                u.layers[2] = float(f % smallFrames), u.layers[3] = float((f + 1) % smallFrames);
+                u.largeOffset[0] = part(-t / 2), u.largeOffset[1] = part(t);
+                u.smallOffset[0] = part(-t * 2), u.smallOffset[1] = part(t * 1.8);
+                u.largeSize = liquid::kLargeSize, u.smallSize = liquid::kSmallSize, u.glint = liquid::kGlint;
+                u.bend[0] = liquid::kBendX, u.bend[1] = liquid::kBendY;
+            } else {
+                u.effect = 2;
+                u.largeOffset[0] = float(std::cos(t * 2) * 0.3), u.largeOffset[1] = part(-t * 2);
+                u.largeSize = liquid::kNoiseSize, u.smallSize = 1;
+                u.phase = float(std::fmod(time * 0.5, 2 * 3.14159265358979));
+                u.bend[0] = liquid::kHeatX, u.bend[1] = liquid::kHeatY;
+            }
+        }
         SDL_BindGPUGraphicsPipeline(pass, terrainPipe);
         // Nearest-neighbour while magnified (crisp pixels); mipmapped filtering only when minified.
         const bool magnified = u.tileTexels / (32.0f * cam.zoom) <= 1.0f;
-        SDL_GPUTextureSamplerBinding b[2] = {{tileIndex, pointClamp}, {atlasTex, magnified ? pointClamp : linearMip}};
-        SDL_BindGPUFragmentSamplers(pass, 0, b, 2);
+        SDL_GPUTextureSamplerBinding b[7] = {{tileIndex, pointClamp},
+                                             {atlasTex, magnified ? pointClamp : linearMip},
+                                             {moves ? maskIndex : noIndex, pointClamp},
+                                             {moves ? maskAtlas : blackTex, linearClamp},
+                                             {atlasTex, linearMip},
+                                             {moves ? ripplesLarge : noRipples, linearRepeat},
+                                             {moves && ripplesSmall ? ripplesSmall : noRipples, linearRepeat}};
+        SDL_BindGPUFragmentSamplers(pass, 0, b, 7);
         SDL_PushGPUFragmentUniformData(cmd, 0, &u, sizeof u);
         SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
         ++stats.drawCalls;
         // The terrain over it: each rect cut out of the screen (scissor), at its alpha (the blend constant).
         if (overlay && overlayIndex && !overlayDirty && terrainPreview.empty()) {  // (a preview's tiles: not under it)
             SDL_BindGPUGraphicsPipeline(pass, terrainBlendPipe);
-            SDL_GPUTextureSamplerBinding ob[2] = {{overlayIndex, pointClamp}, b[1]};
-            SDL_BindGPUFragmentSamplers(pass, 0, ob, 2);
+            b[0].texture = overlayIndex;
+            SDL_BindGPUFragmentSamplers(pass, 0, b, 7);
             SDL_PushGPUFragmentUniformData(cmd, 0, &u, sizeof u);
             for (const TerrainOverlayRect& o : overlayRects) {
                 const float x0 = std::max(0.0f, ((o.x0 - originX) * 32.0f - cam.x) * cam.zoom), y0 = std::max(0.0f, ((o.y0 - originY) * 32.0f - cam.y) * cam.zoom);

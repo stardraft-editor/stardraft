@@ -723,6 +723,14 @@ int sdlFrameClockOwn() {
         gRoot->map.invalidate();
         return int(kTickMs);
     }
+    // (moving water or lava in the view: in SD only when its colors move on, in HD at the units' speed; not in a window
+    // in the background)
+    if (mapShown && gRoot->map.shown() && gRoot->map.width() > 0 && gRoot->map.height() > 0 && gState.animateWater && gRenderer && gRenderer->stats().terrainMoves && SDL_GetKeyboardFocus()) {
+        const double step = gRenderer->stats().terrainStep > 0 ? gRenderer->stats().terrainStep * 1000 : double(kTickMs);  // (ms)
+        const uint64_t now = animNowMs(), at = uint64_t(double(now) / step);
+        if (at != uint64_t(double(gTerrainPainted) / step)) gRoot->map.invalidate();
+        return std::max(1, int(std::ceil(double(at + 1) * step - double(now))));
+    }
     return -1;
 }
 

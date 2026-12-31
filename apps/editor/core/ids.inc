@@ -195,6 +195,7 @@ enum : int {
     ID_TERRAIN_FLAGS_COVER = 1602, ID_TERRAIN_FLAGS_DOODADS = 1603,  // View > Display > Provides cover, Doodad tiles
     ID_VIEW_HITBOXES = 1604,  // View > Display > Unit collision boxes (core/unit_hitboxes.inc)
     ID_OPT_ANIMATESPRITES = 1605,  // View > Graphics > Animate sprites (core/map_scene.inc)
+    ID_OPT_ANIMATEWATER = 1616,  // View > Graphics > Animate water and lava (core/map_scene.inc)
     ID_LAYER_STARTS = 1607,  // Display > Start locations (the start location units: drawn and picked, or not)
     ID_VIEW_EDITED_GRAPHICS = 1606,  // View > Graphics > Edited graphics: a project's .dat edits on the map (core/map_scene.inc)
     ID_MAP_HISTORY = 1610,  // Edit > Map history (core/views_map_history.inc)

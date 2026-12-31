@@ -1,5 +1,6 @@
 # SHA-256 of each shader (LF line ends) that the headers in this folder were made from (tools/gen_shaders.py).
-0153a2be6fed8dc7826e8ba5c5e8df9fecc4aa72dfe507ee49502670619f3fe9  terrain.hlsl
+27b5223bcdc3f1ef695f2a4fb31d279db01704940c6e033cb901f24f51dcb275  terrain.hlsl
 d0dad67c513bbf4402b5514983663240b0b912dca8bb91ea8436841e41ede0d6  sprite.hlsl
 d2499238a795602dc36052c5e60bbfeae6bc54c963214cbc59f0041d8e60e828  solid.hlsl
 e957585819aca6d1be4f5c4668945200504ab9abb62234ffce33a99ba6c38d22  downsample.hlsl
+e54cf74d0a855715f9e9bca9daa149e55f2955670c08da547f0705283f30caf5  palette.hlsl

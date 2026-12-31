@@ -185,11 +185,12 @@ After 1.0: make StarDraft 2 a more powerful creation suite.
   Compare each tileset with the game, and fix what differs.
 
   Status (2026-12-31): the automatic checks compare each tile of the 8 tilesets in HD, HD2 and Carbot with the game's files,
-  and look for seams in SD and HD2 (terrain_check, terrain_render_test). No check compares with the game itself. The large
+  and look for seams in SD and HD2 (terrain_check, terrain_render_test). The large
   magenta area of Twilight in Carbot is Carbot's own water: each HD2 tile is the same as in the game's files. Open:
-  - Water and lava do not move: the game animates them with palette cycling, and StarDraft 2 has none.
-  - terrain_render_test fails, because it reads the picture before the HD tiles are loaded. With a wait, each HD2 tile
-    passes, with and without Carbot. The test needs that wait.
+  - Water and lava move in SD, HD2, HD and Carbot, with the speeds measured in the game (docs/dev/notes/moving-water.md).
+    Carbot's water is not compared with the running game.
+  - The still terrain of Jungle, Ashworld and Desert is compared with the running game in SD and HD. The other tilesets,
+    and Carbot, are not.
 - [ ] **R50 More EUD trigger blocks.** *Tag:* EUD.
   Blocks for common mapping tasks: play animations, place sprites, and sprite effects.
 

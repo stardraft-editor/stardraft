@@ -4761,6 +4761,8 @@ Turned on keep doodads when painting	Conservar decorados al pintar activado
 Turned off keep doodads when painting	Conservar decorados al pintar desactivado
 Turned on sprite animations	Animaciones de sprites activadas
 Turned off sprite animations	Animaciones de sprites desactivadas
+Turned on water and lava animations	Animaciones de agua y lava activadas
+Turned off water and lava animations	Animaciones de agua y lava desactivadas
 Click to put the unit back in the picture	Haga clic para devolver la unidad a la imagen
 Include units	Incluir unidades
 Player 12 (neutral)	Jugador 12 (neutral)
@@ -4776,6 +4778,7 @@ Cu&t	Cor&tar
 Select &all	Seleccionar &todo
 Re&name location	Re&nombrar ubicación
 Animate s&prites	Animar s&prites
+Animate &water and lava	Animar a&gua y lava
 T&riggers	&Disparadores
 A&llow extra start locations	Permitir ubicaciones de inicio &adicionales
 Finding mirrored tile artwork. Escape cancels.	Buscando la imagen del tile reflejado. Esc cancela.
