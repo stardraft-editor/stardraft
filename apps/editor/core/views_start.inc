@@ -311,7 +311,7 @@ public:
         using draw::kPathEllipsis;
         using draw::Face;
         const int w = width(), h = height();
-        if (!c.skin("start", {0, 0, w, h})) c.fill({0, 0, w, h}, kBg);  // (a skin may have a background of its own here)
+        c.fill({0, 0, w, h}, kBg);
         surface_.begin();
         // (not with Cosmonarchy BW set up: its maps open with the mod's own game files, so the StarCraft folder is not
         // missing for that user; the StarCraft cards stay gray)
