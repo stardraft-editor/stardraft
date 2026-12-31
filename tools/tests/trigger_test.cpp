@@ -903,7 +903,7 @@ static void effectTests(const fs::path& dir) {
     std::string err;
     {  // TRG-256: the file
         const TriggerSet s = project({});
-        check(s.formatVersion() == TriggerSet::kFormatVersion && has(s.text(), "\"version\": 11"), "a set with an effect saves as version 11");
+        check(s.formatVersion() == 11 && has(s.text(), "\"version\": 11"), "a set with an effect saves as version 11");
         TriggerSet back;
         const bool loads = s.save(dir / "effects.json", err) && back.load(dir / "effects.json", err);
         check(loads && back.text() == s.text() && back.roots[0].children[0].variable.layers == s.roots[0].children[0].variable.layers && back.roots[0].children[0].variable.effectRepeat,
@@ -1056,6 +1056,17 @@ static void effectTests(const fs::path& dir) {
         check(!has(loop.generate({}, is), "sd_fx"), "For each unit has no test for effects without effects");
         TriggerSet none;
         check(!has(none.generate({}, is), "sd_fx"), "a set without effects has no code of them");
+    }
+    {  // blocks far inside each other (an "else if" chain): the program has the stack for them
+        TriggerCall chain = make("act.donothing");
+        for (int i = 0; i < 100; ++i) {
+            TriggerCall next = make("act.if");
+            next.lists[1] = {make("act.donothing")}, next.lists[2] = {chain};
+            chain = next;
+        }
+        is.clear();
+        const std::string code = project({chain}).generate({}, is);
+        check(code.size() > 4000 && std::count(code.begin(), code.end(), '{') >= 200, "100 If blocks inside each other");
     }
     {  // TRG-321, TRG-322: a loop before the trigger that shows the picture passes over the pictures' units
         TriggerSet s = project({make("act.foreachunit")});
@@ -3275,6 +3286,17 @@ int main(int argc, char** argv) {
               "chat: the texts in small letters, each compared its own way, and the second number after a text");
         check(code.find("msqc_keepMouse();") != std::string::npos && code.find("function beforeTriggerExec()") != std::string::npos,
               "the mouse's place: measured before MSQC sends, kept per player");
+        {  // one beforeTriggerExec: the mouse first, then Before the map's triggers
+            TriggerSet both = set;
+            TriggerNode first = TriggerSet::newTrigger("First");
+            first.conditions = {block("cond.always", {})}, first.actions = {block("act.raw", {"DoActions(SetSwitch(1, Set));"})};
+            both.roots[3].children = {first};
+            std::vector<TriggerIssue> bi;
+            const std::string bc = both.generate({}, bi);
+            const size_t f = bc.find("function beforeTriggerExec()");
+            check(f != std::string::npos && bc.find("function beforeTriggerExec()", f + 1) == std::string::npos && bc.compare(f, 56, "function beforeTriggerExec() {\n    msqc_measureMouse();\n") == 0,
+                  "the mouse and Before the map's triggers: one function, the mouse first");
+        }
         check(msqcGeneratedLine(lines[0]) && !msqcGeneratedLine("KeyDown(A) : v_mine, 1"), "lines StarDraft writes are told from lines written by hand");
         // I.1 on this computer only: the game's key states and mouse buttons, read where they are; no [MSQC] line.
         check(code.find("function msqc_Here_TAB() {  // this computer only\n    if (MemoryX(0x596A20, Exactly, 0x100, 0x100) && Memory(0x68C144, Exactly, 0)) return 1;") !=
@@ -3678,6 +3700,44 @@ H1: 00
         const auto locUses = triggerUsesOf(set, loc), unitUses = triggerUsesOf(set, unit);
         check(locUses.size() == 2 && unitUses.size() == 2, "the uses of location 3 and unit 7: " + std::to_string(locUses.size()) + ", " + std::to_string(unitUses.size()));
         check(!locUses.empty() && locUses[0].path == std::vector<int>{0, 0} && !locUses[0].call, "the variable is found in Definitions first");
+        {  // An epScript code item: its variables, its locations and its place in the uses.
+            TriggerSet cs;
+            TriggerNode item = TriggerSet::newVariable("old_code", TriggerVariable::Kind::Code);
+            item.variable.initial = "function f() {\n    v_gold += 1;\n    const gold = 3;\n    MoveLocation(3, 0, P1, 3);\n}\n";
+            cs.roots[0].children = {TriggerSet::newVariable("gold", TriggerVariable::Kind::Number), item};
+            TriggerObjectRef gold;
+            gold.kind = TriggerObjectRef::Kind::Variable, gold.name = "gold";
+            check(triggerVariableUses(item.variable, gold) && triggerVariableUses(item.variable, loc), "a code item uses the variable and the location in it");
+            cs.renameVariable("gold", "money");
+            const std::string& now = cs.roots[0].children[1].variable.initial;
+            check(now.find("v_money += 1;") != std::string::npos && now.find("const gold = 3;") != std::string::npos, "a rename changes v_gold in a code item, not a gold of its own");
+            check(moveTriggerLocations(cs, {{3, 4}}) == 2 && now.find("MoveLocation(4, 0, P1, 4);") != std::string::npos, "a moved location in a code item: " + now);
+        }
+        {  // Own blocks come back after another set was published (the import tries blocks in sets of its own).
+            TriggerSet mine, other2;
+            mine.roots[0].children = {TriggerSet::newTrigger("Reward one")};
+            mine.publishBlocks();
+            {
+                const TriggerSet::KeepOwnBlocks keep;
+                other2.publishBlocks();
+                check(TriggerDef::ownBlocks().empty(), "another set has no own blocks");
+            }
+            check(TriggerDef::ownBlocks().size() == 1, "the own blocks come back");
+        }
+        {  // Run local block: a write to memory of unknown use is a warning, with each of its blocks.
+            for (const char* id : {"act.setmemory", "act.setmemoryepd", "act.bwrite", "act.wwrite", "act.dwwrite"}) {
+                TriggerSet ls;
+                TriggerNode t = TriggerSet::newTrigger("Local");
+                TriggerCall here = TriggerCall::make(*TriggerDef::find("act.local"));
+                here.lists[0] = {TriggerCall::make(*TriggerDef::find(id))};
+                t.actions = {here};
+                ls.roots[2].children = {t};
+                std::vector<TriggerIssue> li;
+                ls.generate({}, li);
+                check(std::none_of(li.begin(), li.end(), [](const TriggerIssue& i) { return i.level == TriggerIssue::Level::Error && i.message.find("this computer only") != std::string::npos; }),
+                      std::string("a memory write in Run local block does not stop the build: ") + id);
+            }
+        }
         {  // Locations 3 and 4 trade numbers (OBJ-139): the values that are locations follow, other numbers stay.
             TriggerSet moved = set;
             TriggerCall code = TriggerCall::make(*TriggerDef::find("act.raw"));

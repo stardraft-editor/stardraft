@@ -9,7 +9,7 @@ struct PictureResult {
 };
 struct PictureJob {
     std::filesystem::path folder;
-    std::string file;
+    std::string file;  // (empty: only the dots' art is read, for pictures that are made already)
     stardraft::EffectPictureSettings settings;
     std::atomic<bool> stop{false};
     std::mutex lock;
@@ -24,6 +24,7 @@ struct PicturesModel {
     std::map<std::string, std::pair<stardraft::EffectPictureSettings, std::string>> failed;  // why a picture could not be made
     std::shared_ptr<stardraft::PictureKit> kit;  // the dots' art; null until the first picture
     uint64_t kitOf = 0;                          // the game's files that it is from (GameData::generation)
+    uint64_t kitAsked = 0;                       // the last files that it was read from, also when they do not have the art
     std::map<std::string, stardraft::EffectPictureSettings> asked;  // the settings that a picture's .dots file was read for
     std::map<std::string, stardraft::EffectPictureSettings> saved;  // ... and that it has now
     std::shared_ptr<PictureJob> job;             // the picture that is being made
@@ -123,7 +124,8 @@ void pictureDone(const std::shared_ptr<PictureJob>& job, bool ok, stardraft::Eff
     PicturesModel& m = picturesModel();
     if (m.job == job) m.job.reset();
     if (kit && kit->loaded()) m.kit = kit, m.kitOf = kitOf;
-    if (!job->stop && job->folder == m.folder) {
+    else if (job->stop) m.kitAsked = 0;  // (stopped: it is read again for the next picture or project)
+    if (!job->stop && job->folder == m.folder && !job->file.empty()) {
         if (!ok) {
             m.failed[job->file] = {job->settings, error};
         } else {
@@ -154,26 +156,30 @@ void picturesCheck() {
         if (pictureDots(p) || !pictureError(p).empty()) continue;
         if (!next || p.file == gPictureFirst) next = &p;
     }
+    const GameData& data = shellState().data;
+    const uint64_t of = uint64_t(data.generation());
     if (m.job) {
         const PictureJob& j = *m.job;
+        if (j.file.empty()) return;
         const bool wanted = std::any_of(list.begin(), list.end(), [&](const auto& p) { return p.file == j.file && p.settings == j.settings; });
         if (!wanted || j.folder != m.folder || (next && next->file == gPictureFirst && j.file != gPictureFirst)) m.job->stop = true;
         return;  // (the next one starts when this one ends)
     }
-    if (!next) return;
+    // All pictures are made: the preview still needs the art.
+    if (!next && (list.empty() || (m.kit && m.kitOf == of) || m.kitAsked == of)) return;
+    m.kitAsked = of;
     const auto job = std::make_shared<PictureJob>();
-    job->folder = m.folder, job->file = next->file, job->settings = next->settings;
+    job->folder = m.folder;
+    if (next) job->file = next->file, job->settings = next->settings;
     m.job = job;
     std::vector<uint32_t> given;  // the other pictures' colors: this one can use them too
     for (const auto& p : list)
-        if (p.file != next->file)
+        if (next && p.file != next->file)
             if (const auto* d = pictureDots(p))
                 for (const uint32_t c : d->colors)
                     if (std::find(given.begin(), given.end(), c) == given.end()) given.push_back(c);
     const int players = pictureFreePlayers(), free = std::max(0, players - int(given.size()));
     if (!players) given.clear();
-    const GameData& data = shellState().data;
-    const uint64_t of = uint64_t(data.generation());
     if (m.kitOf != of) m.kit.reset();
     if (m.worker.valid()) m.worker.wait();  // (it posted its result: it ends now)
     m.worker = std::async(std::launch::async, [job, given, free, kit = m.kit, of, data = &data]() mutable {
@@ -184,7 +190,7 @@ void picturesCheck() {
             if (!kit) kit = std::make_shared<stardraft::PictureKit>();
             std::string bytes;
             stardraft::PictureFrames frames;
-            if (!kit->loaded() && !kit->load(*data, error, &job->stop)) {
+            if ((!kit->loaded() && !kit->load(*data, error, &job->stop)) || job->file.empty()) {
             } else if (!mediaReadFile(job->folder / std::filesystem::path(std::u8string(job->file.begin(), job->file.end())), bytes)) {
                 error = "the file is not in the project folder";
             } else if (stardraft::decodePictureFrames(bytes, frames, error)) {

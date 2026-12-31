@@ -2138,7 +2138,8 @@ struct Gen {
                                                        "act.unitcolor", "act.wireframe", "act.prop.image", "act.playername",
                                                        "act.btnreplace", "act.unitbuttons", "act.settbl", "act.unitname", "act.share", "act.newvar"};
             static const std::set<std::string> variables = {"act.setvar", "act.setflag", "act.listset", "act.setunitvar", "act.setunitvartarget", "act.timerdo", "act.timertime"};
-            static const std::set<std::string> unknown = {"act.setmemory", "act.setmemoryx", "act.raw", "act.runtrigger"};
+            static const std::set<std::string> unknown = {"act.setmemory", "act.setmemoryx", "act.setmemoryepd", "act.setmemoryxepd", "act.bwrite",
+                                                          "act.wwrite", "act.dwwrite", "act.raw", "act.runtrigger"};
             // A random number moves the game's random numbers: on one computer only, they are no longer the same.
             std::function<bool(const TriggerCall&)> random = [&](const TriggerCall& x) {
                 if (x.def == "val.random" || x.def == "act.random") return true;

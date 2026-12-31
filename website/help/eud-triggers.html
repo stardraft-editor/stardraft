@@ -57,7 +57,7 @@
 <p><strong>Logic and flow</strong>: <a href="#cond-always">Always</a>, <a href="#cond-never">Never</a>, <a href="#cond-anyof">Any of these</a>, <a href="#cond-not">None of these</a>, <a href="#cond-raw">epScript condition</a>, <a href="#cond-chance">Random chance</a>.</p>
 <p><strong>Time</strong>: <a href="#cond-timer">Timer</a>, <a href="#cond-elapsed">Game time</a>, <a href="#cond-countdown">Countdown timer</a>.</p>
 <p><strong>Keyboard and mouse</strong>: <a href="#cond-keydown">Key pressed</a>, <a href="#cond-keyup">Key released</a>, <a href="#cond-keyheld">Key held</a>, <a href="#cond-mousedown">Mouse button pressed</a>, <a href="#cond-mouseup">Mouse button released</a>, <a href="#cond-mouseheld">Mouse button held</a>, <a href="#cond-mousein">Mouse in location</a>, <a href="#cond-mousenear">Mouse near a unit</a>, <a href="#cond-herekey">Key held on this computer</a>, <a href="#cond-heremouse">Mouse button held on this computer</a>, <a href="#cond-chatstarts">Chat line starts with</a>, <a href="#cond-chatends">Chat line ends with</a>, <a href="#cond-chatcontains">Chat line contains</a>, <a href="#cond-chat">Chat command</a>, <a href="#cond-chatany">Any chat line</a>.</p>
-<p><strong>Game</strong>: <a href="#cond-menuopen">Text menu is open</a>, <a href="#cond-cardopen">Command card is open</a>, <a href="#cond-memory">Memory value</a>, <a href="#cond-prop-unittype">Check a unit type's stats</a>, <a href="#cond-prop-weapon">Check a weapon's stats</a>, <a href="#cond-prop-upgrade">Check an upgrade's stats</a>, <a href="#cond-prop-tech">Check a technology's stats</a>, <a href="#cond-prop-flingy">Check a flingy's movement</a>, <a href="#cond-prop-sprite">Check a sprite's settings</a>, <a href="#cond-prop-image">Check an image's settings</a>, <a href="#cond-prop-order">Check an order's settings</a>, <a href="#cond-deathsx">Deaths (bits)</a>, <a href="#cond-memoryx">Memory (bits)</a>, <a href="#cond-multiplayer">Multiplayer game</a>.</p>
+<p><strong>Game</strong>: <a href="#cond-menuopen">Text menu is open</a>, <a href="#cond-cardopen">Command card is open</a>, <a href="#cond-memory">Memory value</a>, <a href="#cond-prop-unittype">Check a unit type's stats</a>, <a href="#cond-prop-weapon">Check a weapon's stats</a>, <a href="#cond-prop-upgrade">Check an upgrade's stats</a>, <a href="#cond-prop-tech">Check a technology's stats</a>, <a href="#cond-prop-flingy">Check a flingy's movement</a>, <a href="#cond-prop-sprite">Check a sprite's settings</a>, <a href="#cond-prop-image">Check an image's settings</a>, <a href="#cond-prop-order">Check an order's settings</a>, <a href="#cond-deathsx">Deaths (bits)</a>, <a href="#cond-memoryx">Memory (bits)</a>, <a href="#cond-memoryepd">Memory value (EPD)</a>, <a href="#cond-memoryxepd">Memory bits (EPD)</a>, <a href="#cond-multiplayer">Multiplayer game</a>.</p>
 <h3 id="cond-bring">Units at a location</h3>
 <p><em><em>[player]</em> has <em>[cmp]</em> <em>[n]</em> <em>[unit]</em> at <em>[where]</em></em></p>
 <p>Counts the units of one type that a player has inside a location. It counts only finished units. At most also counts buildings that are under construction.</p>
@@ -909,6 +909,29 @@
 </ul>
 <p>It reads or writes game memory at an address.</p>
 <p><strong>Example:</strong> memory at 0x58A364 is exactly 0 in bits 0xFF: compare only the first byte of a game value.</p>
+<h3 id="cond-memoryepd">Memory value (EPD)</h3>
+<p><em>Memory at EPD <em>[epd]</em> is <em>[cmp]</em> <em>[n]</em></em></p>
+<p><strong>Advanced.</strong> Compares the 4 bytes at an EPD. An EPD is an address as eudplib counts it: (address - 0x58A364) / 4.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[epd]</strong> (number, default: 0): The place in memory to read, as an EPD: (address - 0x58A364) / 4. Remastered ends the game when it does not permit the address.</li>
+<li><strong>[cmp]</strong> (comparison, default: exactly): How the 4-byte value at that place compares with the number.</li>
+<li><strong>[n]</strong> (number, default: 0): The number to compare the value with.</li>
+</ul>
+<p>It reads or writes game memory at an address.</p>
+<p><strong>Example:</strong> memory at EPD 0 is exactly 0: compare the 4 bytes at 0x58A364.</p>
+<h3 id="cond-memoryxepd">Memory bits (EPD)</h3>
+<p><em>Memory at EPD <em>[epd]</em> is <em>[cmp]</em> <em>[n]</em> in bits <em>[mask]</em></em></p>
+<p><strong>Advanced.</strong> Compares only the bits in the mask, in the 4 bytes at an EPD. An EPD is an address as eudplib counts it: (address - 0x58A364) / 4.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[epd]</strong> (number, default: 0): The place in memory to read, as an EPD: (address - 0x58A364) / 4. Remastered ends the game when it does not permit the address.</li>
+<li><strong>[cmp]</strong> (comparison, default: exactly): How the masked value compares with the number.</li>
+<li><strong>[n]</strong> (number, default: 0): The number to compare the masked value with. Write it at the bit positions of the mask.</li>
+<li><strong>[mask]</strong> (number, default: 0xFFFFFFFF): The bits to compare, as a number. Only the bits that are set in the mask count, so 0xFF checks the first byte.</li>
+</ul>
+<p>It reads or writes game memory at an address.</p>
+<p><strong>Example:</strong> memory at EPD 0 is exactly 0 in bits 0xFF: compare only the first byte at 0x58A364.</p>
 <h3 id="cond-multiplayer">Multiplayer game</h3>
 <p><em>The game is a multiplayer game</em></p>
 <p>True in a multiplayer game. False when one person plays the map in single player.</p>
@@ -925,7 +948,7 @@
 <p><strong>Time</strong>: <a href="#act-timerdo">Start, stop or pause a timer</a>, <a href="#act-timertime">Change a timer's time left</a>, <a href="#act-timer">Countdown timer</a>, <a href="#act-pausetimer">Pause the timer</a>, <a href="#act-unpausetimer">Resume the timer</a>.</p>
 <p><strong>Text and screen</strong>: <a href="#act-menushow">Show a text menu</a>, <a href="#act-menuhide">Hide the text menu</a>, <a href="#act-brightness">Screen brightness</a>, <a href="#act-showtext">Display text</a>, <a href="#act-textfx">Show text with an effect</a>, <a href="#act-textfxhide">Hide text with an effect</a>, <a href="#act-text-set">Set a text variable</a>, <a href="#act-text-add">Add to a text variable</a>, <a href="#act-text-clear">Clear a text variable</a>, <a href="#act-clearmessages">Clear the messages</a>, <a href="#act-cardshow">Show a command card</a>, <a href="#act-cardback">Go back to the unit's command card</a>, <a href="#act-cardset">Set a unit type's command card</a>, <a href="#act-cardreset">Give a unit type its own buttons</a>, <a href="#act-objectives">Set mission objectives</a>, <a href="#act-playsound">Play a sound</a>, <a href="#act-portrait">Talking portrait</a>, <a href="#act-transmission">Transmission</a>, <a href="#act-mute">Mute unit speech</a>, <a href="#act-unmute">Unmute unit speech</a>, <a href="#act-centerview">Center the camera</a>, <a href="#act-camerafollow">Center the camera on a unit</a>, <a href="#act-cameranearest">Center the camera on the nearest unit</a>, <a href="#act-camerapan">Pan the camera</a>, <a href="#act-camerashake">Shake the camera</a>, <a href="#act-musicplay">Play music</a>, <a href="#act-musicstop">Stop the music</a>, <a href="#act-trackplay">Play music track</a>, <a href="#act-trackstop">Stop the music track</a>, <a href="#act-trackpause">Pause the music track</a>, <a href="#act-trackresume">Resume the music track</a>, <a href="#act-pictureshow">Show picture</a>, <a href="#act-picturehide">Hide picture</a>, <a href="#act-stars">Stars in space</a>, <a href="#act-scrolllock">Scroll lock</a>, <a href="#act-ping">Minimap ping</a>, <a href="#act-lb-control">Leaderboard: units owned</a>, <a href="#act-lb-controlat">Leaderboard: units at a location</a>, <a href="#act-lb-kills">Leaderboard: kills</a>, <a href="#act-lb-resources">Leaderboard: resources</a>, <a href="#act-lb-score">Leaderboard: score</a>, <a href="#act-lb-greed">Leaderboard: greed</a>, <a href="#act-lb-goalkills">Leaderboard: kills toward a goal</a>, <a href="#act-lb-goalscore">Leaderboard: score toward a goal</a>, <a href="#act-lb-computers">Leaderboard: computer players</a>, <a href="#act-lb-goalcontrol">Leaderboard: units owned toward a goal</a>, <a href="#act-lb-goalcontrolat">Leaderboard: units at a location toward a goal</a>, <a href="#act-lb-goalresources">Leaderboard: resources toward a goal</a>, <a href="#act-unitname">Rename a unit type</a>, <a href="#act-unitnamevar">Rename a unit type with a variable</a>, <a href="#act-settbl">Change a game text</a>.</p>
 <p><strong>Keyboard and mouse</strong>: <a href="#act-locmouse">Move a location to the mouse</a>, <a href="#act-loctarget">Move a location to the target</a>, <a href="#act-share">Share a local value</a>, <a href="#act-qgc-rightclick">Right-click as a player</a>, <a href="#act-qgc-select">Select a unit as a player</a>, <a href="#act-qgc-train">Train as a player</a>, <a href="#act-qgc-ping">Ping the minimap as a player</a>, <a href="#act-qgc-pause">Pause as a player</a>, <a href="#act-qgc-resume">Resume as a player</a>.</p>
-<p><strong>Game</strong>: <a href="#act-damagemult">Damage against a unit size</a>, <a href="#act-gamespeed">Set the game speed</a>, <a href="#act-victory">Victory</a>, <a href="#act-defeat">Defeat</a>, <a href="#act-draw">Draw</a>, <a href="#act-pausegame">Pause the game</a>, <a href="#act-unpausegame">Resume the game</a>, <a href="#act-setmemory">Change memory</a>, <a href="#act-prop-unittype">Change a unit type's stats</a>, <a href="#act-prop-weapon">Change a weapon's stats</a>, <a href="#act-prop-upgrade">Change an upgrade's stats</a>, <a href="#act-prop-tech">Change a technology's stats</a>, <a href="#act-prop-flingy">Change a flingy's movement</a>, <a href="#act-prop-sprite">Change a sprite's settings</a>, <a href="#act-prop-image">Change an image's settings</a>, <a href="#act-prop-order">Change an order's settings</a>, <a href="#act-nextscenario">Set the next map</a>, <a href="#act-wireframe">Change a unit type's wireframe</a>, <a href="#act-setdeathsx">Set deaths (bits)</a>, <a href="#act-setmemoryx">Set memory (bits)</a>, <a href="#act-btnreplace">Replace a button</a>, <a href="#act-unitbuttons">Change a unit type's button set</a>, <a href="#act-refreshbuttons">Refresh the buttons</a>.</p>
+<p><strong>Game</strong>: <a href="#act-damagemult">Damage against a unit size</a>, <a href="#act-gamespeed">Set the game speed</a>, <a href="#act-victory">Victory</a>, <a href="#act-defeat">Defeat</a>, <a href="#act-draw">Draw</a>, <a href="#act-pausegame">Pause the game</a>, <a href="#act-unpausegame">Resume the game</a>, <a href="#act-setmemory">Change memory</a>, <a href="#act-prop-unittype">Change a unit type's stats</a>, <a href="#act-prop-weapon">Change a weapon's stats</a>, <a href="#act-prop-upgrade">Change an upgrade's stats</a>, <a href="#act-prop-tech">Change a technology's stats</a>, <a href="#act-prop-flingy">Change a flingy's movement</a>, <a href="#act-prop-sprite">Change a sprite's settings</a>, <a href="#act-prop-image">Change an image's settings</a>, <a href="#act-prop-order">Change an order's settings</a>, <a href="#act-nextscenario">Set the next map</a>, <a href="#act-wireframe">Change a unit type's wireframe</a>, <a href="#act-setdeathsx">Set deaths (bits)</a>, <a href="#act-setmemoryx">Set memory (bits)</a>, <a href="#act-bwrite">Write a byte</a>, <a href="#act-wwrite">Write 2 bytes</a>, <a href="#act-dwwrite">Write 4 bytes</a>, <a href="#act-setmemoryepd">Change memory (EPD)</a>, <a href="#act-setmemoryxepd">Set memory bits (EPD)</a>, <a href="#act-btnreplace">Replace a button</a>, <a href="#act-unitbuttons">Change a unit type's button set</a>, <a href="#act-refreshbuttons">Refresh the buttons</a>.</p>
 <p><strong>Effects</strong>: <a href="#act-effectshow">Show an effect</a>, <a href="#act-effectface">Show an effect in a direction</a>, <a href="#act-effectmove">Move an effect</a>, <a href="#act-effecthide">Hide an effect</a>.</p>
 <h3 id="act-ifthen">If</h3>
 <p><em>If</em></p>
@@ -2638,6 +2661,64 @@
 <p>It reads or writes game memory at an address.</p>
 <p><strong>Example:</strong> set to 0 at memory 0x58A364, bits 0xFF: change only the first byte of a game value. Use this only when you know the address.</p>
 <p><strong>Watch out:</strong> Remastered permits only some addresses. A wrong address crashes the game.</p>
+<h3 id="act-bwrite">Write a byte</h3>
+<p><em>Write <em>[value]</em> as a byte at memory <em>[addr]</em></em></p>
+<p><strong>Advanced.</strong> Writes one byte (0 to 255) into StarCraft's memory.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[addr]</strong> (memory address): The memory address to write, usually in hex. A wrong address crashes the game.</li>
+<li><strong>[value]</strong> (number, 0 to 255, default: 0): The byte to write, from 0 to 255.</li>
+</ul>
+<p>It reads or writes game memory at an address.</p>
+<p><strong>Example:</strong> write 1 as a byte at memory 0x58A364: change one byte of a game value. Use this only when you know the address.</p>
+<p><strong>Watch out:</strong> Remastered permits only some addresses. A wrong address crashes the game.</p>
+<h3 id="act-wwrite">Write 2 bytes</h3>
+<p><em>Write <em>[value]</em> as 2 bytes at memory <em>[addr]</em></em></p>
+<p><strong>Advanced.</strong> Writes a 2-byte value (0 to 65535) into StarCraft's memory.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[addr]</strong> (memory address): The memory address to write, usually in hex. A wrong address crashes the game.</li>
+<li><strong>[value]</strong> (number, 0 to 65535, default: 0): The 2-byte value to write, from 0 to 65535.</li>
+</ul>
+<p>It reads or writes game memory at an address.</p>
+<p><strong>Example:</strong> write 100 as 2 bytes at memory 0x58A364: change a 2-byte game value. Use this only when you know the address.</p>
+<p><strong>Watch out:</strong> Remastered permits only some addresses. A wrong address crashes the game.</p>
+<h3 id="act-dwwrite">Write 4 bytes</h3>
+<p><em>Write <em>[value]</em> as 4 bytes at memory <em>[addr]</em></em></p>
+<p><strong>Advanced.</strong> Writes a 4-byte value into StarCraft's memory, also at an address that is not a multiple of 4.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[addr]</strong> (memory address): The memory address to write, usually in hex. A wrong address crashes the game.</li>
+<li><strong>[value]</strong> (number, default: 0): The 4-byte value to write, as a number.</li>
+</ul>
+<p>It reads or writes game memory at an address.</p>
+<p><strong>Example:</strong> write 0 as 4 bytes at memory 0x58A364: change a game value. Use this only when you know the address.</p>
+<p><strong>Watch out:</strong> Remastered permits only some addresses. A wrong address crashes the game.</p>
+<h3 id="act-setmemoryepd">Change memory (EPD)</h3>
+<p><em><em>[mod]</em> <em>[n]</em> at EPD <em>[epd]</em></em></p>
+<p><strong>Advanced.</strong> Writes a 4-byte value into StarCraft's memory at an EPD. An EPD is an address as eudplib counts it: (address - 0x58A364) / 4.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[mod]</strong> (change, default: set to): Set the memory to the value, or add the value to it or subtract the value from it.</li>
+<li><strong>[n]</strong> (number, default: 0): The 4-byte value to write, as a number.</li>
+<li><strong>[epd]</strong> (number, default: 0): The place in memory to write, as an EPD: (address - 0x58A364) / 4. A wrong place crashes the game.</li>
+</ul>
+<p>It reads or writes game memory at an address.</p>
+<p><strong>Example:</strong> set to 0 at EPD 0: write the 4 bytes at 0x58A364.</p>
+<p><strong>Watch out:</strong> Remastered permits only some addresses. A wrong address crashes the game.</p>
+<h3 id="act-setmemoryxepd">Set memory bits (EPD)</h3>
+<p><em><em>[mod]</em> <em>[n]</em> at EPD <em>[epd]</em>, bits <em>[mask]</em></em></p>
+<p><strong>Advanced.</strong> Changes only the bits in the mask, in the 4 bytes at an EPD. An EPD is an address as eudplib counts it: (address - 0x58A364) / 4.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[mod]</strong> (change, default: set to): Set the memory bits to the value, or add the value to it or subtract the value from it.</li>
+<li><strong>[n]</strong> (number, default: 0): The value to write into the bits of the mask.</li>
+<li><strong>[epd]</strong> (number, default: 0): The place in memory to write, as an EPD: (address - 0x58A364) / 4. A wrong place crashes the game.</li>
+<li><strong>[mask]</strong> (number, default: 0xFFFFFFFF): The bits to change. Only the bits that are set in the mask change.</li>
+</ul>
+<p>It reads or writes game memory at an address.</p>
+<p><strong>Example:</strong> set to 0 at EPD 0, bits 0xFF: change only the first byte at 0x58A364.</p>
+<p><strong>Watch out:</strong> Remastered permits only some addresses. A wrong address crashes the game.</p>
 <h3 id="act-btnreplace">Replace a button</h3>
 <p><em>In button set <em>[set]</em>, replace button <em>[index]</em> with <em>[button]</em></em></p>
 <p><strong>Advanced.</strong> Replaces a whole button of a set, as on the Buttons tab: its place, icon, when it shows, what it does and its tooltips. A number past the set's last button adds it. Every unit that uses the set has it from now on. To show it on a card that is open now, use Refresh the buttons.</p>
@@ -2708,7 +2789,7 @@
 <p><strong>Variables</strong>: <a href="#val-listitem">List item</a>, <a href="#val-random">Random number</a>, <a href="#val-frames">Game time in frames</a>, <a href="#val-max">Larger number</a>, <a href="#val-min">Smaller number</a>, <a href="#val-sqrt">Square root</a>, <a href="#val-seconds">Game time in seconds</a>, <a href="#val-diff">Difference</a>, <a href="#val-clamp">Number in a range</a>, <a href="#val-mod">Remainder</a>, <a href="#val-bitand">Bits: AND</a>, <a href="#val-bitor">Bits: OR</a>, <a href="#val-bitxor">Bits: XOR</a>, <a href="#val-shl">Bits: shift left</a>, <a href="#val-shr">Bits: shift right</a>, <a href="#val-dirx">X offset in a direction</a>, <a href="#val-diry">Y offset in a direction</a>.</p>
 <p><strong>Time</strong>: <a href="#val-timer">Timer value</a>.</p>
 <p><strong>Keyboard and mouse</strong>: <a href="#val-chatnumber">Chat line number</a>, <a href="#val-mousex">Mouse X</a>, <a href="#val-mousey">Mouse Y</a>, <a href="#val-targetx">Target X</a>, <a href="#val-targety">Target Y</a>, <a href="#val-screenx">Screen X on this computer</a>, <a href="#val-screeny">Screen Y on this computer</a>, <a href="#val-heremousex">Mouse X on this computer</a>, <a href="#val-heremousey">Mouse Y on this computer</a>.</p>
-<p><strong>Game</strong>: <a href="#val-prop-unittype">Unit type stat</a>, <a href="#val-prop-weapon">Weapon stat</a>, <a href="#val-prop-upgrade">Upgrade stat</a>, <a href="#val-prop-tech">Technology stat</a>, <a href="#val-prop-flingy">Flingy movement value</a>, <a href="#val-prop-sprite">Sprite setting</a>, <a href="#val-prop-image">Image setting</a>, <a href="#val-prop-order">Order setting</a>, <a href="#val-tileat">Tile at a location</a>, <a href="#val-tileatxy">Tile at a point</a>, <a href="#val-countdown">Countdown timer</a>, <a href="#val-damagemult">Damage against a unit size</a>, <a href="#val-memory">Memory value</a>.</p>
+<p><strong>Game</strong>: <a href="#val-prop-unittype">Unit type stat</a>, <a href="#val-prop-weapon">Weapon stat</a>, <a href="#val-prop-upgrade">Upgrade stat</a>, <a href="#val-prop-tech">Technology stat</a>, <a href="#val-prop-flingy">Flingy movement value</a>, <a href="#val-prop-sprite">Sprite setting</a>, <a href="#val-prop-image">Image setting</a>, <a href="#val-prop-order">Order setting</a>, <a href="#val-tileat">Tile at a location</a>, <a href="#val-tileatxy">Tile at a point</a>, <a href="#val-countdown">Countdown timer</a>, <a href="#val-damagemult">Damage against a unit size</a>, <a href="#val-memory">Memory value</a>, <a href="#val-byte">Byte in memory</a>, <a href="#val-word">Two bytes in memory</a>.</p>
 <h3 id="val-countat">Unit count at a location</h3>
 <p><em>How many <em>[unit]</em> <em>[player]</em> has at <em>[where]</em></em></p>
 <p>How many units of a type a player has inside a location, as Units at a location counts them. It counts only finished units. The maximum is 1700.</p>
@@ -3270,6 +3351,24 @@
 </ul>
 <p>It reads or writes game memory at an address.</p>
 <p><strong>Example:</strong> Set value to the number at memory 0x58A364: read a game value that no block reads.</p>
+<h3 id="val-byte">Byte in memory</h3>
+<p><em>The byte at memory <em>[addr]</em></em></p>
+<p><strong>Advanced.</strong> The byte at an address, as a number (0 to 255).</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[addr]</strong> (memory address): The memory address to read, usually in hex. The result is the byte at that address. Remastered ends the game when it does not permit the address.</li>
+</ul>
+<p>It reads or writes game memory at an address.</p>
+<p><strong>Example:</strong> Set value to the byte at memory 0x58A364: read a game value of one byte.</p>
+<h3 id="val-word">Two bytes in memory</h3>
+<p><em>The 2 bytes at memory <em>[addr]</em></em></p>
+<p><strong>Advanced.</strong> The 2 bytes at an address, as a number (0 to 65535).</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[addr]</strong> (memory address): The memory address to read, usually in hex. The result is the 2-byte value at that address. Remastered ends the game when it does not permit the address.</li>
+</ul>
+<p>It reads or writes game memory at an address.</p>
+<p><strong>Example:</strong> Set value to the 2 bytes at memory 0x58A364: read a game value of 2 bytes.</p>
 <h2 id="sources-and-credits">Sources and credits</h2>
 <p>The triggers, their values and their order come from the program's trigger library. The wording, the values and the
 order of the classic triggers follow StarEdit and the community's trigger documentation. The game's behavior was checked

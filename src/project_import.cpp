@@ -8,7 +8,10 @@
 #include <map>
 #include <sstream>
 
+#include "stardraft/chk.h"
+#include "stardraft/classic_settings.h"
 #include "stardraft/dat_edit.h"
+#include "stardraft/map_file.h"
 #include "stardraft/dat_extras.h"
 #include "stardraft/editor.h"
 #include "stardraft/game_data.h"
@@ -17,6 +20,8 @@
 #include "stardraft/nrbf.h"
 #include "file_write.h"
 #include "text_util.h"
+#include "stardraft/project_build.h"
+#include "stardraft/units.h"
 
 namespace fs = std::filesystem;
 
@@ -209,6 +214,10 @@ struct Script {
     int type = 1;       // EUD Editor 3's EFileType
     bool main = false;
     std::string generated;  // why only the old editor's build has this file's code ("" it builds as written)
+    // EUD Editor 3's main classic triggers: the text has the marks of ee3ClassicTriggerCodeMarked (taken out when they do
+    // not become the project's triggers), and what each trigger is.
+    bool marked = false;
+    std::vector<Ee3ClassicTrigger> classic;
 };
 struct Model {
     std::string kind, version;
@@ -226,6 +235,7 @@ struct Model {
     std::vector<Req> reqs;
     std::map<int, UnitLooks::Unit> looks;
     std::vector<Script> scripts, files;
+    std::vector<std::string> mainLines;  // extra lines for euddraft's [main] (EUD Editor 2's extramainsettings)
     bool libraryUsed = false;  // a script imports EUD Editor 3's TriggerEditor library
     Sections plugins;
     std::vector<std::string> generated;  // the parts that only the old editor's build makes, in words
@@ -251,6 +261,12 @@ struct Model {
     // from the project file) goes in their place.
     bool mediaForScripts = false;
     std::vector<Script> e2Partial;           // EUD Editor 2's TriggerEditor.eps and modules, made in part (for when there is no build)
+    // The old editor's triggers as the project's triggers (triggers.json; the Triggers workspace), when they came over, and
+    // the script whose triggers they are (it then comes before generated/triggers.eps in the build).
+    TriggerSet triggers;
+    bool hasTriggers = false;
+    std::string triggersScript;
+    std::vector<std::string> triggerReport;  // what came over: triggers, blocks, epScript blocks
     std::vector<std::string> e2PartialProblems;
 };
 
@@ -291,6 +307,7 @@ ImportCodeContext codeContext(const fs::path& map, const GameData& data) {
     for (int i = 0; i < ed.locationCount(); ++i) c.locationNames.push_back(ed.locationName(i));
     for (int i = 0; i < 256; ++i) c.switchNames.push_back(ed.switchName(i));
     for (int p = 0; p < 8; ++p) c.playerForces.push_back(ed.player(p).force), c.playerControls.push_back(int(ed.player(p).controller));
+    c.triggerMap = triggerMapInfo(ed);
     return c;
 }
 
@@ -567,6 +584,11 @@ bool readE3s(const fs::path& file, const GameData& data, Model& m, std::string& 
                 for (const std::string& pl : probs) m.codeProblems.push_back(s.path + ": " + pl);
                 if (made) s.text = code;
                 else s.generated = type == 6 ? "classic triggers" : "a block script";
+                // The main file's classic triggers: the same code with marks, for the project's triggers (after the macro step).
+                std::string marked;
+                if (made && type == 6 && s.main && ee3ClassicTriggerCodeMarked(g, sc, ctx, marked, s.classic, m.codeProblems) &&
+                    ee3ClassicStripMarks(marked) == code)
+                    s.text = marked, s.marked = true;
             }
             if (type == 1 || type == 2 || ((type == 3 || type == 4 || type == 6) && s.generated.empty())) {
                 // Lua macros: "@Name(" with one of EUD Editor 3's macro functions, or "<? ... ?>".
@@ -609,12 +631,46 @@ bool readE3s(const fs::path& file, const GameData& data, Model& m, std::string& 
             if (ok) {
                 sc.text = out;
                 if (sc.generated == "macros") sc.generated.clear();
+                // Its macros are expanded here: the code makers' "uses the macro X: needs EUD Editor 3's build" no longer holds.
+                const std::string own = sc.path + ": ", tail = ": needs EUD Editor 3's build";
+                m.codeProblems.erase(std::remove_if(m.codeProblems.begin(), m.codeProblems.end(),
+                                                    [&](const std::string& p) {
+                                                        return p.rfind(own, 0) == 0 && p.find("macro") != std::string::npos && p.size() >= tail.size() &&
+                                                               p.compare(p.size() - tail.size(), tail.size(), tail) == 0;
+                                                    }),
+                                     m.codeProblems.end());
             } else {
                 all = false;
             }
         }
         m.macrosExpanded = all;
         m.macroMsqc = macros.msqcLines(), m.macroChat = macros.chatEventLines(), m.pluginVariables = macros.pluginVariables();
+    }
+    // The main file's classic triggers as the project's triggers: each one with its blocks (import_codegen.h). When they do
+    // not come over, the file keeps their code.
+    for (Script& s : m.scripts) {
+        if (!s.marked) continue;
+        if (s.generated.empty() && !m.hasTriggers) {
+            if (!ctxMade) ctx = codeContext(m.map, data), ctxMade = true;
+            ImportBlockMapper mapper(ctx.triggerMap, ctx.switchNames);
+            std::string mainEps;
+            int made = 0;
+            std::vector<std::string> probs;
+            const std::string name = text::ofPath(text::toPath(s.path).stem());
+            std::string others;  // (the project's other scripts: a global they name stays in the code)
+            for (const Script& o : m.scripts)
+                if (&o != &s) others += o.text + "\n";
+            if (ee3ClassicTriggerSet(s.text, name, s.classic, mapper, m.triggers, mainEps, made, probs, others)) {
+                s.text = mainEps;
+                m.hasTriggers = true, m.triggersScript = s.path;
+                m.triggerReport.push_back("the classic triggers of " + s.path + " as the project's triggers (Definitions / " + name +
+                                          "): " + mapper.stats.line(made));
+            } else {
+                for (const std::string& pl : probs) m.codeProblems.push_back(s.path + ": " + pl);
+            }
+        }
+        if (!m.hasTriggers || m.triggersScript != s.path) s.text = ee3ClassicStripMarks(s.text);
+        s.marked = false;
     }
     std::stable_partition(m.scripts.begin(), m.scripts.end(), [](const Script& s) { return s.main; });
     for (const Script& s : m.scripts)
@@ -821,7 +877,27 @@ bool readE2s(const fs::path& file, const GameData& data, Model& m, std::string& 
         m.plugins.push_back({"unpatcher", {"resetCond : [" + conds + "]"}});
     }
     {
-        std::string extra = plugins["extraedssetting"];
+        // extraedssetting runs over lines, up to extramainsettings (or the end); extramainsettings, to the end (EUD
+        // Editor 2's FindSetting). Its first line is only the start of the text.
+        const auto& ps = sec["PluginSET"];
+        std::string extra, mainText;
+        std::string* into = nullptr;
+        for (const std::string& l : ps) {
+            if (l.rfind("extraedssetting ", 0) == 0) {
+                const size_t at = l.find(':');
+                extra = at == std::string::npos ? std::string() : trim(l.substr(at + 1)), into = &extra;
+            } else if (l.rfind("extramainsettings ", 0) == 0) {
+                const size_t at = l.find(':');
+                mainText = at == std::string::npos ? std::string() : trim(l.substr(at + 1)), into = &mainText;
+            } else if (into) {
+                *into += "\n" + l;
+            }
+        }
+        for (size_t a = 0; a <= mainText.size();) {
+            const size_t e = std::min(mainText.find('\n', a), mainText.size());
+            if (const std::string l = trim(mainText.substr(a, e - a)); !l.empty()) m.mainLines.push_back(l);
+            a = e + 1;
+        }
         for (size_t at; (at = extra.find("##")) != std::string::npos;) extra.replace(at, 2, "\n");
         for (auto& [s, body] : edsSections(extra)) {
             if (const fs::path p = text::toPath(s); p.extension() == ".eps" || p.extension() == ".py") {  // (a script of the user's)
@@ -856,6 +932,26 @@ bool readE2s(const fs::path& file, const GameData& data, Model& m, std::string& 
         if (ee2TriggerEditorCode(trig, ctx, eps, modules, probs)) {
             Script main;
             main.path = "triggers/TriggerEditor.eps", main.text = eps, main.main = true;  // (triggers/: the user's scripts keep scripts/)
+            // The classic triggers as the project's triggers (import_codegen.h); else they stay in the code.
+            std::string marked, mainEps;
+            Ee2ClassicTriggers info;
+            if (ee2TriggerEditorCodeMarked(trig, ctx, marked, info, m.codeProblems) && ee3ClassicStripMarks(marked) == eps) {
+                ImportBlockMapper mapper(ctx.triggerMap, ctx.switchNames);
+                int made = 0;
+                std::vector<std::string> setProbs;
+                std::string others;  // (the project's other scripts and the modules: a global they name stays in the code)
+                for (const Script& o : m.scripts) others += o.text + "\n";
+                for (const auto& [mn, mt] : modules) others += mt + "\n";
+                if (ee2TriggerSet(marked, info, mapper, m.triggers, mainEps, made, setProbs, others)) {
+                    main.text = mainEps;
+                    m.hasTriggers = true, m.triggersScript = main.path;
+                    m.triggerReport.push_back("the classic triggers of the trigger editor as the project's triggers (Definitions / TriggerEditor): " +
+                                              mapper.stats.line(made));
+                }
+                for (const std::string& pl : setProbs) m.codeProblems.push_back("TriggerEditor.eps: " + pl);
+            } else if (!info.triggers.empty()) {
+                m.codeProblems.push_back("TriggerEditor.eps: classic triggers: the code with marks is not the same code, so the triggers stay in the code");
+            }
             m.scripts.insert(m.scripts.begin(), main);
             for (const auto& [name, text] : modules) {
                 Script mod;
@@ -1210,7 +1306,14 @@ bool applyScripts(const Model& m, const ImportChoices& c, const fs::path& build,
                     text = "import PluginVariables as msqcvar;\n" + text;  // (EUD Editor 3 puts it before each file when it builds)
                 if (!writeText(dir / text::toPath(s.path), text, error)) return false;
                 if (s.main) pr.addScript(s.path);
+                // The triggers' code comes after the file whose modules they import (euddraft finds a module in the folder of a
+                // file it has loaded).
+                if (m.hasTriggers && s.path == m.triggersScript) pr.addScript("generated/triggers.eps");
                 if (!s.generated.empty()) rep.notImported.push_back(s.path + ": its " + s.generated + " need EUD Editor 3's build; the file holds the text as it was");
+            }
+            if (m.hasTriggers) {
+                if (!m.triggers.save(triggersFileOf(pr), error)) return false;
+                for (const std::string& l : m.triggerReport) rep.imported.push_back(l);
             }
             if (std::any_of(m.scripts.begin(), m.scripts.end(), [](const Script& s) { return s.text.find("msqcvar") != std::string::npos; }))
                 if (!writeText(dir / "TriggerEditor" / "PluginVariables.py", m.pluginVariables.empty() ? std::string(kPluginVariables) : m.pluginVariables, error))
@@ -1252,10 +1355,15 @@ bool applyScripts(const Model& m, const ImportChoices& c, const fs::path& build,
             }
             if (!writeText(dir / text::toPath(s.path), s.text, error)) return false;
             if (s.main) pr.addScript(s.path);
+            if (m.hasTriggers && s.path == m.triggersScript) pr.addScript("generated/triggers.eps");  // (after it: as for EUD Editor 3)
             if (!s.from.empty()) copyModules(text::toPath(s.from), (dir / text::toPath(s.path)).parent_path(), rep);
             rep.imported.push_back(s.main ? "the script " + text::toPath(s.path).filename().string() : "the module " + text::toPath(s.path).filename().string());
             any = true;
         }
+    if (m.kind != "e3s" && on("scripts") && m.hasTriggers) {
+        if (!m.triggers.save(triggersFileOf(pr), error)) return false;
+        for (const std::string& l : m.triggerReport) rep.imported.push_back(l);
+    }
     if (m.kind == "e2s" && on("generated") && !build.empty()) {
         // EUD Editor 2 writes the trigger editor's code (TriggerEditor.eps) when it builds, and the modules it imports.
         const fs::path eps = build / "TriggerEditor.eps";
@@ -1399,6 +1507,70 @@ ImportChoices defaultChoices(const ImportScan& scan) {
     return c;
 }
 
+// The map's own unit, weapon, upgrade and technology values (its settings sections) go into the project's .dat values,
+// and the map's settings get the game's values in their place: one place for each value, so the Data workspace shows
+// what the game has and an edit there is not hidden by the map. Where the old editor also changed a value, the value
+// is the one its build gave: EUD Editor 2 added its change to the map's value, EUD Editor 3 set its own.
+void mergeMapSettings(const Model& m, const GameData& data, EudProject& pr, ImportReport& rep) {
+    const fs::path map = pr.inputMap();
+    Bytes bytes;
+    std::vector<ArchiveFile> files;
+    std::string err;
+    SettingDefaults defaults;
+    const std::string ext = lower(text::ofPath(map.extension()));
+    bool otherLocale = false;
+    if ((ext != ".scx" && ext != ".scm") || !readMapChk(map, bytes, err, &otherLocale) || !defaults.load(data, err)) return;
+    err.clear();
+    Chk chk = Chk::parse(bytes);
+    if (!settingsBroodWar(chk)) return;
+    // The map is written again: only when each of its files can be read back (not a protected map).
+    std::vector<std::string> unreadable;
+    if (!readMapFiles(map, files, err, {}, &unreadable) || otherLocale || !unreadable.empty()) {
+        const UnitSettings own = readUnitSettings(chk, defaults);
+        if (std::any_of(own.units.begin(), own.units.end(), [](const auto& x) { return !x.useDefault; }))
+            rep.notImported.push_back("the map's own unit, upgrade and technology values in the Data workspace: the map has files that StarDraft cannot "
+                                      "read back, so it stays as it is (the map keeps the values)");
+        return;
+    }
+    std::erase_if(files, [](const ArchiveFile& f) { return lower(f.name) == lower(kChkArchivePath); });  // (writeMap puts the new one)
+    // The unit types the map places, and their subunits: they keep the map's hit points and shields.
+    std::set<int> placed;
+    {
+        DatTable units;
+        const DatSchema* s = DatSchema::find("units");
+        const bool have = s && units.load(data, *s, err);
+        const DatField* sub = have ? units.field("Subunit 1") : nullptr;
+        for (const Unit& x : readUnits(chk)) {
+            placed.insert(x.type);
+            if (sub && x.type <= sub->last) {
+                const uint32_t su = units.value(*sub, x.type);
+                if (su < 228) placed.insert(int(su));
+            }
+        }
+        err.clear();
+    }
+    const UnitSettings u0 = readUnitSettings(chk, defaults);
+    const UpgradeSettings g0 = readUpgradeSettings(chk, defaults);
+    const TechSettings t0 = readTechSettings(chk, defaults);
+    UnitSettings u = u0;
+    UpgradeSettings g = g0;
+    TechSettings t = t0;
+    int moved = 0;
+    const SettingsMerge merge = m.kind == "e2s" ? SettingsMerge::AddDifference : SettingsMerge::EditsWin;
+    if (!classicSettingsToDat(u, g, t, defaults, data, [&pr](const std::string& dat) { return pr.datFile(dat); }, moved, err, merge, &placed)) {
+        rep.notImported.push_back("the map's own unit, upgrade and technology values in the Data workspace: " + err + ". The map keeps them");
+        return;
+    }
+    const bool changed = writeUnitSettings(chk, u0, u) | writeUpgradeSettings(chk, g0, g) | writeTechSettings(chk, t0, t);
+    if (!changed) return;
+    if (!writeMap(map, chk.serialize(), files, err)) {
+        rep.notImported.push_back("the map's own unit, upgrade and technology values in the Data workspace: " + err);
+        return;
+    }
+    if (moved) rep.imported.push_back("the map's own values of " + count(size_t(moved), "unit, weapon, upgrade or technology", "units, weapons, upgrades and technologies") +
+                                      " (in the Data workspace; the map's settings use the game's values, but for the hit points and shields of the units it places)");
+}
+
 bool importProject(const ImportScan& scan, const ImportChoices& c, const fs::path& parent, const std::string& name, const GameData& data,
                    EudProject& pr, ImportReport& rep, std::string& error) {
     Model m;
@@ -1414,7 +1586,15 @@ bool importProject(const ImportScan& scan, const ImportChoices& c, const fs::pat
         rep.imported.push_back("the output map " + text::ofPath(scan.output));
     }
     if (m.trace) pr.setTraceBuild(true);
+    if (!m.mainLines.empty()) {
+        std::vector<std::string> skipped;
+        pr.addMainLines(m.mainLines, skipped);
+        if (m.mainLines.size() > skipped.size())
+            rep.imported.push_back(count(m.mainLines.size() - skipped.size(), "extra [main] setting", "extra [main] settings") + " for euddraft");
+        for (const std::string& l : skipped) rep.notImported.push_back("the [main] setting \"" + l + "\": the project sets it itself");
+    }
     if (!applyData(m, c, data, pr, rep, error)) return false;
+    if (!c.skip.count("dat")) mergeMapSettings(m, data, pr, rep);
     if (!applyScripts(m, c, build, pr, rep, error)) return false;
     if (!applyPlugins(m, c, build, pr, rep)) return false;
     if (!c.skip.count("media") && !m.media.empty()) {  // the music tracks and dot images (the Assets workspace)
@@ -1439,7 +1619,9 @@ bool importProject(const ImportScan& scan, const ImportChoices& c, const fs::pat
                                    "the folder TriggerEditor from the Assets workspace's lists");
     }
     for (const std::string& u : m.unsupported) rep.notImported.push_back(u);
-    for (const std::string& pl : m.codeProblems) rep.notImported.push_back(pl);
+    for (const std::string& pl : m.codeProblems)  // (a renamed name or a place counted anew came in, with a change)
+        (pl.find(" is renamed ") != std::string::npos || pl.find("so the place differs from") != std::string::npos ? rep.changed : rep.notImported)
+            .push_back(pl);
     for (const ImportPart& p : scan.parts)
         if (c.skip.count(p.id)) rep.notImported.push_back("the part \"" + p.id + "\": not selected");
     return pr.save(error) && pr.writeEds(error);

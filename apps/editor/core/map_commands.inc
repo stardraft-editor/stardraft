@@ -576,7 +576,7 @@ void registerMapCommands() {
     addCommand(ID_VIEW_MODLIGHT, "view.modLight", L"Mod &lighting", "View/Mod", [] { toggleModLight(); }, [] { return gLayers.modLight; });
     addCommand(ID_TOOLS_MODLIGHT, "tools.modLight", L"Edit m&od lighting", "Tools/Mod lighting", [] { toggleLightCard(); }, [] { return gLightCardVisible; });
     addCommand(ID_LAYER_UNITWARNINGS, "view.layer.unitWarnings", L"Unit &warnings", "View/Layers", [] { toggleUnitWarnings(); },
-               [] { return gLayers.unitWarnings; });
+               [] { return gUnitWarningsOption && gLayers.unitWarnings; });
     addCommand(ID_LAYER_NOTES, "view.layer.notes", L"&Notes", "View/Layers", [] { toggleNotesLayer(); }, [] { return gLayers.notes; });
     addCommand(ID_LAYER_CREEP, "view.layer.creep", L"&Creep", "View/Layers", [] { toggleCreep(); }, [] { return gLayers.creep; });
     addCommand(ID_LAYER_PROTECTED, "view.layer.protected", L"&Protected terrain", "View/Layers", [] { toggleProtectedLayer(); },
@@ -786,6 +786,13 @@ void registerMapCommands() {
     addCommand(ID_VIEW_SMOOTHPAN, "view.smoothPan", L"Smooth &pan", "View", [] { shellState().smoothPan = !shellState().smoothPan, mapZoomGlideStop(), shellState().dirty = true; }, [] { return shellState().smoothPan; });
     // (Program options > Map > Map layers: for a map without layers too; core/map_layers.inc)
     addCommand(ID_OPT_MAPLAYERS, "options.mapLayers", L"Map &layers", "Options", [] { gMapLayersOption = !gMapLayersOption, mapLayersShownUpdate(); }, [] { return gMapLayersOption; });
+    // (Program options > Map > Unit warnings: off, no map shows them; core/unit_warnings.inc)
+    addCommand(ID_OPT_UNITWARNINGS, "options.unitWarnings", L"Unit &warnings", "Options", [] {
+        gUnitWarningsOption = !gUnitWarningsOption;
+        setMessage(gUnitWarningsOption ? L"Turned on unit warnings" : L"Turned off unit warnings");
+        shellMenusChanged();
+        shellState().dirty = true;
+    }, [] { return gUnitWarningsOption; });
     // (on: the zoom at which the game's screen fills the view, the view's middle stays; a zoom after that sets
     // it off: the wheel, a pinch, the zoom commands, Fit map)
     addCommand(ID_VIEW_GAMEVIEW, "view.gameView", L"In-game &view (experimental)", "View", [] {

@@ -62,7 +62,7 @@ PictureFrames preparePicture(const PictureFrames& source, const EffectPictureSet
 struct EffectPictureDot {
     uint16_t image = 0;
     uint8_t frame = 0;
-    uint8_t look = 0;      // 0 own colors, 6 half see-through, 10 shadow, 16 blue, 17 white, 100 flat red, 101 flat black, 102 flat yellow
+    uint8_t look = 0;      // 0 own colors, 6 half see-through, 10 shadow, 16 blue, 17 white, 100 flat red, 101 flat black, 102 flat yellow, 103 flat green (any frame)
     int8_t color = -1;     // an index into EffectPicture::colors (the dot's player color)
     bool mirrored = false;
     bool operator==(const EffectPictureDot&) const = default;

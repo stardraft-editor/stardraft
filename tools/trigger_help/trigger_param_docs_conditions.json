@@ -397,6 +397,23 @@
     "n": "The number to compare the masked value with. Write it at the bit positions of the mask.",
     "mask": "The bits to compare, as a number. Only the bits that are set in the mask count, so 0xFF checks the first byte."
   },
+  "cond.memoryepd": {
+    "epd": "The place in memory to read, as an EPD: (address - 0x58A364) / 4. Remastered ends the game when it does not permit the address.",
+    "cmp": "How the 4-byte value at that place compares with the number.",
+    "n": "The number to compare the value with."
+  },
+  "cond.memoryxepd": {
+    "epd": "The place in memory to read, as an EPD: (address - 0x58A364) / 4. Remastered ends the game when it does not permit the address.",
+    "cmp": "How the masked value compares with the number.",
+    "n": "The number to compare the masked value with. Write it at the bit positions of the mask.",
+    "mask": "The bits to compare, as a number. Only the bits that are set in the mask count, so 0xFF checks the first byte."
+  },
+  "val.byte": {
+    "addr": "The memory address to read, usually in hex. The result is the byte at that address. Remastered ends the game when it does not permit the address."
+  },
+  "val.word": {
+    "addr": "The memory address to read, usually in hex. The result is the 2-byte value at that address. Remastered ends the game when it does not permit the address."
+  },
   "val.max": {
     "a": "The first number.",
     "b": "The second number. The result is the larger of the two."

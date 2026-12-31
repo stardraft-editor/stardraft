@@ -3454,6 +3454,13 @@ Select a base in the panel to play	Sélectionnez une base dans le panneau pour l
 &Invert selection	&Inverser la sélection
 Unit warnings	Avertissements d'unités
 Unit &warnings	A&vertissements d'unités
+&Hide unit warnings	&Masquer les avertissements d'unités
+Show on the map	Afficher sur la carte
+Off: no map shows a triangle on units that the game does not create	Désactivé : aucune carte n'affiche de triangle sur les unités que le jeu ne crée pas
+Turned on unit warnings	Avertissements d'unités activés
+Turned off unit warnings	Avertissements d'unités désactivés
+Unit warnings are off. Turn them on in Options > Program options > Map.	Les avertissements d'unités sont désactivés. Activez-les dans Options > Options du programme > Carte.
+Unit warnings for all maps	Avertissements d'unités pour toutes les cartes
 The game does not create this unit: it is partly outside the map	Le jeu ne crée pas cette unité : elle est en partie hors de la carte
 The game does not create this unit: it cannot stand on this ground	Le jeu ne crée pas cette unité : elle ne peut pas se tenir sur ce sol
 Showed warnings on units that the game does not create	Avertissements affichés sur les unités que le jeu ne crée pas

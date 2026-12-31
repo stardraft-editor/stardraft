@@ -705,10 +705,24 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     }
     std::string textStarts;  // the text variables' default texts, set at the start for every player
     std::set<std::string> seen;
+    std::string codeImports, codeBody;  // the epScript code items: their import lines, and the rest
     std::function<void(const TriggerNode&)> declare = [&](const TriggerNode& n) {
         if (n.kind == TriggerNode::Kind::Variable) {
             if (!Gen::variableName(n.name)) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "\"" + n.name + "\" cannot be a variable name: letters, digits and _ only"});
             if (!seen.insert(n.name).second) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "two variables are called " + n.name});
+            if (n.variable.kind == TriggerVariable::Kind::Code) {
+                // epScript of the file's level, as written: its imports go with the other imports (euddraft takes them
+                // only before the other statements), the rest after the variables, before the triggers that use it.
+                codeBody += g.nodeMark(n) + "// " + n.name + "\n";
+                std::istringstream in(n.variable.initial);
+                for (std::string line; std::getline(in, line);) {
+                    if (!line.empty() && line.back() == '\r') line.pop_back();
+                    const size_t at = line.find_first_not_of(" \t");
+                    (at != std::string::npos && line.compare(at, 7, "import ") == 0 ? codeImports : codeBody) += line + "\n";
+                }
+                codeBody += "\n";
+                return;
+            }
             if (n.variable.kind == TriggerVariable::Kind::Timer) {  // (with the other timers: trigger_timers.h)
                 const TriggerVariable& v = n.variable;
                 const std::string error = triggerTimerLengthError(v.initial, v.timerFrames, g.vars);
@@ -855,7 +869,8 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             }
             case TriggerVariable::Kind::Timer:
             case TriggerVariable::Kind::Menu:
-            case TriggerVariable::Kind::Card: break;  // (above)
+            case TriggerVariable::Kind::Card:
+            case TriggerVariable::Kind::Code: break;  // (above)
             case TriggerVariable::Kind::Effect: break;  // (above)
             case TriggerVariable::Kind::UnitGroup: {  // how many, then each unit's address and its slot's generation
                 const int room = std::clamp(n.variable.size, 1, 1700);
@@ -882,7 +897,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     for (size_t i = 0; i < timers.size(); ++i)
         if (timer.counter[i] >= 0) g.timerCounters[timerNodes[i]] = timer.counter[i];
     // Triggers: one function each, called in tree order from the category's hook.
-    std::string functions, calls[3];
+    std::string functions, calls[kCategories];
     std::set<std::string> fnNames;
     // A trigger's function is named after it, so the code is easy to search: "Starting resources" -> t_Starting_resources.
     // An own block: act_Reward, cond_Has_a_hero, val_Army_size.
@@ -913,7 +928,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         if ((n.kind == TriggerNode::Kind::Folder && !n.enabled) || n.kind == TriggerNode::Kind::Variable) return;
         for (const auto& c : n.children) name(c, cat);
     };
-    for (size_t i = 0; i < roots.size() && i < 3; ++i) name(roots[i], int(i));
+    for (size_t i = 0; i < roots.size() && i < size_t(kCategories); ++i) name(roots[i], int(i));
     std::function<void(const TriggerNode&, int, const std::string&)> walk = [&](const TriggerNode& n, int cat, const std::string& where) {
         if (n.kind == TriggerNode::Kind::Trigger) {
             if (!n.enabled) return;
@@ -1027,13 +1042,13 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     eachDefinition(*this, [&](const TriggerNode& n) {
         if (!Gen::hasFixed(n)) define(n);
     });
-    for (size_t i = 1; i < roots.size() && i < 3; ++i) defineUsed(roots[i]);
+    for (size_t i = 1; i < roots.size() && i < size_t(kCategories); ++i) defineUsed(roots[i]);
     for (const TriggerNode* m : menuNodes) useOwn(*m);
     for (const TriggerNode* m : cardNodes) useOwn(*m);
     eachDefinition(*this, [&](const TriggerNode& n) {  // (one that no trigger uses: checked with its default values)
         if (Gen::hasFixed(n) && !g.copies.count(&n) && whereOf.count(&n)) define(copyOf(n, {}));
     });
-    for (size_t i = 1; i < roots.size() && i < 3; ++i) walk(roots[i], int(i), roots[i].name + " / ");
+    for (size_t i = 1; i < roots.size() && i < size_t(kCategories); ++i) walk(roots[i], int(i), roots[i].name + " / ");
     // The text menus: each line's text, its conditions, and a function with its actions, for the player that sees it.
     std::vector<MenuDecl> menus;
     for (const TriggerNode* m : menuNodes) {
@@ -1263,6 +1278,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                 for (std::string n; in >> n;) imports += "import .sdlib.f_" + n + ";\n";  // a function of the file next to this one (epScript's name: f_ + its name)
             }
         if (!imports.empty()) out += "// Helpers (generated/sdlib.eps)\n" + imports + "\n";
+        if (!codeImports.empty()) out += "// Imports of the epScript code items\n" + codeImports + "\n";
         if (g.musicTracks || g.dotImages || g.pictures) {  // the project's lists (Assets): Build makes their modules
             out += "// Music tracks, dot images and pictures (the Assets workspace; generated/sdmusic.eps, generated/sddots.eps, generated/sdpictures.eps)\n";
             if (g.musicTracks) out += "import .sdmusic as sd_music;\n";
@@ -1278,8 +1294,9 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     if (!menuParts.declarations.empty()) out += menuParts.declarations + "\n";
     if (!cardParts.declarations.empty()) out += cardParts.declarations + "\n";
     if (!effect.declarations.empty()) out += effect.declarations + "\n";
+    out += codeBody;
     // Keys and mouse buttons the triggers read: euddraft's MSQC plugin fills these (Build writes its [MSQC] lines).
-    if (const std::string inputs = msqcDeclarations(stripMarks(functions + menuParts.functions + cardParts.functions + calls[1] + calls[2])); !inputs.empty())
+    if (const std::string inputs = msqcDeclarations(stripMarks(functions + menuParts.functions + cardParts.functions + calls[1] + calls[2] + calls[3] + codeBody)); !inputs.empty())
         out += "// Keyboard and mouse (sent to every player by euddraft's MSQC plugin; msqc_Here: this computer only)\n" + inputs + "\n";
     if (!pickedDecls.empty() || !g.globals.empty()) out += "// Units picked on the map, timers\n" + pickedDecls + g.globals + "\n";
     // The chat blocks. euddraft's chatEvent plugin gives the place of a new chat line of this computer's own player (each
@@ -1348,14 +1365,16 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     }
     // eudplib's random numbers are the same in each game until randomize().
     {
-        const std::string all = functions + calls[1] + calls[2];
+        const std::string all = functions + calls[1] + calls[2] + calls[3] + codeBody;
         if (all.find("rand()") != std::string::npos) out += "    randomize();\n";
     }
     if (!picked.empty()) out += "    foreach (cu : EUDLoopCUnit()) {\n" + picked + "    }\n";
     if (!textStarts.empty())  // StringBuffer changes only the current player's copy: as each player, on their own computer
         out += "    const sd_cp = getcurpl();\n    setcurpl(getuserplayerid());\n" + textStarts + "    setcurpl(sd_cp);\n";
     out += std::string(g.musicTracks ? "    sd_music.sd_musicLoad();\n" : "") + unitStarts + timer.starts + cardParts.start + calls[1] + "}\n\n";
-    const bool mouse = (functions + calls[1] + calls[2]).find("msqc_Mouse") != std::string::npos;
+    const bool mouse = out.find("function msqc_measureMouse()") != std::string::npos;
+    if (mouse || !calls[3].empty())  // the mouse for MSQC, then Before the map's triggers
+        out += std::string("function beforeTriggerExec() {\n") + (mouse ? "    msqc_measureMouse();\n" : "") + calls[3] + "}\n\n";
     out += "function afterTriggerExec() {\n" + std::string(mouse ? "    msqc_keepMouse();\n" : "") + chatCycle + g.perCycle +
            (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + (g.pictures ? "    sd_pictures.sd_pictureCycle();\n" : "") + timer.cycle + calls[2] + (g.textFx ? textFxCycle() : "") + menuParts.cycle + cardParts.cycle + effect.cycle + "}\n";
     if (!g.copies.empty()) {

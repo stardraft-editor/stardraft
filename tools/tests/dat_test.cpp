@@ -631,6 +631,43 @@ int main(int argc, char** argv) {
         check(classicSettingsToDat(du, dg, dt, def, data, [&](const std::string& d) { return dir2 / (d + ".dat"); }, none, err) &&
                   none == 0 && !fs::exists(dir2 / "units.dat"),
               "a map with the defaults: no .dat values");
+
+        // An imported project (PRJ-104b): its .dat edits already change the Infested Terran's hit points. EUD Editor 2
+        // added its change to the map's value; EUD Editor 3's value stays. A value the edits do not change is the map's.
+        for (const SettingsMerge mode : {SettingsMerge::AddDifference, SettingsMerge::EditsWin}) {
+            const fs::path d3 = scratch / (mode == SettingsMerge::EditsWin ? "settings_merge_set" : "settings_merge_add");
+            fs::create_directories(d3, ec);
+            auto f3 = [&](const std::string& dat) { return d3 / (dat + ".dat"); };
+            DatTable t;
+            t.load(data, *DatSchema::find("units"), err);
+            t.set(*t.field("Hit Points"), 50, def.units.units[50].hitPoints + 10 * 256);  // (the game's + 10)
+            t.saveEdits(f3("units"), err);
+            UnitSettings mu = def.units;
+            UpgradeSettings mg = def.upgrades;
+            TechSettings mt = def.techs;
+            mu.units[50].useDefault = false, mu.units[50].hitPoints = 100 * 256, mu.units[50].armor = 7;
+            int n = 0;
+            check(classicSettingsToDat(mu, mg, mt, def, data, f3, n, err, mode), "settings merge" + err);
+            DatTable r;
+            r.load(data, *DatSchema::find("units"), err), r.loadEdits(f3("units"), err);
+            const uint32_t hp = r.value(*r.field("Hit Points"), 50);
+            check(mode == SettingsMerge::AddDifference ? hp == 110 * 256 : hp == def.units.units[50].hitPoints + 10 * 256,
+                  mode == SettingsMerge::AddDifference ? "EUD Editor 2: the map's value plus the change" : "EUD Editor 3: its own value stays");
+            check(r.value(*r.field("Armor"), 50) == 7, "a value only the map changes: the map's");
+        }
+        {  // A unit type the map places keeps its hit points in the map (the game makes those units before the .dat edits).
+            UnitSettings mu = def.units;
+            UpgradeSettings mg = def.upgrades;
+            TechSettings mt = def.techs;
+            mu.units[50].useDefault = false, mu.units[50].hitPoints = 100 * 256, mu.units[50].armor = 7;
+            const std::set<int> placed = {50};
+            int n = 0;
+            const fs::path d4 = scratch / "settings_merge_placed";
+            fs::create_directories(d4, ec);
+            check(classicSettingsToDat(mu, mg, mt, def, data, [&](const std::string& d) { return d4 / (d + ".dat"); }, n, err, SettingsMerge::EditsWin, &placed) &&
+                      mu.units[50].hitPoints == 100 * 256 && mu.units[50].armor == def.units.units[50].armor,
+                  "a placed unit type: the map keeps its hit points, the other values go");
+        }
     }
 
     std::printf("\n%d failures\n", failures);

@@ -5,12 +5,14 @@ Usage: python -I tools/gen_ee2_triggers.py [--repo DIR]
 The .inc holds what src/import_ee2_triggers.cpp needs to write the TriggerEditor.eps that EUD Editor 2 builds from its
 trigger editor:
 - kEe2Actions, kEe2Conditions: the trigger editor's actions and conditions (Data/TriggerEditor/action.json and
-  condition.json: name, code text with $Value$ places, the value kinds).
+  condition.json: name, code text with $Value$ places, the value kinds), then the ones that 0.18.1.7 added
+  (Data/TriggerEditor-0.18.1.7/).
 - kEe2DatFields: the fields of the eight .dat files in EUD Editor 2's order (Data/<dat>.def: name as EUD Editor 2 reads
   it, size in bytes) with their StarCraft: Remastered addresses (Data/OffsetRemastered.txt; 0: none).
 - kEe2CUnitFields: the CUnit fields of the "struct" actions (Data/CUnitToTriggerEditor.txt).
 - kEe2Modules: the modules that EUD Editor 2 writes beside TriggerEditor.eps (Resources/punitloop.txt as
-  punitloop.py, Resources/customText.txt as tempcustomText.py).
+  punitloop.py; customText 0.5.2 of EUD Editor 2 0.18.1.7, Resources-0.18.1.7/customText.txt, as tempcustomText.py:
+  0.17.8.2's customText 0.2.1 needs eudplib functions that euddraft 0.10 and later no longer have).
 - kEe2Functions: the functions that EUD Editor 2 adds from its TEFunction folder when a trigger calls one that the
   project does not define (TEFunction/*.tfn).
 """
@@ -48,7 +50,9 @@ def literal(text):
 
 
 def load_json(path):
-    text = path.read_bytes().decode("utf-16")
+    raw = path.read_bytes()
+    # 0.17.8.2's files are UTF-16, 0.18.1.7's UTF-8 with a byte order mark.
+    text = raw.decode("utf-16") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else raw.decode("utf-8-sig")
     text = re.sub(r",(\s*[\]}])", r"\1", text)  # the files have trailing commas, which Json.NET takes
     return json.loads(text)
 
@@ -76,7 +80,11 @@ def main():
               "    const char* defs;  // the value kinds, comma separated", "};", ""]
     for var, file in (("kEe2Actions", "action.json"), ("kEe2Conditions", "condition.json")):
         parts.append(f"const Ee2ActCon {var}[] = {{")
-        for a in load_json(src / "Data" / "TriggerEditor" / file):
+        base = load_json(src / "Data" / "TriggerEditor" / file)
+        # Then what EUD Editor 2 0.18.1.7 added (Data/TriggerEditor-0.18.1.7/): a project saved by it can use those.
+        names = {a["Name"] for a in base}
+        later = [a for a in load_json(src / "Data" / "TriggerEditor-0.18.1.7" / file) if a["Name"] not in names]
+        for a in base + later:
             parts.append(f'    {{{cstr(a["Name"])}, {cstr(a["CodeText"])}, {cstr(",".join(a["ValuesDef"]))}}},')
         parts.append("};")
         parts.append("")
@@ -117,8 +125,9 @@ def main():
 
     parts += ["struct Ee2TextFile {", "    const char* name;", "    const char* text;", "};", "",
               "const Ee2TextFile kEe2Modules[] = {"]
-    for name, file, enc in (("punitloop.py", "punitloop.txt", "cp949"), ("tempcustomText.py", "customText.txt", "utf-8-sig")):
-        text = (src / "Resources" / file).read_bytes().decode(enc)
+    for name, file, enc in (("punitloop.py", "Resources/punitloop.txt", "cp949"),
+                            ("tempcustomText.py", "Resources-0.18.1.7/customText.txt", "utf-8-sig")):
+        text = (src / file).read_bytes().decode(enc)
         parts.append(f"    {{{cstr(name)},\n{literal(text)}}},")
     parts.append("};")
     parts.append("")

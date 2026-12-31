@@ -3454,6 +3454,13 @@ Select a base in the panel to play	Selecione uma base no painel para jogar
 &Invert selection	&Inverter seleção
 Unit warnings	Avisos de unidades
 Unit &warnings	A&visos de unidades
+&Hide unit warnings	&Ocultar avisos de unidades
+Show on the map	Mostrar no mapa
+Off: no map shows a triangle on units that the game does not create	Desativado: nenhum mapa mostra um triângulo nas unidades que o jogo não cria
+Turned on unit warnings	Avisos de unidades ativados
+Turned off unit warnings	Avisos de unidades desativados
+Unit warnings are off. Turn them on in Options > Program options > Map.	Os avisos de unidades estão desativados. Ative-os em Opções > Opções do programa > Mapa.
+Unit warnings for all maps	Avisos de unidades em todos os mapas
 The game does not create this unit: it is partly outside the map	O jogo não cria esta unidade: ela está em parte fora do mapa
 The game does not create this unit: it cannot stand on this ground	O jogo não cria esta unidade: ela não pode ficar neste terreno
 Showed warnings on units that the game does not create	Avisos mostrados nas unidades que o jogo não cria

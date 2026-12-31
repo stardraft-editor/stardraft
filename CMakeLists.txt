@@ -317,6 +317,7 @@ add_library(stardraft
     src/import_ee3_blocks.cpp
     src/import_ee3_macros.cpp
     src/import_ee3_media.cpp
+    src/import_blocks.cpp
     src/media.cpp
     src/effect_picture.cpp src/effect_picture_kit.cpp src/effect_picture_pixels.cpp src/effect_picture_code.cpp
     src/map_gen.cpp
@@ -342,6 +343,11 @@ set_source_files_properties(src/collab.cpp PROPERTIES INCLUDE_DIRECTORIES ${stor
 # (src/isom_core.cpp); its includes find StarDraft's stand-ins for Chkdraft's headers beside it.
 target_include_directories(stardraft PRIVATE third_party/IsomTerrain/IsomTerrain)
 find_package(Threads REQUIRED)  # std::async; older glibc needs -pthread for it
+# Windows gives a program 1 MB of stack: about 18 If blocks in each other (an "else if" chain) filled it. 16 MB, for the
+# programs' threads too.
+if(MSVC)
+    target_link_options(stardraft PUBLIC /STACK:16777216)
+endif()
 target_link_libraries(stardraft PRIVATE storm casc_static vpx ogg_vorbis lua51 monocypher zstd_static_lib langums PUBLIC Threads::Threads)
 if(WIN32)
     target_link_libraries(stardraft PRIVATE bcrypt mfuuid ole32)  # (src/collab.cpp: BCryptGenRandom; src/video_writer.cpp)
@@ -407,6 +413,8 @@ add_executable(import_ee3_blocks_test tools/tests/import_ee3_blocks_test.cpp)  #
 target_link_libraries(import_ee3_blocks_test PRIVATE stardraft)
 add_executable(import_ee3_macros_test tools/tests/import_ee3_macros_test.cpp)  # EUD Editor 3's Lua macros
 target_link_libraries(import_ee3_macros_test PRIVATE stardraft)
+add_executable(import_blocks_test tools/tests/import_blocks_test.cpp)  # imported conditions and actions as blocks
+target_link_libraries(import_blocks_test PRIVATE stardraft)
 add_executable(import_ee3_media_test tools/tests/import_ee3_media_test.cpp)  # EUD Editor 3's dot images and BGM player
 target_link_libraries(import_ee3_media_test PRIVATE stardraft)
 add_executable(nrbf_roundtrip_test tools/tests/nrbf_roundtrip_test.cpp)  # reads an NRBF (.e3s) file and prints its leaves

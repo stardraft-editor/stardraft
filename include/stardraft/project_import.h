@@ -35,6 +35,7 @@ class GameData;
 struct ImportReport {
     std::vector<std::string> imported;     // what came in ("152 values of units.dat", "the plugin unlimiter")
     std::vector<std::string> notImported;  // what did not, with why
+    std::vector<std::string> changed;      // what came in with a change, with why (a renamed name; a value counted anew)
 };
 
 // One part of a project file. The ids, in the order of ImportScan::parts:

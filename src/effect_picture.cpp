@@ -400,6 +400,26 @@ struct Search {
                 }
             });
     }
+    // The error of a dot's paint past the canvas: some effects have two parts far from each other, and one can be off it.
+    float offCanvas(const Place& at) const {
+        float sum = 0;
+        for (int p = 0; p < planes; ++p) {
+            const DotArt& a = kinds[size_t(at.kind)].art[p];
+            const int x0 = at.x * scale + a.x, y0 = at.y * scale + a.y;
+            if (x0 >= 0 && y0 >= 0 && x0 + a.width <= w && y0 + a.height <= h) continue;
+            const auto add = [&](int y, int from, int to) {
+                for (int x = from; x < to; ++x) {
+                    const float c = a.px[size_t(y) * a.width + x].a;
+                    sum += c * c;
+                }
+            };
+            const int l = std::clamp(-x0, 0, a.width), r = std::clamp(w - x0, l, a.width);
+            for (int y = 0; y < a.height; ++y)
+                if (y0 + y < 0 || y0 + y >= h) add(y, 0, a.width);
+                else add(y, 0, l), add(y, r, a.width);
+        }
+        return sum * kCover * kOutside * 4;  // (nothing in the picture is worth it)
+    }
     // The change of the error when a dot goes on top of `c`.
     float onTop(const Canvas& c, const Target* t, const Place& at) const {
         F4 sum = F4::all(0);
@@ -412,7 +432,7 @@ struct Search {
                     sum = sum + F4::load(weight) * d * (d - two * (F4::load(want) - B));
                 }
             });
-        return sum.sum();
+        return sum.sum() + offCanvas(at);
     }
     // The same for a dot in the stack: `below` is under it, `rest` is what is missing without it, `through` how much of it shows.
     struct Inside {
@@ -430,7 +450,7 @@ struct Search {
                     sum = sum + F4::load(weight) * d * (d - two * F4::load(e));
                 }
             });
-        return sum.sum();
+        return sum.sum() + offCanvas(at);
     }
     bool on(const Place& p) const { return p.x >= 0 && p.y >= 0 && p.x * scale < w && p.y * scale < h; }
     Target target(const std::vector<uint8_t>& rgba, int pw, int ph, int plane) const;
@@ -655,7 +675,7 @@ std::vector<Place> Search::without(const std::vector<Place>& layers, const Targe
     std::vector<std::pair<float, size_t>> gainOf(layers.size());
     for (size_t i = layers.size(); i-- > 0;) {
         size_t at = 0;
-        float g = 0;
+        float g = offCanvas(layers[i]);
         for (int p = 0; p < planes; ++p)
             rows(layers[i], p, [&](size_t to, const DotPixel* px, int m) {
                 for (int k = 0; k < m; ++k, ++at) {
@@ -1116,7 +1136,7 @@ bool EffectPicture::parse(const std::string& s, std::string& why) {
     word("dots");
     for (long long n = num(0, kEffectPictureDots); ok && n-- > 0;) {
         EffectPictureDot d;
-        d.image = uint16_t(num(0, 998)), d.frame = uint8_t(num(0, 254)), d.look = uint8_t(num(0, 102)), d.color = int8_t(num(-1, (long long)p.colors.size() - 1)), d.mirrored = num(0, 1) != 0;
+        d.image = uint16_t(num(0, 998)), d.frame = uint8_t(num(0, 254)), d.look = uint8_t(num(0, 103)), d.color = int8_t(num(-1, (long long)p.colors.size() - 1)), d.mirrored = num(0, 1) != 0;
         p.dots.push_back(d);
     }
     word("frames");

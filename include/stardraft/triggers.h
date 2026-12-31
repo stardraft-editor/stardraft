@@ -112,6 +112,9 @@ struct TriggerListDef {
 
 // The values a text takes: its {} (and {:...}) places; "{{" is a brace, not a place.
 int triggerPlaceholders(const std::string& text);
+// eudplib's functions that a number expression can use (EPD, bread, dwrand, bitlshift, ...): how many values each takes;
+// -1 for another name.
+int exprFunctionValues(const std::string& name);
 
 // A text with values in it (Show text): its words, and values in braces. "{gold}" or "{wave + 1}": a number,
 // variable or sum; "{#1}": the first value from the game kept with the block (triggerTextValues); "{=val.kills}":
@@ -222,8 +225,10 @@ const TriggerProperty* triggerCallProperty(const TriggerDef& d, const std::vecto
 struct TriggerVariable {
     // (New kinds go at the end: the editor lists them in this order.)
     // Text: a text of the map's own (its value, kept as a string in the map; shown with {name:s}).
-    enum class Kind { Number, Flag, PerPlayer, Array, Unit, Constant, Text, UnitGroup, Timer, Menu, Card, Effect } kind = Kind::Number;
-    static constexpr int kKinds = 12;
+    // Code: epScript of the file's own level (imports, globals, functions), as written in `initial`: what an import from EUD
+    // Editor 2 or 3 keeps for its epScript blocks to use (its names are its own, not v_<name>). Not offered for new variables.
+    enum class Kind { Number, Flag, PerPlayer, Array, Unit, Constant, Text, UnitGroup, Timer, Menu, Card, Effect, Code } kind = Kind::Number;
+    static constexpr int kKinds = 13;
     int size = 8;              // arrays; unit groups: how many units they hold at most; texts: the most letters (bytes)
     static constexpr int kTextRoom = 218, kTextRoomMax = 2000;  // a text's default and largest maximum length
     std::string sizeConstant;  // arrays: the constant giving the size ("" = size)
@@ -377,14 +382,16 @@ struct TriggerCostFix {
 // The file (triggers.json) is the source of the triggers; its format is kept stable.
 class TriggerSet {
 public:
-    static constexpr int kFormatVersion = 11;  // 4: values can be value blocks; 5: timers; 6: more types of parameters; 7: typed and local variables; 8: a unit variable with one unit for each player; 9: a list whose items have their own default values; 10: text menus, texts with an effect; 11: effects (images in layers)
+    static constexpr int kFormatVersion = 12;  // 4: values can be value blocks; 5: timers; 6: more types of parameters; 7: typed and local variables; 8: a unit variable with one unit for each player; 9: a list whose items have their own default values; 10: text menus, texts with an effect; 11: effects (images in layers); 12: epScript code, Before the map's triggers
     // The version that this set is saved as: 5 only with a timer in it, 6 only with a parameter that is not a number, a player,
     // a unit type, a location or a unit, 7 only with a typed or a local variable, 8 only with a unit for each player, 9 only with a list item's own default value, so that an older StarDraft still opens the
     // others.
     int formatVersion() const;
-    TriggerSet();  // the three empty categories
-    // The categories: Definitions, On map start, On every trigger cycle.
+    TriggerSet();  // the four empty categories
+    // The categories: Definitions, On map start, On every trigger cycle, Before the map's triggers (every cycle, before the
+    // map's own triggers: beforeTriggerExec; the file has it only when it holds something).
     std::vector<TriggerNode> roots;
+    static constexpr int kCategories = 4;
 
     static TriggerNode newTrigger(const std::string& name);  // condition Always, no actions
     static TriggerNode newFolder(const std::string& name);
@@ -429,6 +436,16 @@ public:
     // The own blocks (Definitions' triggers) become findable (TriggerDef::find); true when one of them is new, gone or
     // different. Then each use of a block that came back gets its values (fitCalls).
     bool publishBlocks() const;
+    // While it lives, another set can be generated or published: the own blocks of before come back at its end.
+    struct KeepOwnBlocks {
+        KeepOwnBlocks();
+        ~KeepOwnBlocks();
+        KeepOwnBlocks(const KeepOwnBlocks&) = delete;
+        KeepOwnBlocks& operator=(const KeepOwnBlocks&) = delete;
+
+    private:
+        std::vector<std::shared_ptr<const TriggerDef>> was;
+    };
     void fitCalls();
     // The own blocks' values by their parameters' names (extraArgs): for a copy that is pasted where the block can have others
     // (fitCalls puts them back in place).

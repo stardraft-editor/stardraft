@@ -204,6 +204,7 @@ enum : int {
     ID_NOTES_CMD = 1630,  // + what the notes' menu does (core/notes_tool.inc: NotesDo)
     ID_LAYER_NOTES = 1615,  // View > Map content > Notes (core/notes_tool.inc)
     ID_LAYER_UNITWARNINGS = 1611,  // View > Map content > Unit warnings (core/unit_warnings.inc)
+    ID_OPT_UNITWARNINGS = 1617,  // Program options > Map > Unit warnings (core/unit_warnings.inc)
     ID_VIEW_TRIGCOMPACT = 1612,  // View > Workspaces > Compact trigger list (core/views_triggers_pane.inc)
     ID_VIEW_HIDDENLOCS = 1609,  // View > Map content > Hidden locations (core/hidden_locations.inc)
     ID_TERRAIN_FLAGS_SIGHT = 1608,  // View > Display > Sight height: the tiles' heights for vision (core/terrain_flags_layer.inc)
@@ -286,6 +287,7 @@ struct Dock {
 constexpr int kMinSideW = 200, kMaxSideW = 640;
 Dock gDock;
 bool gMapLayersOption = false;  // Program options > Map > Map layers: shown for a map without layers too
+bool gUnitWarningsOption = true;  // Program options > Map > Unit warnings; off: no map shows them, whatever its own display is
 bool mapLayersShown();          // (core/map_layers.inc)
 stardraft::HistoryLook* timelineLook();  // the earlier state in the map's place, or null (core/views_timeline.inc)
 bool mapHeld();                          // the map view shows a live game or an earlier state: nothing changes the map (the same)

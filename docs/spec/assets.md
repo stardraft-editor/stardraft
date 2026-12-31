@@ -149,12 +149,14 @@ The Assets workspace lets a user see these, listen to them, add and remove them,
 - AST-68: Add pictures... (also File > Project > Add pictures..., or a drop on any tab but All files) copies the files into
   `pictures/`. One add is one undo step. The status bar says which file could not be read.
 - AST-69: There is no command to make a picture. A change of the settings or the crop makes the dots again in the background,
-  one picture at a time, after a pause of 0.45 seconds, and the page shows the work so far. The dots are saved in the file
+  one picture at a time, after a pause of 0.45 seconds, and the page shows the work so far. A project that opens with its dots made shows them in HD and SD at once
+  (after the game's art is read). The dots are saved in the file
   `<picture>.dots` beside the picture, with the settings that they are made from. Build stops when a picture has no dots for its settings.
 - AST-70: A change of the settings, a rename (F2), a remove (Del) and an add are undo steps. A rename changes the blocks that name the
   picture. A removed file goes to the trash (AST-31).
 - AST-71: Without "Keep background", a background of one color is left out, and the terrain shows there. "Best look in" says
-  if HD or SD counts more, because one dot has different art in the two.
+  if HD or SD counts more, because one dot has different art in the two. A dot paints nothing far outside the picture: some effects have two parts
+  far from each other, and such a dot goes only where both parts are in the picture.
 - AST-72: The game has 2500 sprites. The pictures, the effects and the map's units share them, and the pictures have at most
   2400 dots together. The tab shows the dots in use and the room. Build stops when they do not fit (also TRG-260).
 - AST-73: The colors that the pictures need go to players that no one plays and that have no units (the CRGB section of the
@@ -162,8 +164,9 @@ The Assets workspace lets a user see these, listen to them, add and remove them,
   pictures without such colors.
 - AST-74: "Pixelated" makes the picture of square pixels, the same in HD and in SD. They are two images of the game that are full
   rectangles, painted over each other, so what is not in the picture is black there, with a black edge at two sides: it is made for
-  null tiles or a dark ground. The colors are white, yellow, red, black, light cyan and the warp texture's blues and grays, darker or lighter in
-  steps. The pixels are as small as Dots allows, and in an animation also so that a frame moves 300 dots at most in the mean. A file
+  null tiles or a dark ground. The colors are white, yellow, red, green, black, light cyan and the warp texture's blues and grays, darker or
+  lighter in steps, or with a half see-through layer of the warp texture over them (purple, pink and teal). The pixels are as small as Dots
+  allows (one map pixel in a picture that has no more pixels than Dots), and in an animation also so that a frame moves 300 dots at most in the mean. A file
   that is at most half as large as Size keeps its own pixels. "Best look in" does not show.
   All frames are painted in the same direction, so the black edge stays at the same sides.
   The game does not show a rectangle whose middle is past the map's edge or in the fog of war. So less than 100 px from the

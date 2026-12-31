@@ -149,7 +149,7 @@ std::string msqcDeclarations(const std::string& code) {
              "const msqc_MouseXNow = PVariable();\nconst msqc_MouseYNow = PVariable();\n";
         for (const char* n : {"msqc_localMouseX", "msqc_localMouseY", "msqc_moved", "msqc_MouseX", "msqc_MouseY"})
             o += std::string("const _ns_") + n + " = EUDRegisterObjectToNamespace(\"" + n + "\", " + n + ");\n";
-        o += "function beforeTriggerExec() {  // before MSQC sends: this player's mouse on the map\n"
+        o += "function msqc_measureMouse() {  // before MSQC sends: this player's mouse on the map\n"
              "    const x = dwread_epd(EPD(0x62848C)) + dwread_epd(EPD(0x6CDDC4));\n"
              "    const y = dwread_epd(EPD(0x6284A8)) + dwread_epd(EPD(0x6CDDC8));\n"
              "    if (x != msqc_localMouseX || y != msqc_localMouseY) { msqc_moved = 1; } else { msqc_moved = 0; }\n"
