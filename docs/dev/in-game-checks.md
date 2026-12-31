@@ -197,3 +197,6 @@ the game's memory.
 | U10 | Keep a unit beside another unit: a Wraith above a Ghost that walks, and a Marine in front of it that turns with it | passed: at most one step behind, exactly there when the Ghost stands. The two then attack from there |
 | U11 | Keep a location beside a unit | passed: the point is right, and the size stays |
 | U12 | Unit starts an attack: Marine, Siege Tank (both modes), Goliath, Zealot, Hydralisk, Dragoon, Zergling, Wraith, Mutalisk and SCV, against the hits on a target | passed: once for each attack (a Zealot hits two times). It does not see a Reaver's Scarab |
+| U13 | Selection circle color: 0, 1 and 2, HD and SD | passed: green, yellow and red, from the next selection on. 3 is black, 17 light yellow, 111 and higher change with the ground |
+| U14 | Selection circle color after a change of alliances | the game sets all colors again |
+| U15 | All these blocks at the same time with two players, a circle color for one of them | passed on local UDP: after 25 seconds, position, hit points and order of all units are the same on both computers; the colors are different |

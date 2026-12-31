@@ -1603,6 +1603,10 @@ struct Gen {
             const std::string set = "dwwrite(0x657A9C, " + arg(c, *d, "n") + ");";
             return raw(c, *d, "to") == "all" ? set + tag + "\n" : "if (IsUserCP()) { " + set + " }" + tag + "\n";
         }
+        if (id == "act.circlecolor") {  // this computer's own table: a byte for each owner (local data)
+            const std::string set = "bwrite(0x581D6A + " + playerNumber(c, d->param("player"), raw(c, *d, "player")) + ", " + raw(c, *d, "color") + ");";
+            return raw(c, *d, "to") == "all" ? set + tag + "\n" : "if (IsUserCP()) { " + set + " }" + tag + "\n";
+        }
         if (id == "act.stars") {  // the map's tileset (the EUD Book: Tileset, 2 bytes): the game draws the stars on Space Platform, 1
             const std::string on = "SetMemoryX(0x57F1DC, SetTo, 1, 0xFFFF);", off = "SetMemoryX(0x57F1DC, SetTo, 0, 0xFFFF);", m = raw(c, *d, "mode");
             if (m == "Toggle") return "if (MemoryX(0x57F1DC, Exactly, 1, 0xFFFF)) { " + off + " } else { " + on + " }" + tag + "\n";

@@ -232,6 +232,11 @@
     "n": "The screen brightness, 0 to 31. 31 is the usual brightness, and 0 is black.",
     "to": "The player who sees the change. All players is the default."
   },
+  "act.circlecolor": {
+    "player": "The owner of the units.",
+    "color": "The color of the circle: green, yellow or red.",
+    "to": "The player who sees the change. All players is the default."
+  },
   "act.damagemult": {
     "dtype": "The damage type of the weapons to change: explosive, concussive, normal or ignore armor.",
     "size": "The unit size that takes the damage: small, medium, large or independent.",

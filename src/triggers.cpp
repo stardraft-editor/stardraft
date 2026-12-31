@@ -166,6 +166,8 @@ std::map<std::string, TriggerType> makeTypes() {
     add("CameraMove", "camera movement", TriggerPicker::Choice, {{"now", "immediately"}, {"smooth", "smoothly"}, {"soft", "very smoothly"}},
         "How the camera goes to its place: immediately, or gliding after it.");
     add("Invincible", "invincibility", TriggerPicker::Choice, {{"set_invincible()", "invincible"}, {"clear_invincible()", "not invincible"}});
+    add("CircleColor", "circle color", TriggerPicker::Choice, {{"0", "green"}, {"1", "yellow"}, {"2", "red"}},
+        "The colors that the game has for selection circles: green for your own units, yellow for allies, red for enemies.");
     add("BesideFrom", "direction from", TriggerPicker::Choice, {{"0", "of the map"}, {"1", "from its front"}},
         "What the direction counts from: up on the map, or where the unit looks. From its front, the place turns with the unit.");
     add("PassUnits", "pass through units", TriggerPicker::Choice, {{"1", "pass through other units"}, {"0", "stop at other units"}});

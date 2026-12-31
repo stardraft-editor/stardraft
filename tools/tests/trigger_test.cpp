@@ -2538,6 +2538,17 @@ int main(int argc, char** argv) {
         unitCode(block("cond.unitattacks", {"hero"}), found, false, true);
         check(hasIssue(found, "Unit starts an attack needs EUD Turbo"), "Unit starts an attack without EUD Turbo is an error");
     }
+    {  // Selection circle color (TRG-345): this computer's own data
+        std::vector<TriggerIssue> found;
+        std::string code = unitCode(block("act.circlecolor", {"P8", "1", "all"}), found);
+        check(code.find("bwrite(0x581D6A + 7, 1);") != std::string::npos && found.empty(), "Selection circle color for all players");
+        code = unitCode(block("act.circlecolor", {"P2", "0", "P1"}), found);
+        check(code.find("if (IsUserCP()) { bwrite(0x581D6A + 1, 0); }") != std::string::npos && found.empty(), "Selection circle color on one player's computer");
+        TriggerCall local = make("act.local");
+        local.lists[0] = {block("act.circlecolor", {"P8", "1", "all"})};
+        unitCode(local, found);
+        check(!hasIssue(found, ""), "Selection circle color in Run local block is no error");
+    }
     {  // an order brings a unit that dies back, and an order on a unit that is gone crashes the game: both are checked first
         const std::string lib = TriggerSet::helperLibrary();
         TriggerSet s;

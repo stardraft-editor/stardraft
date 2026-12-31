@@ -439,6 +439,10 @@ Users:
   so the first look at a unit is never an attack. A second condition for the same unit in the same cycle gives the same answer (the
   game's frame counter, 0x57F23C). An error without EUD Turbo, and in Run local block: what the helper keeps must be the same on
   every computer.
+- TRG-345: Selection circle color writes the byte of the units' owner at 0x581D6A (12 players): 0 green, 1 yellow, 2 red. Other values
+  show black or colors that change, so they are not offered. It is data of the computer that draws (effect `local`). The game writes
+  all 12 again when an alliance changes, and reads
+  it when a player selects a unit.
 - TRG-163: A camera block for all players (Center the camera, Center the camera on a unit, Pan, Shake) calls the helper
   `sd_centerViewAll`, not eudplib's `CenterViewAll`: it sets the current player to this computer's player, runs
   `CenterView` as the last action of its own trigger, then sets the current player back in a later trigger. The game
