@@ -124,7 +124,8 @@ Users (STRATEGY.md, "Users"):
 - TER-31: Terrain copy (Ctrl+C) copies the ISOM corners of the selection, and units and doodads when Options > Terrain
   copy includes them. Paste is corrected terrain, one undo step. The middle of the copy is at the mouse, on the nearest
   corner (Isometric) or tile, and each symmetry copy has its middle at its own point. R and Shift+R turn what is on the
-  cursor; M mirrors it. Isometric terrain makes its edges again after a turn. Tiles keep their pictures.
+  cursor; M mirrors it. Isometric terrain makes its edges again after a turn. Tiles keep their pictures. When a symmetry
+  pasted copies too, the status bar says so, with the key that turns it off: a copy can be out of the view.
 
 ### Shape tools
 

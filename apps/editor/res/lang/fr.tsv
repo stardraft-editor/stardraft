@@ -271,6 +271,8 @@ Moved 	Déplacé:
 The units do not fit there. They stay where they were.	Les unités ne tiennent pas ici. Elles restent à leur place.
 The units do not fit along the drag. They stay where they were.	Les unités ne tiennent pas le long du glissement. Elles restent à leur place.
 Pasted terrain. To stop pasting, right-click or press Esc.	Terrain collé. Pour arrêter de coller, faites un clic droit ou appuyez sur Échap.
+Symmetry is on, so its copies were pasted too.	La symétrie est activée, donc ses copies ont aussi été collées.
+To turn it off: 	Pour la désactiver : 
  tiles. Press Ctrl+C to copy them.	 tuiles. Appuyez sur Ctrl+C pour les copier.
 Selected the terrain. Press Ctrl+C to copy it. Replace changes only the selected area.	Terrain sélectionné. Appuyez sur Ctrl+C pour le copier. Remplacer ne modifie que la zone sélectionnée.
 Cleared the terrain selection	Sélection de terrain effacée

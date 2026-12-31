@@ -261,6 +261,8 @@ constexpr UiText kRows[] = {
     {L"The units do not fit there. They stay where they were.", L"\u5355\u4F4D\u5728\u90A3\u91CC\u653E\u4E0D\u4E0B. \u5B83\u4EEC\u7559\u5728\u539F\u4F4D."},
     {L"The units do not fit along the drag. They stay where they were.", L"\u6CBF\u62D6\u52A8\u8DEF\u5F84\u7684\u5355\u4F4D\u653E\u4E0D\u4E0B. \u5B83\u4EEC\u7559\u5728\u539F\u4F4D."},
     {L"Pasted terrain. To stop pasting, right-click or press Esc.", L"\u5DF2\u7C98\u8D34\u5730\u5F62. \u8981\u505C\u6B62\u7C98\u8D34, \u8BF7\u53F3\u952E\u5355\u51FB\u6216\u6309 Esc."},
+    {L"Symmetry is on, so its copies were pasted too.", L"\u5BF9\u79F0\u5DF2\u5F00\u542F\uFF0C\u56E0\u6B64\u4E5F\u7C98\u8D34\u4E86\u5BF9\u79F0\u526F\u672C\u3002"},
+    {L"To turn it off: ", L"\u8981\u5173\u95ED\u5B83\uFF1A"},
     {L" tiles. Press Ctrl+C to copy them.", L" \u4E2A\u56FE\u5757. \u6309 Ctrl+C \u590D\u5236\u5B83\u4EEC."},
     {L"Cleared the terrain selection", L"\u5DF2\u6E05\u9664\u5730\u5F62\u9009\u533A"},
     {L"Created ", L"\u5DF2\u521B\u5EFA "},

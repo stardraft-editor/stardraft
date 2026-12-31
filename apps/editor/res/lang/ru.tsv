@@ -257,6 +257,8 @@ Moved 	Перемещено
 The units do not fit there. They stay where they were.	Юниты туда не помещаются. Они остаются на месте.
 The units do not fit along the drag. They stay where they were.	Юниты не помещаются по пути перетаскивания. Они остаются на месте.
 Pasted terrain. To stop pasting, right-click or press Esc.	Рельеф вставлен. Чтобы остановить вставку, щёлкните правой кнопкой или нажмите Esc.
+Symmetry is on, so its copies were pasted too.	Симметрия включена, поэтому вставлены и её копии.
+To turn it off: 	Чтобы выключить её: 
  tiles. Press Ctrl+C to copy them.	 тайлов. Нажмите Ctrl+C, чтобы скопировать их.
 Cleared the terrain selection	Выделение рельефа снято
 Created 	Создана 

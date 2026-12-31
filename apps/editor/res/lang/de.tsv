@@ -271,6 +271,8 @@ Moved 	Verschoben:
 The units do not fit there. They stay where they were.	Die Einheiten passen dort nicht. Sie bleiben, wo sie waren.
 The units do not fit along the drag. They stay where they were.	Die Einheiten passen nicht entlang der Ziehbewegung. Sie bleiben, wo sie waren.
 Pasted terrain. To stop pasting, right-click or press Esc.	Gelände eingefügt. Zum Beenden Rechtsklick oder Esc.
+Symmetry is on, so its copies were pasted too.	Die Symmetrie ist an, daher wurden auch ihre Kopien eingefügt.
+To turn it off: 	Zum Ausschalten: 
  tiles. Press Ctrl+C to copy them.	 Felder. Strg+C kopiert sie.
 Selected the terrain. Press Ctrl+C to copy it. Replace changes only the selected area.	Gelände ausgewählt. Strg+C kopiert es. Ersetzen ändert nur den ausgewählten Bereich.
 Cleared the terrain selection	Geländeauswahl aufgehoben

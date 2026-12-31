@@ -38,6 +38,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Overlay colors (Program options > Overlays) can be set to No color. For example, show only the tiles where buildings cannot go.
 - Overlay colors: each color has its own transparency.
 - Display card: a Transparency slider, and a button that opens the overlay options.
+- When you paste terrain with Symmetry on, the status bar says that its copies were pasted too, and how to turn it off.
 - A copied location keeps its name when you paste it into a map that has no location with that name. Before, it always got "copy1" behind its name.
 - Overlays work while a simulation runs: the eye in the tool bar opens the Display card. Unit collision boxes follow the moving units.
 - Unit warnings: right-click a unit that has a warning triangle and select Hide unit warnings, for example on an EUD map where the unit is there on purpose. Maps that you already opened keep their own setting. View > Map content > Unit warnings shows them again.

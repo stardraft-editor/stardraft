@@ -44,6 +44,7 @@ bool tilesMouseDown(float wx, float wy, unsigned mods);
 void tilesPick(int value, bool fromMap);
 void tilesReveal(int value);
 void tilesFill(int tx, int ty, bool every);
+std::wstring pastedCopiesNote();
 void pathOverlayMouseMove(float wx, float wy);
 void pathingLayerMouseMove(float wx, float wy);  // (core/pathing_layer.inc)
 Rect previewLocationRect(float wx, float wy);
@@ -1083,7 +1084,8 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
         break;
     case Drag::PasteStroke:
         ed.endStroke();
-        setMessage(app, L"Pasted terrain. To stop pasting, right-click or press Esc.");
+        setMessage(app, tr(L"Pasted terrain. To stop pasting, right-click or press Esc.") +
+                            (ed.terrainPasteCornerSets(int(app.lastPlaceX), int(app.lastPlaceY), Editor::PasteAt::Middle).size() > 1 ? pastedCopiesNote() : std::wstring()));
         break;
     case Drag::PlaceStroke:
         ed.endStroke();

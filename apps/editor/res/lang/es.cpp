@@ -275,6 +275,8 @@ constexpr UiText kRows[] = {
     {L"The units do not fit there. They stay where they were.", L"Las unidades no caben ah\u00ED. Se quedan donde estaban."},
     {L"The units do not fit along the drag. They stay where they were.", L"Las unidades no caben a lo largo del arrastre. Se quedan donde estaban."},
     {L"Pasted terrain. To stop pasting, right-click or press Esc.", L"Terreno pegado. Para dejar de pegar, haga clic derecho o pulse Esc."},
+    {L"Symmetry is on, so its copies were pasted too.", L"La simetr\u00EDa est\u00E1 activada, as\u00ED que tambi\u00E9n se pegaron sus copias."},
+    {L"To turn it off: ", L"Para desactivarla: "},
     {L" tiles. Press Ctrl+C to copy them.", L" tiles. Pulse Ctrl+C para copiarlos."},
     {L"Selected the terrain. Press Ctrl+C to copy it. Replace changes only the selected area.", L"Terreno seleccionado. Pulse Ctrl+C para copiarlo. Reemplazar cambia solo el \u00E1rea seleccionada."},
     {L"Cleared the terrain selection", L"Selecci\u00F3n de terreno borrada"},

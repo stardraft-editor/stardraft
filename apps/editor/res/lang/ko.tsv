@@ -271,6 +271,8 @@ Moved 	이동함:
 The units do not fit there. They stay where they were.	유닛이 그곳에 맞지 않습니다. 원래 위치에 그대로 있습니다.
 The units do not fit along the drag. They stay where they were.	유닛이 끄는 경로에 맞지 않습니다. 원래 위치에 그대로 있습니다.
 Pasted terrain. To stop pasting, right-click or press Esc.	지형을 붙여넣었습니다. 붙여넣기를 중지하려면 오른쪽 클릭하거나 Esc를 누르세요.
+Symmetry is on, so its copies were pasted too.	대칭이 켜져 있어 대칭 복사본도 붙여넣었습니다.
+To turn it off: 	끄려면: 
  tiles. Press Ctrl+C to copy them.	 타일. Ctrl+C를 눌러 복사하세요.
 Selected the terrain. Press Ctrl+C to copy it. Replace changes only the selected area.	지형을 선택했습니다. Ctrl+C를 눌러 복사하세요. 바꾸기는 선택 영역 안에만 적용됩니다.
 Cleared the terrain selection	지형 선택을 해제했습니다

@@ -257,6 +257,8 @@ Moved 	已移动
 The units do not fit there. They stay where they were.	单位在那里放不下. 它们留在原位.
 The units do not fit along the drag. They stay where they were.	沿拖动路径的单位放不下. 它们留在原位.
 Pasted terrain. To stop pasting, right-click or press Esc.	已粘贴地形. 要停止粘贴, 请右键单击或按 Esc.
+Symmetry is on, so its copies were pasted too.	对称已开启，因此也粘贴了对称副本。
+To turn it off: 	要关闭它：
  tiles. Press Ctrl+C to copy them.	 个图块. 按 Ctrl+C 复制它们.
 Cleared the terrain selection	已清除地形选区
 Created 	已创建 
