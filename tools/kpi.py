@@ -49,7 +49,11 @@ MAPS = {"small": "(2)Boxer.scm", "medium": "(2)Bottleneck.scm", "large": "(8)Kil
 TESTS = [("trigger_test", ["{tmp}/trigger_test"]), ("render_smoke_test", ["{tmp}/render_smoke.png"]), ("settings_test", ["{tmp}"]),
          ("commands_test", []), ("sqlite_table_test", []), ("unit_picture_test", []), ("help_test", []), ("ui_lang_test", []), ("platform_test", ["{tmp}"]), ("kit_test", []), ("pathing_regions_test", []),
          ("map_preview_test", ["{tmp}/map_preview"]), ("creep_test", []), ("dat_preview_test", []), ("import_ee2_test", []),
-         ("import_ee3_classic_test", []), ("import_ee3_blocks_test", []), ("media_test", ["{tmp}/media_test"])]
+         ("import_ee3_classic_test", []), ("import_ee3_blocks_test", []), ("media_test", ["{tmp}/media_test"]),
+         ("formats_test", ["{tmp}/formats"]), ("classic_text_test", []), ("game_mod_test", ["{tmp}"]), ("anim_file_test", ["{tmp}/anim"]),
+         ("mod_wires_test", ["{tmp}/wires"]), ("mod_interface_test", ["{tmp}/interface"]), ("iscript_test", ["{tmp}/iscript"]),
+         ("mod_files_test", ["{tmp}/mod_files"]), ("mission_story_test", ["{tmp}/mission_story"]),
+         ("mod_languages_test", ["{tmp}/mod_languages"]), ("mod_changes_test", ["{tmp}/mod_changes"]), ("websocket_test", [])]
 # Symbols that come from a font, not from the icon set (arrows other than the text's "->" one, shapes, dingbats, the
 # private-use glyph fonts), as \xNNNN in a wide string literal (UI text; a character constant in the code is not one).
 FONT_SYMBOL = re.compile(r"\\x(?:219[013-9A-Fa-f]|21[A-F][0-9A-Fa-f]|(?!2318|2325|232[BbF6]|238[Bb])23[0-9A-Fa-f]{2}|25[A-F][0-9A-Fa-f]|"

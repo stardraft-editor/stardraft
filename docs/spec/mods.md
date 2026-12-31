@@ -387,7 +387,7 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
 - `include/stardraft/mods/tile_join.h`, `src/mods/tile_join.cpp`: its fill and the unjoined edges.
 - `src/mods/*.inc`: generated tables (`cmbw_mapper_rules`, `cmbw_isom`, `cmbw_isom_pieces`, `cmbw_neighbors`, `cmbw_unit_tiers`, `cmbw_crigs`, `cmbw_rules`, ...) and hand-written ones (`cmbw_crig_docs`).
 - `apps/editor/core/cmbw.inc`: install, detection, Reopen as, settings, game data, Tools > Cosmonarchy commands.
-- `apps/editor/core/views_isom_rules.inc`, `views_isom_rules_parts.inc`, `views_isom_rules_match.inc`, `views_isom_rules_paint.inc`, `views_isom_rules_input.inc`, `eye_check.inc` (Mod terrain mapper), `views_crigs.inc` (CRIG editor), `views_passages.inc`, `views_est.inc`, `views_recolor.inc`.
+- `apps/editor/core/views_isom_rules.inc`, `views_isom_rules_parts.inc`, `views_isom_rules_build.inc`, `views_isom_rules_match.inc`, `views_isom_rules_paint.inc`, `views_isom_rules_input.inc`, `eye_check.inc` (Mod terrain mapper), `views_crigs.inc` (CRIG editor), `views_passages.inc`, `views_est.inc`, `views_recolor.inc`.
 - `tools/plugins/cmbw/`: the probes that make the learned tables (`-Dcmbw_probes=ON`), `cmbw_update.py`, `fetch_mapper_rules.py`, `cmbw_test`.
 - `docs/dev/cmbw-update.md` (a mod update, a new terrain row), `docs/dev/cmbw-resource-areas.md` (on hold).
 - Not part of this area: `apps/editor/core/map_mod_mark.inc` is the mark for the modifier keys (Shift, Ctrl, Alt) next to the mouse, not mod support.

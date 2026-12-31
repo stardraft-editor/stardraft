@@ -180,6 +180,7 @@
 #include "eye_check.inc"  // Show or hide: a check box with the eye (the Mod terrain mapper, the Mining simulation)
 #include "views_isom_rules_parts.inc"  // Tools > Cosmonarchy > Mod terrain mapper (the mod's terrain rules files)
 #include "views_isom_rules.inc"
+#include "views_isom_rules_build.inc"
 #include "views_isom_rules_match.inc"
 #include "views_isom_rules_paint.inc"
 #include "views_isom_rules_input.inc"

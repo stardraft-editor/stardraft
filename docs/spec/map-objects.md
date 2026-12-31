@@ -472,12 +472,12 @@ except that layers are flattened into the sections.
 
 ## Code map
 
-- Units: `include/stardraft/units.h`, `src/units.cpp` (types, defaults, placement checks), `src/editor.cpp` (placeUnit,
+- Units: `include/stardraft/units.h`, `src/units.cpp` (types, defaults, placement checks), `src/editor_objects.cpp` (placeUnit,
   findValidPosition, replaceUnits, setSelectionOwner, updateUnits, sprayUnits, placeMapRevealers, linkUnits,
   moveUnits), `src/editor_selection.cpp` (selection, move, snap, arrange, copy, paste).
 - Unit UI: `apps/editor/core/views_unit_props.inc`, `units_list.inc`, `unit_hitboxes.inc`, `unit_warnings.inc`, `views_revealers_dialog.inc`,
   `map_edit.inc`.
-- Doodads: `include/stardraft/doodads.h`, `src/doodads.cpp`, `src/editor.cpp` (placeDoodad, moveDoodads, pruneDoodads).
+- Doodads: `include/stardraft/doodads.h`, `src/doodads.cpp`, `src/editor_objects.cpp` (placeDoodad, sprayDoodads), `src/editor.cpp` (moveDoodads, pruneDoodads).
 - Hidden locations (OBJ-114): `apps/editor/core/hidden_locations.inc`.
 - Import from map (OBJ-110): `apps/editor/core/views_import_settings.inc`, `Editor::importSettings` in `src/editor.cpp`.
 - Decorate's card (OBJ-105, OBJ-106): `apps/editor/core/views_decorate.inc`, `apps/editor/sdl_decorate_card.inc`.

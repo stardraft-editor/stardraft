@@ -292,8 +292,8 @@ add_library(stardraft
     src/dat_extras.cpp
     src/wireframes.cpp src/mod_wires.cpp src/mod_interface.cpp
     src/trigger_timers.cpp
-    src/triggers.cpp
-    src/editor.cpp
+    src/triggers.cpp src/triggers_gen.cpp src/triggers_uses.cpp
+    src/editor.cpp src/editor_objects.cpp
     src/symmetry_copies.cpp
     src/editor_history.cpp
     src/editor_map_history.cpp
@@ -301,7 +301,7 @@ add_library(stardraft
     src/isom_lay.cpp
     src/video_writer.cpp
     src/map_history.cpp
-    src/collab.cpp
+    src/collab.cpp src/collab_links.cpp
     src/editor_selection.cpp
     src/editor_settings.cpp
     src/editor_triggers.cpp
