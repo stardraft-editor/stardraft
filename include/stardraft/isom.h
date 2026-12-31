@@ -90,6 +90,8 @@ public:
         const size_t k = isDynamic(t) ? size_t(t - kDynamicTerrain) : SIZE_MAX;
         return k < joins_.size() ? joins_[k] : none;
     }
+    uint16_t dynamicOf(uint16_t t) const { return isJoinedTerrain(t) ? uint16_t(kDynamicTerrain + joinOf_[t] - 1) : uint16_t(0); }  // (of a joined one)
+    const std::vector<uint16_t>& dynamicGrounds(uint16_t t) const { return joinGrounds_[size_t(t - kDynamicTerrain)]; }
     std::string dynamicName(uint16_t t) const;
     // The terrain of a dynamic one's group that stands on `ground`, best by its own border (0: none).
     uint16_t joinedOn(uint16_t dynamic, uint16_t ground) const;
@@ -493,6 +495,10 @@ private:
     // (partner_: the ones whose neighbors only have to fit one of the joined terrains; stays_: the ones that also keep their
     // terrain, as everything painted fits one of the joined)
     std::vector<uint8_t> stays_;
+    // A dynamic stroke, fitted as if the grounds of its group were one: so the ground beside it stays as it is. False: a
+    // terrain near it has no place on that one ground (nothing changed).
+    bool applyOnOneGround(const std::vector<CornerValue>& asked);
+    std::vector<uint8_t> oneGround_;  // (per corner: changed or asked for by one since the last store(), which moves no terrain there)
     bool joinNext_ = false;  // (joinNextApply)
     // Joined terrains may meet at these corners in this edit: each of them was of a joined plateau before it, or the stroke is a dynamic one. (A
     // terrain painted as itself, High Dirt (Mud), gets its own ground round it.)

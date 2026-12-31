@@ -252,6 +252,9 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   (`IsomGrid::findJoined`). High Dirt (*) is of the brush only: the map has High Dirt (Mud) there. Only (*) joins terrains. An edit
   beside a plateau that is already joined keeps it joined (`IsomGrid::joinedPlaces`), and so do a paste, a resize and a map layer (`IsomGrid::joinsIn`). All other painting is as without the groups. In a
   terrain mask, High Dirt (*) is each terrain of its group.
+  A stroke of (*) is fitted as if all grounds of the group were the lowest one (`IsomGrid::applyOnOneGround`): the plateau has the shape that High
+  Dirt (Dirt) has on Dirt, and the ground outside it does not change. A group has only terrains whose ground stands on that lowest one, over one or
+  more others. Where something near the stroke has no place on the lowest ground, the stroke is fitted as a paste is.
 - MOD-136: A terrain whose template is another tileset's needs only that tileset's tile groups (`Tileset::loadGroups`, CV5): the program does not
   read that tileset's pictures or terrain rules when a map opens.
 - MOD-132: New variants during a stroke (TER-22) take only whole pieces of the terrain's own set, also for a terrain whose template is another
