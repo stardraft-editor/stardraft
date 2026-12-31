@@ -91,6 +91,9 @@ public:
         if (const Hit* h = focused()) paintFocusOutline(c, h->r);
     }
 
+    // The drag that is on ends with no release (Esc, or the window lost the mouse).
+    void endGrab() { grab_ = {}, reorder = {}; }
+
     // The view's mouse events: true when used. `v` is the view (its host takes the capture during a drag).
     bool mouse(draw::View& v, const draw::MouseEvent& e) {
         switch (e.kind) {

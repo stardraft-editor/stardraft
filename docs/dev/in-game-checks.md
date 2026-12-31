@@ -88,3 +88,25 @@ Steps: `docs/dev/research-collaborative-editing.md` and the merge notes of `dev/
 | --- | --- | --- |
 | K1 | macOS: while a key records, Cmd+H, Cmd+M and Cmd+` reach the recorder and are refused; menu keys come back after another app has the keyboard | open |
 | K2 | A Polish keyboard layout on Windows: AltGr letters type in a text field and run no shortcut | open |
+
+## Effects (triggers)
+
+Looked at in Remastered 1.23.10.13515, a map with one player: Installation and Jungle, HD and SD (2026-12-31).
+
+| Check | What it answers | Status |
+| --- | --- | --- |
+| E1 | The looks: original, half see-through (6), shadow (10), blue (16), white (17) on units and on explosions | passed, HD and SD |
+| E2 | The flat colors of script 193: 0 yellow, 1 red, 2 black, the same in HD and SD and in each of 8 games. Not used: 3 (white or slate blue), and 6 and more (gold in one game, dark green in another) | passed on two tilesets; the palettes have the same colors on all eight |
+| E3 | An effect plays its frames, repeats, ends by itself, shows again and hides | passed |
+| E4 | A layer that moves; Move an effect while it shows | passed |
+| E5 | The effects stay in sync with two players | open |
+| E6 | An effect at the map's edge, and in the fog of war | the game goes on with an effect on the last pixels of the right and the bottom edge; how it looks there and in the fog: open |
+| E7 | A saved game with effects loads | open |
+| E8 | Hundreds of pictures: the start of the map and the speed of a cycle | 1,800 pictures are made and show; the speed is not measured |
+| E9 | Kill and Remove for all players: the effects go on, and Move an effect works after it | passed |
+| E10 | The units that made the pictures come back: more pictures than the game has units (1700) | passed with 1,800 |
+| E11 | What the corner with the hidden pictures looks like | the minimap panel covers it; an explosion of 200 pixels shows its edge |
+
+What stops the game, so the code avoids it: a unit that dies with no sprite (it gets a spare one, which is taken away 3 frames
+later), and a unit made in the last pixel rows of the map (the pictures are made 64 pixels up). Remastered does not hide a sprite
+when a trigger clears its visibility byte. Move Unit finds the carrier only when it searches the whole map.

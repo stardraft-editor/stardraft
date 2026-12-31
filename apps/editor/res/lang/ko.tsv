@@ -11271,3 +11271,64 @@ Starts the wait time of the player, as the classic action Wait. In an EUD trigge
 For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.	지연이 필요하면 타이머를 사용하세요. 여기서 타이머를 시작하고, 다음 액션은 타이머 조건이 있는 트리거에 넣습니다.
 wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.	1000밀리초 기다리기: 다른 편집기에서 온 트리거에만 사용합니다. 다음 액션은 바로 실행됩니다.
 On every trigger cycle	매 트리거 주기마다
+There is no effect. Add one in Definitions.	효과가 없습니다. 정의에서 추가하세요.
+(an effect)	(효과)
+effect	효과
+Explosions and spells	폭발과 마법
+All other images	다른 모든 이미지
+What the effect takes of the 2500 sprites that the game has	게임의 스프라이트 2500개 중 효과가 쓰는 수
+ sprite	 스프라이트
+Drag to where the image moves	이미지가 이동할 곳으로 드래그하세요
+One	하나
+Show only the first frame	첫 프레임만 표시
+Play all frames	모든 프레임 재생
+Drag over several frames to play them	여러 프레임 위로 드래그하면 재생됩니다
+The effect plays until a trigger hides it	트리거가 숨길 때까지 효과가 재생됩니다
+Change image	이미지 변경
+Change image…	이미지 변경…
+, frames 	, 프레임 
+Hide layer	레이어 숨기기
+Delete layer	레이어 삭제
+Duplicate layer	레이어 복제
+An effect has at most 8 layers	효과의 레이어는 최대 8개입니다
+Move X	이동 X
+Move Y	이동 Y
+Frame time	프레임 시간
+Pixels to the right of the effect's place	효과 위치에서 오른쪽으로의 픽셀 수
+Pixels below the effect's place	효과 위치에서 아래로의 픽셀 수
+How many pixels the image moves to the right	이미지가 오른쪽으로 이동하는 픽셀 수
+How many pixels the image moves down	이미지가 아래로 이동하는 픽셀 수
+How many game frames each picture shows	각 그림이 표시되는 게임 프레임 수
+Original	원본
+Half see-through	반투명
+Shadow	그림자
+Flat yellow	단색 노랑
+Flat red	단색 빨강
+Flat black	단색 검정
+Fireball	화염구
+Ring of fire	불의 고리
+Frost nova	서리 폭발
+Lightning field	번개 장
+Poison cloud	독구름
+Dark portal	어둠의 차원문
+Show an effect	효과 표시
+Move an effect	효과 옮기기
+Hide an effect	효과 숨기기
+show {effect} at {where}	{where}에 {effect} 표시
+move {effect} to {where}	{effect} 효과를 {where}(으)로 옮기기
+hide {effect}	{effect} 숨기기
+Shows the effect at the center of the location, from its start.	로케이션의 중심에 효과를 처음부터 표시합니다.
+An effect shows at one place at a time. If it already shows, it starts again at the new place.	효과는 한 번에 한 곳에만 표시됩니다. 이미 표시 중이면 새 위치에서 처음부터 다시 시작합니다.
+show redBlast at Beacon: an explosion when a player gets to the beacon.	Beacon에 redBlast 표시: 플레이어가 비콘에 도착하면 폭발합니다.
+Moves the effect to the center of the location. It does not start again.	효과를 로케이션의 중심으로 옮깁니다. 처음부터 다시 시작하지 않습니다.
+move shield to Hero, in each frame: the effect follows the hero, when the location follows the hero too.	매 프레임마다 shield를 Hero로 옮기기: 로케이션도 영웅을 따라가면 효과가 영웅을 따라갑니다.
+Hides the effect. A repeating effect shows until this block hides it.	효과를 숨깁니다. 반복되는 효과는 이 블록이 숨길 때까지 표시됩니다.
+hide shield: the hero's shield ends.	shield 숨기기: 영웅의 보호막이 끝납니다.
+An effect (in Definitions).	효과(정의에 있음).
+<1> is an effect, not a number	<1>은(는) 숫자가 아니라 효과입니다
+<1> needs EUD Turbo. Turn it on in the project settings	<1>에는 EUD Turbo가 필요합니다. 프로젝트 설정에서 켜세요
+<1> shows no image. Add a layer, or make one visible	<1>에 표시할 이미지가 없습니다. 레이어를 추가하거나 표시하세요
+<1>, layer <2>: the image has <3> frames, and the last one is frame <4>	<1>, 레이어 <2>: 이미지의 프레임은 <3>개이고 마지막은 <4>번입니다
+<1>, layer <2>: a flat color shows only the frames 0 to <3>	<1>, 레이어 <2>: 단색은 프레임 0~<3>만 표시합니다
+The effects take <1> of the game's <2> units, and the map has <3>. Use fewer frames or layers	효과가 게임의 유닛 <2>개 중 <1>개를 쓰고 맵에는 <3>개가 있습니다. 프레임이나 레이어를 줄이세요
+The effects take <1> of the game's <2> units, and the map has <3>. Players can have fewer units	효과가 게임의 유닛 <2>개 중 <1>개를 쓰고 맵에는 <3>개가 있습니다. 플레이어가 가질 수 있는 유닛이 줄어듭니다

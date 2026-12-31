@@ -115,7 +115,8 @@ inline draw::Bitmap gStage, gPortraitFrame;
 
 // The bitmaps' copies go (before the program's GPU device does: a later release would use a freed device).
 void releaseDataDiagrams();  // (views_data_diagrams.inc)
-void releaseDataPictures() { datapics::gStage = draw::Bitmap(), datapics::gPortraitFrame = draw::Bitmap(), releaseDataDiagrams(), releaseGameConsole(); }
+void releaseEffectPictures();  // (views_effect.inc)
+void releaseDataPictures() { datapics::gStage = draw::Bitmap(), datapics::gPortraitFrame = draw::Bitmap(), releaseDataDiagrams(), releaseEffectPictures(), releaseGameConsole(); }
 
 const std::wstring kDataTileCell = L"1 tile: 32 x 32 px";
 

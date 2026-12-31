@@ -317,6 +317,31 @@ const std::vector<std::string>& gameSoundFiles(const GameData& data) {
     return out;
 }
 
+// How many frames an image has (the first number of its .grp); 0: not known. `grp`: the image's GRP number in the project
+// (0: the game's). Read once for each game data.
+static int gameImageFrames(const GameData& data, int image, uint32_t grp = 0) {
+    static uint64_t of = 0;
+    static std::map<int, int> known;
+    static Bytes dat, tbl;
+    std::string error;
+    if (of != data.generation()) {
+        known.clear(), dat.clear(), tbl.clear();
+        data.readFile("arr\\images.dat", dat, error), data.readFile("arr\\images.tbl", tbl, error);
+        of = data.generation();
+    }
+    const auto word = [](const Bytes& b, size_t at) { return at + 2 <= b.size() ? size_t(b[at] | b[at + 1] << 8) : size_t(0); };
+    if (image < 0 || size_t(image) * 4 + 4 > dat.size()) return 0;
+    if (!grp) grp = uint32_t(word(dat, size_t(image) * 4));  // (images.dat starts with the 32-bit GRP numbers)
+    if (const auto it = known.find(int(grp)); it != known.end()) return it->second;
+    int& frames = known[int(grp)];
+    const size_t text = word(tbl, size_t(grp) * 2);
+    std::string path = "unit\\";
+    for (size_t i = text; text && i < tbl.size() && tbl[i]; ++i) path += char(tbl[i]);
+    Bytes file;
+    if (text && data.readFile(path, file, error)) frames = int(word(file, 0));
+    return frames;
+}
+
 TriggerMapInfo triggerMapInfo(const Editor& ed) {
     TriggerMapInfo m;
     if (!ed.isOpen()) return m;
@@ -341,6 +366,7 @@ TriggerMapInfo triggerMapInfo(const Editor& ed) {
         }
         m.aiAtLocation = names;
     }
+    m.imageFrames = [data = &ed.gameData()](int image) { return gameImageFrames(*data, image); };
     for (uint16_t i = 0; i < ed.unitTypes().size(); ++i) m.unitNames.push_back(ed.unitTypes()[i].name);
     // Create units makes only a type with "Unit Listing & Palette" (2) in its Staredit Availability Flags.
     for (uint16_t i = 0; i < ed.unitTypes().size(); ++i) m.unitNotMade.push_back((ed.unitTypes()[i].availability & UnitAvail::Palette) == 0);
@@ -385,6 +411,17 @@ TriggerMapInfo projectTriggerMapInfo(const Editor& ed, const EudProject& pr, con
             info.aiScripts.push_back(d.id);
             if ((d.flags & 1) || aiscript::usesLocation(d.body)) info.aiAtLocation.push_back(d.id);
         }
+    // The project's images.dat, read when an effect asks for it: an image can have another .grp there.
+    info.imageFrames = [data = &ed.gameData(), file = pr.datFile("images"), table = std::shared_ptr<DatTable>()](int image) mutable {
+        if (!table) {
+            table = std::make_shared<DatTable>();
+            const DatSchema* schema = DatSchema::find("images");
+            std::string error;
+            if (!schema || !table->load(*data, *schema, error) || !table->loadEdits(file, error)) *table = DatTable();
+        }
+        const DatField* grp = table->bytes().empty() ? nullptr : table->field("GRP File");
+        return gameImageFrames(*data, image, grp && table->changed(*grp, image) ? table->value(*grp, image) : 0);
+    };
     if (!ais.scripts.empty()) info.aiKeep = aiscript::keepKey(ais.keep);
     return info;
 }

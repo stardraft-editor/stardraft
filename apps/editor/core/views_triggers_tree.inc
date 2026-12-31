@@ -112,6 +112,7 @@ public:
                 stardraft::kit::TreeNode& t = parent.addChild(trigTreeLabel(n, issues, path[0] == 0),
                     int(path[0] == 0 && n.kind == TriggerNode::Kind::Trigger ? trigOwnIcon(n.own)
                         : n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Timer ? UiIcon::Recent  // (a clock)
+                        : n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Effect ? UiIcon::Effect
                                                                                                                   : glyphs[int(n.kind) & 3]), paths_.size());
                 t.expanded = !closed_.count(key);
                 t.folder = n.kind == TriggerNode::Kind::Category || n.kind == TriggerNode::Kind::Folder;

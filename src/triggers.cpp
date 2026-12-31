@@ -183,6 +183,7 @@ std::map<std::string, TriggerType> makeTypes() {
     add("UnitProperties", "unit properties", TriggerPicker::Code, {}, "Hit points, shields, energy and states (such as invincible) of created units.");
     add("ChatNumber", "which number", TriggerPicker::Choice, {{"1", "first"}, {"2", "second"}, {"3", "third"}, {"4", "fourth"}, {"5", "fifth"}});
     add("TimerTarget", "timer", TriggerPicker::Variable, {}, "A timer (a variable in Definitions).");
+    add("EffectTarget", "effect", TriggerPicker::Variable, {}, "An effect (in Definitions).");
     add("TimerState", "timer's state", TriggerPicker::Choice, {{"ends", "ends"}, {"running", "is running"}, {"paused", "is paused"}, {"stopped", "is stopped"}});
     add("TimerDo", "what to do", TriggerPicker::Choice, {{"start", "Start"}, {"stop", "Stop"}, {"pause", "Pause"}, {"resume", "Resume"}});
     add("TimerLength", "length", TriggerPicker::Number, {}, "How long this round runs. Empty: the timer's own length.");
@@ -795,6 +796,7 @@ const char* TriggerVariable::kindLabel(Kind k) {
     case Kind::Text: return "text";
     case Kind::UnitGroup: return "unit group";
     case Kind::Timer: return "timer";
+    case Kind::Effect: return "effect";
     }
     return "number";
 }
@@ -1004,6 +1006,7 @@ struct ExprParser {
             if (indexed) return fail(name + " is a text, not a list");
             out = {code + ".epd"};  // the text's place in memory (a StringBuffer; shown with :t)
             return true;
+        case TriggerVariable::Kind::Effect: return fail(name + " is an effect, not a number");
         case TriggerVariable::Kind::Timer:  // its seconds left (trigger_timers.h)
             if (!v.timerEachPlayer) {
                 if (indexed) return fail(name + " is one timer for the whole game, not a list");
@@ -1132,6 +1135,7 @@ TriggerNode TriggerSet::newVariable(const std::string& name, TriggerVariable::Ki
     v.variable.kind = kind;
     v.variable.initial = kind == TriggerVariable::Kind::Unit || kind == TriggerVariable::Kind::Text ? "" : kind == TriggerVariable::Kind::Timer ? TriggerVariable::kTimerLength : "0";
     if (kind == TriggerVariable::Kind::Text) v.variable.size = TriggerVariable::kTextRoom;
+    if (kind == TriggerVariable::Kind::Effect) v.variable.initial.clear();
     return v;
 }
 
@@ -1209,6 +1213,7 @@ const char* varKindName(TriggerVariable::Kind k) {
     case TriggerVariable::Kind::Text: return "text";
     case TriggerVariable::Kind::UnitGroup: return "unitgroup";
     case TriggerVariable::Kind::Timer: return "timer";
+    case TriggerVariable::Kind::Effect: return "effect";
     default: return "number";
     }
 }
@@ -1221,6 +1226,7 @@ TriggerVariable::Kind varKindOf(const std::string& s) {
     if (s == "text") return TriggerVariable::Kind::Text;
     if (s == "unitgroup") return TriggerVariable::Kind::UnitGroup;
     if (s == "timer") return TriggerVariable::Kind::Timer;
+    if (s == "effect") return TriggerVariable::Kind::Effect;
     return TriggerVariable::Kind::Number;
 }
 
@@ -1303,6 +1309,16 @@ void writeNode(std::ostringstream& o, const TriggerNode& n, const std::string& p
             o << ", \"unit\": \"" << (n.variable.timerFrames ? "f" : "s") << "\", \"end\": \"" << (n.variable.timerAgain ? "again" : "stop") << "\", \"start\": \""
               << (n.variable.timerAtStart ? "map" : "trigger") << "\", \"per\": \"" << (n.variable.timerEachPlayer ? "player" : "game") << "\"";
         if (n.variable.kind == TriggerVariable::Kind::Unit && n.variable.unitEachPlayer) o << ", \"per\": \"player\"";
+        if (n.variable.kind == TriggerVariable::Kind::Effect) {
+            o << ", \"repeat\": " << (n.variable.effectRepeat ? "true" : "false") << ", \"layers\": [";
+            for (size_t k = 0; k < n.variable.layers.size(); ++k) {
+                const EffectLayer& l = n.variable.layers[k];
+                o << (k ? "," : "") << "\n" << pad << "  {\"image\": " << l.image << ", \"first\": " << l.first << ", \"last\": " << l.last << ", \"step\": " << l.step << ", \"look\": \""
+                  << effectLook(l.look).key << "\", \"x\": " << l.x << ", \"y\": " << l.y << ", \"moveX\": " << l.moveX << ", \"moveY\": " << l.moveY << ", \"start\": " << l.start
+                  << ", \"length\": " << l.length << (l.visible ? "" : ", \"hidden\": true") << "}";
+            }
+            o << "]";
+        }
         o << ", \"initial\": " << quote(n.variable.initial) << n.extra
           << "}";
         return;
@@ -1479,6 +1495,26 @@ TriggerCall readCall(const Json& j) {
     }
 }
 
+}  // namespace
+
+// Numbers outside what the game has are changed to the nearest it has.
+EffectLayer readEffectLayer(const Json& j) {
+    EffectLayer l;
+    const auto number = [&](const char* name, int def, int least, int most) { return std::clamp(j.integer(name, def), least, most); };
+    l.image = number("image", l.image, 0, 998);
+    l.first = number("first", 0, 0, 999), l.last = number("last", l.first, l.first, 999);
+    l.step = number("step", l.step, 1, 240);
+    for (const auto& look : effectLooks())
+        if (j.str("look") == look.key) l.look = look.look;
+    l.x = number("x", 0, -2048, 2048), l.y = number("y", 0, -2048, 2048);
+    l.moveX = number("moveX", 0, -8192, 8192), l.moveY = number("moveY", 0, -8192, 8192);
+    l.start = number("start", 0, 0, kEffectMaxFrames - 1), l.length = number("length", l.length, 1, kEffectMaxFrames - l.start);
+    l.visible = !j.boolean("hidden", false);
+    return l;
+}
+
+namespace {
+
 TriggerNode readNode(const Json& j, bool blocks = true) {  // (blocks: with their conditions and actions)
     TriggerNode n;
     const std::string k = j.str("kind", "trigger");
@@ -1501,6 +1537,14 @@ TriggerNode readNode(const Json& j, bool blocks = true) {  // (blocks: with thei
             n.variable.timerAtStart = j.str("start") != "trigger", n.variable.timerEachPlayer = j.str("per") == "player";
         }
         n.variable.unitEachPlayer = n.variable.kind == TriggerVariable::Kind::Unit && j.str("per") == "player";
+        if (n.variable.kind == TriggerVariable::Kind::Effect) {
+            n.variable.effectRepeat = j.boolean("repeat", false);
+            if (const Json* ls = j.get("layers"))
+                for (const Json& x : ls->items) {
+                    if (n.variable.layers.size() == size_t(kEffectLayers)) break;
+                    n.variable.layers.push_back(readEffectLayer(x));
+                }
+        }
         if (const Json* pv = j.get("values"))
             for (const Json& x : pv->items) n.variable.playerValues.push_back(x.type == Json::Type::String ? x.s : jsonText(x));
     }
@@ -1520,7 +1564,7 @@ TriggerNode readNode(const Json& j, bool blocks = true) {  // (blocks: with thei
     if (blocks) n.conditions = readCalls(j.get("conditions")), n.actions = readCalls(j.get("actions"));
     if (const Json* c = j.get("children"))
         for (const Json& child : c->items) n.children.push_back(readNode(child, blocks));
-    n.extra = extraFields(j, {"kind", "id", "name", "enabled", "once", "comment", "sentence", "type", "size", "sizeFrom", "initial", "holds", "unit", "end", "start", "per", "values", "own", "params", "conditions", "actions", "children"});
+    n.extra = extraFields(j, {"kind", "id", "name", "enabled", "once", "comment", "sentence", "type", "size", "sizeFrom", "initial", "holds", "unit", "end", "start", "per", "values", "repeat", "layers", "own", "params", "conditions", "actions", "children"});
     return n;
 }
 
@@ -1756,11 +1800,12 @@ std::map<std::string, const TriggerNode*> TriggerSet::variablesIn(const TriggerN
 }
 
 int TriggerSet::formatVersion() const {
-    bool timer = false, params = false, typed = false, units = false, items = false;
+    bool timer = false, params = false, typed = false, units = false, items = false, effects = false;
     static const std::set<std::string> old = {"Number", "Player", "UnitType", "Location", "UnitRef"};
     const std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& n) {
         for (const auto& p : n.params) params |= !old.count(paramType(p));
         timer |= n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Timer;
+        effects |= n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Effect;
         units |= n.kind == TriggerNode::Kind::Variable && n.variable.unitEachPlayer;
         items |= n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Array && !n.variable.playerValues.empty();
         typed |= n.kind == TriggerNode::Kind::Variable && !n.variable.holds.empty() &&
@@ -1772,10 +1817,11 @@ int TriggerSet::formatVersion() const {
         eachCall(const_cast<TriggerNode&>(r), [&](TriggerCall& c) {  // (only looked at)
             const TriggerDef* d = TriggerDef::find(c.def);
             timer |= d && !d->own && d->param("timer") >= 0;
+            effects |= d && !d->own && d->param("effect") >= 0;
             typed |= c.def == "act.newvar";
         });
     }
-    return items ? kFormatVersion : units ? 8 : typed ? 7 : params ? 6 : timer ? 5 : 4;
+    return effects ? kFormatVersion : items ? 9 : units ? 8 : typed ? 7 : params ? 6 : timer ? 5 : 4;
 }
 
 std::string TriggerSet::text() const {

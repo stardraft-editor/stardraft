@@ -6208,6 +6208,23 @@ def check_own_params_order(output):
     return None if "own:Reward(0,P1,100) own:Reward(37,P2,250)" in output else "Undo did not bring the dragged order back"
 
 
+def check_effect_edit(output):
+    """Each step changes the effect's layers, except the lost drag; Undo brings the first layers back each time."""
+    states = [m.split("\n  ui:")[0] for m in re.findall(r"(?s)effect firePortal.*?\n  ui:", output)]
+    layers = [[y.strip() for y in re.findall(r"image .*", x)] for x in states]
+    if len(layers) != 2 * len(EFFECT_STEPS):
+        return f"{len(layers)} states of the effect"
+    first = ["image 215 frames 0-8 step 3 red at 0,10 moves 0,0 from 0 for 48", "image 218 frames 3-3 step 2 original at 0,-10 moves 0,-40 from 8 for 40"]
+    want = [r"moves [1-9]\d*,-", r"from [0-7] for 40", r"from 8 for [1-3]\d$", r"frames 1-[56] ", r" red at 0,-10", r" hidden$", r"^image 215 ", None]
+    for i, pattern in enumerate(want):
+        now, back = layers[2 * i], layers[2 * i + 1]
+        if (now != first) if pattern is None else not re.search(pattern, now[-1]):
+            return f"step {i + 1}: {now}"
+        if pattern and back != first:
+            return f"Undo after step {i + 1}: {back}"
+    return None
+
+
 def check_campaign_list(output):
     """The mod's own mission list in its order: its first mission selected, moved down by one, and its race (SCR-98)."""
     last = re.findall(r"state: campaign: (\d+) missions.*?; list line (\d+)( hidden)? race (-?\d+); selected \"([^\"]*)\"", output)
@@ -6602,6 +6619,10 @@ CASES += [("data-triggers-compact", MULTI + ["--command", "view.triggers.compact
 # Timers (TRG-207 to TRG-214): the form of a timer with the mouse on When it ends, its length, a timer with two problems, the
 # blocks, one in German, a Start's length, and the blocks that the search finds.
 TIMERS = ["--size", "1280x720", "--workspace", "triggers"]
+# The effect page: the handle, a bar of the timeline and its end, the frames, a color, the eye, the order, and a drag that the
+# window's focus ends (check_effect_edit).
+EFFECT_STEPS = [["--drag", "673,248-723,248"], ["--drag", "760,625-700,625"], ["--drag", "901,625-850,625"], ["--drag", "545,535-795,535"],
+                ["--click", "1058,424"], ["--click", "1245,205"], ["--drag", "981,251-981,185"], ["--lostdrag", "673,248-723,248"]]
 CASES += [("timers-form", TIMERS + ["--trig", "0:0", "--move", "560,230", "{timers}"], "map"),
           ("timers-form-length", TIMERS + ["--trig", "0:0", "--trigpop", "var:2", "{timers}"], "map"),
           ("timers-form-ends", TIMERS + ["--trig", "0:0", "--trigpop", "var:20", "{timers}"], "map"),
@@ -6623,6 +6644,15 @@ CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
           ("typed-default", TIMERS + ["--trig", "0:1", "--trigpop", "var:2", "{typed}"], "map"),
           ("own-blocks", TIMERS + ["--trig", "2:0", "{defense}"], "map"),
           ("own-params", TIMERS + ["--trig", "0:0", "--move", "770,191", "{defense}"], "map"),
+          # TRG-261, TRG-262: an effect's page, one with no layer, the images to add; and each drag and click with its undo.
+          ("effect-page", TIMERS + ["--trig", "0:0", "{effects}"], "map"),
+          ("effect-page-light", TIMERS + ["--theme", "light", "--trig", "0:0", "{effects}"], "map"),
+          ("effect-page-small", TIMERS + ["--size", "1000x640", "--trig", "0:0", "{effects}"], "map"),
+          ("effect-empty", TIMERS + ["--trig", "0:1", "{effects}"], "map"),
+          ("effect-pick", TIMERS + ["--size", "1600x1000", "--trig", "0:0", "--popclick", "1395,296", "{effects}"], "map"),
+          ("effect-blocks", TIMERS + ["--trig", "2:0", "{effects}"], "map"),
+          ("effect-edit", TIMERS + ["--trig", "0:0"] + [x for step in EFFECT_STEPS for x in (*step, "--key", "Ctrl+Z")] + ["{effects}"], "map"),
+          ("effect-ready-made", TIMERS + ["--trig", "0:1", "--click", "480,230", "--key", "Del", "{effects}"], "map"),
           ("own-params-order", TIMERS + ["--trig", "0:0", "--script", "{script:trigparams}", "{ownorder}"], "map"),
           ("typed-blocks", TIMERS + ["--trig", "2:0", "{typed}"], "map"),
           ("typed-value", TIMERS + ["--trig", "2:0", "--trigsel", "1", "--trigpop", "2", "{typed}"], "map"),
@@ -8430,6 +8460,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "data-triggers-own": lambda o: None if ('"Score"; 1 conditions: cond.always(); 1 actions: act.return(times * 10); own value times:Number=0' in o
                                                   and '"New trigger"; 1 conditions: own:Is ready(); 1 actions: act.setresources(Add,[own:Score(0)],Ore,[own:Score(0)])' in o) else "the own blocks",
           "own-params-order": check_own_params_order,
+          "effect-edit": check_effect_edit,
+          "effect-ready-made": lambda output: None if re.findall(r"effect newEffect.*?\n((?:  image .*\n)*)", output)[-1].count("image") == 1 else "the ready-made effect and Del did not leave one layer",
           "data-triggers-find-uses": lambda o: None if "blocks: own:New action*" in o else "the use is not selected",
           "map-file-watch-tabs": lambda o: None if re.search(r'tab 0 \(open\) "Blood Bath"\s+filewatch: tab 1 "Bottleneck"\s+filewatch: tab 2 "Road War"', o) else "the tabs are not as they were",
           "data-triggers-tree-gap": lambda o: None if "names: On map start: New trigger 2, New trigger, New trigger 2 2;" in o else "not 2, 1, 3",
@@ -10194,6 +10226,36 @@ def write_own_project(folder, map_path):
         json.dump(doc, f, indent=1)
 
 
+def write_effects_project(folder, map_path):
+    # An effect with two layers, one with none, and a trigger that shows, moves and hides them.
+    if os.path.exists(folder):
+        return
+    os.makedirs(folder)
+    shutil.copyfile(map_path, os.path.join(folder, "Portal.scx"))
+    with open(os.path.join(folder, "project.stardraft"), "w", encoding="utf-8") as f:
+        f.write("[project]\nname: Portal\nmap: Portal.scx\noutput: Portal_EUD.scx\n\n[eudTurbo]\n\n[generated/triggers.eps]\n")
+
+    def layer(image, first, last, step, look, x, y, move_y, start, length):
+        return {"image": image, "first": first, "last": last, "step": step, "look": look, "x": x, "y": y, "moveX": 0, "moveY": move_y, "start": start, "length": length}
+
+    def effect(name, repeat, layers):
+        return {"kind": "variable", "name": name, "type": "effect", "size": 1, "repeat": repeat, "layers": layers, "initial": ""}
+
+    def block(kind, **values):
+        return {"type": kind, "args": values}
+
+    trigger = {"kind": "trigger", "name": "Hero at the gate", "once": True, "conditions": [block("cond.always")],
+               "actions": [block("act.effectshow", effect="firePortal", where="64"), block("act.effectmove", effect="firePortal", where="64"),
+                           block("act.effecthide", effect="firePortal"), block("act.effectshow", effect="", where="64")]}
+    doc = {"format": "stardraft-triggers", "version": 10, "categories": [
+        {"kind": "category", "id": "definitions", "name": "Definitions", "children": [
+            effect("firePortal", True, [layer(215, 0, 8, 3, "red", 0, 10, 0, 0, 48), layer(218, 3, 3, 2, "original", 0, -10, -40, 8, 40)]), effect("newEffect", False, [])]},
+        {"kind": "category", "id": "map_start", "name": "On map start", "children": []},
+        {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [trigger]}]}
+    with open(os.path.join(folder, "triggers.json"), "w", encoding="utf-8") as f:
+        json.dump(doc, f, indent=1)
+
+
 def write_hero_project(folder, map_path):
     # A unit variable with one unit for each player, one with one unit, and a trigger with both.
     if os.path.exists(folder):
@@ -10571,7 +10633,7 @@ def main():
         if os.path.exists(png):
             os.replace(png, png + ".old")  # (a PNG from an earlier run does not count; never deleted)
         cmd = [a.exe]
-        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{snapmap}", "{protectedmap}", "{koreanmap}", "{timers}", "{errproject}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
+        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{snapmap}", "{protectedmap}", "{koreanmap}", "{timers}", "{errproject}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{effects}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
         # {newdir}: a new empty folder in --out for each run (a folder is never deleted)
         newdir = tempfile.mkdtemp(prefix=name + "-", dir=a.out) if any("{newdir}" in x for x in args) else ""
         # {kodir}: the same, its name in Korean with spaces (a path that is not ASCII: the save and the open)
@@ -10642,6 +10704,9 @@ def main():
         if any("{typedlocs}" in x for x in args):  # (a trigger that uses location 1)
             shutil.rmtree(typededit, ignore_errors=True)
             write_typed_project(typededit, a.map, "1")
+        effects = os.path.join(a.out, "effects")
+        if any("{effects}" in x for x in args):
+            write_once(effects, lambda: write_effects_project(effects, a.map))
         defense = os.path.join(a.out, "defense")
         if any("{defense}" in x for x in args):
             write_once(defense, lambda: write_own_project(defense, a.map))
@@ -10802,7 +10867,7 @@ def main():
         paths = dict(map2=map2, snapmap=os.path.join(ROOT, "tools", "tests", "data", "snapshots", "map.scx"), errproject=errproject, brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, xmlmod=xmlmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, protectedmap=protectedmap, koreanmap=koreanmap, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, sheetpng=sheetpng, dotpng=dotpng, wirepng=wirepng, photojpg=photojpg, photopng=photopng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, htmllong=htmllong, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
-                     timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), typededit=os.path.join(typededit, "project.stardraft"), typedlocs=os.path.join(typededit, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),
+                     timers=os.path.join(timers, "project.stardraft"), effects=os.path.join(effects, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), typededit=os.path.join(typededit, "project.stardraft"), typedlocs=os.path.join(typededit, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),
                      heroes=os.path.join(heroes, "project.stardraft"))
 
         def script(m):  # {script:<name>}: SCRIPTS[name] with the paths, as a file in --out

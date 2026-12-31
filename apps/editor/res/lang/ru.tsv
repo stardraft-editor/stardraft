@@ -11271,3 +11271,64 @@ Starts the wait time of the player, as the classic action Wait. In an EUD trigge
 For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.	Для задержки используйте таймер: запустите его здесь, а следующие действия поместите в триггер с условием «Таймер».
 wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.	ждать 1000 миллисекунд: только для триггеров из других редакторов. Следующее действие выполняется сразу.
 On every trigger cycle	В каждом цикле триггеров
+There is no effect. Add one in Definitions.	Эффекта нет. Добавьте его в «Определениях».
+(an effect)	(эффект)
+effect	эффект
+Explosions and spells	Взрывы и заклинания
+All other images	Все остальные изображения
+What the effect takes of the 2500 sprites that the game has	Сколько из 2500 спрайтов игры занимает эффект
+ sprite	 спрайт
+Drag to where the image moves	Перетащите туда, куда движется изображение
+One	Один
+Show only the first frame	Показывать только первый кадр
+Play all frames	Воспроизводить все кадры
+Drag over several frames to play them	Протяните по нескольким кадрам, чтобы они воспроизводились
+The effect plays until a trigger hides it	Эффект идёт, пока триггер его не скроет
+Change image	Изменить изображение
+Change image…	Изменить изображение…
+, frames 	, кадры 
+Hide layer	Скрыть слой
+Delete layer	Удалить слой
+Duplicate layer	Дублировать слой
+An effect has at most 8 layers	В эффекте не больше 8 слоёв
+Move X	Сдвиг X
+Move Y	Сдвиг Y
+Frame time	Время кадра
+Pixels to the right of the effect's place	Пикселей вправо от места эффекта
+Pixels below the effect's place	Пикселей вниз от места эффекта
+How many pixels the image moves to the right	На сколько пикселей изображение сдвигается вправо
+How many pixels the image moves down	На сколько пикселей изображение сдвигается вниз
+How many game frames each picture shows	Сколько игровых кадров показывается каждая картинка
+Original	Исходный
+Half see-through	Полупрозрачный
+Shadow	Тень
+Flat yellow	Сплошной жёлтый
+Flat red	Сплошной красный
+Flat black	Сплошной чёрный
+Fireball	Огненный шар
+Ring of fire	Огненное кольцо
+Frost nova	Ледяная вспышка
+Lightning field	Поле молний
+Poison cloud	Ядовитое облако
+Dark portal	Тёмный портал
+Show an effect	Показать эффект
+Move an effect	Переместить эффект
+Hide an effect	Скрыть эффект
+show {effect} at {where}	показать {effect} в {where}
+move {effect} to {where}	переместить {effect} в {where}
+hide {effect}	скрыть {effect}
+Shows the effect at the center of the location, from its start.	Показывает эффект в центре локации с самого начала.
+An effect shows at one place at a time. If it already shows, it starts again at the new place.	Эффект виден только в одном месте. Если он уже показан, он начнётся заново в новом месте.
+show redBlast at Beacon: an explosion when a player gets to the beacon.	показать redBlast в Beacon: взрыв, когда игрок доходит до маяка.
+Moves the effect to the center of the location. It does not start again.	Перемещает эффект в центр локации. Он не начинается заново.
+move shield to Hero, in each frame: the effect follows the hero, when the location follows the hero too.	перемещать shield в Hero каждый кадр: эффект следует за героем, если локация тоже следует за ним.
+Hides the effect. A repeating effect shows until this block hides it.	Скрывает эффект. Повторяющийся эффект виден, пока этот блок его не скроет.
+hide shield: the hero's shield ends.	скрыть shield: щит героя исчезает.
+An effect (in Definitions).	Эффект (в «Определениях»).
+<1> is an effect, not a number	<1> — это эффект, а не число
+<1> needs EUD Turbo. Turn it on in the project settings	Для <1> нужен EUD Turbo. Включите его в настройках проекта
+<1> shows no image. Add a layer, or make one visible	<1> не показывает изображений. Добавьте слой или сделайте слой видимым
+<1>, layer <2>: the image has <3> frames, and the last one is frame <4>	<1>, слой <2>: в изображении <3> кадров, последний — кадр <4>
+<1>, layer <2>: a flat color shows only the frames 0 to <3>	<1>, слой <2>: сплошной цвет показывает только кадры от 0 до <3>
+The effects take <1> of the game's <2> units, and the map has <3>. Use fewer frames or layers	Эффекты занимают <1> из <2> юнитов игры, а на карте их <3>. Возьмите меньше кадров или слоёв
+The effects take <1> of the game's <2> units, and the map has <3>. Players can have fewer units	Эффекты занимают <1> из <2> юнитов игры, а на карте их <3>. У игроков может быть меньше юнитов

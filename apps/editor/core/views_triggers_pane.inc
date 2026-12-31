@@ -47,21 +47,22 @@ std::string trigShownSentence(const TriggerDef& d, const TriggerCall& call) {
     const auto vars = trigVariables();
     return trigSentence(d.shownSentence(call, &vars));
 }
-// A timer block that has no timer yet, also in the values: the project's first timer.
+// A timer or effect block that has no timer or effect yet, also in the values: the project's first one.
 void trigFillTimer(TriggerCall& call) {
-    std::function<const TriggerNode*(const TriggerNode&)> first = [&](const TriggerNode& n) -> const TriggerNode* {
-        if (n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Timer) return &n;
+    std::function<const TriggerNode*(const TriggerNode&, TriggerVariable::Kind)> first = [&](const TriggerNode& n, TriggerVariable::Kind kind) -> const TriggerNode* {
+        if (n.kind == TriggerNode::Kind::Variable && n.variable.kind == kind) return &n;
         for (const auto& c : n.children)
-            if (const TriggerNode* t = first(c)) return t;
+            if (const TriggerNode* t = first(c, kind)) return t;
         return nullptr;
     };
     if (const TriggerDef* d = TriggerDef::find(call.def); d && !d->own)
-        if (const int t = d->param("timer"); t >= 0 && t < int(call.args.size()) && call.args[size_t(t)].empty())
-            for (const auto& r : gTE.set.roots)
-                if (const TriggerNode* n = first(r)) {
-                    call.args[size_t(t)] = n->name;
-                    break;
-                }
+        for (const auto& [param, kind] : {std::pair{"timer", TriggerVariable::Kind::Timer}, std::pair{"effect", TriggerVariable::Kind::Effect}})
+            if (const int t = d->param(param); t >= 0 && t < int(call.args.size()) && call.args[size_t(t)].empty())
+                for (const auto& r : gTE.set.roots)
+                    if (const TriggerNode* n = first(r, kind)) {
+                        call.args[size_t(t)] = n->name;
+                        break;
+                    }
     for (auto& b : call.argBlocks)
         for (auto& v : b) trigFillTimer(v);
     if (auto* values = call.textValues())
@@ -119,7 +120,7 @@ inline std::vector<ListPickItem> trigVariableKindItems(bool groups) {
     for (const bool dat : {false, true}) {
         for (const std::string& type : TriggerSet::variableTypes())
             if (type != "Number" && type != "YesNo" && type != "UnitRef" && (type.rfind("Dat:", 0) == 0) == dat) items.push_back({trigParamTypeName(type), dat ? L"Game data" : L"One value", type});
-        if (!dat) kind(K::Unit, L"One value"), kind(K::Text, L"One value"), kind(K::Constant, L"One value"), kind(K::Timer, L"One value");
+        if (!dat) kind(K::Unit, L"One value"), kind(K::Text, L"One value"), kind(K::Constant, L"One value"), kind(K::Timer, L"One value"), kind(K::Effect, L"One value");
     }
     kind(K::Array, L"More values"), kind(K::PerPlayer, L"More values");
     if (groups) kind(K::UnitGroup, L"More values");
@@ -638,7 +639,7 @@ std::wstring trigValueText(const std::string& type, const std::string& v) {
     case TriggerPicker::UnitRef: return v.empty() ? tr(L"(a unit)") : !v.empty() && v[0] == '@' ? trigPickedUnitName(v) : trigUnitVariableText(v);
     case TriggerPicker::Variable:
         if (type == "UnitTarget" && !v.empty()) return trigUnitVariableText(v);
-        return v.empty() ? (type == "TimerTarget" ? tr(L"(a timer)") : tr(L"(a variable)")) : widen(v);
+        return v.empty() ? (type == "TimerTarget" ? tr(L"(a timer)") : type == "EffectTarget" ? tr(L"(an effect)") : tr(L"(a variable)")) : widen(v);
     case TriggerPicker::Sound: return v.empty() ? tr(L"(a sound)") : widen(fs::path(v).filename().string());
     case TriggerPicker::MusicTrack: return v.empty() ? tr(L"(a music track)") : L"\"" + widen(v) + L"\"";
     case TriggerPicker::DotImage: return v.empty() ? tr(L"(a dot image)") : L"\"" + widen(v) + L"\"";

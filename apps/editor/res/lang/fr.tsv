@@ -11270,3 +11270,64 @@ Starts the wait time of the player, as the classic action Wait. In an EUD trigge
 For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.	Pour un délai, utilisez un minuteur : lancez-le ici et mettez les actions suivantes dans un déclencheur avec la condition Minuteur.
 wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.	attendre 1000 millisecondes : seulement pour les déclencheurs d'autres éditeurs. L'action suivante s'exécute immédiatement.
 On every trigger cycle	À chaque cycle de déclencheurs
+There is no effect. Add one in Definitions.	Il n'y a pas d'effet. Ajoutez-en un dans Définitions.
+(an effect)	(un effet)
+effect	effet
+Explosions and spells	Explosions et sorts
+All other images	Toutes les autres images
+What the effect takes of the 2500 sprites that the game has	Ce que l'effet prend sur les 2500 sprites du jeu
+ sprite	 sprite
+Drag to where the image moves	Faites glisser jusqu'où l'image se déplace
+One	Une
+Show only the first frame	Afficher seulement la première trame
+Play all frames	Lire toutes les trames
+Drag over several frames to play them	Faites glisser sur plusieurs trames pour les lire
+The effect plays until a trigger hides it	L'effet se répète jusqu'à ce qu'un déclencheur le masque
+Change image	Changer l'image
+Change image…	Changer l'image…
+, frames 	, trames 
+Hide layer	Masquer le calque
+Delete layer	Supprimer le calque
+Duplicate layer	Dupliquer le calque
+An effect has at most 8 layers	Un effet a au plus 8 calques
+Move X	Dépl. X
+Move Y	Dépl. Y
+Frame time	Durée
+Pixels to the right of the effect's place	Pixels à droite de l'emplacement de l'effet
+Pixels below the effect's place	Pixels sous l'emplacement de l'effet
+How many pixels the image moves to the right	De combien de pixels l'image va vers la droite
+How many pixels the image moves down	De combien de pixels l'image descend
+How many game frames each picture shows	Pendant combien de trames du jeu chaque image s'affiche
+Original	Original
+Half see-through	À moitié transparent
+Shadow	Ombre
+Flat yellow	Jaune uni
+Flat red	Rouge uni
+Flat black	Noir uni
+Fireball	Boule de feu
+Ring of fire	Anneau de feu
+Frost nova	Nova de givre
+Lightning field	Champ de foudre
+Poison cloud	Nuage de poison
+Dark portal	Portail sombre
+Show an effect	Afficher un effet
+Move an effect	Déplacer un effet
+Hide an effect	Masquer un effet
+show {effect} at {where}	afficher {effect} à {where}
+move {effect} to {where}	déplacer {effect} vers {where}
+hide {effect}	masquer {effect}
+Shows the effect at the center of the location, from its start.	Affiche l'effet au centre de l'emplacement, depuis son début.
+An effect shows at one place at a time. If it already shows, it starts again at the new place.	Un effet s'affiche à un seul endroit à la fois. S'il est déjà affiché, il recommence au nouvel endroit.
+show redBlast at Beacon: an explosion when a player gets to the beacon.	afficher redBlast à Beacon : une explosion quand un joueur atteint la balise.
+Moves the effect to the center of the location. It does not start again.	Déplace l'effet au centre de l'emplacement. Il ne recommence pas.
+move shield to Hero, in each frame: the effect follows the hero, when the location follows the hero too.	déplacer shield vers Hero à chaque trame : l'effet suit le héros, si l'emplacement le suit aussi.
+Hides the effect. A repeating effect shows until this block hides it.	Masque l'effet. Un effet qui se répète reste affiché jusqu'à ce que ce bloc le masque.
+hide shield: the hero's shield ends.	masquer shield : le bouclier du héros prend fin.
+An effect (in Definitions).	Un effet (dans Définitions).
+<1> is an effect, not a number	<1> est un effet, pas un nombre
+<1> needs EUD Turbo. Turn it on in the project settings	<1> a besoin d'EUD Turbo. Activez-le dans les paramètres du projet
+<1> shows no image. Add a layer, or make one visible	<1> n'affiche aucune image. Ajoutez un calque, ou rendez-en un visible
+<1>, layer <2>: the image has <3> frames, and the last one is frame <4>	<1>, calque <2> : l'image a <3> trames, et la dernière est la trame <4>
+<1>, layer <2>: a flat color shows only the frames 0 to <3>	<1>, calque <2> : une couleur unie n'affiche que les trames 0 à <3>
+The effects take <1> of the game's <2> units, and the map has <3>. Use fewer frames or layers	Les effets prennent <1> des <2> unités du jeu, et la carte en a <3>. Utilisez moins de trames ou de calques
+The effects take <1> of the game's <2> units, and the map has <3>. Players can have fewer units	Les effets prennent <1> des <2> unités du jeu, et la carte en a <3>. Les joueurs peuvent avoir moins d'unités

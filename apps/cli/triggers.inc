@@ -122,7 +122,7 @@ TriggerVariable::Kind variableKind(const std::string& name) {
     if (const auto it = shorter.find(name); it != shorter.end()) return it->second;
     for (int k = 0; k < TriggerVariable::kKinds; ++k)
         if (name == TriggerVariable::kindLabel(TriggerVariable::Kind(k))) return TriggerVariable::Kind(k);
-    fail("kind must be one of: number, flag, per player, array, unit, constant, text, unit group, timer");
+    fail("kind must be one of: number, flag, per player, array, unit, constant, text, unit group, timer, effect");
 }
 // What a number, a constant, a list or a player array holds ("holds": "UnitType", "Location", "Dat:weapons"), with its default value.
 void readHolds(TriggerNode& n, const Json& op) {
@@ -155,6 +155,16 @@ Json nodeJson(const TriggerNode& n, const std::vector<int>& path) {
     if (n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Timer)
         o.add("unit", n.variable.timerFrames ? "f" : "s").add("end", n.variable.timerAgain ? "again" : "stop").add("start", n.variable.timerAtStart ? "map" : "trigger")
             .add("per", n.variable.timerEachPlayer ? "player" : "game");
+    if (n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Effect) {
+        Json layers = jarr();
+        for (const stardraft::EffectLayer& l : n.variable.layers) {
+            Obj x;
+            x.add("image", l.image).add("first", l.first).add("last", l.last).add("step", l.step).add("look", stardraft::effectLook(l.look).key).add("x", l.x).add("y", l.y);
+            x.add("moveX", l.moveX).add("moveY", l.moveY).add("start", l.start).add("length", l.length).add("hidden", !l.visible);
+            layers.items.push_back(x.j);
+        }
+        o.add("repeat", n.variable.effectRepeat).add("layers", layers);
+    }
     if (n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Unit) o.add("per", n.variable.unitEachPlayer ? "player" : "game");
     if (n.kind == TriggerNode::Kind::Trigger) {
         Json conds = jarr(), acts = jarr();
@@ -186,6 +196,23 @@ void readTimer(TriggerNode& n, const Json& op) {
     if (n.variable.kind == TriggerVariable::Kind::Unit) return set("per", n.variable.unitEachPlayer, "game", "player");
     set("unit", n.variable.timerFrames, "s", "f"), set("end", n.variable.timerAgain, "stop", "again");
     set("start", n.variable.timerAtStart, "trigger", "map"), set("per", n.variable.timerEachPlayer, "game", "player");
+}
+
+// An effect's layers (from the lowest to the top one) and whether it repeats, as triggers.json has them.
+void readEffect(TriggerNode& n, const Json& op) {
+    if (n.kind != TriggerNode::Kind::Variable || n.variable.kind != TriggerVariable::Kind::Effect) return;
+    n.variable.effectRepeat = op.boolean("repeat", n.variable.effectRepeat);
+    if (!op.get("layers")) return;
+    std::vector<stardraft::EffectLayer> layers;
+    for (const Json& j : arrayOf(op, "layers")) {
+        std::string looks;
+        bool known = !j.get("look");
+        for (const auto& l : stardraft::effectLooks()) looks += (looks.empty() ? "" : ", ") + std::string(l.key), known |= j.str("look") == l.key;
+        if (!known) fail("a layer's look is one of: " + looks);
+        layers.push_back(stardraft::readEffectLayer(j));
+    }
+    if (layers.size() > size_t(stardraft::kEffectLayers)) fail("an effect has at most " + std::to_string(stardraft::kEffectLayers) + " layers");
+    n.variable.layers = std::move(layers);
 }
 
 // The category index of a parent word: a number, or the category's name.
@@ -256,7 +283,7 @@ void applyTriggerOp(TriggerSet& set, const Json& op) {
             readHolds(n, op);
             if (op.get("initial")) n.variable.initial = textOf(op, "initial");
             if (op.get("size")) n.variable.size = int(num(op, "size"));
-            readTimer(n, op);
+            readTimer(n, op), readEffect(n, op);
         } else {
             n = TriggerSet::newTrigger(title);
             readOwn(set, n, op);
@@ -285,7 +312,7 @@ void applyTriggerOp(TriggerSet& set, const Json& op) {
         if (op.get("enabled")) n.enabled = op.boolean("enabled", true);
         readHolds(n, op);
         if (op.get("initial") && n.kind == TriggerNode::Kind::Variable) n.variable.initial = textOf(op, "initial");
-        readTimer(n, op);
+        readTimer(n, op), readEffect(n, op);
         if (op.get("conditions") || op.get("actions")) {
             if (n.kind != TriggerNode::Kind::Trigger) fail("only a trigger has conditions and actions");
             if (op.get("conditions")) {

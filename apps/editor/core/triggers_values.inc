@@ -89,6 +89,7 @@ std::vector<ListPickItem> trigVariableItems(const std::string& type) {
         if (type == "Flag" || type == "FlagTarget") fits = k == TriggerVariable::Kind::Flag;
         else if (type == "UnitTarget" || type == "UnitRef") fits = k == TriggerVariable::Kind::Unit;
         else if (type == "TimerTarget") fits = k == TriggerVariable::Kind::Timer;
+        else if (type == "EffectTarget") fits = k == TriggerVariable::Kind::Effect;
         else if (type == "UnitGroupTarget") fits = k == TriggerVariable::Kind::UnitGroup;
         else if (type == "TextTarget") fits = k == TriggerVariable::Kind::Text;
         else if (k == TriggerVariable::Kind::UnitGroup) fits = false;
@@ -479,7 +480,7 @@ void trigEditParam(TrigParamHit h) {
     case TriggerPicker::Variable: {
         auto items = trigVariableItems(typeName);
         if (items.empty()) {
-            setMessage(typeName == "TimerTarget" ? L"There is no timer. Add one in Definitions." : L"There is no variable of this kind. Right-click Definitions, then New variable.");
+            setMessage(typeName == "TimerTarget" ? L"There is no timer. Add one in Definitions." : typeName == "EffectTarget" ? L"There is no effect. Add one in Definitions." : L"There is no variable of this kind. Right-click Definitions, then New variable.");
             return;
         }
         got = trigPopList(L"Search variables", items, value, at, picked);

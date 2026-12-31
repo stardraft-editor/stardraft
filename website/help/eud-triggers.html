@@ -33,6 +33,18 @@
 <p>The condition <a href="#cond-timer">Timer</a> with ends is true in the one trigger cycle in which the time is over. In a number, the name of a timer is its seconds left. In a text, {waveTimer} shows the seconds left and {waveTimer:m} shows minutes and seconds (1:05).</p>
 <p><strong>Example:</strong> a timer waveTimer of 30 seconds that repeats. A trigger in On every trigger cycle with the condition timer waveTimer ends creates the next wave of enemies.</p>
 <p><strong>Watch out:</strong> turn on EUD Turbo on the Project page for timers shorter than 31 frames (1.3 seconds) and for frames passed. A project with a timer does not save in older versions of StarDraft.</p>
+<h2 id="effects">Effects</h2>
+<p>An effect is images of the game in layers, for example a red explosion under a rising flame. Select Definitions, then New variable and Effect. Start with one of the ready-made effects or with Add image.</p>
+<ul>
+<li><strong>Layers</strong>: up to 8. The first one in the list is on top. Drag a layer to change the order.</li>
+<li><strong>Color</strong>: the original colors, see-through, a shadow, blue, white, or one flat color.</li>
+<li><strong>Frames</strong>: click a frame for a still picture, or drag over several to play them. A flat color can show only the frames 0 to 16.</li>
+<li><strong>Place</strong>: drag the layer in the preview. Drag its round handle to make it move while it shows.</li>
+<li><strong>Timeline</strong>: drag a bar to change when the layer starts, and its ends to change how long it shows.</li>
+<li><strong>Repeat</strong>: the effect plays until a trigger hides it.</li>
+</ul>
+<p>The actions <a href="#act-effectshow">Show an effect</a>, <a href="#act-effectmove">Move an effect</a> and <a href="#act-effecthide">Hide an effect</a> use it in the game.</p>
+<p><strong>Watch out:</strong> effects need EUD Turbo, on the Project page. Each frame of each layer takes one of the 2500 sprites that the game has, for the whole game: the number is at the top right. A project with an effect does not open in older versions of StarDraft.</p>
 <h2 id="conditions">Conditions</h2>
 <p>A condition is true or false. A trigger runs its actions when its conditions are true.</p>
 <p><strong>Units by type</strong>: <a href="#cond-bring">Units at a location</a>, <a href="#cond-command">Units owned</a>, <a href="#cond-unitcount">Unit count</a>, <a href="#cond-commandmost">Most units owned</a>, <a href="#cond-commandmostat">Most units at a location</a>, <a href="#cond-commandleast">Fewest units owned</a>, <a href="#cond-commandleastat">Fewest units at a location</a>.</p>
@@ -893,6 +905,7 @@
 <p><strong>Text and screen</strong>: <a href="#act-brightness">Screen brightness</a>, <a href="#act-showtext">Display text</a>, <a href="#act-text-set">Set a text variable</a>, <a href="#act-text-add">Add to a text variable</a>, <a href="#act-text-clear">Clear a text variable</a>, <a href="#act-clearmessages">Clear the messages</a>, <a href="#act-objectives">Set mission objectives</a>, <a href="#act-playsound">Play a sound</a>, <a href="#act-portrait">Talking portrait</a>, <a href="#act-transmission">Transmission</a>, <a href="#act-mute">Mute unit speech</a>, <a href="#act-unmute">Unmute unit speech</a>, <a href="#act-centerview">Center the camera</a>, <a href="#act-camerafollow">Center the camera on a unit</a>, <a href="#act-cameranearest">Center the camera on the nearest unit</a>, <a href="#act-camerapan">Pan the camera</a>, <a href="#act-camerashake">Shake the camera</a>, <a href="#act-musicplay">Play music</a>, <a href="#act-musicstop">Stop the music</a>, <a href="#act-trackplay">Play music track</a>, <a href="#act-trackstop">Stop the music track</a>, <a href="#act-trackpause">Pause the music track</a>, <a href="#act-trackresume">Resume the music track</a>, <a href="#act-stars">Stars in space</a>, <a href="#act-scrolllock">Scroll lock</a>, <a href="#act-ping">Minimap ping</a>, <a href="#act-lb-control">Leaderboard: units owned</a>, <a href="#act-lb-controlat">Leaderboard: units at a location</a>, <a href="#act-lb-kills">Leaderboard: kills</a>, <a href="#act-lb-resources">Leaderboard: resources</a>, <a href="#act-lb-score">Leaderboard: score</a>, <a href="#act-lb-greed">Leaderboard: greed</a>, <a href="#act-lb-goalkills">Leaderboard: kills toward a goal</a>, <a href="#act-lb-goalscore">Leaderboard: score toward a goal</a>, <a href="#act-lb-computers">Leaderboard: computer players</a>, <a href="#act-lb-goalcontrol">Leaderboard: units owned toward a goal</a>, <a href="#act-lb-goalcontrolat">Leaderboard: units at a location toward a goal</a>, <a href="#act-lb-goalresources">Leaderboard: resources toward a goal</a>, <a href="#act-unitname">Rename a unit type</a>, <a href="#act-unitnamevar">Rename a unit type with a variable</a>, <a href="#act-settbl">Change a game text</a>.</p>
 <p><strong>Keyboard and mouse</strong>: <a href="#act-locmouse">Move a location to the mouse</a>, <a href="#act-share">Share a local value</a>, <a href="#act-qgc-rightclick">Right-click as a player</a>, <a href="#act-qgc-select">Select a unit as a player</a>, <a href="#act-qgc-train">Train as a player</a>, <a href="#act-qgc-ping">Ping the minimap as a player</a>, <a href="#act-qgc-pause">Pause as a player</a>, <a href="#act-qgc-resume">Resume as a player</a>.</p>
 <p><strong>Game</strong>: <a href="#act-damagemult">Damage against a unit size</a>, <a href="#act-gamespeed">Set the game speed</a>, <a href="#act-victory">Victory</a>, <a href="#act-defeat">Defeat</a>, <a href="#act-draw">Draw</a>, <a href="#act-pausegame">Pause the game</a>, <a href="#act-unpausegame">Resume the game</a>, <a href="#act-setmemory">Change memory</a>, <a href="#act-prop-unittype">Change a unit type's stats</a>, <a href="#act-prop-weapon">Change a weapon's stats</a>, <a href="#act-prop-upgrade">Change an upgrade's stats</a>, <a href="#act-prop-tech">Change a technology's stats</a>, <a href="#act-prop-flingy">Change a flingy's movement</a>, <a href="#act-prop-sprite">Change a sprite's settings</a>, <a href="#act-prop-image">Change an image's settings</a>, <a href="#act-prop-order">Change an order's settings</a>, <a href="#act-nextscenario">Set the next map</a>, <a href="#act-wireframe">Change a unit type's wireframe</a>, <a href="#act-setdeathsx">Set deaths (bits)</a>, <a href="#act-setmemoryx">Set memory (bits)</a>, <a href="#act-btnreplace">Replace a button</a>, <a href="#act-unitbuttons">Change a unit type's button set</a>, <a href="#act-refreshbuttons">Refresh the buttons</a>.</p>
+<p><strong>Effects</strong>: <a href="#act-effectshow">Show an effect</a>, <a href="#act-effectmove">Move an effect</a>, <a href="#act-effecthide">Hide an effect</a>.</p>
 <h3 id="act-ifthen">If</h3>
 <p><em>If</em></p>
 <p>Runs Then when all its conditions are true. If / else also has blocks for when they are not.</p>
@@ -2514,6 +2527,33 @@
 <p><em>Refresh the buttons</em></p>
 <p><strong>Advanced.</strong> Makes the game draw the command card again, so a button change shows immediately. It creates a Kakaru for Player 12 at Anywhere for a moment, as EUD Editor 3 does with an Interceptor.</p>
 <p><strong>Example:</strong> refresh the buttons: show a button change immediately on the open command card.</p>
+<h3 id="act-effectshow">Show an effect</h3>
+<p><em>Show <em>[effect]</em> at <em>[where]</em></em></p>
+<p>Shows the effect at the center of the location, from its start.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[effect]</strong> (effect): The effect to show: a variable of the kind effect in Definitions.</li>
+<li><strong>[where]</strong> (location, default: Anywhere): The location whose center the effect shows at.</li>
+</ul>
+<p><strong>Example:</strong> show redBlast at Beacon: an explosion when a player gets to the beacon.</p>
+<p><strong>Watch out:</strong> An effect shows at one place at a time. If it already shows, it starts again at the new place.</p>
+<h3 id="act-effectmove">Move an effect</h3>
+<p><em>Move <em>[effect]</em> to <em>[where]</em></em></p>
+<p>Moves the effect to the center of the location. It does not start again.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[effect]</strong> (effect): The effect to move: a variable of the kind effect in Definitions.</li>
+<li><strong>[where]</strong> (location, default: Anywhere): The location whose center the effect moves to.</li>
+</ul>
+<p><strong>Example:</strong> move shield to Hero, in each frame: the effect follows the hero, when the location follows the hero too.</p>
+<h3 id="act-effecthide">Hide an effect</h3>
+<p><em>Hide <em>[effect]</em></em></p>
+<p>Hides the effect. A repeating effect shows until this block hides it.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[effect]</strong> (effect): The effect to hide: a variable of the kind effect in Definitions.</li>
+</ul>
+<p><strong>Example:</strong> hide shield: the hero's shield ends.</p>
 <h2 id="values">Values</h2>
 <p>A value block gives a number from the game. Put it in a number value of another block.</p>
 <p><strong>Units by type</strong>: <a href="#val-countat">Unit count at a location</a>, <a href="#val-selcount">Selected unit count</a>, <a href="#val-locx">Location center X</a>, <a href="#val-locy">Location center Y</a>, <a href="#val-locdistance">Distance between two locations</a>, <a href="#val-pointdistance">Distance between two points</a>, <a href="#val-locangle">Direction between two locations</a>.</p>

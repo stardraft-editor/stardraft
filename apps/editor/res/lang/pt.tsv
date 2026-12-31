@@ -11271,3 +11271,64 @@ Starts the wait time of the player, as the classic action Wait. In an EUD trigge
 For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.	Para um atraso, use um temporizador: inicie-o aqui e coloque as próximas ações em um gatilho com a condição Temporizador.
 wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.	esperar 1000 milissegundos: só para gatilhos de outros editores. A próxima ação é executada imediatamente.
 On every trigger cycle	A cada ciclo de gatilhos
+There is no effect. Add one in Definitions.	Não há efeito. Adicione um em Definições.
+(an effect)	(um efeito)
+effect	efeito
+Explosions and spells	Explosões e feitiços
+All other images	Todas as outras imagens
+What the effect takes of the 2500 sprites that the game has	O que o efeito usa dos 2500 sprites do jogo
+ sprite	 sprite
+Drag to where the image moves	Arraste até onde a imagem se move
+One	Um
+Show only the first frame	Mostrar só o primeiro quadro
+Play all frames	Reproduzir todos os quadros
+Drag over several frames to play them	Arraste sobre vários quadros para reproduzi-los
+The effect plays until a trigger hides it	O efeito se repete até que um gatilho o oculte
+Change image	Trocar imagem
+Change image…	Trocar imagem…
+, frames 	, quadros 
+Hide layer	Ocultar camada
+Delete layer	Excluir camada
+Duplicate layer	Duplicar camada
+An effect has at most 8 layers	Um efeito tem no máximo 8 camadas
+Move X	Mover X
+Move Y	Mover Y
+Frame time	Duração
+Pixels to the right of the effect's place	Pixels à direita do lugar do efeito
+Pixels below the effect's place	Pixels abaixo do lugar do efeito
+How many pixels the image moves to the right	Quantos pixels a imagem se move para a direita
+How many pixels the image moves down	Quantos pixels a imagem se move para baixo
+How many game frames each picture shows	Por quantos quadros do jogo cada imagem aparece
+Original	Original
+Half see-through	Semitransparente
+Shadow	Sombra
+Flat yellow	Amarelo liso
+Flat red	Vermelho liso
+Flat black	Preto liso
+Fireball	Bola de fogo
+Ring of fire	Anel de fogo
+Frost nova	Nova de gelo
+Lightning field	Campo de raios
+Poison cloud	Nuvem venenosa
+Dark portal	Portal sombrio
+Show an effect	Mostrar um efeito
+Move an effect	Mover um efeito
+Hide an effect	Ocultar um efeito
+show {effect} at {where}	mostrar {effect} em {where}
+move {effect} to {where}	mover {effect} para {where}
+hide {effect}	ocultar {effect}
+Shows the effect at the center of the location, from its start.	Mostra o efeito no centro do local, desde o início.
+An effect shows at one place at a time. If it already shows, it starts again at the new place.	Um efeito aparece em um só lugar por vez. Se já aparece, recomeça no novo lugar.
+show redBlast at Beacon: an explosion when a player gets to the beacon.	mostrar redBlast em Beacon: uma explosão quando um jogador chega ao sinalizador.
+Moves the effect to the center of the location. It does not start again.	Move o efeito para o centro do local. Ele não recomeça.
+move shield to Hero, in each frame: the effect follows the hero, when the location follows the hero too.	mover shield para Hero a cada quadro: o efeito segue o herói se o local também o seguir.
+Hides the effect. A repeating effect shows until this block hides it.	Oculta o efeito. Um efeito que se repete aparece até que este bloco o oculte.
+hide shield: the hero's shield ends.	ocultar shield: o escudo do herói termina.
+An effect (in Definitions).	Um efeito (em Definições).
+<1> is an effect, not a number	<1> é um efeito, não um número
+<1> needs EUD Turbo. Turn it on in the project settings	<1> precisa do EUD Turbo. Ative-o nas configurações do projeto
+<1> shows no image. Add a layer, or make one visible	<1> não mostra nenhuma imagem. Adicione uma camada ou torne uma visível
+<1>, layer <2>: the image has <3> frames, and the last one is frame <4>	<1>, camada <2>: a imagem tem <3> quadros, e o último é o quadro <4>
+<1>, layer <2>: a flat color shows only the frames 0 to <3>	<1>, camada <2>: uma cor lisa só mostra os quadros 0 a <3>
+The effects take <1> of the game's <2> units, and the map has <3>. Use fewer frames or layers	Os efeitos usam <1> das <2> unidades do jogo, e o mapa tem <3>. Use menos quadros ou camadas
+The effects take <1> of the game's <2> units, and the map has <3>. Players can have fewer units	Os efeitos usam <1> das <2> unidades do jogo, e o mapa tem <3>. Os jogadores podem ter menos unidades

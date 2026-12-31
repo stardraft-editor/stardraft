@@ -257,7 +257,24 @@ def eud_page(data, pdocs):
            '<p><strong>Example:</strong> a timer waveTimer of 30 seconds that repeats. A trigger in On every trigger cycle with the '
            'condition timer waveTimer ends creates the next wave of enemies.</p>',
            '<p><strong>Watch out:</strong> turn on EUD Turbo on the Project page for timers shorter than 31 frames (1.3 seconds) and '
-           'for frames passed. A project with a timer does not save in older versions of StarDraft.</p>']
+           'for frames passed. A project with a timer does not save in older versions of StarDraft.</p>',
+           '<h2 id="effects">Effects</h2>',
+           '<p>An effect is images of the game in layers, for example a red explosion under a rising flame. Select Definitions, then '
+           'New variable and Effect. Start with one of the ready-made effects or with Add image.</p>',
+           '<ul>',
+           '<li><strong>Layers</strong>: up to 8. The first one in the list is on top. Drag a layer to change the order.</li>',
+           '<li><strong>Color</strong>: the original colors, see-through, a shadow, blue, white, or one flat color.</li>',
+           '<li><strong>Frames</strong>: click a frame for a still picture, or drag over several to play them. A flat color can show only '
+           'the frames 0 to 16.</li>',
+           '<li><strong>Place</strong>: drag the layer in the preview. Drag its round handle to make it move while it shows.</li>',
+           '<li><strong>Timeline</strong>: drag a bar to change when the layer starts, and its ends to change how long it shows.</li>',
+           '<li><strong>Repeat</strong>: the effect plays until a trigger hides it.</li>',
+           '</ul>',
+           '<p>The actions <a href="#act-effectshow">Show an effect</a>, <a href="#act-effectmove">Move an effect</a> and '
+           '<a href="#act-effecthide">Hide an effect</a> use it in the game.</p>',
+           '<p><strong>Watch out:</strong> effects need EUD Turbo, on the Project page. Each frame of each layer takes one of the 2500 sprites '
+           'that the game has, for the whole game: the number is at the top right. A project with an effect does not open in older '
+           'versions of StarDraft.</p>']
     for kind, title, intro in KINDS:
         cats = [c["category"] for c in data["categories"] if c["kind"] == kind]
         mine = [b for b in blocks if b["kind"] == kind]

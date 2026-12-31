@@ -392,7 +392,7 @@ inline std::vector<ListPickItem> valuePopInsertItems(const ValuePopSpec& spec) {
     if (spec.inPlayerLoop) items.push_back({L"current player", L"This loop", "current player"});
     for (const auto& [name, node] : trigVariables()) {
         const auto k = node->variable.kind;
-        if (k == TriggerVariable::Kind::Unit || node->variable.holds == "Switch" || node->variable.holds.rfind("Property:", 0) == 0) continue;
+        if (k == TriggerVariable::Kind::Unit || k == TriggerVariable::Kind::Effect || node->variable.holds == "Switch" || node->variable.holds.rfind("Property:", 0) == 0) continue;
         if (k == TriggerVariable::Kind::Timer) {  // its three values (the last one is a value from the game)
             items.push_back({widen(name) + tr(L": seconds left"), L"Timers", name});
             items.push_back({widen(name) + tr(L": minutes and seconds left"), L"Timers", name + ":m"});

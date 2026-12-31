@@ -111,6 +111,7 @@ struct Gen {
     std::map<const TriggerNode*, int> timerCounters;  // the timers whose frames or seconds passed are used: each one's first counter
     int timerValues = 0;                              // values that a timer block keeps in a constant (tl<n>, tc<n>): their numbers
     int unitLoops = 0;    // For each unit depth
+    bool effects = false; // the map has effects: the unit loops pass over the units that make and move them
     int playerLoops = 0;  // For each player depth
     // Own blocks. In one, "the current player" is the player of the block that uses it: the use asks for For each player.
     bool inDefinition = false;
@@ -995,6 +996,7 @@ struct Gen {
         };
         if (type == "Flag" || type == "FlagTarget") return var.kind == TriggerVariable::Kind::Flag ? code : wrong("flag");
         if (type == "TimerTarget") return var.kind == TriggerVariable::Kind::Timer ? code : wrong("timer");
+        if (type == "EffectTarget") return var.kind == TriggerVariable::Kind::Effect ? code : wrong("effect");
         if (type == "UnitTarget") {
             if (var.kind != TriggerVariable::Kind::Unit) return wrong("unit variable");
             const UnitVariable u = unitVariable(v);
@@ -1932,11 +1934,11 @@ struct Gen {
         // A unit loop's test of the unit `cu`: one unit type, or a group (Men, Buildings, Factories: the bit of the unit
         // type's Staredit Group Flags in units.dat, as the game's own triggers read a group); "" for Any unit.
         auto unitFilter = [&](const std::string& cu) -> std::string {
-            const std::string unit = raw(c, *d, "unit");
-            if (unit == "Any unit" || unit == "229") return {};
+            const std::string unit = raw(c, *d, "unit"), own = effects ? "sd_fxOwns(" + cu + ".ptr) == 0" : "", also = effects ? own + " && " : "";
+            if (unit == "Any unit" || unit == "229") return own;
             const char* flag = unit == "Men" || unit == "230" ? "Men" : unit == "Buildings" || unit == "231" ? "Building" : unit == "Factories" || unit == "232" ? "Factory" : nullptr;
-            if (flag) return cu + ".unitType.groupFlags." + flag;  // units.dat's group flags
-            return cu + ".unitType == " + arg(c, *d, "unit");
+            if (flag) return also + cu + ".unitType.groupFlags." + flag;  // units.dat's group flags
+            return also + cu + ".unitType == " + arg(c, *d, "unit");
         };
         if (id == "act.cameranearest") {
             const std::string n = std::to_string(++nearestCameras), cu = "cn" + n, nx = "nx" + n, ny = "ny" + n, nd = "nd" + n, ux = "ux" + n, uy = "uy" + n;
@@ -2006,6 +2008,9 @@ struct Gen {
             --counters, --loops;
             return "foreach (" + v + " : EUDLoopRange(" + from + ", (" + to + ") + 1)) {" + tag + "\n" + b + "}\n";
         }
+        if (id == "act.effecthide") return "sd_fxHide(" + target(c, d->param("effect"), "EffectTarget", raw(c, *d, "effect")) + ");" + tag + "\n";
+        if (id == "act.effectshow" || id == "act.effectmove")
+            return std::string(id == "act.effectshow" ? "sd_fxShow(" : "sd_fxPlace(") + target(c, d->param("effect"), "EffectTarget", raw(c, *d, "effect")) + ", " + arg(c, *d, "where") + ");" + tag + "\n";
         if (id == "act.once") return "once {" + tag + "\n" + body(c, 0) + "}\n";
         if (id == "act.local") {  // only on the current player's own computer (IsUserCP): for what only they see or hear
             // Every computer runs the same game: one that changes the game alone (units, resources, locations,

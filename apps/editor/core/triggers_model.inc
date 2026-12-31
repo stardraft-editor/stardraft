@@ -425,7 +425,7 @@ std::string trigTypeBaseName(const std::string& type) {
 
 // `what`: the value of an item of trigVariableKindItems.
 void trigAddVariable(const std::vector<int>& at, const std::string& what) {
-    static const char* bases[] = {"number", "flag", "perPlayer", "list", "unit", "CONSTANT", "text", "units", "timer"};
+    static const char* bases[] = {"number", "flag", "perPlayer", "list", "unit", "CONSTANT", "text", "units", "timer", "effect"};
     static_assert(std::size(bases) == TriggerVariable::kKinds, "a name for each kind of variable");
     TriggerNode* n = gTE.set.at(at);
     if (!n) return;

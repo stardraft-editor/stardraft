@@ -8,7 +8,47 @@ namespace stardraft {
 
 int TriggerSet::cost(const TriggerNode& t, int units) { return Gen::cost(t.conditions, units) + Gen::cost(t.actions, units); }
 
+// Who owns the pieces of the effects: a player slot that nobody plays (the last one), so that no player gets units.
+int triggerEffectPlayer(const TriggerMapInfo& map) {
+    for (int p = 7; p >= 0; --p)
+        if (!map.playerActive[p]) return p;
+    return 7;
+}
+
 namespace {
+void effectIssues(const TriggerNode& n, const TriggerMapInfo& map, bool turbo, std::vector<TriggerIssue>& issues) {
+    const auto add = [&](TriggerIssue::Level level, const std::string& text) { issues.push_back({level, &n, nullptr, -1, text}); };
+    if (!turbo) add(TriggerIssue::Level::Error, n.name + " needs EUD Turbo. Turn it on in the project settings");
+    if (!effectPieces(n.variable.layers)) add(TriggerIssue::Level::Warning, n.name + " shows no image. Add a layer, or make one visible");
+    for (size_t k = 0; k < n.variable.layers.size(); ++k) {
+        const EffectLayer& l = n.variable.layers[k];
+        if (!l.visible) continue;
+        const std::string layer = n.name + ", layer " + std::to_string(k + 1) + ": ";
+        const int frames = map.imageFrames ? map.imageFrames(l.image) : 0;
+        if (frames && l.last >= frames)
+            add(TriggerIssue::Level::Error, layer + "the image has " + std::to_string(frames) + " frames, and the last one is frame " + std::to_string(frames - 1));
+        else if (effectLook(l.look).color >= 0 && l.last >= kEffectFlatFrames)
+            add(TriggerIssue::Level::Error, layer + "a flat color shows only the frames 0 to " + std::to_string(kEffectFlatFrames - 1));
+    }
+}
+// All effects of a map share the game's 2500 sprites with the map's units, shots and explosions.
+void effectTotalIssues(const std::vector<const TriggerNode*>& effects, const TriggerMapInfo& map, std::vector<TriggerIssue>& issues) {
+    int pieces = 0;
+    for (const TriggerNode* n : effects) pieces += effectPieces(n->variable.layers);
+    if (!pieces) return;
+    bool all = true;
+    for (int p = 0; p < 8; ++p) all &= map.playerActive[p];
+    if (all && map.known)
+        issues.push_back({TriggerIssue::Level::Warning, effects.back(), nullptr, -1,
+                          "The map has 8 players, so Player 8 owns the invisible Scourge that moves the effects. It counts as a unit in Command and Bring"});
+    const int sprites = pieces + int(map.units.size());
+    if (sprites <= kEffectSprites / 2) return;
+    const bool over = sprites > kEffectSprites;
+    issues.push_back({over ? TriggerIssue::Level::Error : TriggerIssue::Level::Warning, effects.back(), nullptr, -1,
+                      "The effects take " + std::to_string(pieces) + " of the game's " + std::to_string(kEffectSprites) + " sprites, and the map has " + std::to_string(map.units.size()) +
+                          (over ? ". Use fewer frames or layers" : ". Units, shots and explosions need sprites too")});
+}
+
 // The code without its marks, and the block of each line (see Gen::mark).
 std::string stripMarks(const std::string& code, const std::vector<TriggerCodeLine>& marks, std::vector<TriggerCodeLine>* lines) {
     std::string out;
@@ -564,9 +604,10 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         return std::any_of(roots.begin(), roots.end(), inNode);
     };
     std::vector<TimerDecl> timers;
+    std::vector<EffectDecl> effects;
     // Variables (Definitions), in tree order.
     std::string decls, constDecls;
-    std::vector<const TriggerNode*> timerNodes;
+    std::vector<const TriggerNode*> timerNodes, effectNodes;
     std::string textStarts;  // the text variables' default texts, set at the start for every player
     std::set<std::string> seen;
     std::function<void(const TriggerNode&)> declare = [&](const TriggerNode& n) {
@@ -587,6 +628,15 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                 if (!t.atStart && !timerStarted(n.name))
                     issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, "No trigger starts " + n.name + ". Add the action Start, or set Starts to at map start"});
                 timers.push_back(t), timerNodes.push_back(&n);
+                return;
+            }
+            if (n.variable.kind == TriggerVariable::Kind::Effect) {  // (with the others: trigger_effects.h)
+                EffectDecl d;
+                d.name = n.name, d.comment = g.nodeMark(n), d.repeat = n.variable.effectRepeat, d.layers = n.variable.layers;
+                std::istringstream lines(n.comment);
+                for (std::string line; std::getline(lines, line);) d.comment += "// " + line + "\n";
+                effectIssues(n, map, options.turbo, issues);
+                effects.push_back(d), effectNodes.push_back(&n);
                 return;
             }
             const std::string code = triggerVariableCode(n.name), holds = TriggerSet::paramFixed(n.variable.holds) ? "" : n.variable.holds;
@@ -689,6 +739,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                 textStarts += "    " + code + ".insert(0, " + quote(n.variable.initial) + ");\n    " + code + ".append(\"\");\n";
                 break;
             }
+            case TriggerVariable::Kind::Effect:
             case TriggerVariable::Kind::Timer: break;  // (above)
             case TriggerVariable::Kind::UnitGroup: {  // how many, then each unit's address and its slot's generation
                 const int room = std::clamp(n.variable.size, 1, 1700);
@@ -701,7 +752,10 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         for (const auto& c : n.children) declare(c);
     };
     for (const auto& r : roots) declare(r);
+    g.effects = !effects.empty();
     const TimerCode timer = timerCode(timers);
+    const EffectCode effect = effectCode(effects, triggerEffectPlayer(map));
+    effectTotalIssues(effectNodes, map, issues);
     for (size_t i = 0; i < timers.size(); ++i)
         if (timer.counter[i] >= 0) g.timerCounters[timerNodes[i]] = timer.counter[i];
     // Triggers: one function each, called in tree order from the category's hook.
@@ -960,6 +1014,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     if (!constDecls.empty()) out += "// Constants\n" + constDecls + "\n";
     if (!decls.empty()) out += "// Variables\n" + decls + "\n";
     if (!timer.declarations.empty()) out += timer.declarations + "\n";
+    if (!effect.declarations.empty()) out += effect.declarations + "\n";
     // Keys and mouse buttons the triggers read: euddraft's MSQC plugin fills these (Build writes its [MSQC] lines).
     if (const std::string inputs = msqcDeclarations(stripMarks(functions + calls[1] + calls[2])); !inputs.empty())
         out += "// Keyboard and mouse (sent to every player by euddraft's MSQC plugin; msqc_Here: this computer only)\n" + inputs + "\n";
@@ -1038,7 +1093,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     out += std::string(g.musicTracks ? "    sd_music.sd_musicLoad();\n" : "") + unitStarts + timer.starts + calls[1] + "}\n\n";
     const bool mouse = (functions + calls[1] + calls[2]).find("msqc_Mouse") != std::string::npos;
     out += "function afterTriggerExec() {\n" + std::string(mouse ? "    msqc_keepMouse();\n" : "") + chatCycle + g.perCycle +
-           (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + timer.cycle + calls[2] + "}\n";
+           (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + timer.cycle + calls[2] + effect.cycle + "}\n";
     if (!g.copies.empty()) {
         mergeCopyIssues(g);
         for (auto& m : g.marks) {

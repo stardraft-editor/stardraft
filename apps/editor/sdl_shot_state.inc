@@ -89,6 +89,7 @@ std::string shotTriggersState() {
     const TriggerNode* n = trigSelectedNode();
     if (!n) return "triggers: nothing selected";
     std::string s = "triggers: \"" + n->name + "\"";
+    if (EffectPageView::effect()) return s + "; " + gSdlEffectPage.state();
     if (n->kind != TriggerNode::Kind::Trigger) return s + " (" + std::to_string(n->children.size()) + " in it)";
     auto list = [&](const char* what, const std::vector<TriggerCall>& blocks) {
         s += std::string("; ") + std::to_string(blocks.size()) + " " + what + ":";

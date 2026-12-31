@@ -115,6 +115,11 @@ TrigPaneView gSdlTrigPane(gSdlTrigPaneHost);
 TrigInfoView gSdlTrigInfo(gSdlTrigPaneHost);
 TrigCodeView gSdlTrigCode;  // the code pane (View > Show the code, the pane's </> button)
 
+EffectPageView gSdlEffectPage;  // an effect in place of the pane (core/views_effect.inc)
+bool sdlTrigPickAt(const std::wstring& title, std::vector<ListPickItem> items, const std::string& current, draw::Point at, std::string& out,
+                   std::function<draw::Bitmap*(const ListPickItem&, int)> pictures = {});
+void sdlTrigPopup(draw::View& from, draw::Point at, const std::vector<kit::MenuItem>& items, const std::wstring& pane);
+
 // --- The workspace's view: the tree, the splitter, the pane (with its bar) and the info strip --------------------------
 
 class SdlTriggersWorkspace final : public draw::View {
@@ -123,6 +128,13 @@ public:
         add(gTrigTree, {0, 0, 0, 0});
         add(paneFrame_, {0, 0, 0, 0});
         add(gSdlTrigInfo, {0, 0, 0, 0});
+        add(gSdlEffectPage, {0, 0, 0, 0});
+        gSdlEffectPage.setVisible(false);
+        gSdlEffectPage.pickImage = [](std::vector<ListPickItem> items, const std::string& current, draw::Point at, std::string& out) {
+            const draw::Point o = gSdlEffectPage.origin();
+            return sdlTrigPickAt(L"Search images", std::move(items), current, {o.x + at.x, o.y + at.y}, out, effectpage::imagePicture);
+        };
+        gSdlEffectPage.showMenu = [](draw::Point at, std::vector<kit::MenuItem> items) { sdlTrigPopup(gSdlEffectPage, at, items, L"the effect"); };
         add(gSdlTrigCode, {0, 0, 0, 0});
         gSdlTrigCode.setVisible(false);
     }
@@ -141,6 +153,9 @@ public:
         paneFrame_.setFrame({tw + gap, top, pr, std::max(top + 1, pb - ih)});
         gSdlTrigInfo.setFrame({tw + gap, std::max(top, pb - ih), pr, pb});
         gSdlTrigInfo.setVisible(ih > 0);
+        const bool effect = EffectPageView::effect() != nullptr;
+        gSdlEffectPage.setFrame({tw + gap, top, pr, std::max(top + 1, pb)});
+        gSdlEffectPage.setVisible(effect), paneFrame_.setVisible(!effect);
         if (below) gSdlTrigCode.setFrame({tw + gap, pb + gap, std::max(tw + gap + 1, w), std::max(pb + gap + 1, h)});  // (a 5 px gap: its splitter)
         else gSdlTrigCode.setFrame({w - cw + gap, top, std::max(w - cw + gap + 1, w), std::max(top + 1, h)});
         gSdlTrigCode.setVisible(code);
@@ -160,6 +175,11 @@ public:
             c.text({scale(36), 0, width() - scale(12), top}, notice_, kDim, draw::kMiddle | draw::kEllipsis);
             c.fill({0, top - 1, width(), top}, kBorder);
         }
+    }
+    // The selection or the set changed: an effect has its own page.
+    void effectChanged() {
+        if ((EffectPageView::effect() != nullptr) != gSdlEffectPage.visible()) place();
+        if (gSdlEffectPage.visible()) gSdlEffectPage.refresh();
     }
     // The session started or ended: the line shows or goes.
     void lockChanged() {
@@ -225,7 +245,7 @@ void sdlTriggersLockChanged() { gSdlTriggers.lockChanged(); }
 
 // --- What the core asks of this program (core/triggers_model.inc) ------------------------------------------------------
 
-void trigPaneRepaint() { gSdlTrigPane.invalidate(), sdlClassicLayoutChanged(); }  // (also core/dock_prefs.inc: trigZoomReset)
+void trigPaneRepaint() { gSdlTrigPane.invalidate(), gSdlTriggers.effectChanged(), sdlClassicLayoutChanged(); }  // (also core/dock_prefs.inc: trigZoomReset)
 void trigInfoRepaint() {
     gSdlTrigInfo.invalidate();
 }
@@ -305,14 +325,17 @@ draw::Point sdlTrigPanePoint(draw::Point at) {
     return {o.x + at.x, o.y + at.y};
 }
 // The list picker with each entry's icon (the units, the .dat entries, a set's buttons), as the Windows showListPicker.
-bool sdlTrigPickAt(const std::wstring& title, std::vector<ListPickItem> items, const std::string& current, draw::Point at, std::string& out) {
+bool sdlTrigPickAt(const std::wstring& title, std::vector<ListPickItem> items, const std::string& current, draw::Point at, std::string& out,
+                   std::function<draw::Bitmap*(const ListPickItem&, int)> pictures) {
     if (gPopShot.wanted) {  // (a snapshot: the picker shows in the picture, sdl_popshot.inc)
         auto v = std::make_unique<ListPickView>(title, std::move(items), current);
+        v->pictureOf = std::move(pictures);
         const draw::Point size = v->outerSize();
         popShotTake(std::move(v), at, size);
         return false;
     }
     ListPickView v(title, std::move(items), current);
+    v.pictureOf = std::move(pictures);
     const bool picked = runListPick(v, at);
     if (v.advance()) gSdlTrigAdvance = v.advance();
     if (picked) out = v.result();
@@ -489,6 +512,7 @@ void sdlTrigSelect(const std::string& node, const std::string& action) {
         gTP.focus = {}, gTP.focus.ref.index = -1;
     }
     gSdlTriggers.place();
+    gSdlEffectPage.hold(-1, action.empty() ? -1 : std::atoi(action.c_str()));  // (an effect stands still; --trigsel: its layer)
 }
 // After a frame (the pane's hit areas are made as it paints): the selected block's first value is focused.
 void sdlTrigFocusFirstValue() {

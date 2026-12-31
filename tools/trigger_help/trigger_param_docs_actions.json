@@ -711,5 +711,16 @@
   },
   "act.returncond": {
     "value": "The result of the condition."
+  },
+  "act.effectshow": {
+    "effect": "The effect to show: a variable of the kind effect in Definitions.",
+    "where": "The location whose center the effect shows at."
+  },
+  "act.effectmove": {
+    "effect": "The effect to move: a variable of the kind effect in Definitions.",
+    "where": "The location whose center the effect moves to."
+  },
+  "act.effecthide": {
+    "effect": "The effect to hide: a variable of the kind effect in Definitions."
   }
 }

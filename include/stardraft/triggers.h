@@ -6,9 +6,12 @@
 // how it is picked and checked. The set builds to epScript (generate) and is checked on every edit (check).
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
+
+#include "stardraft/trigger_effects.h"
 
 namespace stardraft {
 
@@ -218,8 +221,8 @@ const TriggerProperty* triggerCallProperty(const TriggerDef& d, const std::vecto
 struct TriggerVariable {
     // (New kinds go at the end: the editor lists them in this order.)
     // Text: a text of the map's own (its value, kept as a string in the map; shown with {name:s}).
-    enum class Kind { Number, Flag, PerPlayer, Array, Unit, Constant, Text, UnitGroup, Timer } kind = Kind::Number;
-    static constexpr int kKinds = 9;
+    enum class Kind { Number, Flag, PerPlayer, Array, Unit, Constant, Text, UnitGroup, Timer, Effect } kind = Kind::Number;
+    static constexpr int kKinds = 10;
     int size = 8;              // arrays; unit groups: how many units they hold at most; texts: the most letters (bytes)
     static constexpr int kTextRoom = 218, kTextRoomMax = 2000;  // a text's default and largest maximum length
     std::string sizeConstant;  // arrays: the constant giving the size ("" = size)
@@ -240,6 +243,9 @@ struct TriggerVariable {
     bool timerAtStart = true;     // it starts at map start, else when a trigger starts it
     bool timerEachPlayer = false;  // one for each player, else one for the whole game
     static constexpr const char* kTimerLength = "10";  // a new timer's length (seconds)
+    // Effect: images of the game in layers, the first one lowest (trigger_effects.h).
+    std::vector<EffectLayer> layers;
+    bool effectRepeat = false;  // it starts again when it ends, until a trigger hides it
     static const char* kindLabel(Kind k);
 };
 
@@ -283,12 +289,18 @@ struct TriggerMapInfo {
     std::vector<uint8_t> unitNotMade;    // by id: 1 for a type that the game's Create units does not make (units.dat in use)
     int playerForce[8] = {};             // force (0-3) of players 1-8
     bool playerActive[8] = {};           // human or computer
+    std::function<int(int)> imageFrames;  // how many frames an image has (0: not known; empty: no game data)
     bool known = false;                  // false: no map to check names against
     std::vector<std::string> aiScripts;  // the IDs of the project's AI scripts (aiscripts.json)
     // The AI scripts that need Run an AI script at a location (a town script, ...): the game's by name, the project's by ID.
     std::vector<std::string> aiAtLocation;
     std::string aiKeep = "all";  // which game scripts the map's AI script file keeps (aiscript::keepKey; with no project scripts: all)
 };
+// A layer of an effect from its JSON form (triggers.json, the command line): a number out of range becomes the nearest one.
+struct Json;
+EffectLayer readEffectLayer(const Json& j);
+// The player (0 to 7) that the pictures of the effects belong to: their player colors are this one's.
+int triggerEffectPlayer(const TriggerMapInfo& map);
 
 struct TriggerIssue {
     enum class Level { Info, Warning, Error } level = Level::Warning;
@@ -333,7 +345,7 @@ struct TriggerCostFix {
 // The file (triggers.json) is the source of the triggers; its format is kept stable.
 class TriggerSet {
 public:
-    static constexpr int kFormatVersion = 9;  // 4: values can be value blocks; 5: timers; 6: more types of parameters; 7: typed and local variables; 8: a unit variable with one unit for each player; 9: a list whose items have their own default values
+    static constexpr int kFormatVersion = 10;  // 4: values can be value blocks; 5: timers; 6: more types of parameters; 7: typed and local variables; 8: a unit variable with one unit for each player; 9: a list whose items have their own default values; 10: effects
     // The version that this set is saved as: 5 only with a timer in it, 6 only with a parameter that is not a number, a player,
     // a unit type, a location or a unit, 7 only with a typed or a local variable, 8 only with a unit for each player, 9 only with a list item's own default value, so that an older StarDraft still opens the
     // others.

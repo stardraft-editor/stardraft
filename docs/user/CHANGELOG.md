@@ -6,6 +6,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### Triggers and briefings
 
+- Triggers: make your own effects from the images of the game. Add a variable of the kind Effect in Definitions, blend images in layers, give each one a color, a place and a movement, and see the result as it plays, in HD or SD. The new actions Show an effect, Move an effect and Hide an effect use it in the game. Effects need EUD Turbo.
 - Briefing: a sound of Play sound or Transmission has a play button, as in triggers.
 - Briefing: the times below a long timeline no longer cover each other. A last text that stays for hours no longer makes the other blocks too small to see.
 - Triggers: the warning icon of a condition or an action no longer covers its text.

@@ -1,0 +1,79 @@
+#pragma once
+
+// The epScript of the triggers' effects (a variable of the kind Effect): images of the game, blended in layers and shown
+// at a place. It knows nothing of blocks or files, so a test can use it alone.
+//
+// A picture of an effect (a "piece") is a sprite with no unit. At map start a unit is made with the layer's image, its sprite
+// is taken, and the unit dies with a spare one. Nothing updates the sprite again, so its frame and its color stay, no command
+// of an animation script runs, and no trigger finds it. One unit, the carrier, has a piece's sprite for the moment of a Move
+// Unit, and so moves it. Hidden pieces wait in the map's bottom left corner, behind the minimap.
+//
+// Two scripts of the game are used, never the image's own: an attack or death script deals damage, makes sprites or deletes
+// its image. Both have only the animations Init and Death, so the image must not play others: "Use Full Iscript" is off
+// while the piece is made. The .dat values that a piece needs are put back before anything else runs.
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace stardraft {
+
+// How a layer is drawn: with a draw function of images.dat, or in one flat color.
+enum class EffectLook { Original, Half, Shadow, Blue, White, Yellow, Red, Black };
+struct EffectLookInfo {
+    EffectLook look;
+    const char* key;    // in triggers.json
+    const char* label;  // in the editor
+    int draw;           // the draw function (-1: the image's own)
+    int color;          // a flat color's number: the frames its script runs (-1: no flat color)
+    uint32_t rgb;       // a flat color, 0xRRGGBB
+};
+// In the order of the enum. The flat colors and their numbers are as Remastered 1.23.10 draws them, in HD and in SD
+// (docs/dev/in-game-checks.md): colors of the palette that all tilesets have (166, 98, 0). Number 3 is not the
+// same in each game, 4 and 5 are black, and from 6 on it is gold in one game and dark green in another.
+const std::vector<EffectLookInfo>& effectLooks();
+const EffectLookInfo& effectLook(EffectLook look);
+
+struct EffectLayer {
+    int image = 213;          // images.dat
+    int first = 0, last = 0;  // its frames: one, or an animation that goes on again while the layer shows
+    int step = 2;             // how many game frames each of them shows
+    EffectLook look = EffectLook::Original;
+    int x = 0, y = 0;            // from the effect's place, in pixels
+    int moveX = 0, moveY = 0;    // how far it moves while it shows
+    int start = 0, length = 24;  // when it shows, in game frames
+    bool visible = true;
+    bool operator==(const EffectLayer&) const = default;
+};
+inline constexpr int kEffectLayers = 8;        // at most: each has a height of its own above the ground
+inline constexpr int kEffectFlatFrames = 17;   // a flat color shows the frames 0 to 16 (the frame is the unit's direction)
+inline constexpr int kEffectMaxFrames = 2400;  // an effect's length, about 100 seconds
+inline constexpr int kEffectSprites = 2500;  // what the game has for the whole map
+
+int effectLength(const std::vector<EffectLayer>& layers);  // game frames, visible layers only
+int effectPieces(const std::vector<EffectLayer>& layers);  // the sprites it takes
+// The layer's frame at a time of the effect (-1: it does not show), and its place.
+int effectFrameAt(const EffectLayer& l, int time);
+void effectPlaceAt(const EffectLayer& l, int time, int& x, int& y);
+
+struct EffectDecl {
+    std::string name;     // "bigBlast": the constant v_bigBlast
+    std::string comment;  // lines before its constant, each with its end
+    bool repeat = false;
+    std::vector<EffectLayer> layers;
+};
+struct EffectCode {
+    std::string declarations;  // empty without effects
+    std::string cycle;         // in afterTriggerExec
+};
+// `player`: who owns the carrier, 0 to 7 (Create Unit makes no unit for Player 12).
+EffectCode effectCode(const std::vector<EffectDecl>& effects, int player);
+
+struct EffectTemplate {
+    const char* name;
+    bool repeat;
+    std::vector<EffectLayer> layers;
+};
+const std::vector<EffectTemplate>& effectTemplates();
+
+}  // namespace stardraft

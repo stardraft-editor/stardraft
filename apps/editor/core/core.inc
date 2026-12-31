@@ -147,6 +147,7 @@
 #include "views_timeline.inc"  // View > Panels > Timeline: the history as a strip under the map, to and fro, and its playback
 #include "views_triggers_help.inc"  // the block help page, the code pane, the build errors' line map
 #include "views_value_pop.inc"
+#include "views_effect.inc"  // an effect of the triggers: its layers, its frames and its timeline, with the preview (EffectPageView)
 #include "triggers_values.inc"  // the Triggers pane's values: which pop-out each one opens, Tab, the value block's menu
 #include "units_list.inc"  // View > Panels > Unit list: the units of the map, in the left column of the Unit properties window (Discord feedback #126)
 #include "views_unit_props.inc"

@@ -112,6 +112,7 @@ inline ListPickRows listPickRows(const std::vector<ListPickItem>& items, const s
 namespace listPickLayout {
 constexpr int kW = 380, kPad = 8, kSearchH = 30;  // the window's width; the margin; the search row's height
 constexpr int kRowH = 28, kIconRowH = 34;          // a row's height (with icons)
+constexpr int kPictureRowH = 52, kPictureRows = 10;  // with large pictures (pictureOf), and the rows that show then
 constexpr int kMaxRows = 14, kFooterH = 44;        // the rows that show at most; the multi-pick's OK and Cancel row
 constexpr int kListInset = 4;                      // the list's margin at the left, the right and the bottom
 constexpr int kBarW = 17;                          // the native list's scroll bar (the rows end where they ended)
@@ -177,13 +178,16 @@ public:
     // The picture of an item with one (iconDat and icon): the program's picture of that entry (empty: none).
     std::function<draw::Image(const ListPickItem&)> iconOf = [](const ListPickItem& it) { return it.iconDat.empty() ? draw::Image{} : listPickPicture(it.iconDat, it.icon); };
 
+    // A large picture of an item, `px` pixels square, in place of its icon (set it before the picker opens; none: the icons).
+    std::function<draw::Bitmap*(const ListPickItem&, int px)> pictureOf;
+
     // The window's outer size (its border is the host's).
     draw::Point outerSize() const {
         using namespace listPickLayout;
         std::set<std::wstring> sections;
         for (const auto& it : items_)
             if (!it.section.empty()) sections.insert(it.section);
-        const int rows = std::min<int>(kMaxRows, int(items_.size() + sections.size()));
+        const int rows = std::min<int>(pictureOf ? kPictureRows : kMaxRows, int(items_.size() + sections.size()));
         const int h = 3 * scale(kPad) + scale(kSearchH) + std::max(2, rows) * rowH() + scale(6) + footerH();
         return {scale(kW), h};
     }
@@ -336,12 +340,14 @@ public:
 
 private:
     int rowH() const {
+        if (pictureOf) return scale(listPickLayout::kPictureRowH);
         const bool icons = std::any_of(items_.begin(), items_.end(), [](const ListPickItem& i) { return i.icon >= 0 && !isPlayer(i); });
         return scale(icons ? listPickLayout::kIconRowH : listPickLayout::kRowH);
     }
     static bool isPlayer(const ListPickItem& i) { return i.icon >= 0 && i.iconDat == "players"; }
     // Where the names start: after the pictures or the players' colors when any row has one, so all names line up.
     int nameX() const {
+        if (pictureOf) return scale(listPickLayout::kPictureRowH + 4);
         bool color = false;
         for (const ListPickItem& i : items_)
             if (i.icon >= 0 && !isPlayer(i)) return scale(34);
@@ -456,7 +462,10 @@ private:
         }
         const ListPickItem& it = items_[size_t(idx)];
         int x = r.left + scale(10);
-        if (isPlayer(it)) {
+        if (pictureOf) {
+            const int s = r.height() - scale(4);
+            if (draw::Bitmap* b = pictureOf(it, s)) c.bitmap(*b, {0, 0, b->width(), b->height()}, {x, r.top + scale(2), x + s, r.top + scale(2) + s});
+        } else if (isPlayer(it)) {
             const int s = scale(12), y = (r.top + r.bottom - s) / 2;
             c.fill({x, y, x + s, y + s}, playerSwatch(it.icon));
         } else if (it.icon >= 0 && iconOf) {

@@ -34,7 +34,7 @@ map-inspector-units map-inspector-location map-inspector-doodads map-selection-b
 data-table data-triggers-quickadd map-dyntrig map-dyntrig-units map-timeline map-timeline-past map-history
 map-sim-mining map-sim-mining-panel map-sim-bar map-simreport-mining map-simreport-rush symmetry-options-panel
 symmetry-options-live map-layers-shot map-options-menu help-index help-page changelog assets-media-lists map-help-quick
-timers-form typed-form typed-list own-params heroes-form map-find-command html-view map-players-races map-props-players
+timers-form typed-form typed-list own-params effect-page heroes-form map-find-command html-view map-players-races map-props-players
 map-rect-variants map-custom-terrain""".split()
 # A name that says only where the click was: the page or the window, not the part.
 GENERAL = re.compile(r"^(the .*(workspace|page|pages|panel|list)|StarDraft 2|the map|Program options)$", re.I)

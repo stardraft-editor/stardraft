@@ -913,6 +913,38 @@ Users:
   condition in a While loop; Ends in On map start; and without EUD Turbo a length below 31 frames, or frames passed. EUD Turbo changes
   the problems only, never the code. In Run local block a timer action has the warning of the variables (TRG-97).
 
+### Effects
+
+An effect is images of the game, blended in layers and shown at a place. What the game draws was looked at in Remastered
+1.23.10 (`docs/dev/in-game-checks.md`, "Effects"); a rule that was not has "not checked" there.
+
+- TRG-256: An effect is a kind of variable: up to 8 layers from the lowest to the top one, and whether it repeats. A layer has an
+  image, its frames (one, or a range that plays in a loop, each for the same number of game frames), a look, a place from the
+  effect's place, how far it moves while it shows, when it starts and how long it shows, and whether it is visible. A value out
+  of range in a file loads as the nearest one, an unknown look as Original. A set with an effect saves as version 10.
+- TRG-257: An effect lasts until its last visible layer ends. It takes one sprite for each frame of each visible
+  layer, for the whole game. A frame that two layers show counts twice.
+- TRG-258: Show an effect starts it at the middle of a location, also when it shows already. Move an effect changes its place and not its
+  time. Hide an effect hides it at once. An effect that does not repeat hides itself at its end. An effect is in one place at a time.
+- TRG-259: No animation script of an image runs, because an attack or death script deals damage, makes sprites or deletes its image.
+  Each picture is a sprite with no unit, so Kill, Remove, Bring and the unit loops never reach it. At map start a unit is made
+  with the script 193 (flat colors) or 203 (the other looks), its sprite is taken, and the unit dies with a spare sprite. One
+  invisible Scourge moves the pictures: For each unit passes over it, and it is made again when a trigger removes it. Each .dat
+  value that a picture needs is put back before the triggers go on, and the two locations used for the moves too. The Scourge
+  belongs to the last player slot that nobody plays. Hidden pictures wait in the map's bottom left corner, behind the minimap
+  panel: a very large one shows its edge there.
+- TRG-260: Errors: an effect without EUD Turbo; a frame that the image does not have; a flat color with a frame past 16 (the frame
+  is the unit's direction); all effects and the map's units together over 2500 sprites; an effect block in Run local block
+  (a desync). Warnings: an effect with no image; more than half of the 2500 sprites; a map with 8 players (Player 8 then owns
+  the Scourge). The frames are those of the project's images.dat.
+- TRG-261: An effect shows its own page in place of the trigger pane. The stage shows it on the map's terrain, in the map view's
+  graphics (SD, HD2, HD or Carbot), as it plays; an effect that does not repeat plays again after a short pause. A click selects the top
+  layer there, a drag moves the selected layer (or, when it is not under the mouse, the top layer there), and the handle sets where it moves. A drag is one undo step, and Esc cancels it. Other keys do nothing during a drag.
+- TRG-262: A new layer of an image that does not turn plays its frames (at most 24). Another one is a still picture. A flat color
+  limits the frames to 0 to 16, on the page too. An effect with no layer shows the ready-made effects.
+- TRG-263: A flat color keeps how see-through a glowing image is. The preview draws an image as the .dat files say, with the project's
+  edits, and in the color of the player that the pictures belong to.
+
 ## 3. Invariants
 
 - TRG-I1: The same triggers always generate byte-identical epScript.
@@ -983,6 +1015,8 @@ Classic triggers and settings:
 - `apps/editor/core/views_crigs.inc`: Cosmonarchy command rows (see `mods.md`).
 
 EUD blocks:
+- `include/stardraft/trigger_effects.h`, `src/trigger_effects.cpp`: the code of the effects, the looks and the ready-made effects.
+- `apps/editor/core/views_effect.inc`: the page of an effect (EffectPageView) and its pictures.
 - `include/stardraft/trigger_timers.h`, `src/trigger_timers.cpp`: the code of the timer variables (tables, helper functions, the lines of each
   cycle); `tools/timer_check.py` runs that code against an exact model (Python 3.12 and eudplib, by hand)
 - `include/stardraft/triggers.h`, `src/triggers.cpp`: types, properties, block library access, model, file, expressions.
@@ -1048,7 +1082,7 @@ Other files of this area:
   code for each tier, checker samples (one for each check, T.5), picked units (T.10), cost and fixes (T.8), the line
   map (T.1), the debug build (T.5), container effects (T.11), templates (T.9), renames, the file round trip, older
   versions, unknown content, MSQC lines, the blocks' points, the uses of a location or a unit and the point's text
-  (TRG-137, TRG-139). With an install and a map it builds with euddraft.
+  (TRG-137, TRG-139), the effects (TRG-256 to TRG-260). With an install and a map it builds with euddraft.
 - `tools/tests/classic_trigger_test.cpp`: every map of a corpus reads and writes back the same bytes, every entry has a
   sentence, list operations, batches (R23), the uses of a location (TRG-139), and the project migration (L.4).
 - `tools/tests/dynamic_triggers_test.cpp`: LangUMS's test programs (`tools/tests/data/langums`) with LangUMS's IR,

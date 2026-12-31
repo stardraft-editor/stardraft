@@ -60,7 +60,7 @@ static std::set<std::string> schemaFacts() {
         }
     for (const auto& t : choiceTypes)
         for (const auto& c : triggerType(t)->choices) f.insert("choice " + t + " " + c.code);
-    for (const char* k : {"number", "flag", "perplayer", "array", "unit", "constant", "text", "unitgroup", "timer"}) f.insert(std::string("variable ") + k);
+    for (const char* k : {"number", "flag", "perplayer", "array", "unit", "constant", "text", "unitgroup", "timer", "effect"}) f.insert(std::string("variable ") + k);
     for (const char* c : {"definitions", "map_start", "trigger_cycle"}) f.insert(std::string("category ") + c);
     for (int v : {4, 6, 7, 8, TriggerSet::kFormatVersion}) f.insert("format " + std::to_string(v));  // (4: a set without a timer)
     return f;
@@ -151,7 +151,7 @@ static void listItemTests(const TriggerMapInfo& map, const fs::path& dir) {
     check(text.find("const v_sizes = EUDArray(list(0, 8, 0));") != std::string::npos, "one item of a list of numbers");
     std::string error;
     TriggerSet back;
-    check(s.formatVersion() == TriggerSet::kFormatVersion && s.save(dir / "items.json", error) && back.load(dir / "items.json", error) && back.text() == s.text() &&
+    check(s.formatVersion() == 9 && s.save(dir / "items.json", error) && back.load(dir / "items.json", error) && back.text() == s.text() &&
               triggerItemValue(back.roots[0].children[0].variable, 2) == "0" && triggerItemValue(back.roots[0].children[0].variable, 1).empty(),
           "the items' values are kept in the file (version 9)");
     // The size comes from a constant: values past the end wait in the file until the list grows.
@@ -578,6 +578,129 @@ static void timerTests(const fs::path& dir) {
                 for (int i = 0; i < n; ++i) v.push_back({"t" + std::to_string(i), "", "100 seconds", 100000, true, false, false, counted});
                 writeTimerCase(out / ("cost_" + std::to_string(n) + (counted ? "_counted.eps" : ".eps")), v);
             }
+    }
+}
+
+// The effects (docs/spec/triggers.md, TRG-256 on): the file, the time of a layer, the problems and the code.
+static void effectTests(const fs::path& dir) {
+    using Kind = TriggerVariable::Kind;
+    const auto has = [](const std::string& code, const std::string& part) { return code.find(part) != std::string::npos; };
+    EffectLayer a, b;
+    a.image = 213, a.last = 8, a.step = 2, a.length = 18, a.look = EffectLook::Red, a.x = -20, a.moveY = -40;
+    b.image = 215, b.first = b.last = 3, b.look = EffectLook::Half, b.start = 6, b.length = 30, b.visible = true;
+    const auto project = [&](std::vector<TriggerCall> actions) {
+        TriggerSet s;
+        s.roots[0].children = {TriggerSet::newVariable("blast", Kind::Effect)};
+        s.roots[0].children[0].variable.layers = {a, b}, s.roots[0].children[0].variable.effectRepeat = true;
+        TriggerNode t = TriggerSet::newTrigger("T");
+        t.conditions = {make("cond.always")}, t.actions = std::move(actions);
+        s.roots[2].children.push_back(t);
+        return s;
+    };
+    const auto block = [](const char* id, std::vector<std::string> args) {
+        TriggerCall c = make(id);
+        for (size_t i = 0; i < args.size(); ++i) c.args[i] = args[i];
+        return c;
+    };
+    std::vector<TriggerIssue> is;
+    std::string err;
+    {  // TRG-256: the file
+        const TriggerSet s = project({});
+        check(s.formatVersion() == TriggerSet::kFormatVersion && has(s.text(), "\"version\": 10"), "a set with an effect saves as version 10");
+        TriggerSet back;
+        const bool loads = s.save(dir / "effects.json", err) && back.load(dir / "effects.json", err);
+        check(loads && back.text() == s.text() && back.roots[0].children[0].variable.layers == s.roots[0].children[0].variable.layers && back.roots[0].children[0].variable.effectRepeat,
+              "a set with an effect loads and saves the same");
+        std::string odd = s.text();
+        for (const auto& [from, to] : {std::pair<std::string, std::string>{"\"image\": 213", "\"image\": 5000"}, {"\"length\": 18", "\"length\": -4"}, {"\"look\": \"red\"", "\"look\": \"later\""}})
+            if (const size_t at = odd.find(from); at != std::string::npos) odd.replace(at, from.size(), to);
+        std::ofstream(dir / "effects_odd.json", std::ios::binary) << odd;
+        TriggerSet o;
+        check(o.load(dir / "effects_odd.json", err), "an effect with values out of range loads");
+        const EffectLayer& l = o.roots[0].children[0].variable.layers.at(0);
+        check(l.image == 998 && l.length == 1 && l.look == EffectLook::Original, "a layer's values out of range become the nearest ones, an unknown look the original");
+    }
+    {  // TRG-257: when a layer shows, which frame, and where; what an effect takes
+        check(effectLength({a, b}) == 36 && effectPieces({a, b}) == 10, "an effect ends with its last layer, and takes a sprite for each frame of each layer");
+        check(effectFrameAt(a, 0) == 0 && effectFrameAt(a, 3) == 1 && effectFrameAt(a, 17) == 8 && effectFrameAt(a, 18) == -1 && effectFrameAt(b, 5) == -1 && effectFrameAt(b, 6) == 3, "a layer's frame at a time");
+        int x = 0, y = 0;
+        effectPlaceAt(a, 9, x, y);
+        check(x == -20 && y == -20, "a layer is half its way at half its time");
+        EffectLayer hidden = b;
+        hidden.visible = false;
+        check(effectLength({a, hidden}) == 18 && effectPieces({a, hidden}) == 9, "a hidden layer takes no time and no sprites");
+        bool safe = true;
+        for (const auto& t : effectTemplates())
+            for (const auto& l : t.layers) safe &= l.last >= l.first && (effectLook(l.look).color < 0 || l.last < kEffectFlatFrames);
+        check(safe && !effectTemplates().empty(), "the ready-made effects have frames that their colors can show");
+    }
+    {  // TRG-258, TRG-259: the code
+        TriggerSet s = project({block("act.effectshow", {"blast", "1"}), block("act.effectmove", {"blast", "1"}), block("act.effecthide", {"blast"})});
+        const std::string code = s.generate({}, is);
+        for (const auto& i : is) std::printf("      %s\n", i.message.c_str());
+        check(is.empty(), "an effect that triggers show, move and hide has no problems");
+        for (const char* line : {"const v_blast = 0;", "sd_fxShow(v_blast, ", "sd_fxPlace(v_blast, ", "sd_fxHide(v_blast);", "    sd_fxCycle();\n"}) check(has(code, line), std::string("the effects' code has ") + line);
+        const size_t cycle = code.find("sd_fxCycle();"), after = code.find("function afterTriggerExec()");
+        check(after != std::string::npos && cycle > after, "the effects run once in each trigger cycle, after the triggers");
+        // Only the two scripts without attacks, sounds or deletes run, and what a piece changes in the .dat values is put back.
+        const size_t at = code.find("const sd_fxScript = EUDArray(list(");
+        std::string scripts = at == std::string::npos ? "" : code.substr(at + 34, code.find("))", at) - at - 34);
+        check(scripts == "193, 193, 193, 193, 193, 193, 193, 193, 193, 203, 203, 289", "an effect runs only the scripts 193, 203 and 289 (its death never ends): " + scripts);
+        for (const char* value : {"0x666264", "0x669E28 + image", "0x66E860 + image", "0x66C150 + image", "0x66D4D8 + image", "0x66061F", "0x66317F", "0x57F1DC"}) {
+            const std::string bytes = std::string("bwrite(") + value + ",", words = std::string("wwrite(") + value + ",";
+            int writes = 0;
+            for (const std::string& w : {bytes, words})
+                for (size_t k = code.find(w); k != std::string::npos; k = code.find(w, k + 1)) ++writes;
+            check(writes == 2, std::string("a piece puts back the value at ") + value);
+        }
+        // The unit loops pass over the units of the effects; a set without effects has no such test.
+        TriggerSet loop = project({make("act.foreachunit")});
+        const std::string each = loop.generate({}, is);
+        check(has(each, "sd_fxOwns(cu1.ptr) == 0"), "For each unit passes over the units of the effects");
+        loop.roots[0].children.clear();
+        check(!has(loop.generate({}, is), "sd_fx"), "For each unit has no test for effects without effects");
+        TriggerSet none;
+        check(!has(none.generate({}, is), "sd_fx"), "a set without effects has no code of them");
+    }
+    {  // TRG-260: the problems
+        const auto problems = [&](const TriggerSet& s, const TriggerMapInfo& map, bool turbo = true) {
+            is.clear();
+            TriggerBuildOptions o;
+            o.turbo = turbo;
+            s.generate(map, is, o);
+            std::string all;
+            for (const auto& i : is) all += (i.level == TriggerIssue::Level::Error ? "error: " : "warning: ") + i.message + "\n";
+            return all;
+        };
+        TriggerSet s = project({});
+        TriggerMapInfo map;
+        check(has(problems(s, map, false), "error: blast needs EUD Turbo"), "an effect without EUD Turbo is an error");
+        map.imageFrames = [](int image) { return image == 213 ? 5 : 10; };
+        check(has(problems(s, map), "error: blast, layer 1: the image has 5 frames"), "a frame past the image's last one is an error");
+        map.imageFrames = nullptr;
+        s.roots[0].children[0].variable.layers[0].last = 17;
+        check(has(problems(s, map), "error: blast, layer 1: a flat color shows only the frames 0 to 16"), "a flat color with a frame past 16 is an error");
+        s.roots[0].children[0].variable.layers.clear();
+        check(has(problems(s, map), "warning: blast shows no image"), "an effect with no image is a warning");
+        EffectLayer big = b;
+        big.first = 0, big.last = 999;
+        s.roots[0].children[0].variable.layers = {big, big};
+        check(has(problems(s, map), "warning: The effects take 2000 of the game's 2500 sprites"), "effects that take over half of the sprites are a warning");
+        s.roots[0].children[0].variable.layers = {big, big, big};
+        check(has(problems(s, map), "error: The effects take 3000"), "effects that take more sprites than the game has are an error");
+        s.roots[0].children[0].variable.layers = {b};
+        map.known = true;
+        for (bool& p : map.playerActive) p = true;
+        check(has(problems(s, map), "warning: The map has 8 players"), "a map with 8 players is a warning");
+        s.roots[0].children.clear();
+        check(!has(problems(s, map), "8 players"), "a map with 8 players and no effects has no warning");
+        TriggerCall local = make("act.local");
+        local.lists[0] = {block("act.effectshow", {"blast", "1"})};
+        check(has(problems(project({local}), {}), "error: "), "an effect in Run local is an error (a desync)");
+        TriggerCall sum = block("act.effecthide", {"score"});
+        TriggerSet wrong = project({sum});
+        wrong.roots[0].children.push_back(TriggerSet::newVariable("score", Kind::Number));
+        check(has(problems(wrong, {}), "error: "), "a number is no effect");
     }
 }
 
@@ -3263,6 +3386,7 @@ H1: 00
         check(mapPointText(5, 6) == "5, 6", "a point's text is \"x, y\"");
     }
     timerTests(dir);
+    effectTests(dir);
     std::printf("%d failures\n", failures);
     return failures ? 1 : 0;
 }
