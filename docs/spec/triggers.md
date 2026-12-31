@@ -951,7 +951,7 @@ An effect is images of the game, blended in layers and shown at a place. What th
   before; on a cross, all four arms go on together. A copy has the layer's frames, look, movement and length. Copies are at one
   height, and the lower one on the screen is on top.
 - TRG-265: The page shows nothing of patterns until a layer has one. The layer's right-click menu gives the patterns and their
-  keys: 0 for none, 1 to 5 for a pattern, ] and [ for more and fewer copies. With a pattern, the stage has a handle for its size
+  keys: 0 for none, 1 to 5 for a pattern, + and - for more and fewer copies. With a pattern, the stage has a handle for its size
   and angle (it snaps to each 45 degrees, and waits at the stage's edge when the pattern reaches farther), and the fields Copies
   and Delay show. In a number field these keys type. When the right side is higher than the page, the wheel scrolls it.
 - TRG-266: Show an effect in a direction turns it: 0 is up (as the effect is made), 64 right, 128 down, 192 left, in 32 steps. The

@@ -366,8 +366,9 @@ public:
         case Key('S'): addSound({(stage_.left + stage_.right) / 2, stage_.bottom}, time_); return true;
         case Key::Comma: turnTo(facing_ - 4); return true;
         case Key::Period: turnTo(facing_ + 4); return true;
-        case Key::RightBracket: addCopies(1); return true;
-        case Key::LeftBracket: addCopies(-1); return true;
+        case Key::Plus:  // (keys that every layout has without AltGr; = is the + of a US keyboard without Shift)
+        case Key::Equals: addCopies(1); return true;
+        case Key::Minus: addCopies(-1); return true;
         default: return false;
         }
     }
@@ -516,6 +517,10 @@ private:
         const TriggerNode* n = effect();
         for (int i = 0; n && audible_ && i < int(n->variable.effectSounds.size()); ++i)
             if (n->variable.effectSounds[size_t(i)].start == time) hear(i);
+    }
+    // A menu's item that opens a list: after the menu closed (it would stay behind the list).
+    void later(std::function<void()> fn) {
+        if (host()) host()->timer(1, std::move(fn));
     }
     void removeLayer(int k) {
         change([&](TriggerVariable& v) {
@@ -1094,7 +1099,7 @@ private:
         };
         for (const auto& [r, i] : marks_)
             if (r.contains(p)) {
-                item(L"Change sound\x2026", UiIcon::Sound, [this, i, p] { changeSound(i, p); });
+                item(L"Change sound\x2026", UiIcon::Sound, [this, i, p] { later([this, i, p] { changeSound(i, p); }); });
                 item(L"Play sound", UiIcon::Play, [this, i] { hear(i); });
                 items.emplace_back().separator = true;
                 item(L"Delete sound", UiIcon::Delete, [this, i] {
@@ -1105,7 +1110,7 @@ private:
         // For the whole effect: also where there is no layer.
         const int when = time0_.contains(p) && p.x >= timeLeft_ ? int(std::lround((p.x - timeLeft_) / timeScale_)) : time_;
         const auto whole = [&] {
-            item(L"Add sound\x2026", UiIcon::Sound, [this, p, when] { addSound(p, when); }, n->variable.effectSounds.size() < size_t(stardraft::kEffectSounds), L"S");
+            item(L"Add sound\x2026", UiIcon::Sound, [this, p, when] { later([this, p, when] { addSound(p, when); }); }, n->variable.effectSounds.size() < size_t(stardraft::kEffectSounds), L"S");
             static const wchar_t* const names[8] = {L"Up", L"Up right", L"Right", L"Down right", L"Down", L"Down left", L"Left", L"Up left"};
             std::vector<stardraft::kit::MenuItem> sub;
             for (int i = 0; i < 8; ++i) {
@@ -1122,7 +1127,7 @@ private:
             return;
         }
         select(k);
-        item(L"Change image\x2026", UiIcon::DatImages, [this, p] { changeImage(p); });
+        item(L"Change image\x2026", UiIcon::DatImages, [this, p] { later([this, p] { changeImage(p); }); });
         item(L"Duplicate layer", UiIcon::Duplicate, [this, k] {
             change([&](TriggerVariable& v) {
                 if (v.layers.size() >= size_t(stardraft::kEffectLayers) || size_t(k) >= v.layers.size()) return;
@@ -1141,7 +1146,7 @@ private:
         sub.emplace_back().separator = true;
         for (const int d : {1, -1}) {
             stardraft::kit::MenuItem it;
-            it.label = tr(d > 0 ? L"Add copy" : L"Remove copy"), it.shortcut = d > 0 ? L"]" : L"[";
+            it.label = tr(d > 0 ? L"Add copy" : L"Remove copy"), it.shortcut = d > 0 ? L"+" : L"-";
             it.enabled = at.pattern != stardraft::EffectPattern::None && (d > 0 ? at.copies < stardraft::kEffectCopies : at.copies > (at.pattern == stardraft::EffectPattern::Cross ? 4 : 2));
             it.run = [this, d] { addCopies(d); };
             sub.push_back(std::move(it));
