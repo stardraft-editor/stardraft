@@ -46,7 +46,9 @@ What 1.0 needs: a stable program, and no work lost.
 
   Done (2026-12-30): each EUD, Classic and Dynamic block ran in the simulator, and the wrong ones are fixed: orders to a
   dead unit, Cloak, Wait and Transmission in EUD triggers, and calculations, comparisons and loops in Dynamic triggers.
-  Open: the parts that only StarCraft shows (T1 to T9 in `docs/dev/in-game-checks.md`).
+  Open: the parts that only StarCraft shows (T1 to T9 in `docs/dev/in-game-checks.md`), and one error found on 2026-12-31:
+  Change a unit's property with "units in its hangar" or "units out of its hangar" changes only the number, not the
+  units. In the simulator, the game then stops when that Carrier or Reaver dies.
 - [ ] **R75 Reliable Cosmonarchy maps.** *Tag:* Mods, Terrain.
   Cosmonarchy opens every map that StarDraft 2 saves, and the mod's terrain gets the correct blends.
 
@@ -190,9 +192,11 @@ After 1.0: make StarDraft 2 a more powerful creation suite.
   Compare each tileset with the game, and fix what differs.
 
   Status (2026-12-31): the automatic checks compare each tile of the 8 tilesets in HD, HD2 and Carbot with the game's files,
-  and look for seams in SD and HD2 (terrain_check, terrain_render_test). No check compares with the game itself. Open:
+  and look for seams in SD and HD2 (terrain_check, terrain_render_test). No check compares with the game itself. The large
+  magenta area of Twilight in Carbot is Carbot's own water: each HD2 tile is the same as in the game's files. Open:
   - Water and lava do not move: the game animates them with palette cycling, and StarDraft 2 has none.
-  - In Carbot, Twilight showed a large magenta area where SD and HD2 show a black void (2026-10-14; not looked at again).
+  - terrain_render_test fails, because it reads the picture before the HD tiles are loaded. With a wait, each HD2 tile
+    passes, with and without Carbot. The test needs that wait.
 - [ ] **R50 More EUD trigger blocks.** *Tag:* EUD.
   Blocks for common mapping tasks: play animations, place sprites, and sprite effects.
 
@@ -207,8 +211,9 @@ After 1.0: make StarDraft 2 a more powerful creation suite.
   Interceptors are units inside the Reaver or the Carrier, so the block must add or remove them safely, and at a low cost
   in the game.
 
-  Status (2026-12-31): Change a unit's property sets a Vulture's spider mines, and Add to hangars adds to a hangar. Not made:
-  an exact number for a Reaver or a Carrier, and fewer than it has.
+  Status (2026-12-31): Change a unit's property sets a Vulture's spider mines. Add to hangars adds real Scarabs and
+  Interceptors, up to the unit's limit (tried in the simulator). Not made: an exact number, and fewer than the unit has.
+  Change a unit's property must not set a hangar's number (R74).
 - [x] **R65 Map history and versions.** *Tag:* Capability.
   Map properties has a Backup option that keeps each change of the map in the map file. Go back to any time, as in a
   time machine, and keep named versions that you can export one at a time or all together.
@@ -243,6 +248,9 @@ After 1.0: make StarDraft 2 a more powerful creation suite.
   Compare two versions of a map or project, and merge the changes.
 
   Mappers cannot see what changed between two versions of a map.
+
+  Status (2026-12-31): Map history (off by default) lists each change with a picture of the map, and can restore a
+  version or save it as a new map. Not made: a comparison of two files, a mark on what is different, and a merge.
 - [x] **R55 Stacked units.** *Tag:* Capability.
   Place units on top of each other, as in SCMDraft 2, and see a list of all the units under the cursor.
 
@@ -496,8 +504,8 @@ Exploring how to enable the next evolution of StarCraft creations.
   The first simulation (R41) plays set situations only: melee mining, and a fight of the selected units. Mappers
   cannot try their own plan, and they see the result only at the end.
 
-  Status (2026-12-31): mining has a timeline that goes to any time, and a report. Not made: orders by hand, the numbers over
-  time, and the log.
+  Status (2026-12-31): mining, combat and rush distance each have a report, and mining has a timeline that goes to any
+  time. Not made: orders by hand, the numbers over time, and the log.
 - [ ] **R45 Map publishing.** *Tag:* Capability.
   Upload a map to [scmscx.com](https://scmscx.com) from StarDraft 2.
 
@@ -516,6 +524,9 @@ Exploring how to enable the next evolution of StarCraft creations.
   Start a map from a template, such as a defense map or an RPG, with its layout and triggers.
 
   Each new map starts empty. Mappers make the same layout and triggers again for each map.
+
+  Status (2026-12-31): a new map can have a made layout (Melee, Scenario or RPG), or the terrain and doodads of another map
+  (Copy a map). Not made: triggers and locations. The made RPG and Scenario maps have none.
 - [x] **R28 macOS port.** *Tag:* Platform.
   StarDraft 2 on macOS.
 
