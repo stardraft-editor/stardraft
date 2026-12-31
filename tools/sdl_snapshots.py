@@ -6864,7 +6864,10 @@ CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
           ("effect-pattern-menu", TIMERS + ["--trig", "0:0", "--rclick", "1100,215", "{effects}"], "map"),
           ("effect-pattern-pictures", TIMERS + ["--trig", "0:0", "--rclick", "1100,215:2", "{effects}"], "map"),
           # TRG-265: the Fan tile, 9 of the dots, the delay's handle; the mouse on a color changes only the stage; the dial.
-          ("effect-pattern-tiles", TIMERS + ["--trig", "0:0", "--click", "1100,215", "--key", "1", "--click", "1139,384", "--click", "1052,413", "--drag", "913,633-957,633", "{effects}"], "map"),
+          ("effect-pattern-tiles", TIMERS + ["--trig", "0:0", "--click", "1100,215", "--key", "1", "--click", "1118,384", "--click", "1052,413", "--drag", "913,633-957,633", "{effects}"], "map"),
+          # TRG-264: an area; the effect repeats, so its copies go on over the end.
+          ("effect-area", TIMERS + ["--trig", "0:0", "--click", "1100,215", "--key", "6", "{effects}"], "map"),
+          ("effect-snow", TIMERS + ["--trig", "0:1", "--click", "340,560", "{effects}"], "map"),
           ("effect-try", TIMERS + ["--trig", "0:0", "--click", "1100,215", "--key", "1", "--move", "1100,313", "--move", "1230,384", "{effects}"], "map"),
           ("effect-dial", TIMERS + ["--trig", "0:0", "--click", "1100,215", "--key", ".", "--key", ".", "--drag", "950,212-928,236", "{effects}"], "map"),
           # TRG-266, TRG-267: a preview turned to the right with a drag, its menu, and an effect with sounds.
@@ -8696,6 +8699,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "effect-pattern-field": check_effect_field,
           "effect-direction": check_effect_direction,
           "effect-pattern-tiles": lambda output: None if re.search(r" fan of 9 size 64 angle 0 delay [1-3]\b", re.findall(r"image 218 .*", output)[-1]) else f"the layer: {re.findall(r'image 218 .*', output)[-1]}",
+          "effect-area": lambda output: None if re.search(r" area of 16 size 64 angle 0 delay 3\b", re.findall(r"image 218 .*", output)[-1]) else f"the layer: {re.findall(r'image 218 .*', output)[-1]}",
+          "effect-snow": lambda output: None if len(re.findall(r" area of 32 size 200 ", output)) == 3 else "the ready-made Snow is not in the effect",
           "effect-try": lambda output: None if re.search(r" original .* ring of 8 ", re.findall(r"image 218 .*", output)[-1]) else f"the layer: {re.findall(r'image 218 .*', output)[-1]}",
           "effect-dial": lambda output: None if "direction 16" in output else "the dial did not turn the preview down",
           "effect-sounds": lambda output: None if [int(x) for x in re.findall(r"sound sound.*Buzz.wav at (\d+)", output)[-1:]] > [6] else "the sound did not move",

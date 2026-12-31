@@ -36,7 +36,7 @@ const std::vector<EffectLookInfo>& effectLooks();
 const EffectLookInfo& effectLook(EffectLook look);
 
 // Copies of a layer in a shape round its place.
-enum class EffectPattern { None, Ring, Cross, Fan, Spiral, Trail };
+enum class EffectPattern { None, Ring, Cross, Fan, Spiral, Trail, Area };
 struct EffectPatternInfo {
     EffectPattern pattern;
     const char* key;    // in triggers.json
@@ -62,7 +62,7 @@ struct EffectLayer {
 };
 inline constexpr int kEffectLayers = 8;        // at most: each has a height of its own above the ground
 inline constexpr int kEffectCopies = 32;       // of one layer
-inline constexpr int kEffectSize = 1024;       // of a pattern, in pixels
+inline constexpr int kEffectSize = 1024;       // of a pattern, in pixels (an area: from its middle to a side)
 inline constexpr int kEffectDelay = 60;        // from a copy to the next one
 inline constexpr int kEffectFlatFrames = 17;   // a flat color shows the frames 0 to 16 (the frame is the unit's direction)
 inline constexpr int kEffectMaxFrames = 2400;  // an effect's length, about 100 seconds
@@ -94,7 +94,14 @@ std::vector<EffectLayer> effectCopies(const EffectLayer& l);
 void fixEffectPattern(EffectLayer& l);  // values out of range become the nearest ones
 // Whether a layer's image turns with the effect: all of its frames are in whole turns.
 bool effectLayerTurns(const EffectLayer& l, const EffectTurns& turns);
-int effectLength(const std::vector<EffectLayer>& layers, const std::vector<EffectSound>& sounds = {});  // game frames, visible layers only
+// In game frames, visible layers only. `repeat`: the effect repeats.
+int effectLength(const std::vector<EffectLayer>& layers, const std::vector<EffectSound>& sounds = {}, bool repeat = false);
+// In an effect that repeats, an area has a cycle of its own, whatever the effect's length is, so rain never stops: how many
+// game frames it takes (0: `l` has none).
+int effectCycle(const EffectLayer& l, bool repeat);
+// The time to give to effectFrameAt and effectPlaceAt for a copy of `l`. `since`: the frames since an effect that repeats was
+// shown, over all of its repeats (-1: it does not repeat).
+int effectCopyTime(const EffectLayer& l, const EffectLayer& copy, int time, int since);
 // The sprites it takes. `turns`: it shows in a direction, so an image that turns needs all of its directions.
 int effectPieces(const std::vector<EffectLayer>& layers, const EffectTurns& turns = {});
 // The frame at a time of the effect (-1: it does not show) and the place, of a layer or of one copy.
