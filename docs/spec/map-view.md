@@ -102,7 +102,7 @@ translates events and shows windows.
   overlays, their tint in the palettes and the unit collision boxes. 0 % is solid and 100 % is invisible. At 60 % each
   overlay has its own opacity (most are 56 to 62 % see-through; Walkable ground, Sight-blocking ground and the collision boxes are more
   solid). Between these points the opacity changes evenly. A value of 0.9.7 (0 to 90 % more see-through than the own
-  opacity) gives the same look on this scale, to the nearest step. Each overlay color can also be Clear (no color): the
+  opacity) gives the same look on this scale, to the nearest step. Each overlay color can also be No color: the
   places with that color have no tint on the map and in the palettes, the others keep theirs, and Display has no dot for it. Beside each color is
   its own transparency: it follows Transparency until the user sets a different value, and again when it is set to the same value.
   The Display card has the slider Transparency too, and a settings button in its header that opens Program options > Overlays.

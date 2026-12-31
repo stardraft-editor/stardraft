@@ -3456,7 +3456,6 @@ Unit warnings	单位警告
 Unit &warnings	单位警告(&W)
 &Hide unit warnings	隐藏单位警告(&H)
 Show on the map	在地图上显示
-Off: no map shows a triangle on units that the game does not create	关闭时，任何地图都不会在游戏不创建的单位上显示三角
 Turned on unit warnings	已打开单位警告
 Turned off unit warnings	已关闭单位警告
 Unit warnings are off. Turn them on in Options > Program options > Map.	单位警告已关闭。请在选项 > 程序选项 > 地图中打开。
@@ -5236,8 +5235,6 @@ Select a passages file (*.scpass)	选择通道文件 (*.scpass)
 Status bar	状态栏
 Transparency	透明度
 0% is solid, 100% is invisible (default: 80%)	0% 为不透明，100% 为不可见（默认：80%）
-Clear (no color)	透明（无颜色）
-Transparency of this color. It follows the slider above until you set a different value.	此颜色的透明度。在您设置其他值之前，它跟随上方的滑块。
 Overlay options	叠加层选项
 Overlay colors	叠加层颜色
 Saving maps	保存地图
@@ -11281,15 +11278,10 @@ On every trigger cycle	每个触发周期
 (an effect)	(特效)
 effect	特效
 Explosions and spells	爆炸和法术
-All other images	所有其他图像
-What the effect takes of the 2500 sprites that the game has	特效占用游戏 2500 个精灵中的数量
  sprite	 个精灵
-Drag to where the image moves	拖到图像移动的终点
 One	一个
 Show only the first frame	只显示第一帧
 Play all frames	播放所有帧
-Drag over several frames to play them	拖过多个帧即可播放
-The effect plays until a trigger hides it	特效一直播放，直到触发器将其隐藏
 Change image	更改图像
 Change image…	更改图像…
 , frames 	，帧 
@@ -11302,9 +11294,6 @@ Move Y	移动 Y
 Frame time	每帧时间
 Pixels to the right of the effect's place	特效位置右侧的像素数
 Pixels below the effect's place	特效位置下方的像素数
-How many pixels the image moves to the right	图像向右移动的像素数
-How many pixels the image moves down	图像向下移动的像素数
-How many game frames each picture shows	每张图片显示的游戏帧数
 Original	原始
 Half see-through	半透明
 Shadow	阴影
@@ -11346,9 +11335,6 @@ show slash at Hero in direction dir: the slash goes the way that the hero looks,
 Delay	延迟
 Add copy	添加副本
 Remove copy	移除副本
-Size and direction of the pattern	图案的大小和方向
-Number of images in the pattern	图案中的图像数量
-Game frames from one copy to the next	从一个副本到下一个副本的游戏帧数
 Show an effect	显示特效
 Move an effect	移动特效
 Hide an effect	隐藏特效
@@ -11379,15 +11365,11 @@ Add pictures	添加图片
 Add pictures…	添加图片…
 Added %d pictures	已添加 %d 张图片
 Added the picture %s	已添加图片 %s
-Best look in	优先效果
 Could not make the picture: %s	无法生成图片：%s
 Could not save the picture: %s	无法保存图片：%s
 Dots	点数
-Drop a PNG or GIF here. The map shows it with the game's effects.	将 PNG 或 GIF 拖到此处。地图会用游戏效果显示它。
 HD and SD	HD 和 SD
 Keep background	保留背景
-More dots show more detail. The pictures, the effects and the units of the map share 2500.	点数越多，细节越多。地图的图片、效果和单位共用 2500 个。
-Off: a background of one color is left out, and the terrain shows there	关闭：去除单色背景，该处显示地形
 Open an EUD project first: the pictures go into the project	请先打开 EUD 项目：图片会放入项目
 PNG or GIF files. They go into the project (pictures\\).	PNG 或 GIF 文件。它们会放入项目（pictures\\）。
 Pictures	图片
@@ -11400,9 +11382,7 @@ Rename the picture (F2). The blocks that show it also use the new name.	重命�
 Renamed the picture to %s	图片已重命名为 %s
 Reset colors	重置颜色
 Search pictures	搜索图片
-The pictures have %d dots together. The map has room for %s.	图片共有 %d 个点。地图可容纳 %s 个。
 The project has no pictures. Add them in the Assets workspace.	项目中没有图片。请在 Assets 工作区添加。
-Which of the two looks better, when one dot cannot fit both	当一个点无法兼顾两者时，优先哪一个
 Select a picture	请选择图片
 Add p&ictures…	添加图片(&I)…
 pictures need the game files of StarCraft: Remastered	图片需要《星际争霸：重制版》的游戏文件
@@ -11411,3 +11391,188 @@ Pixelated	像素
 The map has 8 players, so Player 8 owns the invisible Scourge that moves the effects and pictures. It counts as a unit in Command and Bring	地图有 8 名玩家，因此移动效果和图片的隐形 Scourge 属于玩家 8。它在 Command 和 Bring 中算作一个单位
 The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers or dots	效果和图片占用游戏 <2> 个精灵中的 <1> 个，地图有 <3> 个单位。请减少帧、图层或点
 The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	效果和图片占用游戏 <2> 个精灵中的 <1> 个，地图有 <3> 个单位。单位、射击和爆炸也需要精灵
+Hide &border variants	隐藏边界变体(&B)
+Select a command card first	请先选择一个指令卡
+A command card has at most 9 buttons	指令卡最多有 9 个按钮
+Select a text menu first	请先选择一个文本菜单
+A text menu has at most 11 lines	文本菜单最多有 11 行
+the button "	按钮 "
+the line "	行 "
+There is no text menu. Add one in Definitions.	没有文本菜单。请在定义中添加一个。
+There is no command card. Add one in Definitions.	没有指令卡。请在定义中添加一个。
+Copy unit type buttons…	复制单位类型的按钮…
+the command card	指令卡
+Add unit type	添加单位类型
+Custom button	自定义按钮
+Remove unit type	移除单位类型
+Game buttons	游戏按钮
+Add parentheses	添加括号
+Add value	添加值
+Add to calculation	添加到计算
+Other images	其他图像
+Part of the game's 2500 sprites that the effect uses	特效占用的精灵数（游戏共 2500 个）
+End point of the movement	移动的终点
+Pattern size and direction	图案的大小和方向
+Frames that the image plays	图像播放的帧
+Repeat the effect until a trigger hides it	重复特效，直到触发器将其隐藏
+Delay between copies, in game frames	副本之间的延迟，以游戏帧计
+Pixels that the image moves to the right	图像向右移动的像素数
+Pixels that the image moves down	图像向下移动的像素数
+Game frames that each animation frame shows	每个动画帧显示的游戏帧数
+Number of copies in the pattern	图案中的副本数
+Show a triangle on units that the game does not create	在游戏不会创建的单位上显示三角形
+No color	无颜色
+Transparency of this color (default: the slider above)	此颜色的透明度（默认：上方滑块的值）
+Off: a background of one color is transparent	关闭：单色背景变为透明
+The graphics that look better when a dot cannot fit both	当一个点无法兼顾两者时，效果更好的画质
+More dots show more detail and use more of the game's 2500 sprites	点越多，细节越多，占用的精灵也越多（游戏共 2500 个）
+Best quality	最佳画质
+Drop PNG or GIF files here	将 PNG 或 GIF 文件拖放到此处
+The pictures need %d dots. The map has room for %s.	图片需要 %d 个点。地图还能容纳 %s 个。
+the text menu	文本菜单
+Command card button	指令卡按钮
+Text menu line	文本菜单行
+On screen	屏幕上
+(a text menu)	(文本菜单)
+(a command card)	(指令卡)
+(a picture)	(图片)
+ more lines	 行未显示
+These triggers run each trigger cycle, before the map's classic triggers	这些触发器在每个触发周期都会运行，先于地图的经典触发器
+Click conditions	点击条件
+Click actions	点击动作
+the effects	特效
+the effect	特效
+"the unit" has a value only in For each unit, or in a command card button whose target is a unit	"the unit" 只在“对每个单位”中，或在目标为单位的指令卡按钮中有值
+Select a text menu	请选择一个文本菜单
+Select a command card	请选择一个指令卡
+Select a choice	请选择一个选项
+Select a message line	请选择一个消息行
+This unit type cannot show a command card. Use another unit type	此单位类型无法显示指令卡。请使用其他单位类型
+Run local block: a message in the middle of the screen desyncs the game. Put it outside, and select the players who see it	运行本地块：屏幕中央的消息会使游戏不同步。请将其放在该块之外，并选择能看到它的玩家
+Text menu open	文本菜单已打开
+{menu} is open for {player}	{menu} 对 {player} 已打开
+True while the player sees the text menu.	玩家看到该文本菜单时为真。
+shop is open for the current player: in For each player, hide the menu when the hero leaves the merchant.	shop 对当前玩家已打开：在“对每个玩家”中，当英雄离开商人时隐藏菜单。
+Command card open	指令卡已打开
+{card} is open for {player}	{card} 对 {player} 已打开
+True while the units that the player has selected show the command card.	玩家选中的单位显示该指令卡时为真。
+upgrades is open for the current player: in For each player, show the prices on the screen.	upgrades 对当前玩家已打开：在“对每个玩家”中，在屏幕上显示价格。
+Show a text menu	显示文本菜单
+show {menu} to {to}	向 {to} 显示 {menu}
+Shows a text menu from Definitions on the message lines. The player clicks its lines with the mouse. The menu stays until Hide the text menu, or until another menu shows.	在消息行上显示定义中的文本菜单。玩家用鼠标点击其中的行。菜单会一直显示，直到“隐藏文本菜单”或显示另一个菜单。
+A player sees one menu at a time. The menu covers other messages on its lines.	玩家同一时间只能看到一个菜单。菜单会遮住其所在行的其他消息。
+show shop to the current player: in For each player, when the player's hero is at the merchant.	向当前玩家显示 shop：在“对每个玩家”中，当玩家的英雄在商人处时。
+Hide the text menu	隐藏文本菜单
+hide the text menu of {to}	隐藏 {to} 的文本菜单
+Hides the menu that Show a text menu showed.	隐藏“显示文本菜单”所显示的菜单。
+hide the text menu of the current player: the action of a menu's line Close.	隐藏当前玩家的文本菜单：菜单行 Close 的动作。
+Show text with an effect	显示带特效的文本
+show {text} {where} to {to}: {in} in {ms} milliseconds with {colors} colors, {hold} for {s} seconds, then {out}	在 {where} 向 {to} 显示 {text}：用 {ms} 毫秒 {in}，颜色为 {colors}，{hold} {s} 秒，然后 {out}
+Shows text on a message line with a start effect and an end effect. The block runs once and plays both. The values in the text do not change after the block runs.	在消息行上显示文本，带有开始特效和结束特效。此积木运行一次，即播放这两个特效。积木运行后，文本中的值不再改变。
+Run the block once: each time it runs, the text starts again. The text has room for about 190 letters, or 65 in Korean or Chinese.	此积木只需运行一次：每次运行，文本都会重新开始。文本约可容纳 190 个字母，韩文或中文为 65 个字。
+show "Boss fight" on line 4 to all players: fade in with fire colors, shine for 4 seconds, then fade out.	在第 4 行向所有玩家显示 "Boss fight"：以火焰颜色淡入，闪耀 4 秒，然后淡出。
+Hide text with an effect	以特效隐藏文本
+hide the text {where} of {to}: {out} in {ms} milliseconds	隐藏 {to} 在 {where} 的文本：用 {ms} 毫秒 {out}
+Hides the text on a message line. The end effect plays only for text from Show text with an effect. Other text disappears immediately.	隐藏消息行上的文本。结束特效只对“显示带特效的文本”的文本播放。其他文本会立即消失。
+hide the text on line 4 of all players: fade out in 800 milliseconds, when the boss is dead.	隐藏所有玩家第 4 行的文本：当首领死亡时，用 800 毫秒淡出。
+Show a command card	显示指令卡
+show {card} to {to}	向 {to} 显示 {card}
+Shows a command card from Definitions for the units that the player has selected. It stays until Close the command card, or until the player selects another unit.	为玩家选中的单位显示定义中的指令卡。它会一直显示，直到“关闭指令卡”或玩家选中其他单位。
+While the player has no unit selected, it does nothing.	玩家没有选中单位时，此积木不起作用。
+show upgrades to the current player: the action of a button More upgrades.	向当前玩家显示 upgrades：按钮 More upgrades 的动作。
+Close the command card	关闭指令卡
+close the command card for {to}	为 {to} 关闭指令卡
+Closes the card that Show a command card opened. The selected units show their own command card again.	关闭“显示指令卡”所打开的指令卡。选中的单位重新显示自己的指令卡。
+close the command card for the current player: the action of a button Back.	为当前玩家关闭指令卡：按钮 Back 的动作。
+Set a unit type's command card	设置单位类型的指令卡
+give {unit} the command card {card} for {to}	为 {to} 将 {unit} 的指令卡设为 {card}
+Gives the units of a type a command card from Definitions, until Reset a unit type's command card.	为某类型的单位设置定义中的指令卡，直到“重置单位类型的指令卡”。
+give Terran Marine the command card veteran for the current player: the marines get new buttons after a quest.	为当前玩家将 Terran Marine 的指令卡设为 veteran：完成任务后，陆战队员获得新按钮。
+Reset a unit type's command card	重置单位类型的指令卡
+reset the command card of {unit} for {to}	为 {to} 重置 {unit} 的指令卡
+Gives the units of a type their own buttons again, after Set a unit type's command card.	在“设置单位类型的指令卡”之后，恢复该类型单位自己的按钮。
+reset the command card of Terran Marine for all players: the event is over.	为所有玩家重置 Terran Marine 的指令卡：活动已结束。
+A button of a command card. The page of the command card makes it.	指令卡的一个按钮。由指令卡页面创建。
+Show a picture	显示图片
+show the picture {picture} at {where}, {play}	在 {where} 显示图片 {picture}，{play}
+Shows a picture or an animation of the project (Assets > Pictures) in the middle of a location. The game draws it with its own effects, over the ground and the units. It shows until Hide a picture. If it already shows at another location, it moves and starts again.	在位置的中心显示项目的图片或动画（素材 > 图片）。游戏用自己的特效绘制它，位于地面和单位之上。它会一直显示，直到“隐藏图片”。如果它已在另一个位置显示，则会移动并重新开始。
+At map start, the pictures need up to 5 seconds before they can show. All pictures of a map together have at most 2400 dots. A dot is one of the game's 2500 sprites, which units and effects need too.	地图开始时，图片最多需要 5 秒才能显示。一张地图的所有图片合计最多 2400 个点。一个点就是游戏 2500 个精灵中的一个，单位和特效也需要精灵。
+show the picture "Fox" at Title, in a loop: an animation at the start of the map.	在 Title 显示图片 "Fox"，循环播放：地图开始时的动画。
+Hide a picture	隐藏图片
+hide the picture {picture}	隐藏图片 {picture}
+Hides a picture that Show a picture showed.	隐藏“显示图片”所显示的图片。
+hide the picture "Fox": the introduction ends.	隐藏图片 "Fox"：开场结束。
+Move a location to the target	将位置移至目标处
+move {where} to {player}'s target	将 {where} 移至 {player} 的目标处
+Centers the location on the target that the player selected last with a command card button. The location keeps its size.	将位置的中心移到玩家上次用指令卡按钮选择的目标上。位置的大小不变。
+Before the player selects a target, the place is 0, 0.	玩家选择目标之前，坐标为 0, 0。
+move Strike to the current player's target: in the actions of a button with a target, create explosions at the place that the player clicked.	将 Strike 移至当前玩家的目标处：在带目标的按钮的动作中，在玩家点击的地方创建爆炸。
+Target X	目标 X
+{player}'s target x	{player} 的目标 x
+The horizontal position, in pixels, of the target that the player selected last with a command card button.	玩家上次用指令卡按钮选择的目标的水平位置，以像素计。
+Before the player selects a target, the value is 0.	玩家选择目标之前，值为 0。
+Set x to the current player's target x: keep the place of a strike that comes later.	将 x 设为当前玩家的目标 x：记住稍后打击的地点。
+Target Y	目标 Y
+{player}'s target y	{player} 的目标 y
+The vertical position, in pixels, of the target that the player selected last with a command card button.	玩家上次用指令卡按钮选择的目标的垂直位置，以像素计。
+Set y to the current player's target y: keep the place of a strike that comes later.	将 y 设为当前玩家的目标 y：记住稍后打击的地点。
+Write a byte	写入 1 个字节
+write {value} as a byte at memory {addr}	将 {value} 作为 1 个字节写入内存 {addr}
+Writes one byte (0 to 255) into StarCraft's memory.	向 StarCraft 的内存写入一个字节（0 到 255）。
+write 1 as a byte at memory 0x58A364: change one byte of a game value. Use this only when you know the address.	将 1 作为 1 个字节写入内存 0x58A364：更改某个游戏值的一个字节。仅在您知道该地址时使用。
+Write 2 bytes	写入 2 个字节
+write {value} as 2 bytes at memory {addr}	将 {value} 作为 2 个字节写入内存 {addr}
+Writes a 2-byte value (0 to 65535) into StarCraft's memory.	向 StarCraft 的内存写入一个 2 字节的值（0 到 65535）。
+write 100 as 2 bytes at memory 0x58A364: change a 2-byte game value. Use this only when you know the address.	将 100 作为 2 个字节写入内存 0x58A364：更改一个 2 字节的游戏值。仅在您知道该地址时使用。
+Write 4 bytes	写入 4 个字节
+write {value} as 4 bytes at memory {addr}	将 {value} 作为 4 个字节写入内存 {addr}
+Writes a 4-byte value into StarCraft's memory, also at an address that is not a multiple of 4.	向 StarCraft 的内存写入一个 4 字节的值，地址不是 4 的倍数时也可以。
+write 0 as 4 bytes at memory 0x58A364: change a game value. Use this only when you know the address.	将 0 作为 4 个字节写入内存 0x58A364：更改一个游戏值。仅在您知道该地址时使用。
+Change memory (EPD)	更改内存（EPD）
+{mod} {n} at EPD {epd}	EPD {epd}：{mod} {n}
+Writes a 4-byte value into StarCraft's memory at an EPD. An EPD is an address as eudplib counts it: (address - 0x58A364) / 4.	在 EPD 处向 StarCraft 的内存写入一个 4 字节的值。EPD 是 eudplib 计算地址的方式：(地址 - 0x58A364) / 4。
+set to 0 at EPD 0: write the 4 bytes at 0x58A364.	EPD 0：设为 0：写入 0x58A364 处的 4 个字节。
+Set memory bits (EPD)	设置内存位（EPD）
+{mod} {n} at EPD {epd}, bits {mask}	EPD {epd}，位 {mask}：{mod} {n}
+Changes only the bits in the mask, in the 4 bytes at an EPD. Change memory (EPD) explains EPDs.	在 EPD 处的 4 个字节中，只更改掩码中的位。EPD 的说明见“更改内存（EPD）”。
+set to 0 at EPD 0, bits 0xFF: change only the first byte at 0x58A364.	EPD 0，位 0xFF：设为 0：只更改 0x58A364 处的第一个字节。
+Memory value (EPD)	内存值（EPD）
+memory at EPD {epd} is {cmp} {n}	EPD {epd} 的内存为 {cmp} {n}
+Compares the 4 bytes at an EPD. Change memory (EPD) explains EPDs.	比较 EPD 处的 4 个字节。EPD 的说明见“更改内存（EPD）”。
+memory at EPD 0 is exactly 0: compare the 4 bytes at 0x58A364.	EPD 0 的内存恰好为 0：比较 0x58A364 处的 4 个字节。
+Memory bits (EPD)	内存位（EPD）
+memory at EPD {epd} is {cmp} {n} in bits {mask}	EPD {epd} 的内存在位 {mask} 中为 {cmp} {n}
+Compares only the bits in the mask, in the 4 bytes at an EPD. Change memory (EPD) explains EPDs.	在 EPD 处的 4 个字节中，只比较掩码中的位。EPD 的说明见“更改内存（EPD）”。
+memory at EPD 0 is exactly 0 in bits 0xFF: compare only the first byte at 0x58A364.	EPD 0 的内存在位 0xFF 中恰好为 0：只比较 0x58A364 处的第一个字节。
+Memory value (1 byte)	内存值（1 个字节）
+the byte at memory {addr}	内存 {addr} 处的字节
+The byte at an address, as a number (0 to 255).	某地址处的字节，以数字表示（0 到 255）。
+Set value to the byte at memory 0x58A364: read a game value of one byte.	将 value 设为内存 0x58A364 处的字节：读取一个 1 字节的游戏值。
+Memory value (2 bytes)	内存值（2 个字节）
+the 2 bytes at memory {addr}	内存 {addr} 处的 2 个字节
+The 2 bytes at an address, as a number (0 to 65535).	某地址处的 2 个字节，以数字表示（0 到 65535）。
+Set value to the 2 bytes at memory 0x58A364: read a game value of 2 bytes.	将 value 设为内存 0x58A364 处的 2 个字节：读取一个 2 字节的游戏值。
+Makes the game draw the command card again, so a button change shows immediately. It creates a Kakaru for Player 8 at Anywhere for a moment.	让游戏重新绘制指令卡，使按钮的更改立即显示。它会在 Anywhere 为玩家 8 短暂创建一个 Kakaru。
+The project has no picture "<1>". Add it in the Assets workspace	项目没有图片“<1>”。请在素材工作区中添加
+No trigger shows <1>. Add the action Show a text menu	没有触发器显示 <1>。请添加动作“显示文本菜单”
+No unit type and no trigger shows <1>. Select a unit type, or add the action Show a command card	没有单位类型或触发器显示 <1>。请选择一个单位类型，或添加动作“显示指令卡”
+<1> cannot show a command card. Use another unit type	<1> 无法显示指令卡。请使用其他单位类型
+The line has no text, so no player can click it	该行没有文本，因此玩家无法点击
+No line of <1> has an action. A click does nothing	<1> 没有任何一行有动作。点击不起作用
+<1> shows <2> already. A unit type shows one command card	<1> 已经显示 <2>。一个单位类型只显示一个指令卡
+Select the game's button again	请重新选择游戏的按钮
+The tooltip is too long. Use <1> letters or fewer	提示太长。请使用不超过 <1> 个字母
+The button has no action. A click does nothing	该按钮没有动作。点击不起作用
+<1> has no buttons	<1> 没有按钮
+Show on map	在地图上显示
+No trigger starts <1>. Add the action Start, or set Starts to at map start	没有触发器启动 <1>。请添加启动动作，或将其设为在地图开始时启动
+The size must be a number or a constant. <1> is not a constant	大小必须是数字或常量。<1> 不是常量
+A list has at most 4096 items	列表最多有 4096 项
+Another trigger in Definitions has the name <1>. Give it a different name	定义中的另一个触发器已使用名称 <1>。请为它换一个名称
+"<1>" cannot be a parameter's name: letters, digits and _ only	"<1>" 不能作为参数名称：只能使用字母、数字和 _
+Another parameter or variable has the name <1>. Give the parameter a different name	另一个参数或变量已使用名称 <1>。请为该参数换一个名称
+This value is always 0. Add Return a value to its actions	此值始终为 0。请在其动作中添加“返回一个值”
+No trigger uses this block	没有触发器使用此积木
+This block uses itself. It never ends	此积木使用了自身，永远不会结束
+command card	指令卡
+text menu	文本菜单

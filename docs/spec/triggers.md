@@ -1058,8 +1058,8 @@ An effect is images of the game, blended in layers and shown at a place. What th
   definition in a block's menu, and a problem of an effect, show the effect on the tab. Rename also changes the blocks that name
   it. On the tab, Undo and Redo take the steps of the Triggers workspace. When a step changes only the effects or only the
   triggers, the workspace that has the change shows.
-- TRG-321: Show picture (`act.pictureshow`) shows a picture of the project (AST-67) with its middle at a location: again and
-  again, one time and it stays, or one time and it goes. Hide picture (`act.picturehide`) hides it. Every player sees it. A picture has one place at a time: Show
+- TRG-321: Show a picture (`act.pictureshow`) shows a picture of the project (AST-67) with its middle at a location: in a
+  loop, once and it stays, or once and it hides. Hide a picture (`act.picturehide`) hides it. Every player sees it. A picture has one place at a time: Show
   picture again moves it and starts it again. Without EUD Turbo it is an error: the dots get their colors in the first game frames.
 - TRG-322: The dots of all pictures are made at map start, up to 30 in each frame, by units of the effects' player (TRG-259), which
   the unit loops pass over. A picture that a trigger shows
@@ -1090,7 +1090,7 @@ An effect is images of the game, blended in layers and shown at a place. What th
   the last line: typing makes the lines up to it. Enter makes a line of the text after the caret, a pasted text gives a line for each of
   its lines, Up and Down go to the next row, and Backspace in an empty line with no blocks deletes it. The colors, the
   alignment and Insert value are for the selected line, and show only while one is selected.
-- TRG-278: Under the lines are the selected line's conditions ("Can be clicked when") and actions ("When it is clicked"), as a trigger
+- TRG-278: Under the lines are the selected line's conditions ("Click conditions") and actions ("Click actions"), as a trigger
   has them. A name for the line does not exist: the tree, Find in triggers and the code use its text without the colors.
 - TRG-279: Typing goes into the set at once. It is saved, checked and made one step of the undo after 0.7 seconds without typing, and before
   anything else saves, undoes or builds. Ctrl+Z in a line is the program's undo (a new line and a deleted one are its steps), and the
@@ -1121,16 +1121,16 @@ An effect is images of the game, blended in layers and shown at a place. What th
   top row). A button (`button` in the file) has a tooltip as Display text has a text (colors, values, more than one line), an icon, a hotkey (a
   letter, Esc or none), conditions and actions. A file with a command card, or with one of its blocks, has version 10. A button goes only into a
   command card, and nothing else does; a button that is pasted or moved to a place that is taken goes to the first free one, or stays.
-- TRG-301: The card's unit types (`values`) show it from map start, for every player. A unit type has one card. Set a unit type's command card and Give a
-  unit type its own buttons change it later, for some players or for all.
-- TRG-302: A button can be clicked while its conditions are true. While they are false it is gray, or hidden (Else). A button that is off is not on the card.
+- TRG-301: The card's unit types (`values`) show it from map start, for every player. A unit type has one card. Set a unit type's command card and Reset a
+  unit type's command card change it later, for some players or for all.
+- TRG-302: A button can be clicked while its conditions are true. While they are false it is gray, or hidden (Disabled). A button that is off is not on the card.
 - TRG-303: A button can be one of the game's own (Move, Stop, a train button): the game runs its action, with the game's own condition too, and it has the
   game's tooltip and hotkey until the button has a tooltip of its own. Where a unit type has more than one button in a place (Burrow and Unburrow), the
   card's button has them all, and the game shows one of them.
 - TRG-304: A click, or the hotkey, goes to every computer (MSQC); then every computer checks the conditions again and runs the actions, with the player who
   clicked as the current player. The buttons, their icons and their tooltips are written only on the player's own computer and change nothing else (TRG-I2).
 - TRG-305: Variables work as in a text menu (TRG-280): those of the whole game, and the player's own, in the tooltip, the conditions and the actions.
-- TRG-306: Show a command card opens another card for the units that the player has selected: a second page. Go back to the unit's command card closes it, and
+- TRG-306: Show a command card opens another card for the units that the player has selected: a second page. Close the command card closes it, and
   so does another selection. The player sees a card while all the selected units are their own and have the same buttons.
 - TRG-307: The clicks use the button sets 210 to 227, of units that have no buttons (traps, the start location, the flag, crystals), so these unit types cannot
   show a card. The tooltips use the strings 1346 to 1507 of `stat_txt.tbl`. A tooltip has at most 480 letters.
@@ -1156,8 +1156,8 @@ An effect is images of the game, blended in layers and shown at a place. What th
 - TRG-309: The page of a command card has the 9 places as the game shows them. A click on a free place makes a button there, with the caret in its tooltip; a click
   on a button selects it. A drag moves a button; the button that is there takes its place. Del deletes it. The unit types are above
   the places. An empty card can take the buttons of a unit type.
-- TRG-310: Beside the places are the selected button's fields: Button (its own, or one of the game's), Icon, Hotkey, Else (only when the button has conditions),
-  Target and Cost (only for the map's own button) and the tooltip. Under them are its conditions ("Can be clicked when") and actions ("When it is clicked"). One of the game's buttons has no actions.
+- TRG-310: Beside the places are the selected button's fields: Button (its own, or one of the game's), Icon, Hotkey, Disabled (only when the button has conditions),
+  Target and Cost (only for the map's own button) and the tooltip. Under them are its conditions ("Click conditions") and actions ("Click actions"). One of the game's buttons has no actions.
 - TRG-311: The tree, Find in triggers and the code name a button by the first line of its tooltip, without the colors. Typing is saved as in a text menu (TRG-279).
 
 ## 3. Invariants

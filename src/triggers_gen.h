@@ -965,7 +965,7 @@ struct Gen {
     std::string unitRef(const TriggerCall& c, int i, const std::string& v) {
         if (v == "the next created unit") return "CUnit.from_next()";  // the slot the next new unit takes
         if (v == "the unit") {
-            if (!unitLoops) issue(TriggerIssue::Level::Error, &c, i, "\"the unit\" has a value only in For each unit, and in a button of a command card with a unit as its target");
+            if (!unitLoops) issue(TriggerIssue::Level::Error, &c, i, "\"the unit\" has a value only in For each unit, or in a command card button whose target is a unit");
             return "cu" + std::to_string(std::max(1, unitLoops));
         }
         if (!v.empty() && v[0] == '@') {
@@ -1718,12 +1718,12 @@ struct Gen {
                 return "(" + a + ")" + (unit == 1 ? "" : " * " + std::to_string(unit)) + " / 42";
             };
             const auto choice = [&](const char* name, int n) {
-                if (n < 0) issue(TriggerIssue::Level::Error, &c, d->param(name), "Select one of the choices");
+                if (n < 0) issue(TriggerIssue::Level::Error, &c, d->param(name), "Select a choice");
                 return std::to_string(std::max(0, n));
             };
             const std::string where = raw(c, *d, "where");
             const bool line = where.rfind("line", 0) == 0 && where.size() > 4;
-            if (!line) issue(TriggerIssue::Level::Error, &c, d->param("where"), "Select one of the 11 message lines");
+            if (!line) issue(TriggerIssue::Level::Error, &c, d->param("where"), "Select a message line");
             const std::string at = fxHere + ", " + (line ? where.substr(4) : "0") + ", ", out = choice("out", textFxOut(raw(c, *d, "out")));
             if (id == "act.textfxhide") return "sd_fxHide(" + at + out + ", " + frames("ms", 1) + ");" + tag + "\n";
             std::string fmt, values, before;
@@ -2187,7 +2187,7 @@ struct Gen {
                     }
                     // (the game shows this text when a unit cannot be made, which all computers must try)
                     if (id2->id == "act.eprint" || id2->id == "act.eprintf" || (id2->id == "act.showtext" && raw(in, *id2, "where") == "middle"))
-                        issue(TriggerIssue::Level::Error, &in, -1, "Run local block: a message in the middle of the screen desyncs the game here. Put it outside: it shows only to the players that you select");
+                        issue(TriggerIssue::Level::Error, &in, -1, "Run local block: a message in the middle of the screen desyncs the game. Put it outside, and select the players who see it");
                     else if (id2->has("blocking"))
                         issue(TriggerIssue::Level::Error, &in, -1, "Run local block: " + id2->title + " changes the player's wait time on this computer only, and the game desyncs");
                     else if (id2->has("local") || safe.count(id2->id) || id2->id.rfind("act.lb.", 0) == 0)
@@ -2403,7 +2403,7 @@ struct Gen {
         const std::string v = raw(c, d, "unit");
         if (v == "the next created unit") return "CUnit.from_next()";
         if (v == "the unit") {
-            if (!unitLoops) issue(TriggerIssue::Level::Error, &c, d.param("unit"), "\"the unit\" has a value only in For each unit, and in a button of a command card with a unit as its target");
+            if (!unitLoops) issue(TriggerIssue::Level::Error, &c, d.param("unit"), "\"the unit\" has a value only in For each unit, or in a command card button whose target is a unit");
             return "cu" + std::to_string(std::max(1, unitLoops));
         }
         const std::string ref = unitRef(c, d.param("unit"), v);  // a CUnit variable

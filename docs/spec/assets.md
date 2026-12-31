@@ -154,7 +154,7 @@ The Assets workspace lets a user see these, listen to them, add and remove them,
   `<picture>.dots` beside the picture, with the settings that they are made from. Build stops when a picture has no dots for its settings.
 - AST-70: A change of the settings, a rename (F2), a remove (Del) and an add are undo steps. A rename changes the blocks that name the
   picture. A removed file goes to the trash (AST-31).
-- AST-71: Without "Keep background", a background of one color is left out, and the terrain shows there. "Best look in" says
+- AST-71: Without "Keep background", a background of one color is left out, and the terrain shows there. "Best quality" says
   if HD or SD counts more, because one dot has different art in the two. A dot paints nothing far outside the picture: some effects have two parts
   far from each other, and such a dot goes only where both parts are in the picture.
 - AST-72: The game has 2500 sprites. The pictures, the effects and the map's units share them, and the pictures have at most
@@ -167,7 +167,7 @@ The Assets workspace lets a user see these, listen to them, add and remove them,
   null tiles or a dark ground. The colors are white, yellow, red, green, black, light cyan and the warp texture's blues and grays, darker or
   lighter in steps, or with a half see-through layer of the warp texture over them (purple, pink and teal). The pixels are as small as Dots
   allows (one map pixel in a picture that has no more pixels than Dots), and in an animation also so that a frame moves 300 dots at most in the mean. A file
-  that is at most half as large as Size keeps its own pixels. "Best look in" does not show.
+  that is at most half as large as Size keeps its own pixels. "Best quality" does not show.
   All frames are painted in the same direction, so the black edge stays at the same sides.
   The game does not show a rectangle whose middle is past the map's edge or in the fog of war. So less than 100 px from the
   map's edge, parts of the picture are missing or have a wrong color. Dots that do not show wait in the map's bottom left

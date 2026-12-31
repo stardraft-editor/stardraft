@@ -709,7 +709,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     std::function<void(const TriggerNode&)> declare = [&](const TriggerNode& n) {
         if (n.kind == TriggerNode::Kind::Variable) {
             if (!Gen::variableName(n.name)) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "\"" + n.name + "\" cannot be a variable name: letters, digits and _ only"});
-            if (!seen.insert(n.name).second) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "two variables are called " + n.name});
+            if (!seen.insert(n.name).second) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "Another variable has the name " + n.name + ". Give this one a different name"});
             if (n.variable.kind == TriggerVariable::Kind::Code) {
                 // epScript of the file's level, as written: its imports go with the other imports (euddraft takes them
                 // only before the other statements), the rest after the variables, before the triggers that use it.
@@ -827,10 +827,10 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                 if (!n.variable.sizeConstant.empty()) {
                     const auto it = g.vars.find(n.variable.sizeConstant);
                     if (it == g.vars.end() || it->second->variable.kind != TriggerVariable::Kind::Constant)
-                        issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "the size must be a number or a constant; " + n.variable.sizeConstant + " is not a constant"});
+                        issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "The size must be a number or a constant. " + n.variable.sizeConstant + " is not a constant"});
                     else sizeCode = triggerVariableCode(n.variable.sizeConstant);
                 }
-                if (size > 4096) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "a list holds at most 4096 items"});
+                if (size > 4096) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "A list has at most 4096 items"});
                 const TriggerExprResult r = start(n.variable.initial, "the items' starting value must be a plain number");
                 std::vector<std::string> values(size_t(std::min(size, 4096)), r.code);
                 bool own = false;  // (an item with its own value, not 0)
@@ -887,7 +887,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     // (before the triggers' code: a unit loop passes over the pictures' units also when a later trigger shows the picture)
     const ActionUse picture = firstUse(roots, {"act.pictureshow", "act.picturehide"}), shown = firstUse(roots, {"act.pictureshow"});
     g.pictures = picture.node != nullptr;
-    if (shown.node && !options.turbo) issues.push_back({TriggerIssue::Level::Error, shown.node, shown.call, -1, "Show picture needs EUD Turbo. Turn it on in the project settings"});
+    if (shown.node && !options.turbo) issues.push_back({TriggerIssue::Level::Error, shown.node, shown.call, -1, "Show a picture needs EUD Turbo. Turn it on in the project settings"});
     const TimerCode timer = timerCode(timers);
     const EffectCode effect = effectCode(effects, triggerEffectPlayer(map), effectTurnsOf(map));
     int pieces = 0;

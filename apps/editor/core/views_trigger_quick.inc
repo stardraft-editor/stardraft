@@ -197,7 +197,7 @@ inline std::vector<PaletteUnit> trigFindRows() {
             if (n.isLine() && !n.isButton() && n.lineText().empty()) return;
             const std::wstring name = widen(n.shownName());
             gTrigFindTargets.push_back({path, {{{}, 1}, -1}});
-            out.push_back(quickRow(int(gTrigFindTargets.size()) - 1, name, std::wstring(tr(n.isButton() ? L"Button of a command card" : n.isLine() ? L"Line of a text menu" : L"Trigger")) + (where.empty() ? L"" : L"  \x00B7  " + where), widen(n.comment)));
+            out.push_back(quickRow(int(gTrigFindTargets.size()) - 1, name, std::wstring(tr(n.isButton() ? L"Command card button" : n.isLine() ? L"Text menu line" : L"Trigger")) + (where.empty() ? L"" : L"  \x00B7  " + where), widen(n.comment)));
             std::function<void(const std::vector<TriggerCall>&, const TrigListRef&)> calls = [&](const std::vector<TriggerCall>& list, const TrigListRef& ref) {
                 for (size_t i = 0; i < list.size(); ++i) {
                     const TriggerCall& c = list[i];

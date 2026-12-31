@@ -124,7 +124,7 @@ inline std::vector<ListPickItem> trigVariableKindItems(bool groups) {
     }
     kind(K::Array, L"More values"), kind(K::PerPlayer, L"More values");
     if (groups) kind(K::UnitGroup, L"More values");
-    kind(K::Menu, L"On the screen"), kind(K::Card, L"On the screen");
+    kind(K::Menu, L"On screen"), kind(K::Card, L"On screen");
     return items;
 }
 // The item of trigVariableKindItems that a variable has.
@@ -1873,7 +1873,7 @@ private:
                 text(c, {x0, y, x0 + w, y + scale(20)}, widen(line), kText, draw::kMiddle);
                 y += scale(20), ++shown;
             }
-            if (more) text(c, {x0, y, x0 + w, y + scale(20)}, L"\x2026 " + std::to_wstring(more) + L" more lines", kDim, draw::kMiddle), y += scale(20);
+            if (more) text(c, {x0, y, x0 + w, y + scale(20)}, L"\x2026 " + std::to_wstring(more) + tr(L" more lines"), kDim, draw::kMiddle), y += scale(20);
         }
         if (v.variable.kind == TriggerVariable::Kind::Array) {
             const int size = triggerListSize(v.variable, trigVariables());
@@ -2059,7 +2059,7 @@ private:
                     y += scale(22);
                 }
             y += scale(6);
-            const wchar_t* titles[2] = {t->isLine() ? L"Can be clicked when" : L"Conditions", t->isLine() ? L"When it is clicked" : L"Actions"};
+            const wchar_t* titles[2] = {t->isLine() ? L"Click conditions" : L"Conditions", t->isLine() ? L"Click actions" : L"Actions"};
             const int sections = t->isButton() && !t->buttonValue(TriggerNode::ButtonGame).empty() && t->actions.empty() ? 1 : 2;  // (the game's button has its own action)
             for (int sec = 0; sec < sections; ++sec) {
                 RECT hr{x0, y, x0 + w, y + scale(28)};
