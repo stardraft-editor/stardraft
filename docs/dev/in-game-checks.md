@@ -137,6 +137,7 @@ Looked at in Remastered 1.23.10.13515, a map with one player: Installation and J
 | E14 | An effect in a direction: a unit's image turns, is mirrored to the left, and the places turn (0, 64, 80, 160, 208 and 224) | passed, HD; also SD with Afterimages at 0, 64, 96 and 160 |
 | E15 | An effect with a sound goes on and repeats | the game goes on; that the sound is heard: open |
 | E16 | Animated images of spells: Recall, Stasis Field, Maelstrom, EMP, Irradiate, Ensnare, Psionic Storm | passed, HD |
+| E17 | A map that uses all 8 players, with a computer as Player 8, who then owns the units of the effects | passed, HD: 576 pictures (1 run) and 1,728 (2 runs), 14 seconds each |
 | E11 | What the corner with the hidden pictures looks like | the minimap panel covers it; an explosion of 200 pixels shows its edge |
 
 What stops the game, so the code avoids it: a unit that dies with no sprite (it gets a spare one, which is taken away 3 frames
