@@ -33,6 +33,22 @@ people's maps: read them for ideas only, and copy nothing.
 - Selection circles: a local table of colors, one value for each player (the address is in the EUD book, "Player
   Selection Circle Colors"). Local data, so it may differ for each player [27].
 
+## Tables
+
+The topic's spreadsheet
+(https://docs.google.com/spreadsheets/d/1fsmUtcxkLdz85_7iXB84x5Dx2QXjA7Duw4RaN7XsxPI/; its download is
+`/export?format=xlsx`) has the numbers. Some of its cells turned into dates: 45707 is "2/19", so "2-19". We have not
+checked it. iscript.bin answers the same questions by a search of our own.
+
+- Frame Calling: which script and animation show each set of 17 frames, and the wait block that holds it. Sets 0 to 9 come
+  at once (scripts 223, 224, 70, 70, 78, 163, 199, 75, 20, 29). Set 11 is script 70 with animation 11, then 155 after 8
+  ticks. Set 12 (frames 204 to 220) is script 153 with animation 11, then 52 after 5 ticks.
+- Colors: scripts 182 (animation 223), 183 (181), 185 (130), 188 (84), 190 (42) and 193 (0) count from 0 to 19, and all of
+  them have wait blocks. 248 (50) and 354 (234) count from 13 to 19 with a walk animation.
+- Orders that can play any animation: 113, 115, 119 to 122, 142 to 147, 180, 181, 185, 186.
+- Loops & Runs: for each range of frames and each speed, a script that repeats it or plays it once.
+- Unused frames, shadow offsets, image linking, and which opcodes crash a unit, a bullet or a sprite.
+
 ## Units
 
 | Technique | Posts | StarDraft |
