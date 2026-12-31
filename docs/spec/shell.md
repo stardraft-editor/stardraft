@@ -233,7 +233,7 @@ edge, with its search box 8 px in, and has a line at its right.
 SHL-156: A mod's tab and the tabs of the maps that are open with it stand together as a group, with a line of the group's
 color under them: the mod first, then its maps. A map in a group shows its file name only. When the mod's tab is closed,
 its name alone starts the group, and a click on it opens the mod. The chevron before the mod's name hides and shows the
-maps; the active map always shows. The + of the group, and a right-click on the group, open its menu: New map, Open maps,
+maps; the active map always shows. The + of the group is in the group's color, and the last + (New) is not. The group's +, and a right-click on the group, open its menu: New map, Open maps,
 the mod's maps that are not open, Hide maps and Close all maps. A new tab goes into its group (`tabsGroup`). A drag moves a
 map in its group, and moves the mod with all its maps; another tab passes a group as a whole.
 
