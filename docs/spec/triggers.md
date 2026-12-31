@@ -423,6 +423,14 @@ Users:
   not collide with them). In the air, the push away from other units (0x14C, 0x14D) is up in one frame and down in the next, by the
   game's frame counter, so it adds up to nothing. Zeros there leave a crowd in the game's data, which pushes units that
   come later. Off clears the two flags; a burrowed unit keeps 0x200000. A warning without EUD Turbo (flying units).
+- TRG-342: Place a unit at a point is the helper `sd_place`: the order 17 (state 1), which puts the unit on the point at 0xD0 (x and
+  y, 2 bytes each) with no check of the ground. StarCraft: Remastered takes a write to 0xD0 only for a unit type with Single entity
+  (units.dat 0x664080, 0x800), so the type has the flag for the write only. The unit then has the order 97. The order timer
+  (0x85) is 0, so the game carries it out in the same frame. `sd_placeDone`, in the next cycle before the triggers, waits until the order 17 is over, puts the old value of 0xD0 back and gives the order Stop; doors, traps and burrowed units get the order
+  they had. An order of `sd_order` in the same cycle, after the placement, waits for it with its target, which
+  the order 17 clears. The point is moved so that the whole unit is on the map. A building (not a door or a trap), an unfinished unit
+  and a unit in a bunker or a transport stay. The three workers do not have the point at 0xD0: Move Unit moves them, with
+  the locations 254 and 255 for that moment. A warning without EUD Turbo.
 - TRG-163: A camera block for all players (Center the camera, Center the camera on a unit, Pan, Shake) calls the helper
   `sd_centerViewAll`, not eudplib's `CenterViewAll`: it sets the current player to this computer's player, runs
   `CenterView` as the last action of its own trigger, then sets the current player back in a later trigger. The game
@@ -905,7 +913,7 @@ Users:
   the Classic triggers page a change that goes into the map at once (one undo step). The page shows the same trigger
   and entry again; when the entry or its type changed, the value does not change and the status bar says so.
 - TRG-137: A point is two values of one block: the value data's fifth field `point.x` and `point.y`
-  (`TriggerDef::pointX`, `pointY`; Order one unit to a point, Move a location to a point, Right-click as a player, Ping
+  (`TriggerDef::pointX`, `pointY`; Order one unit to a point, Place a unit at a point, Move a location to a point, Right-click as a player, Ping
   the minimap as a player, Tile at a point). A pick sets both, in pixels (Alt+click: the middle of the location
   there). "x, y" typed or pasted into x or y sets both (one undo step). Shift a location and Grow a location have no
   point (their x and y are distances).

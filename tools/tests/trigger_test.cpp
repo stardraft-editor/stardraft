@@ -2501,6 +2501,15 @@ int main(int argc, char** argv) {
         check(hasIssue(found, "They need EUD Turbo", TriggerIssue::Level::Warning), "flying units need EUD Turbo to pass through");
         check(unitCode(block("act.unitpass", {"hero", "0"}), found, false).find("sd_pass(v_hero, 0);") != std::string::npos && found.empty(), "off: no EUD Turbo needed");
     }
+    {  // Place a unit at a point (TRG-342)
+        std::vector<TriggerIssue> found;
+        const std::string code = unitCode(block("act.unitplace", {"hero", "1024", "960"}), found);
+        check(code.find("if (" + heroLives + ") sd_place(v_hero, 1024, 960);") != std::string::npos && code.find("    sd_placeDone();") != std::string::npos,
+              "Place a unit at a point: only a live unit, and its order comes back in the next cycle");
+        check(found.empty(), "Place a unit at a point has no problems with EUD Turbo");
+        unitCode(block("act.unitplace", {"hero", "1024", "960"}), found, false);
+        check(hasIssue(found, "takes no orders for 2 seconds", TriggerIssue::Level::Warning), "Place a unit at a point without EUD Turbo is a warning");
+    }
     {  // an order brings a unit that dies back, and an order on a unit that is gone crashes the game: both are checked first
         const std::string lib = TriggerSet::helperLibrary();
         TriggerSet s;
@@ -3709,11 +3718,11 @@ H1: 00
                 check(d.pointX >= 0 && d.pointY >= 0 && d.params[size_t(d.pointX)].name == "x" && d.params[size_t(d.pointY)].name == "y",
                       d.id + ": a point has its x and its y");
         }
-        for (const char* id : {"act.unitorderxy", "act.setloc", "act.qgc.rightclick", "act.qgc.ping", "val.tileatxy"})
+        for (const char* id : {"act.unitorderxy", "act.unitplace", "act.setloc", "act.qgc.rightclick", "act.qgc.ping", "val.tileatxy"})
             check(TriggerDef::find(id) && TriggerDef::find(id)->pointX >= 0, std::string(id) + " has a point");
         for (const char* id : {"act.addloc", "act.dilateloc"})  // (distances, not points)
             check(TriggerDef::find(id) && TriggerDef::find(id)->pointX < 0, std::string(id) + " has no point");
-        check(points == 5, "five blocks have a point (" + std::to_string(points) + ")");
+        check(points == 6, "six blocks have a point (" + std::to_string(points) + ")");
 
         TriggerSet set;
         TriggerNode t = TriggerSet::newTrigger("Uses");

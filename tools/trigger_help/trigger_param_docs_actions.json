@@ -160,6 +160,11 @@
     "unit": "The unit to change.",
     "state": "Make the unit invincible or not invincible. Invincible units take no damage."
   },
+  "act.unitplace": {
+    "unit": "The unit to place.",
+    "x": "The horizontal position of the point, in pixels. One tile is 32 pixels.",
+    "y": "The vertical position of the point, in pixels. One tile is 32 pixels."
+  },
   "act.unitpass": {
     "unit": "The unit to change.",
     "state": "Let the unit pass through other units, or make them stop it again."

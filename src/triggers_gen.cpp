@@ -157,8 +157,13 @@ std::string TriggerSet::helperLibrary() {
     // eudplib keeps one address for each unit variable, but each place that reads .ptr checks for itself if the unit changed. With two
     // places the address can be another unit's: one that is gone, as an order's target, crashes the game. So .ptr is read here only.
     out += "function sd_unitPtr(u: CUnit) {  // the unit's address (read .ptr once for each variable: eudplib can give another unit's the second time)\n    return u.ptr;\n}\n";
+    // The units that Place a unit at a point moves in this frame (sd_place), and the order that each one gets after it.
+    out += "const sd_placed = EUDArray(1700);\nconst sd_placedOrder = EUDArray(1700);\nconst sd_placedAt = EUDArray(1700);\nconst sd_placedTo = EUDArray(1700);\nvar sd_placedCount = 0;\n";
     out += "function sd_order(u: CUnit, order, x, y, t) {  // the unit's order now, with its place and its target unit (0: none)\n"
-               "    u.orderID = order;\n    u.orderState = 0;\n    u.orderTargetX = x;\n    u.orderTargetY = y;\n    u.orderTarget = t;\n}\n"
+               "    var later = 0;\n    if (sd_placedCount > 0) {  // placed in this cycle: the order comes after that\n"
+               "        const p = sd_unitPtr(u);\n        if (bread(p + 0x4D) == 17) {\n            for (var i = 0; i < sd_placedCount; i++) {\n"
+               "                if (sd_placed[i] == p) {\n                    sd_placedOrder[i] = order;\n                    sd_placedAt[i] = x + y * 65536;\n                    sd_placedTo[i] = t;\n                    later = 1;\n                }\n            }\n        }\n    }\n"
+               "    if (later) return;\n    u.orderID = order;\n    u.orderState = 0;\n    u.orderTargetX = x;\n    u.orderTargetY = y;\n    u.orderTarget = t;\n}\n"
                "function sd_orderAt(u: CUnit, order, a) {  // at the middle of a location (its address: left, top, right, bottom)\n"
                "    sd_order(u, order, (dwread(a) + dwread(a + 8)) / 2, (dwread(a + 4) + dwread(a + 12)) / 2, 0);\n}\n"
                "function sd_cloak(u: CUnit, on) {  // the secondary orders Cloak (109) and Decloak (110); a building that trains keeps its own (38)\n"
@@ -286,6 +291,107 @@ std::string TriggerSet::helperLibrary() {
            "        if (f & 0x10) dwwrite(p + 0xDC, f & 0xFF7FFFFF);  // burrowed: nothing collides with it\n"
            "        else dwwrite(p + 0xDC, f & 0xFF5FFFFF);\n"
            "    }\n"
+           "}\n";
+    // Place a unit at a point: the order 17 puts a unit on the point at 0xD0. Remastered takes a write there only for a unit type with
+    // Single entity, so the type has it for the write. The unit then has the order 97 (nothing): sd_placeDone gives it an order a cycle
+    // later, and the value that was at 0xD0. Workers cannot (0xD0 is not theirs): the game's Move Unit with locations 254 and 255.
+    out += "const sd_placedGen = EUDArray(1700);\n"
+           "const sd_placedWas = EUDArray(1700);\n"
+           "function sd_placeWrite(p, v) {\n"
+           "    const type = 0x664080 + 4 * wread(p + 0x64);  // units.dat: the special ability flags\n"
+           "    const own = dwread(type);\n"
+           "    dwwrite(type, own | 0x800);\n"
+           "    dwwrite(p + 0xD0, v);\n"
+           "    dwwrite(type, own);\n"
+           "}\n"
+           "function sd_placeDone() {\n"
+           "    var i = 0;\n"
+           "    while (i < sd_placedCount) {\n"
+           "        const p = sd_placed[i];\n"
+           "        var wait = 0;\n"
+           "        if (dwread(p + 0x0C) != 0 && bread(p + 0xA5) == sd_placedGen[i]) {\n"
+           "            const now = bread(p + 0x4D);\n"
+           "            if (now == 17) wait = 1;  // the game has not carried it out yet\n"
+           "            else {\n"
+           "                sd_placeWrite(p, sd_placedWas[i]);\n"
+           "                if (now == 97) {  // (the order 17 took the unit's order target away)\n"
+           "                    var to = sd_placedTo[i];\n"
+           "                    if (to != 0) {\n"
+           "                        if (dwread(to + 0x0C) == 0) to = 0;  // the target is gone\n"
+           "                    }\n"
+           "                    dwwrite(p + 0x58, sd_placedAt[i]);\n"
+           "                    dwwrite(p + 0x5C, to);\n"
+           "                    bwrite(p + 0x4D, sd_placedOrder[i]);\n"
+           "                    bwrite(p + 0x4E, 0);\n"
+           "                }\n"
+           "            }\n"
+           "        }\n"
+           "        if (wait) i += 1;\n"
+           "        else {\n"
+           "            sd_placedCount -= 1;\n"
+           "            sd_placed[i] = sd_placed[sd_placedCount];\n"
+           "            sd_placedGen[i] = sd_placedGen[sd_placedCount];\n"
+           "            sd_placedOrder[i] = sd_placedOrder[sd_placedCount];\n"
+           "            sd_placedWas[i] = sd_placedWas[sd_placedCount];\n"
+           "            sd_placedAt[i] = sd_placedAt[sd_placedCount];\n"
+           "            sd_placedTo[i] = sd_placedTo[sd_placedCount];\n"
+           "        }\n"
+           "    }\n"
+           "}\n"
+           "function sd_placeMove(u: CUnit, x, y) {\n"
+           "    const la = EPD(0x58DC60) + 5 * 253;  // locations 254 and 255: kept here, put back below\n"
+           "    const kept = EUDArray(10);\n"
+           "    for (var k = 0; k < 10; k++) kept[k] = dwread_epd(la + k);\n"
+           "    setloc(254, x, y);\n"
+           "    setloc(255, u.posX, u.posY);\n"
+           "    dwwrite_epd(la + 4, kept[4] & 0xFFFF);  // every elevation\n"
+           "    dwwrite_epd(la + 9, kept[9] & 0xFFFF);\n"
+           "    const t = u.unitType;\n"
+           "    const pl = u.owner;\n"
+           "    if (Bring(pl, Exactly, 1, t, 255)) MoveUnit(1, t, pl, 255, 254);  // one unit on the point: this one\n"
+           "    for (var k = 0; k < 10; k++) dwwrite_epd(la + k, kept[k]);\n"
+           "}\n"
+           "function sd_place(u: CUnit, x, y) {\n"
+           "    const p = sd_unitPtr(u);\n"
+           "    const f = dwread(p + 0xDC);\n"
+           "    const t = wread(p + 0x64);\n"
+           "    if ((f & 1) == 0 || (f & 0x60) != 0) return;  // not finished, or in a bunker or a transport\n"
+           "    var door = 0;\n"
+           "    if (t >= 203 && t <= 213) door = 1;  // (doors and traps)\n"
+           "    if ((dwread(0x664080 + 4 * t) & 1) != 0 && door == 0) return;  // a building\n"
+           "    // The whole unit stays on the map (a value below 0 is a large number here).\n"
+           "    const size = 0x6617C8 + 8 * t;\n"
+           "    const w = wread(0x57F1D4) * 32 - 1 - wread(size + 4);\n"
+           "    const h = wread(0x57F1D6) * 32 - 1 - wread(size + 6);\n"
+           "    if (x < wread(size) || x >= 0x80000000) x = wread(size);\n"
+           "    else if (x > w) x = w;\n"
+           "    if (y < wread(size + 2) || y >= 0x80000000) y = wread(size + 2);\n"
+           "    else if (y > h) y = h;\n"
+           "    if (t == 7 || t == 41 || t == 64) {\n"
+           "        if (wread(p + 0x28) != x || wread(p + 0x2A) != y) sd_placeMove(u, x, y);\n"
+           "        return;\n"
+           "    }\n"
+           "    var i = 0;\n"
+           "    while (i < sd_placedCount) {  // placed two times in a cycle: the first one's order comes back\n"
+           "        if (sd_placed[i] == p) break;\n"
+           "        i += 1;\n"
+           "    }\n"
+           "    if (i == sd_placedCount) {\n"
+           "        if (i >= 1700) return;\n"
+           "        if (wread(p + 0x28) == x && wread(p + 0x2A) == y) return;\n"
+           "        sd_placed[i] = p;\n"
+           "        sd_placedGen[i] = bread(p + 0xA5);\n"
+           "        sd_placedOrder[i] = 1;  // Stop\n"
+           "        if (door == 1 || (f & 0x10) != 0) sd_placedOrder[i] = bread(p + 0x4D);  // a door, a trap or a burrowed unit goes on\n"
+           "        sd_placedWas[i] = dwread(p + 0xD0);\n"
+           "        sd_placedAt[i] = dwread(p + 0x58);\n"
+           "        sd_placedTo[i] = 0;\n"
+           "        sd_placedCount += 1;\n"
+           "    }\n"
+           "    sd_placeWrite(p, x + y * 65536);\n"
+           "    bwrite(p + 0x85, 0);  // the game carries out the order now, not in some frames\n"
+           "    bwrite(p + 0x4E, 1);\n"
+           "    bwrite(p + 0x4D, 17);\n"
            "}\n";
     // Center the camera for all players: CenterView as this computer's player, the last action of its own trigger (the
     // game can hold a trigger there), and the current player back in a trigger after it.
@@ -1320,6 +1426,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             {"cloak", "sd_cloak"},
             {"vital", "sd_vital"},
             {"giveunit", "sd_giveUnit"},
+            {"place", "sd_place sd_placeDone"},
             {"pass", "sd_pass sd_passAll"},
             {"survive", "sd_survive"},
             {"centerall", "sd_centerViewAll"},
@@ -1467,6 +1574,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     if (mouse || !calls[3].empty())  // the mouse for MSQC, then Before the map's triggers
         out += std::string("function beforeTriggerExec() {\n") + (mouse ? "    msqc_measureMouse();\n" : "") + calls[3] + "}\n\n";
     out += "function afterTriggerExec() {\n" + std::string(mouse ? "    msqc_keepMouse();\n" : "") + chatCycle + g.perCycle +
+           (g.helpers.count("place") ? "    sd_placeDone();\n" : "") +
            (g.helpers.count("pass") ? "    sd_passAll();\n" : "") +
            (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + (g.pictures ? "    sd_pictures.sd_pictureCycle();\n" : "") + timer.cycle + calls[2] + (g.textFx ? textFxCycle() : "") + menuParts.cycle + cardParts.cycle + effect.cycle + "}\n";
     if (!g.copies.empty()) {

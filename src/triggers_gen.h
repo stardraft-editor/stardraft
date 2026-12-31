@@ -1556,6 +1556,12 @@ struct Gen {
             if (!turbo && state != "0") issue(TriggerIssue::Level::Warning, &c, -1, "Flying units still push each other apart. They need EUD Turbo for this");
             return "if (" + unitLives(u, v) + ") sd_pass(" + u + ", " + (state == "0" ? "0" : "1") + ");" + tag + "\n";
         }
+        if (id == "act.unitplace") {
+            helpers.insert("place");
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v);
+            if (!turbo) issue(TriggerIssue::Level::Warning, &c, -1, "Without EUD Turbo, the unit takes no orders for 2 seconds after it");
+            return "if (" + unitLives(u, v) + ") sd_place(" + u + ", " + arg(c, *d, "x") + ", " + arg(c, *d, "y") + ");" + tag + "\n";
+        }
         if (id == "act.unitvital") {  // up to the unit's most; down to 0 (no hit points: the unit dies)
             helpers.insert("vital"), helpers.insert("upgrade");
             return "sd_vital(" + unitRef(c, d->param("unit"), raw(c, *d, "unit")) + ", " + raw(c, *d, "vital") + ", " + raw(c, *d, "mod") + ", " +
