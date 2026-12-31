@@ -42,6 +42,8 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 - Data, in a mod: right-click an entry that you added and select Remove entry. Only the last entry of a list can go, and only when nothing in the mod uses it.
 - Isometric brush: the ground between two terrains now has complete edges, for example the Dirt between Asphalt and Snow. Before, the edges were cut off, black, or had pieces of another terrain's cliffs. Paint there again to correct a map that has them.
+- Mod terrain mapper: New terrain can use each template on each Border.
+- Mod terrain mapper: in Ash World, the High Dirt template has the 8 rects for a cliff beside Magma.
 
 ### Fixes
 

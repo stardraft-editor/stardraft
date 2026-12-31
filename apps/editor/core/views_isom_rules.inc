@@ -993,7 +993,7 @@ private:
         if (t.t.foreign()) {
             const isomrules::ArchetypeThumb a{int(t.t.templateEra & 7), t.t.templateGround, t.t.templateTerrain};
             const int i = standInFor(a, level, g);
-            if (i < 0) return L"No stand-in at this border's level: the template stays";
+            if (i < 0) return L"No stand-in in this tileset: the template stays";
             const auto [sg, st] = stdPairs_[size_t(i)];
             t.t.standIn = st, t.t.groundTemplate = g == sg ? 0 : sg;
             return {};
@@ -1002,7 +1002,7 @@ private:
         isomrules::ArchetypeThumb a{int(era()), og, ot};
         if (t.baseEra >= 0) a = {t.baseEra, t.baseGround, t.baseTerrain};
         const int i = tplFor(a, level);
-        if (i < 0) return L"No border of these shapes at this border's level: the template stays, some edges can paint wrongly";
+        if (i < 0) return {};  // (none at this border's level: the template stays, its shapes are the same at any level)
         const auto [ng, nt] = stdPairs_[size_t(i)];
         if (ng != og || nt != ot) {  // (another template: each piece to the new template's rect of the same shape)
             const auto fresh = stardraft::terrainrules::templateRects(tileset_, ng, nt), old = stardraft::terrainrules::templateRects(tileset_, og, ot);
@@ -2288,6 +2288,7 @@ private:
             const int more = int(has.size()) - have;
             if (have > bestHave || (have == bestHave && more < bestMore)) best = int(i), bestHave = have, bestMore = more;
         }
+        if (best < 0 && level >= 0) return standInFor(a, -1);  // (no border of the game at that level (on High Grass): any level's)
         return best;
     }
     bool pickForeign_ = false;  // (the template picked: another tileset's, with a stand-in here (standInFor))
@@ -2341,17 +2342,13 @@ private:
         if (pickTpl_ < 0 && tplFor(a) < 0 && (a.era != int(era()) || isomrules::reversedTemplate(a))) {  // (no border of its shapes here: its own tileset's tiles, a stand-in here)
             pickTpl_ = standInFor(a, level, border), pickForeign_ = pickTpl_ >= 0;
             if (pickTpl_ < 0) return newPage_.setSummary(s);
+            if (a.era == int(era())) return newPage_.setSummary(s + L"  \x00b7  stand-in " + stdName(pickTpl_));
             return newPage_.setSummary(s + L"  \x00b7  " + isomrules::tilesetTitle(a.era) + L"'s rects (none like it in " + isomrules::tilesetTitle(int(era())) +
                                        L"); stand-in " + stdName(pickTpl_));
         }
-        if (pickTpl_ < 0) {  // (none at that level: the border picked stays; the shapes' border at any level, with a note)
+        if (pickTpl_ < 0) {  // (none at that level: the border picked stays, its shapes are the same at any level)
             pickTpl_ = tplFor(a);
             if (pickTpl_ < 0) return newPage_.setSummary(s);
-            const IsomTerrainTable* tt = IsomTerrainTable::forEra(uint16_t(era()));
-            const std::wstring bname = tt && border < stardraft::Tileset::kModTerrainIds ? widen(tt->terrainName(border)) : std::wstring(L"this border");
-            s += L"  \x00b7  in " + isomrules::tilesetTitle(int(era())) + L": " + stdName(pickTpl_) + L"  \x00b7  note: no border of these shapes at " + bname +
-                 L"'s level, so the canvas can paint some edges wrongly on it";
-            return newPage_.setSummary(s);
         }
         if (a.era != int(era()) || stdPairs_[size_t(pickTpl_)] != std::pair<uint16_t, uint16_t>{a.ground, a.terrain})
             s += L"  \x00b7  in " + isomrules::tilesetTitle(int(era())) + L" on the same shapes: " + stdName(pickTpl_);

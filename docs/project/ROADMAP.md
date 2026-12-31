@@ -53,14 +53,14 @@ What 1.0 needs: a stable program, and no work lost.
 
   Done (2026-12-31): Change a unit's property does not set the units in or out of a hangar, which stopped the game when
   the Carrier or Reaver died (TRG-255).
-- [ ] **R75 Reliable Cosmonarchy maps.** *Tag:* Mods, Terrain.
+- [x] **R75 Reliable Cosmonarchy maps.** *Tag:* Mods, Terrain.
   Cosmonarchy opens every map that StarDraft 2 saves, and the mod's terrain gets the correct blends.
 
   Done: each save and export of a Cosmonarchy map has the version and the strings that the mod reads (#300, FMT-25). The
   mod's 425 maps, each edited and saved, and a new map of each tileset have every section that the mod's own maps have.
   The ground between a mod's terrain and a third terrain has complete edges (#174, #187, #200, MOD-138): of 7,588 edits that
   paint each terrain onto each other one, 2 still fail.
-  Open: the templates of the Mod terrain mapper (#303).
+  In the Mod terrain mapper, each of the 7,568 pairs of a template and a game border paints its own tiles (#303, MOD-71, MOD-139).
 - [ ] **R71 Ramp fixes.** *Tag:* Terrain.
   The ramps that StarDraft 2 makes (the Ramp brush, Terrain > Custom ramps, map generation and symmetry) have the
   correct tiles on each tileset, are walkable from the low ground to the high ground, and have no places where units get

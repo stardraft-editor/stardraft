@@ -524,6 +524,50 @@ int main(int argc, char** argv) {
         std::printf("      %d shore rects beside Asphalt, %d flat, %d with Asphalt too, %d Dirt rects with other tiles\n", rects, flat, mixed, wrong);
         CHECK(rects > 0 && !mixed && !flat && !wrong, "Asphalt (Dirt) beside a Tar shore: both edges are whole, Dirt is Dirt");
     }
+    {  // Ash World's High Dirt on Dirt: its template has the 8 rects of a cliff right beside Magma, as Badlands' has them for
+        // Water (MOD-139). With no tiles for them a cliff keeps Dirt between it and Magma, with tiles it uses them.
+        Editor ed(data);
+        CHECK(ed.newMap(64, 64, 3, 2, err), "a new Ash World map for the cliff beside Magma");
+        const size_t ash = terrainrules::templateRects(ed.tileset(), 2, 5).size();
+        Tileset bad;
+        CHECK(bad.load(data, 0, err) && ash == 44 && terrainrules::templateRects(bad, 1, 2).size() == ash, "Ash World's High Dirt has as many rects as Badlands' (44)");
+        const std::vector<Tileset::ModTerrain> rules = ed.tileset().modTerrains;
+        uint16_t cliff = 0;
+        for (const auto& m : rules)
+            if (m.name == "High Crushed Cliff (Dirt)" && !m.variantOf) {
+                cliff = m.id;
+                CHECK((terrainrules::completeness(ed.tileset(), m) == std::pair<int, int>(36, 36)), "a cliff with no tiles beside Magma is complete");
+            }
+        CHECK(cliff != 0, "the rules have Ash World's High Crushed Cliff (Dirt)");
+        std::set<uint16_t> beside;  // (the 8 rects' groups)
+        for (const auto& r : terrainrules::templateRects(ed.tileset(), 2, 5))
+            if (groupTerrainsAlways(ed.tileset(), r.group).size() == 3) beside.insert(r.group);
+        CHECK(beside.size() == 8, "8 of them are for a cliff beside Magma");
+        for (int filled = 0; filled < 2 && cliff; ++filled) {
+            std::vector<Tileset::ModTerrain> now = rules;
+            std::set<uint16_t> tiles;
+            uint16_t next = 1500 * 16;
+            for (auto& m : now)
+                if (m.id == cliff && filled) {
+                    std::vector<TerrainPiece> own;
+                    for (uint16_t g : beside) {
+                        while (ed.tileset().megatileFor(next) <= 0 || ed.tileset().megatileFor(uint16_t(next + 16)) <= 0) ++next;
+                        own.push_back({g, next, uint16_t(next + 16)}), tiles.insert(next), ++next;
+                    }
+                    std::erase_if(m.pieces, [&](const TerrainPiece& p) { return beside.count(p[0]) != 0; });
+                    m.gapPieces = 0, m.pieces.insert(m.pieces.begin(), own.begin(), own.end()), m.setPieces += own.size();
+                }
+            ed.useModTerrains(now);
+            int black = 0, used = 0;
+            for (int gap = 3; gap <= 9; ++gap) {
+                ed.paintBrush(1024, 1024, 2, Brush{Brush::Diamond, 64.0f}), ed.paintBrush(1024, 1024 + gap * 32, 1, Brush{Brush::Diamond, 3.0f});
+                ed.paintBrush(1024, 1024 - gap * 32 + (gap & 1) * 32, cliff, Brush{Brush::Diamond, 4.0f});
+                for (uint16_t v : readTerrain(ed.chk(), "TILE").tiles) black += v <= 1, used += tiles.count(v) != 0;
+            }
+            std::printf("      a cliff beside Magma, %s: %d black tiles, %d of its tiles for it\n", filled ? "8 rects filled" : "no tiles for it", black, used);
+            CHECK(!black && (used > 0) == (filled != 0), filled ? "a cliff beside Magma uses its tiles" : "a cliff with no tiles beside Magma leaves nothing black");
+        }
+    }
     {  // The recolor CRIG (src/mods/cmbw_recolor.cpp): its line both ways and the plugin's math (no map needed).
         cmbw::RecolorValue v;
         CHECK(cmbw::parseRecolorLine("recolor (1 0.8 0.8 1 0.5 ) +2s", v) && v.seconds == 2 &&

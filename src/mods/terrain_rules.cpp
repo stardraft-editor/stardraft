@@ -44,6 +44,15 @@ struct In {
     }
 };
 
+// Ash World has the rects where a High Dirt cliff goes down right beside Magma, as the other tilesets have for Water. There
+// they are High Dirt's, but Ash World's look more like Dirt on Magma, so tileGroupTerrains gives them to that border: they
+// are rects of High Dirt on Dirt too (MOD-139).
+bool sharedGroup(const Tileset& t, uint16_t g, uint16_t a, uint16_t b) {
+    constexpr uint16_t kMagma = 1, kDirt = 2, kHighDirt = 5;
+    if ((t.era & 7) != 3 || std::minmax(a, b) != std::minmax(kDirt, kHighDirt)) return false;
+    return groupTerrainsAlways(t, g) == std::vector<uint16_t>{kMagma, kDirt, kHighDirt};
+}
+
 // The groups of a game border (ground a, terrain b): the ones the game uses for rects with the two (as the built-in
 // rows find their gaps, src/mods/cmbw.cpp blockPieces).
 std::vector<uint16_t> borderGroups(const Tileset& t, uint16_t a, uint16_t b) {
@@ -53,6 +62,7 @@ std::vector<uint16_t> borderGroups(const Tileset& t, uint16_t a, uint16_t b) {
     const std::vector<std::array<uint16_t, 2>> terrains = tileGroupTerrains(t);
     for (size_t g = 0; g + 1 < terrains.size(); ++g)
         if (terrains[g][1] && std::minmax(terrains[g][0], terrains[g][1]) == std::minmax(a, b) && !tiles->rectsOf(uint16_t(g)).empty()) out.push_back(uint16_t(g));
+        else if (sharedGroup(t, uint16_t(g), a, b)) out.push_back(uint16_t(g));
     return out;
 }
 
@@ -246,9 +256,12 @@ std::pair<int, int> completeness(const Tileset& t, const Tileset::ModTerrain& m)
     for (const auto& p : m.pieces)
         if (const PieceState s = stateOf(p); s == PieceState::Own || s == PieceState::Borrowed) done.insert(p[0]);
         else bad.insert(p[0]);
-    int n = 0;
-    for (uint16_t g : groups) n += done.count(g) && !bad.count(g) ? 1 : 0;
-    return {n, int(groups.size())};
+    int n = 0, all = 0;
+    for (uint16_t g : groups) {
+        if (!done.count(g) && sharedGroup(t, g, ground, terrain)) continue;  // (not needed: the brush makes no such place without its tiles)
+        ++all, n += done.count(g) && !bad.count(g) ? 1 : 0;
+    }
+    return {n, all};
 }
 
 uint64_t fingerprint(const Tileset& t) {

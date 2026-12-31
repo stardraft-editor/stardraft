@@ -777,6 +777,8 @@ CASES += [
     ("cmbw-terrain-mapper-copy", ["--cmbw", "--dialog", "terrainmapper:5/Asphalt (Dirt)!dupon=High Dirt@{mapperfile}", "--size", "1500x900"], "cmbw"),
     ("cmbw-terrain-mapper-copy-mod", ["--cmbw", "--dialog", "terrainmapper:5/Compound (Dirt)!dupon=Lava (Dirt)@{mapperfile}", "--size", "1500x900"], "cmbw"),
     ("cmbw-terrain-mapper-stand-in", ["--cmbw", "--dialog", "terrainmapper:6/newon=0:Asphalt:Dirt:Dirt@{mapperfile}", "--size", "1500x900"], "cmbw"),
+    ("cmbw-terrain-mapper-any-level", ["--cmbw", "--dialog", "terrainmapper:0/newon=0:Water:Dirt:High Grass@{mapperfile}", "--size", "1500x900"], "cmbw"),
+    ("cmbw-terrain-mapper-ash-cliff", ["--cmbw", "--dialog", "terrainmapper:3/newon=3:High Dirt:Dirt:Dirt@{mapperfile}", "--size", "1500x900"], "cmbw"),
     ("cmbw-terrain-mapper-file", ["--cmbw", "--dialog", "terrainmapper:0@{mapperfile}", "--size", "1500x900"], "cmbw"),
     # Program options > Plugins with the mod: the Terrain rules override (on or off, its file under it)
     ("cmbw-options-plugins", ["--cmbw", "--dialog", "options:5", "--size", "720x900"], "cmbw"),
@@ -8608,6 +8610,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "cmbw-terrain-mapper-copy": lambda o: None if len(re.findall(r"^canvas: .* others: none", o, re.M)) == 2 and len(re.findall(r"^map: .*, 0 not of their rect", o, re.M)) == 2 else "the copy's canvas shows another ground",
           "cmbw-terrain-mapper-copy-mod": lambda o: None if len(re.findall(r"^canvas: .* others: none", o, re.M)) == 2 and len(re.findall(r"^map: .*, 0 not of their rect", o, re.M)) == 2 else "the copy's canvas shows another ground",
           "cmbw-terrain-mapper-stand-in": lambda o: None if re.search(r"^canvas: .* others: none", o, re.M) else "the canvas shows the stand-in's tiles",
+          "cmbw-terrain-mapper-any-level": lambda o: None if re.search(r"^canvas: Water .* others: none", o, re.M) else "New terrain does not make Water on High Grass",
+          "cmbw-terrain-mapper-ash-cliff": lambda o: None if re.search(r"^canvas: .* others: none", o, re.M) and "High Dirt (Dirt), 292 null, " in o else "Ash World's High Dirt has no rects beside Magma",
           "cmbw-terrain-mapper-file": lambda o: None if re.search(r"^isom rules: (?!no terrain)[^,]+, ", o, re.M) else "the mapper did not open the mod author's rules",
           "dialog-options-tab-general": check_options_tab, "dialog-options-tab-appearance": check_options_tab, "dialog-options-theme-dominion": check_options_tab, "dialog-options-theme-accent": check_options_tab, "dialog-options-theme-pick": lambda output: None if sys.platform != "win32" or "Theme: Dominion" in output else "a click on Dominion did not pick the theme", "dialog-options-immersive": check_options_tab, "dialog-options-tab-agents": check_agent_setup,
            "dialog-options-tab-map": check_options_tab, "dialog-options-tab-overlays": check_options_tab,
