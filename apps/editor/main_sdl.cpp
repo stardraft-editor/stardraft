@@ -783,6 +783,7 @@ int main(int argc, char** argv) {
     std::uint32_t restartPid = 0;  // --restart <pid> (Program options > Language): the old program, which ends first
     bool cmbwArg = false;  // --cmbw: a new Cosmonarchy BW map first (core/cmbw.inc; a map argument then opens in its data), for a snapshot
     bool untitledArg = false;  // --untitled: a new unsaved project (as the Win32 program's screenshot run starts with), for a snapshot
+    bool edgeDragArg = false;  // --edgedrag: a drag at the map view's edge scrolls the map, as text after the snapshot
     bool midPanArg = false;  // --midpan: Options > Middle mouse click and hold (Pan map, Drag map), as text after the snapshot
     bool cursorsArg = false;  // --cursors: the cursors at some points, as text after the snapshot (sdl_cursor_check.inc)
     bool settingsArg = false;  // --settings <file>: a snapshot reads the settings in it (gSettingsFileArg, shell_sdl.inc)
@@ -905,6 +906,7 @@ int main(int argc, char** argv) {
         else if (a == "--cmbw") cmbwArg = gCmbwForced = true;  // a new Cosmonarchy BW map (the start page's button) before the map argument opens, for a snapshot
         else if (a == "--collablock") gCollabShotLocked = true;  // the open map's triggers are locked as in a collaborative session, for a snapshot
         else if (a == "--untitled") untitledArg = true;  // a new project that is not saved yet (core/documents.inc), for a snapshot
+        else if (a == "--edgedrag") edgeDragArg = true;
         else if (a == "--midpan") midPanArg = true;  // the middle button's pan and drag of the map as text, after the snapshot
         else if (a == "--cursors") cursorsArg = true;  // the map view's and a text field's cursors as text, after the snapshot
         else if (a == "--check") checkArgs.push_back(next());  // a check's name (checkArgs): its lines after the snapshot
@@ -1775,6 +1777,7 @@ int main(int argc, char** argv) {
                 if (hasCheck("shortcuts")) gOptionsView.shortcuts().printParts(gOptionsView.shortcuts().frame().left, gOptionsView.shortcuts().frame().top);
             }
             if (hasCheck("dock")) sdlDockCheck("dock");
+            if (edgeDragArg) sdlEdgeDragCheck();  // (after the picture: it moves the camera and makes a location)
             if (midPanArg) sdlMidPanCheck();  // (after the picture: it moves the camera)
             if (hasCheck("window")) sdlWindowCheck(mapArg.empty() ? snapshot : mapArg);  // (no map: the picture is the file)
             if (cursorsArg) sdlCursorChecks();  // (after the picture: it changes the mode and the camera)

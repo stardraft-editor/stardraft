@@ -311,6 +311,9 @@ struct MapView final : draw::View {
     int panFrames = 0;         // (Pan map: the frames that the mouse's moves asked for; --midpan reads it)
     draw::Point anchor;  // where the middle button went down
     std::chrono::steady_clock::time_point panLast;  // (Pan map: the time of the last step)
+    EdgeDrag edgeDrag;         // a drag at the view's edge scrolls the map (core/map_input.inc)
+    bool edgeMoved = false;    // (the last step scrolled)
+    unsigned dragMods = 0;     // (the keys of the drag's last move)
     static inline int middleDragTest = -1;  // (--midpan: 0 Pan map, 1 Drag map, in place of the setting)
     draw::Point last;
     bool open() const { return gState.ed && gState.ed->isOpen(); }
@@ -473,6 +476,7 @@ struct MapView final : draw::View {
             if (collabMapClick(e.pt.x, e.pt.y)) return true;  // (an arrow at the edge to another person: the view goes there)
             if (draw::Host* h = host()) h->capture(*this, true);
             gState.mouseX = e.pt.x, gState.mouseY = e.pt.y, gState.mouseIn = true;
+            edgeDrag = {}, edgeMoved = false, dragMods = e.mods;
             mapMouseDown(gState, e.pt.x, e.pt.y, e.mods);
             invalidate();
             return true;
@@ -490,6 +494,7 @@ struct MapView final : draw::View {
                 return true;
             }
             if (!open()) return false;
+            dragMods = e.mods;
             mapMouseMove(gState, e.pt.x, e.pt.y, e.mods);
             sdlVariationsSync();
             invalidate();
@@ -563,11 +568,23 @@ struct MapView final : draw::View {
         if (dt < 0) dt = std::chrono::duration<float>(now - panLast).count();
         panLast = now;
         if (open() && (mapZoomGlideStep(gState, dt) | int(mapViewGlideStep(gState, dt)))) updateStatus(), invalidate();  // (the smooth zoom, a glide to a place: a frame's step, then the next frame)
+        if (!panning && open()) edgeStep(dt);
         if (!panning || panDrags || !open()) return;
         // The first step after the map stood still: one frame's time at most (not the time since the last frame: the
         // map jumped when the pan began; GitHub #154).
         panMoved = middlePanStep(gState, float(last.x - anchor.x), float(last.y - anchor.y), panMoved ? dt : std::min(dt, 1.0f / 60));
         if (panMoved) clampCamera(), updateStatus(), invalidate();
+    }
+    // A drag of an object or an area at the view's edge: the map scrolls, and the drag goes on at the mouse's new place.
+    void edgeStep(float dt) {
+        const int zone = scale(28);
+        if (edgeDragStep(gState, edgeDrag, width(), height(), zone, edgeMoved ? dt : std::min(dt, 1.0f / 60))) {
+            edgeMoved = true;
+            mapMouseMove(gState, gState.mouseX, gState.mouseY, dragMods);
+            updateStatus();
+            return invalidate();
+        }
+        edgeMoved = false;
     }
     // The mouse capture went away during a press (the window lost the focus: Alt+Tab, another program; the host's
     // SDL_EVENT_WINDOW_FOCUS_LOST): the stroke, the drag or the pan ends at once where the mouse was last, as one undo
@@ -1813,6 +1830,69 @@ void sdlMidPanCheck() {
                 "a left release during the pan ends it with the pan %s\n",
                 leftGoesOn ? "yes" : "(WRONG)", leftEnds ? "yes" : "(WRONG)", endsWithPan ? "yes" : "(WRONG)");
     MapView::middleDragTest = -1;
+}
+
+// --edgedrag (after the picture): a drag of a location and of a box at the view's edge scrolls the map (VIEW-132).
+void sdlEdgeDragCheck() {
+    if (!gRoot || !gState.ed || !gState.ed->isOpen()) return void(std::printf("edgedrag: no map open\n"));
+    MapView& map = gRoot->map;
+    Editor& ed = *gState.ed;
+    const int W = map.width(), H = map.height(), midY = H / 2;
+    auto mouse = [&](draw::MouseKind kind, int x, int y) {
+        draw::MouseEvent e;
+        e.kind = kind, e.pt = {x, y}, e.button = 0;
+        map.mouse(e);
+    };
+    auto ok = [](bool b) { return b ? "yes" : "(WRONG)"; };
+    setMode(Mode::Locations);
+    gState.snapLocations = false, gState.dragObjects = true;
+    gState.zoom = std::max(1.0f, 2.5f * std::max(W / (ed.width() * 32.0f), H / (ed.height() * 32.0f)));  // (the map is larger than the view)
+    const float mapW = ed.width() * 32.0f, most = mapW - W / gState.zoom;
+    gState.camX = 0, gState.camY = 0;
+    // A new location, by a drag that stays away from the edges: the map stands still.
+    mouse(draw::MouseKind::Down, W / 2, midY), mouse(draw::MouseKind::Move, W / 2 + 90, midY + 70);
+    map.panStep(0.05f);
+    const bool still = gState.camX == 0 && gState.camY == 0;
+    mouse(draw::MouseKind::Up, W / 2 + 90, midY + 70);
+    const int loc = ed.selectedLocation();
+    if (loc < 0) return void(std::printf("edgedrag: no location was made (WRONG)\n"));
+    const int left0 = int(ed.locations()[size_t(loc)].left), wide = int(ed.locations()[size_t(loc)].right) - left0;
+    // The location moves to the right edge: the map scrolls while the mouse stands still there, to the map's edge.
+    mouse(draw::MouseKind::Down, W / 2 + 45, midY + 35), mouse(draw::MouseKind::Move, W / 2 + 80, midY + 35);
+    map.panStep(0.05f);
+    const float before = gState.camX;
+    mouse(draw::MouseKind::Move, W - 5, midY + 35);
+    map.panStep(0.05f);
+    const float one = gState.camX;
+    map.panStep(0.05f);
+    const bool goesOn = before == 0 && one > 0 && gState.camX > one;
+    for (int k = 0; k < 2000; ++k) map.panStep(0.05f);
+    const bool stops = std::abs(gState.camX - most) < 0.5f && gState.camY == 0;
+    mouse(draw::MouseKind::Move, W / 2 + 45, midY + 35), mouse(draw::MouseKind::Up, W / 2 + 45, midY + 35);  // (back to where the press was in the view)
+    const float camEnd = gState.camX;
+    map.panStep(0.05f);
+    const auto& l = ed.locations()[size_t(loc)];
+    const bool follows = int(l.right) - int(l.left) == wide && std::abs(float(l.left) - (left0 + most)) < 3;
+    std::printf("edgedrag: away from the edges the map stands still %s, a location held at the edge scrolls the map %s, to the map's edge %s, the "
+                "location is at the mouse %s, the release ends it %s\n",
+                ok(still), ok(goesOn), ok(stops), ok(follows), ok(gState.camX == camEnd && gState.drag == Drag::None));
+    ed.undo();
+    const bool undone = int(ed.locations()[size_t(loc)].left) == left0;
+    // A press at the edge: the map stands still until the mouse was away from the edge. Then a box drag past the view scrolls.
+    setMode(Mode::Units);
+    gState.camX = most / 2, gState.camY = 0;
+    const float at = gState.camX;
+    mouse(draw::MouseKind::Down, 6, midY), mouse(draw::MouseKind::Move, 12, midY + 30);
+    map.panStep(0.05f);
+    const bool pressStill = gState.camX == at && gState.drag != Drag::None;
+    mouse(draw::MouseKind::Move, W / 2, midY);
+    map.panStep(0.05f);
+    mouse(draw::MouseKind::Move, -40, midY);
+    map.panStep(0.05f);
+    const bool back = gState.camX < at;
+    mouse(draw::MouseKind::Up, -40, midY);
+    std::printf("edgedrag: one undo step takes the move back %s, a press at the edge does not scroll %s, a selection box past the edge scrolls %s\n",
+                ok(undone), ok(pressStill), ok(back));
 }
 
 // --palview in a snapshot: the View menu's items (list, icons, sprites, normal, large, xlarge; the orders: category, name,
