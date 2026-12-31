@@ -1042,7 +1042,8 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
         if (app.dragMoved) {
             float dx, dy;
             dragMoveDelta(wx, wy, dx, dy);
-            const bool held = app.dragSnapBack && !app.allowIllegalUnits;  // the offset fits already
+            const bool held = app.dragSnapBack && !placeUnitsAnywhere(app);  // the offset fits already
+            const PlaceKeys keys(app, ed);
             if (dx || dy) {
                 const int moved = ed.moveSelection(int(std::lround(dx)), int(std::lround(dy)), held ? false : app.correction);
                 setMessage(app, moved ? tr(L"Moved ") + std::to_wstring(moved) + tr(L" units") : tr(L"The units do not fit there. They stay where they were."));
@@ -1197,10 +1198,12 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
         if (app.dragMoved && !app.selDoodads.empty()) {
             std::string why;
             const int n = int(app.selDoodads.size());
+            const bool intoTerrain = moveDoodadsToTerrain(app);
             if (moveSelectedDoodads(int(wx - app.dragWX), int(wy - app.dragWY), why)) {
                 app.selDoodads.clear();  // the moved ones are the last ones now
-                for (int i = int(ed.doodads().size()) - n; i < int(ed.doodads().size()); ++i) app.selDoodads.push_back(i);
-                setMessage(app, tr(L"Moved ") + std::to_wstring(n) + tr(L" doodads"));
+                for (int i = int(ed.doodads().size()) - n; i < int(ed.doodads().size()) && !intoTerrain; ++i) app.selDoodads.push_back(i);
+                setMessage(app, intoTerrain ? tr(L"Converted ") + std::to_wstring(n) + (n == 1 ? tr(L" doodad") : tr(L" doodads")) + tr(L" to terrain")
+                                            : tr(L"Moved ") + std::to_wstring(n) + tr(L" doodads"));
             } else setMessage(app, tr(L"The doodads stay: ") + trMessage(why));
         }
         break;
@@ -1219,6 +1222,7 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
     }
     app.drag = Drag::None;
     app.dirty = true;
+    updateStatus(app);  // (the drag's key hints go)
     shellMenusChanged();
 }
 

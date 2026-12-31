@@ -503,6 +503,8 @@ CASES += [("map-locations-paste", ["--mode", "locations", "--drag", "480,280-560
 CASES += [("map-midpan", ["--midpan"], "map")]
 # A drag at the edge of the map view scrolls the map (VIEW-132): --edgedrag writes to the .txt ("(WRONG)" when not).
 CASES += [("map-edge-drag", ["--edgedrag"], "map")]
+# Shift and Ctrl pressed while objects of the map are dragged (OBJ-123): --check dragkeys writes to the .txt.
+CASES += [("map-drag-keys", ["--check", "dragkeys"], "map")]
 # The menu bar (a system menu is not in a picture): --check menus writes its items and keys to the .txt (lines
 # "menubar: File > Save [cmd+S]"). On macOS it is the system's menu bar (the application menu, the program's menus,
 # the Window menu; Cmd keys), and the window has no menu bar of its own (the picture); elsewhere the window's.
@@ -9392,6 +9394,7 @@ def check_source_profiles(output):
 CHECKS["symmetry-source-profiles"]=check_source_profiles
 
 CHECKS.update({
+    "map-drag-keys": lambda o: None if "dragkeys: done" in o else "the check did not run to its end",
     "map-place-keys-units": lambda o: expect(o, 4, [
         ("a click placed a unit on another one", lambda s: s[1]["units"] == s[0]["units"] + 1 and s[2]["units"] == s[1]["units"]),
         ("Shift+click placed no unit on the other one", lambda s: s[3]["units"] == s[2]["units"] + 1)]),

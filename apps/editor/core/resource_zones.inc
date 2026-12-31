@@ -112,8 +112,16 @@ void placingZones(const AppState& app, bool zones[2]) {
     else if (app.palette >= 0)
         add(uint16_t(app.palette));
 }
-// What is placed keeps the resource distance: Shift places it anywhere, also with Allow illegal units.
+// What is placed, or moved by a drag, keeps the resource distance: Shift places it anywhere, also with Allow illegal units.
 bool placesNearZone(const AppState& app) {
+    if (movesOnMap(app)) {
+        if (app.mode != Mode::Units || !app.resourceDistance) return false;
+        const std::vector<Unit>& units = app.ed->units();
+        return std::any_of(app.ed->selection().begin(), app.ed->selection().end(), [&](int i) {
+            int w, h;
+            return i >= 0 && size_t(i) < units.size() && resourceZoneKind(*app.ed, units[size_t(i)].type, w, h) >= 0;
+        });
+    }
     bool zones[2];
     placingZones(app, zones);
     return zones[0] || zones[1];

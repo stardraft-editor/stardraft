@@ -22,6 +22,17 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
     auto add = [&](const std::wstring& keys, const wchar_t* what, unsigned mod = 0) {
         if (out.size() < 5 && !keys.empty()) out.push_back({keys, what, mod});
     };
+    if (movesOnMap(app)) {  // (a drag of what is on the map: only what its keys do. placeUnitsAnywhere and the others)
+        const bool units = app.mode == Mode::Units, sprites = app.mode == Mode::Sprites;
+        if (app.mode == Mode::Doodads) {
+            if (app.doodadCheck) add(L"Shift", L"Place anywhere", draw::kShift);
+            if (!app.doodadsToTerrain) add(L"Ctrl", L"Convert to terrain", draw::kCtrl);
+            return out;
+        }
+        if (units && (!app.allowIllegalUnits || placesNearZone(app))) add(L"Shift", L"Place anywhere", draw::kShift);
+        add(L"Ctrl", (units ? app.snapUnits : sprites ? app.snapSprites : app.snapLocations) ? L"Do not snap" : L"Snap to grid", draw::kCtrl);
+        return out;
+    }
     if (gShowFog && !(app.mode == Mode::Terrain && isFogTool(tool))) add(keymapMenuText(ID_FOG), L"Hide fog of war");  // (its key is easy to press by accident: Discord feedback #271)
     switch (app.mode) {
     case Mode::Notes:  // (core/notes_tool.inc)

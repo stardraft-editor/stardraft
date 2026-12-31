@@ -32,6 +32,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Water and lava move as in the game, in SD, HD2, HD and Carbot. View > Graphics > Animate water and lava turns this off. Exported pictures stay still.
 - HD graphics: buildings such as the Hatchery, Spire and Queen's Nest no longer jump up and down by a few pixels while they animate. Other animated units and effects are steadier too.
 - Drag a location, a unit or a selection box to the edge of the map view, and the map scrolls while you hold the mouse there.
+- Shift and Ctrl work while you drag objects on the map, as they do while you place them. Hold Shift to put units and doodads anywhere. Hold Ctrl to do the opposite of the snap option, or to convert a doodad to terrain.
 - A Refinery on the map shows as the finished building. Before, it looked half built.
 - Overlays are more see-through: the default transparency is now 80%, not 60%. If you set your own, it stays the same.
 - Overlay colors (Program options > Overlays) can be set to No color. For example, show only the tiles where buildings cannot go.
