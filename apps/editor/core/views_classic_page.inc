@@ -237,14 +237,14 @@ inline std::wstring ctEntryTitle(CtModel& m, bool condition) {
     return s;
 }
 
-int ctCrigHeight(CtModel& m);  // (below: a Cosmonarchy map's Comment action, its CRIG rows; 0: none)
+int ctCrigHeight(CtModel& m, int editorW);  // (below: a Cosmonarchy map's Comment action, its CRIG rows; 0: none)
 // The editor's height: a title row and the rows of values (two values in a row; a text takes a row).
 // Whether the selected action's text is typed in the editor itself: a box of several lines (TRG-189). A Cosmonarchy map's
 // Comment has its commands there (CrigView): its text opens in the pop-out.
 inline bool ctTextInPlace(const ClassicAction* a) { return a && !(modTab() && a->type == kCtCommentType); }
 // The text box's least height (its label over it, the box, two rows of color swatches) and its most, in 96-dpi pixels.
 constexpr int kCtTextBoxH = 96 + 4 + 2 * kGameTextRowH, kCtTextBoxMaxH = kCtTextBoxH + 120;
-inline int ctEditorHeight(CtModel& m, int step, int gap) {
+inline int ctEditorHeight(CtModel& m, int step, int gap, int editorW) {
     const ClassicCondition* c = ctModelCondition(m);
     const ClassicAction* a = ctModelAction(m);
     const ClassicDef* def = c ? classicConditionDef(c->type) : a && a->type != kClassicBlockType ? classicActionDef(a->type) : nullptr;
@@ -254,7 +254,7 @@ inline int ctEditorHeight(CtModel& m, int step, int gap) {
         for (const ClassicParam& p : def->params)
             if (p.kind == ClassicKind::Text) texts += scale(kCtTextBoxH) + gap;
     if (texts) texts += scale(48);  // (the help under it)
-    return step * (2 + std::max(1, rows)) + gap + texts + ctCrigHeight(m);  // (the title, the type and its buttons, a row per value: the right column's)
+    return step * (2 + std::max(1, rows)) + gap + texts + ctCrigHeight(m, editorW);  // (the title, the type and its buttons, a row per value: the right column's)
 }
 
 // Sets value `i` of the selected entry.
@@ -1654,14 +1654,9 @@ inline int ctCrigHelpHeight(const std::wstring& help) {
     return scale(18) * lines + scale(8);
 }
 
-inline int ctCrigHeight(CtModel& m) {
+inline int ctCrigHeight(CtModel& m, int editorW) {
     if (modTab() && ctModelCrig(m)) {  // (one row: its name, a row per value, the help under it; as CrigView::rowHeight)
-        int rows = 1;
-        const auto l = stardraft::cmbw::parseCrigLine(ctModelCrig(m)->line);
-        if (l.command) {
-            for (size_t k = 0; k < l.command->args.size(); ++k) rows += stardraft::cmbw::crigArgShown(l, k);
-            rows += !l.rest.empty() || l.command->readsMore;
-        }
+        const int rows = crigRowCount(ctModelCrig(m)->line, crigViewW(editorW));
         return scale(16) + scale(stardraft::kit::kFormRowH) * (rows + 1) + scale(8) + ctCrigHelpHeight(ctCrigHelp(*ctModelCrig(m))) + scale(8);
     }
     const ClassicAction* a = ctModelAction(m);
@@ -1887,8 +1882,8 @@ private:
         }
         if (col) y += step;
         if (crig.visible() && crigRow_) {  // (a Cosmonarchy command's row: its editor under the title, its help under it)
-            const int ch = crig.rowHeight();
-            put(crig, 0, y + gap, std::min(width(), scale(kTextMaxW) + labelW), ch);
+            const int cw = crigViewW(width()), ch = crig.rowHeight(cw);
+            put(crig, 0, y + gap, cw, ch);
             put(help, 0, y + gap + ch + gap, std::min(width(), scale(kTextMaxW) + labelW), ctCrigHelpHeight(help.text()));
             return;
         }

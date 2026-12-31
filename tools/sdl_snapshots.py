@@ -853,6 +853,11 @@ CASES += [
     ("cmbw-crig-getter", ["--cmbw", "--size", "1600x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
                           "--type", "var", "--key", "Down", "--key", "Enter", "--key", "Esc", "--click", "1270,334", "--type", "player gas", "--key", "Enter",
                           "--type", "player 2", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
+    # MOD-140: the value of a var row as a calculation: 10, then the add button's 5, its operator to multiply, the 5 in parentheses with 1.
+    ("cmbw-crig-parts", ["--cmbw", "--size", "1600x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
+                         "--type", "var", "--key", "Down", "--key", "Enter", "--key", "Esc", "--click", "1270,334", "--type", "10", "--key", "Enter",
+                         "--click", "1302,334", "--type", "5", "--key", "Enter", "--click", "1297,334", "--type", "multiply", "--key", "Enter",
+                         "--click", "1322,334", "--type", "parentheses", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
     # SHL-142: the mouse wheel over the values of a command's row on a new map: Set race's player (one on) and race (two on),
     # Deaths' numbers (three on and one back, one on) with their operators and the unit of time.
     ("cmbw-crig-wheel", CRIGNEW + ["--type", "set race", "--key", "Enter", "--key", "Esc", "--wait", "300", "--wheel", "501,433,0,-1",
@@ -10336,7 +10341,8 @@ def check_crig_row(row):
     return lambda output: None if re.search(r"^(?:condition|action) \d+ \(CRIG\): " + re.escape(row) + r"\s*$", output, re.M) else "no row " + row
 
 
-CHECKS.update({"cmbw-crig-wheel": check_crig_row("Set race: [Player 2], [protoss]"),
+CHECKS.update({"cmbw-crig-parts": check_crig_row("Var: [name], [=], [10 * (5 + 1)]"),
+               "cmbw-crig-wheel": check_crig_row("Set race: [Player 2], [protoss]"),
                "cmbw-crig-wheel-number": check_crig_row("Deaths: [Anywhere], [Player 1], [all units], [>= 4], [<= 2s]"),
                "cmbw-crig-operator-kept": check_crig_row("Deaths: [Anywhere], [Player 1], [all units], [<= 1], [<= 1s]")})
 CASES += [("map-select-touched", ["--rect"] + SELECT_EDGES, "map"),

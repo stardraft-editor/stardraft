@@ -227,6 +227,27 @@ bool crigTakesVariable(const CrigArg& a);
 bool crigNamesVariable(const CrigCommand& c, size_t k);
 // A typed text as the name of a variable: a "$" before it goes, a space is "_", and only what a name can have stays.
 std::string crigVariableName(const std::string& typed);
+// The parts of a calculation, so that each can be changed alone (MOD-140): its operands (Value: "10%", "$n", "[unit_kills]", "\"a\"",
+// each with its sign), its operators and its parentheses; the comparison before an amountquota's ("<=", which can be missing: size 0).
+// `kind`: value, amount, amountquota, or values (format's: operands one after the other). Empty: the text is no such
+// calculation (or random and its two numbers), or there is none.
+struct CrigPart {
+    enum Kind { Value, Operator, Open, Close, Compare };
+    Kind kind = Value;
+    size_t from = 0, size = 0;
+};
+std::vector<CrigPart> crigParts(const std::string& text, const std::string& kind);
+// The calculation with part `i` (an operand, an operator or the comparison) as `now`. An operand that is a calculation itself gets
+// parentheses where it needs them.
+std::string crigSetPart(const std::string& text, const std::string& kind, size_t i, const std::string& now);
+// The calculation without the operand `i` and its operator; as it is when there is no other operand (crigCanRemovePart).
+bool crigCanRemovePart(const std::string& text, const std::string& kind, size_t i);
+std::string crigRemovePart(const std::string& text, const std::string& kind, size_t i);
+// The calculation with one more operand at its end ("+ now"; for values: the next value).
+std::string crigAddPart(const std::string& text, const std::string& kind, const std::string& now);
+// A typed value as the game reads it: a text of var, format and the like without its quotes gets them ("Ready"), and so does a text
+// argument with more than one word. A calculation, a number, a variable and what has quotes stay.
+std::string crigTypedValue(const std::string& kind, const std::string& typed);
 // What is wrong with value k of a command's line, for a mark on it (empty: nothing found): a location name the map does
 // not have, a unit id that is no unit, a bool that is not true or false, a "$name" that no command makes. Other values the
 // game reads loosely.
