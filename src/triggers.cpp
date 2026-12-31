@@ -205,6 +205,7 @@ std::map<std::string, TriggerType> makeTypes() {
     std::vector<TriggerChoice> cardKeys{{"", "none"}, {"esc", "Esc"}};
     for (char k = 'a'; k <= 'z'; ++k) cardKeys.push_back({std::string(1, k), std::string(1, char(k - 32))});
     add("CardKey", "hotkey", TriggerPicker::Choice, cardKeys);
+    add("CardAim", "target", TriggerPicker::Choice, {{"", "none"}, {"place", "a place"}, {"unit", "a unit"}});
     add("TimerState", "timer's state", TriggerPicker::Choice, {{"ends", "ends"}, {"running", "is running"}, {"paused", "is paused"}, {"stopped", "is stopped"}});
     add("TimerDo", "what to do", TriggerPicker::Choice, {{"start", "Start"}, {"stop", "Stop"}, {"pause", "Pause"}, {"resume", "Resume"}});
     add("TimerLength", "length", TriggerPicker::Number, {}, "How long this round runs. Empty: the timer's own length.");
@@ -1895,7 +1896,7 @@ int TriggerSet::formatVersion() const {
             const TriggerDef* d = TriggerDef::find(c.def);
             timer |= d && !d->own && d->param("timer") >= 0;
             typed |= c.def == "act.newvar";
-            menus |= c.def == "act.menushow" || c.def == "act.menuhide" || c.def == "cond.menuopen" || c.def.rfind("act.card", 0) == 0 || c.def == "cond.cardopen" || c.def == "act.textfx" || c.def == "act.textfxhide";
+            menus |= c.def == "act.menushow" || c.def == "act.menuhide" || c.def == "cond.menuopen" || c.def.rfind("act.card", 0) == 0 || c.def == "cond.cardopen" || c.def == "act.loctarget" || c.def == "val.targetx" || c.def == "val.targety" || c.def == "act.textfx" || c.def == "act.textfxhide";
         });
     }
     return menus ? kFormatVersion : items ? 9 : units ? 8 : typed ? 7 : params ? 6 : timer ? 5 : 4;

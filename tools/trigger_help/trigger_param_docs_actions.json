@@ -543,6 +543,10 @@
     "where": "The location to move. It keeps its size.",
     "player": "The player whose mouse position is used. The current player is the default. Until the mouse moves, the location is at 0, 0."
   },
+  "act.loctarget": {
+    "where": "The location to move. It keeps its size.",
+    "player": "The player who selected the target. The current player is the default. Until the player selects a target, the location is at 0, 0."
+  },
   "act.addloc": {
     "where": "The location to move. It keeps its size.",
     "x": "The pixels to move along the x axis. A negative value moves it left.",

@@ -961,7 +961,7 @@ struct Gen {
     std::string unitRef(const TriggerCall& c, int i, const std::string& v) {
         if (v == "the next created unit") return "CUnit.from_next()";  // the slot the next new unit takes
         if (v == "the unit") {
-            if (!unitLoops) issue(TriggerIssue::Level::Error, &c, i, "\"the unit\" has a value only in For each unit");
+            if (!unitLoops) issue(TriggerIssue::Level::Error, &c, i, "\"the unit\" has a value only in For each unit, and in a button of a command card with a unit as its target");
             return "cu" + std::to_string(std::max(1, unitLoops));
         }
         if (!v.empty() && v[0] == '@') {
@@ -2167,7 +2167,10 @@ struct Gen {
                         for (size_t k = 0; k < in.lists.size(); ++k) guard(in.lists[k]);  // conditions too (a random number in them)
                         continue;
                     }
-                    if (id2->has("blocking"))
+                    // (the game shows this text when a unit cannot be made, which all computers must try)
+                    if (id2->id == "act.eprint" || id2->id == "act.eprintf" || (id2->id == "act.showtext" && raw(in, *id2, "where") == "middle"))
+                        issue(TriggerIssue::Level::Error, &in, -1, "Run local block: a message in the middle of the screen desyncs the game here. Put it outside: it shows only to the players that you select");
+                    else if (id2->has("blocking"))
                         issue(TriggerIssue::Level::Error, &in, -1, "Run local block: " + id2->title + " changes the player's wait time on this computer only, and the game desyncs");
                     else if (id2->has("local") || safe.count(id2->id) || id2->id.rfind("act.lb.", 0) == 0)
                         continue;  // only shows or plays something
@@ -2382,7 +2385,7 @@ struct Gen {
         const std::string v = raw(c, d, "unit");
         if (v == "the next created unit") return "CUnit.from_next()";
         if (v == "the unit") {
-            if (!unitLoops) issue(TriggerIssue::Level::Error, &c, d.param("unit"), "\"the unit\" has a value only in For each unit or For each new unit");
+            if (!unitLoops) issue(TriggerIssue::Level::Error, &c, d.param("unit"), "\"the unit\" has a value only in For each unit, and in a button of a command card with a unit as its target");
             return "cu" + std::to_string(std::max(1, unitLoops));
         }
         const std::string ref = unitRef(c, d.param("unit"), v);  // a CUnit variable

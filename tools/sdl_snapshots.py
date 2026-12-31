@@ -6645,7 +6645,7 @@ CASES += [("menus-page", MENUS + ["--trig", "0:1", "{menus}"], "map"),
           ("menus-blocks", MENUS + ["--trig", "2:0", "{menus}"], "map")]
 # Typing in the lines: at the end of one, Enter and a new one; a color for the text typed next; a row under the last line;
 # Backspace in the empty line; and Undo of the typing.
-# Command cards (TRG-300 to TRG-311): the page of a card, of a button, of one of the game's buttons, an empty card, the light theme, a
+# Command cards (TRG-300 to TRG-317): the page of a card, of a button, of one of the game's buttons, an empty card, the light theme, a
 # small window and a trigger with the blocks.
 CASES += [("cards-page", MENUS + ["--trig", "0:1", "{cards}"], "map"),
           ("cards-button", MENUS + ["--trig", "0:1:2", "{cards}"], "map"),
@@ -6664,7 +6664,9 @@ CASES += [("cards-new", MENUS + ["--script", "{script:cardnew}", "--trig", "0:1"
           ("cards-copy-unit", MENUS + ["--trig", "0:3", "--click", "680,205", "--type", "terran marine", "--key", "Enter", "{cards}"], "map"),
           ("cards-delete", MENUS + ["--trig", "0:1:2", "--box", "0", "--click", "546,219", "--key", "Del", "{cards}"], "map"),
           ("cards-duplicate", MENUS + ["--trig", "0:1:2", "--click", "200,230", "--key", "Ctrl+D", "{cards}"], "map"),
-          ("cards-undo", MENUS + ["--script", "{script:cardundo}", "--trig", "0:1:2", "{cards}"], "map")]
+          ("cards-undo", MENUS + ["--script", "{script:cardundo}", "--trig", "0:1:2", "{cards}"], "map"),
+          ("cards-cost", MENUS + ["--trig", "0:1:2", "--click", "830,285", "--type", "50", "--key", "Enter", "{cards}"], "map"),
+          ("cards-target", MENUS + ["--trig", "0:1:2", "--wheel", "800,257,0,-1", "{cards}"], "map")]
 SCRIPTS["cardnew"] = """click 421,281
 type Fire
 wait 900
@@ -9179,6 +9181,8 @@ CHECKS.update({
     "cards-delete": hero_card(0, p3=None),
     "cards-duplicate": hero_card(4, p4="Heal"),
     "cards-undo": hero_card(3),
+    "cards-cost": hero_card(3, p3="minerals 50"),
+    "cards-target": hero_card(3, p3="target place"),
 })
 SHOP_LINES = [(0, "<03>Shop: <04>{gold}<03> gold"), (2, "Marine: 50 gold"), (3, "Medic: 75 gold  <05>{stock} left"), (4, "More"), (5, "Close")]
 CHECKS.update({

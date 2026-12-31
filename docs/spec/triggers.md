@@ -537,6 +537,7 @@ Users:
 - TRG-95: Inside Run local block, a block with the effect `local`, a block in the safe list (comment, do nothing,
   break, stop, unit color, wireframe, image property, player name, button replace, unit buttons, set text, share) and
   the leaderboard blocks (`act.lb.*`) are allowed.
+- TRG-318: Inside Run local block, a message in the middle of the screen is an error: the game desyncs (checked in the game, C16).
 - TRG-96: Inside Run local block, a blocking block is an error, and so is a random number, in an action or in a value
   block. Any other action that changes the game is an error.
 - TRG-97: Inside Run local block, a variable change is a warning, and Set memory, raw epScript and an own action are
@@ -984,13 +985,28 @@ Users:
   show a card. The tooltips use the strings 1346 to 1507 of `stat_txt.tbl`. A tooltip has at most 480 letters.
 - TRG-312: Replace a button and Change a unit type's button set change a unit type's own buttons, also while it shows a command card. They come back with
   those changes.
+- TRG-313: The map's own button can cost minerals, gas and energy: numbers or variables, also the player's own. The tooltip shows minerals and gas as the
+  game does, and energy as a line of text. A click takes the costs on every computer, then the actions run. When the player has too little, nothing runs and the
+  game's own message shows. The energy is of the first of the selected units that has it.
+- TRG-314: The tooltip's minerals and gas are those of the unit types 210 to 227, written only on the player's own computer. No unit of these types is made,
+  so each computer can have other numbers (TRG-I2). A real unit type's costs must be the same on all computers.
+- TRG-315: The map's own button can have a target: a place or a unit. After the click the player selects it on the map or the minimap, and then the
+  actions run; Esc or a right click cancels. The button is the game's Move order (for a building Set rally point), which the game sends to every
+  computer. The units do not go there: one that moved, attack moved or followed goes on, one that held its position holds it, a patrol ends at the
+  end of its way, and any other unit stops. A rally point stays as it was. The units of a group get points around the one that the player
+  clicked: the place is their average. A unit that shoots takes the order later, so the button waits for it for 24 cycles, and for
+  the other units of the group for 10 more cycles at most. A target that the player clicks with Shift down does not count when the units move already. A building that
+  trains nothing and a sieged tank cannot select a target.
+- TRG-316: In the actions of a button whose target is a unit, "the unit" is the target; a click on the ground gives the game's message "Must target units".
+  Move a location to the target, Target X and Target Y give the place that the player selected last.
+- TRG-317: The player's computer finds which button started the selection of the target: by the hotkey that is down, else by the mouse's place on the card.
 - TRG-308: A command card needs EUD Turbo (an error without it). Errors: two cards for a unit type, a unit type from 210 (also in Set a unit type's command card), a tooltip that is too long, a
   game button that cannot be read. Warnings: nothing shows the card; a card with no buttons; a button with no action.
 - TRG-309: The page of a command card has the 9 places as the game shows them. A click on a free place makes a button there, with the caret in its tooltip; a click
   on a button selects it. A drag moves a button; the button that is there takes its place. Del deletes it. The unit types are above
   the places. An empty card can take the buttons of a unit type.
-- TRG-310: Beside the places are the selected button's fields: Button (its own, or one of the game's), Icon, Hotkey, Else (only when the button has conditions) and
-  the tooltip. Under them are its conditions ("Can be clicked when") and actions ("When it is clicked"). One of the game's buttons has no actions.
+- TRG-310: Beside the places are the selected button's fields: Button (its own, or one of the game's), Icon, Hotkey, Else (only when the button has conditions),
+  Target and Cost (only for the map's own button) and the tooltip. Under them are its conditions ("Can be clicked when") and actions ("When it is clicked"). One of the game's buttons has no actions.
 - TRG-311: The tree, Find in triggers and the code name a button by the first line of its tooltip, without the colors. Typing is saved as in a text menu (TRG-279).
 
 ## 3. Invariants
@@ -1156,7 +1172,7 @@ Other files of this area:
   `map-classictext-menu`, `map-classictext-plus`, `map-classictext-plain` (TRG-230),
   `map-classictrig-comment`, `map-classictrig-quickadd`, `map-classictrig-edits`, `map-classictrig-shot`,
   `project-trig-gametext`, `project-trig-icons`, `project-trigpop-text`, `project-trigpop-colors`,
-  `project-trigpop-number`, `project-trigpop-unit`, `project-varpop-kind`, `project-varpop-holds`, `timers-*` (TRG-207 to TRG-214), `menus-*` (TRG-270 to TRG-279), `cards-*` (TRG-300 to TRG-311),
+  `project-trigpop-number`, `project-trigpop-unit`, `project-varpop-kind`, `project-varpop-holds`, `timers-*` (TRG-207 to TRG-214), `menus-*` (TRG-270 to TRG-279), `cards-*` (TRG-300 to TRG-317),
   `project-varpop-player`, `project-rclick-code`, `data-triggers-edits`, `data-triggers-quickadd`,
   `data-triggers-check-help`, `data-triggers-not`, `data-triggers-undo-history`, `data-value-insert`,
   `data-tree-typeahead`, `map-briefing-add`, `map-briefing-text-shot`, `project-briefing`, `map-briefing-quit`,

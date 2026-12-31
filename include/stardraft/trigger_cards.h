@@ -6,7 +6,11 @@
 // The game tells no trigger which button was clicked. So each button of the map's own opens another button set (the game's
 // own action for that), which has the same buttons: the number of the set that a computer shows says the place that was
 // clicked. That computer sends it to all computers (euddraft's MSQC), and there all of them run the button's actions for
-// that player. The buttons, their texts and the sets are a picture only: each computer has its own.
+// that player. The buttons, their texts, costs and the sets are a picture only: each computer has its own.
+//
+// A button with a target is the game's Patrol (for a building Rally point): the game lets the player select a target and
+// sends the order to all computers. There the units that get it do not patrol: their order says what the target is. Which
+// button it was, the player's computer sends when the selection of the target starts (its hotkey, or the mouse's place).
 
 #include <cstdint>
 #include <string>
@@ -27,6 +31,9 @@ struct CardButton {
     int key = 0;                   // the hotkey's letter ('q'), 27 (Escape); 0: none
     bool hide = false;             // while its condition is false it is not there, else gray
     std::string condition, action;  // when it can be clicked (empty: always); the function that a click runs
+    // What a click costs the player: epScript numbers (empty: nothing). The energy is of one of the selected units.
+    std::string minerals, gas, energy;
+    enum class Target { None, Place, Unit } target = Target::None;  // the player selects it after the click; then the action runs
     // One of the game's own buttons: what the game has for it.
     bool game = false;
     uint32_t gameCondition = 0, gameAction = 0;

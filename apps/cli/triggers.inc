@@ -151,7 +151,8 @@ Json nodeJson(const TriggerNode& n, const std::vector<int>& path) {
         for (const TriggerCall& c : n.actions) acts.items.push_back(blockJson(c));
         if (n.isButton())
             return o.add("path", pathText(path)).add("kind", "button").add("enabled", n.enabled).add("place", n.buttonPlace()).add("icon", std::atoi(n.buttonValue(TriggerNode::ButtonIcon).c_str())).add("text", n.lineText())
-                .add("key", n.buttonValue(TriggerNode::ButtonKey)).add("off", n.buttonValue(TriggerNode::ButtonOff)).add("game", n.buttonValue(TriggerNode::ButtonGame)).add("conditions", conds).add("actions", acts);
+                .add("key", n.buttonValue(TriggerNode::ButtonKey)).add("off", n.buttonValue(TriggerNode::ButtonOff)).add("game", n.buttonValue(TriggerNode::ButtonGame)).add("minerals", n.buttonValue(TriggerNode::ButtonMinerals)).add("gas", n.buttonValue(TriggerNode::ButtonGas))
+                .add("energy", n.buttonValue(TriggerNode::ButtonEnergy)).add("target", n.buttonValue(TriggerNode::ButtonTarget)).add("conditions", conds).add("actions", acts);
         return o.add("path", pathText(path)).add("kind", "line").add("enabled", n.enabled).add("text", n.lineText()).add("conditions", conds).add("actions", acts);
     }
     o.add("path", pathText(path)).add("name", n.name).add("enabled", n.enabled).add("comment", n.comment);
@@ -271,12 +272,15 @@ void readLines(TriggerNode& n, const Json& op) {
     n.children = std::move(lines);
 }
 
-// A command card's "units" (the types that show it) and "buttons": {"place", "icon", "text", "key", "off", "game", "conditions", "actions"}.
+// A command card's "units" (the types that show it) and "buttons": {"place", "icon", "text", "key", "off", "game",
+// "minerals", "gas", "energy", "target", "conditions", "actions"}.
 void readCardButton(TriggerNode& b, const Json& j) {
     const auto put = [&](const char* name, TriggerNode::ButtonValue v) {
         if (const Json* x = j.get(name)) b.line[0].args[size_t(v)] = x->type == Json::Type::String ? x->s : std::to_string(int(num(j, name)));
     };
     put("text", TriggerNode::ButtonText), put("icon", TriggerNode::ButtonIcon), put("key", TriggerNode::ButtonKey), put("off", TriggerNode::ButtonOff), put("game", TriggerNode::ButtonGame);
+    put("minerals", TriggerNode::ButtonMinerals), put("gas", TriggerNode::ButtonGas), put("energy", TriggerNode::ButtonEnergy), put("target", TriggerNode::ButtonTarget);
+    if (const std::string& target = b.line[0].args[TriggerNode::ButtonTarget]; !target.empty() && target != "place" && target != "unit") fail("\"target\" is place, unit, or empty");
     const auto& a = b.line[0].args;
     const std::string &key = a[TriggerNode::ButtonKey], &off = a[TriggerNode::ButtonOff], &icon = a[TriggerNode::ButtonIcon];
     if (!key.empty() && key != "esc" && !(key.size() == 1 && key[0] >= 'a' && key[0] <= 'z')) fail("\"key\" is a letter from a to z, esc, or empty");
