@@ -218,8 +218,8 @@ const TriggerProperty* triggerCallProperty(const TriggerDef& d, const std::vecto
 struct TriggerVariable {
     // (New kinds go at the end: the editor lists them in this order.)
     // Text: a text of the map's own (its value, kept as a string in the map; shown with {name:s}).
-    enum class Kind { Number, Flag, PerPlayer, Array, Unit, Constant, Text, UnitGroup, Timer } kind = Kind::Number;
-    static constexpr int kKinds = 9;
+    enum class Kind { Number, Flag, PerPlayer, Array, Unit, Constant, Text, UnitGroup, Timer, Menu } kind = Kind::Number;
+    static constexpr int kKinds = 10;
     int size = 8;              // arrays; unit groups: how many units they hold at most; texts: the most letters (bytes)
     static constexpr int kTextRoom = 218, kTextRoomMax = 2000;  // a text's default and largest maximum length
     std::string sizeConstant;  // arrays: the constant giving the size ("" = size)
@@ -239,6 +239,8 @@ struct TriggerVariable {
     bool timerAgain = true;       // when it ends: it repeats, else it stops
     bool timerAtStart = true;     // it starts at map start, else when a trigger starts it
     bool timerEachPlayer = false;  // one for each player, else one for the whole game
+    // Menu: a text menu. Its lines are the node's children (TriggerNode::line).
+    static constexpr int kMenuLines = 11;  // the game's message lines
     static constexpr const char* kTimerLength = "10";  // a new timer's length (seconds)
     static const char* kindLabel(Kind k);
 };
@@ -257,12 +259,20 @@ struct TriggerNode {
     // then each parameter's name and value (TriggerSet::ownSentence).
     std::string sentence;
     std::string name;
-    std::vector<TriggerNode> children;             // categories and folders
+    std::vector<TriggerNode> children;             // categories, folders and text menus
     std::vector<TriggerCall> conditions, actions;  // triggers
+    // A line of a text menu (a Trigger node in the menu's children, the first one the top line): its text, as one Display
+    // text block. The line can be clicked while its conditions are true, and a click runs its actions; a line with no
+    // actions only shows its text.
+    std::vector<TriggerCall> line;
     TriggerVariable variable;                      // variables
     bool enabled = true;
     bool once = false;  // a trigger: its actions run one time in the game (epScript's once), not each time its conditions are true
     std::string comment;
+    bool isMenu() const { return kind == Kind::Variable && variable.kind == TriggerVariable::Kind::Menu; }
+    bool isLine() const { return !line.empty(); }
+    std::string lineText() const;   // a menu line's text, with its codes and values
+    std::string shownName() const;  // the name; a menu line's text without its codes
     std::string extra;  // fields this StarDraft does not know, kept as JSON text
 };
 
@@ -333,7 +343,7 @@ struct TriggerCostFix {
 // The file (triggers.json) is the source of the triggers; its format is kept stable.
 class TriggerSet {
 public:
-    static constexpr int kFormatVersion = 9;  // 4: values can be value blocks; 5: timers; 6: more types of parameters; 7: typed and local variables; 8: a unit variable with one unit for each player; 9: a list whose items have their own default values
+    static constexpr int kFormatVersion = 10;  // 4: values can be value blocks; 5: timers; 6: more types of parameters; 7: typed and local variables; 8: a unit variable with one unit for each player; 9: a list whose items have their own default values; 10: text menus
     // The version that this set is saved as: 5 only with a timer in it, 6 only with a parameter that is not a number, a player,
     // a unit type, a location or a unit, 7 only with a typed or a local variable, 8 only with a unit for each player, 9 only with a list item's own default value, so that an older StarDraft still opens the
     // others.
@@ -345,6 +355,11 @@ public:
     static TriggerNode newTrigger(const std::string& name);  // condition Always, no actions
     static TriggerNode newFolder(const std::string& name);
     static TriggerNode newVariable(const std::string& name, TriggerVariable::Kind kind);
+    static TriggerNode newMenuLine(const std::string& text);
+    // Whether `node` can go into `parent`: a menu line only into a text menu that has room, anything else only elsewhere.
+    // A node's name for a message: a text menu's line has none, so its menu's and its text ("shop: Marine").
+    std::string nameOf(const TriggerNode* node) const;
+    static bool fitsIn(const TriggerNode& node, const TriggerNode& parent);
 
     // triggers.json; loading a missing file gives the empty set. Older files are migrated. A file from a newer
     // StarDraft loads (what is not understood is kept) but is not saved over: save() refuses.

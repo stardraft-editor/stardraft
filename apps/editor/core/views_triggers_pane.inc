@@ -47,21 +47,22 @@ std::string trigShownSentence(const TriggerDef& d, const TriggerCall& call) {
     const auto vars = trigVariables();
     return trigSentence(d.shownSentence(call, &vars));
 }
-// A timer block that has no timer yet, also in the values: the project's first timer.
+// A timer or text menu block that has none yet, also in the values: the project's first one.
 void trigFillTimer(TriggerCall& call) {
-    std::function<const TriggerNode*(const TriggerNode&)> first = [&](const TriggerNode& n) -> const TriggerNode* {
-        if (n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Timer) return &n;
+    std::function<const TriggerNode*(const TriggerNode&, TriggerVariable::Kind)> first = [&](const TriggerNode& n, TriggerVariable::Kind kind) -> const TriggerNode* {
+        if (n.kind == TriggerNode::Kind::Variable && n.variable.kind == kind) return &n;
         for (const auto& c : n.children)
-            if (const TriggerNode* t = first(c)) return t;
+            if (const TriggerNode* t = first(c, kind)) return t;
         return nullptr;
     };
     if (const TriggerDef* d = TriggerDef::find(call.def); d && !d->own)
-        if (const int t = d->param("timer"); t >= 0 && t < int(call.args.size()) && call.args[size_t(t)].empty())
-            for (const auto& r : gTE.set.roots)
-                if (const TriggerNode* n = first(r)) {
-                    call.args[size_t(t)] = n->name;
-                    break;
-                }
+        for (const auto& [param, kind] : {std::pair{"timer", TriggerVariable::Kind::Timer}, std::pair{"menu", TriggerVariable::Kind::Menu}})
+            if (const int t = d->param(param); t >= 0 && t < int(call.args.size()) && call.args[size_t(t)].empty())
+                for (const auto& r : gTE.set.roots)
+                    if (const TriggerNode* n = first(r, kind)) {
+                        call.args[size_t(t)] = n->name;
+                        break;
+                    }
     for (auto& b : call.argBlocks)
         for (auto& v : b) trigFillTimer(v);
     if (auto* values = call.textValues())
@@ -123,6 +124,7 @@ inline std::vector<ListPickItem> trigVariableKindItems(bool groups) {
     }
     kind(K::Array, L"More values"), kind(K::PerPlayer, L"More values");
     if (groups) kind(K::UnitGroup, L"More values");
+    kind(K::Menu, L"On the screen");
     return items;
 }
 // The item of trigVariableKindItems that a variable has.
@@ -241,7 +243,7 @@ bool trigInsideEffect(TriggerNode& t, const TrigListRef& r, const char* effect) 
         walk.via.push_back(r.via[i]);
         walk.list = i + 1 < r.via.size() ? r.via[i + 1].first : r.list;
     }
-    return false;
+    return t.isLine() && !std::strcmp(effect, "curplayer");  // (a menu line: the player who sees it)
 }
 bool trigInUnitLoop(TriggerNode& t, const TrigListRef& r) { return trigInsideEffect(t, r, "theunit"); }
 
@@ -638,7 +640,7 @@ std::wstring trigValueText(const std::string& type, const std::string& v) {
     case TriggerPicker::UnitRef: return v.empty() ? tr(L"(a unit)") : !v.empty() && v[0] == '@' ? trigPickedUnitName(v) : trigUnitVariableText(v);
     case TriggerPicker::Variable:
         if (type == "UnitTarget" && !v.empty()) return trigUnitVariableText(v);
-        return v.empty() ? (type == "TimerTarget" ? tr(L"(a timer)") : tr(L"(a variable)")) : widen(v);
+        return v.empty() ? (type == "TimerTarget" ? tr(L"(a timer)") : type == "MenuTarget" ? tr(L"(a text menu)") : tr(L"(a variable)")) : widen(v);
     case TriggerPicker::Sound: return v.empty() ? tr(L"(a sound)") : widen(fs::path(v).filename().string());
     case TriggerPicker::MusicTrack: return v.empty() ? tr(L"(a music track)") : L"\"" + widen(v) + L"\"";
     case TriggerPicker::DotImage: return v.empty() ? tr(L"(a dot image)") : L"\"" + widen(v) + L"\"";
@@ -1787,7 +1789,7 @@ private:
             }
             y += scale(30);
         };
-        drawTitle(c, widen(v.name), x0, w, y);
+        if (!v.isMenu()) drawTitle(c, widen(v.name), x0, w, y);  // (a text menu: over its lines, views_text_menu.inc)
         const std::string holds = v.variable.kind == TriggerVariable::Kind::Text ? "" : v.variable.holds;
         const auto held = [&](const std::string& value) { return value.empty() ? std::wstring(holds.empty() ? L"0" : L"\x2014") : holds.empty() ? widen(value) : trigHeldText(holds, value); };
         row(L"Kind", v.variable.kind == TriggerVariable::Kind::Number ? trigVariableText(v.variable) : trigKindName(v.variable.kind), 0, true);
@@ -1910,7 +1912,9 @@ private:
         gTP.lines.clear(), gTP.params.clear(), gTP.folds.clear(), gTP.adds.clear(), gTP.varHits.clear(), gTP.paramRows.clear(), gTP.rowButtons.clear(), gTP.sounds.clear(), gTP.tips.clear();
         gTP.title = {}, gTP.comment = {}, gTP.once = {}, gTP.addButtons.clear(), gTP.issueHelp.clear();
         gTrigFixLinks.clear();
-        if (gTE.project) gTP.codeToggle = {rc.right - scale(64), scale(10), rc.right - scale(34), scale(40)}, gTP.codeMenu = {rc.right - scale(34), scale(10), rc.right - scale(14), scale(40)};  // </>: the code pane
+        const bool code = gTE.project && !(trigSelectedNode() && (trigSelectedNode()->isMenu() || trigSelectedNode()->isLine()));  // (a text menu's page has the buttons)
+        gTP.codeToggle = gTP.codeMenu = {};
+        if (code) gTP.codeToggle = {rc.right - scale(64), scale(10), rc.right - scale(34), scale(40)}, gTP.codeMenu = {rc.right - scale(34), scale(10), rc.right - scale(14), scale(40)};  // </>: the code pane
         const int x0 = scale(20), w = std::max(scale(100), int(rc.right) - 2 * x0);
         int y = scale(14) - gTE.scroll;
         TriggerNode* node = trigSelectedNode();
@@ -1947,10 +1951,12 @@ private:
         } else if (!t) {
             text(c, {x0, scale(40), rc.right - x0, rc.bottom}, gTE.project ? L"" : L"Triggers belong to an EUD project", kDim, draw::kWrap);
         } else {
-            drawOnce(c, *t, x0 + w - scale(64), y);  // (on the title's line, at its right, left of </> and its arrow)
-            drawTitle(c, widen(t->name), x0, w - scale(184), y);
-            drawComment(c, *t, x0, w, y);
-            if (!gTE.sel.empty() && gTE.sel[0] == 0) drawParams(c, *t, x0, w, y);
+            if (!t->isLine()) {  // (a menu line: its text is over the pane, views_text_menu.inc)
+                drawOnce(c, *t, x0 + w - scale(64), y);  // (on the title's line, at its right, left of </> and its arrow)
+                drawTitle(c, widen(t->name), x0, w - scale(184), y);
+                drawComment(c, *t, x0, w, y);
+                if (!gTE.sel.empty() && gTE.sel[0] == 0) drawParams(c, *t, x0, w, y);
+            }
             // A heavy trigger says so; so do problems with the trigger as a whole.
             if (const int cost = TriggerSet::cost(*t); cost > TriggerSet::kHeavy) {
                 glyph(c, {x0, y, x0 + scale(16), y + scale(20)}, kitpaint::Ico(UiIcon::Warning), kTrigAmber, 16);
@@ -1958,13 +1964,20 @@ private:
                 y += scale(22);
                 y = drawCostFixes(c, *t, x0, w, y);  // what makes it cheaper, with Apply
             }
+            const std::function<bool(const std::vector<TriggerCall>&, const TriggerCall*)> has = [&has](const std::vector<TriggerCall>& list, const TriggerCall* c) {
+                return std::any_of(list.begin(), list.end(), [&](const TriggerCall& x) {
+                    const auto in = [&](const std::vector<TriggerCall>& l) { return has(l, c); };
+                    return &x == c || std::any_of(x.lists.begin(), x.lists.end(), in) || std::any_of(x.argBlocks.begin(), x.argBlocks.end(), in) ||
+                           std::any_of(x.extraLists.begin(), x.extraLists.end(), [&](const auto& l) { return in(l.second); });
+                });
+            };
             for (const auto& i : gTE.issues)
-                if (i.node == t && !i.call) {
+                if (i.node == t && (!i.call || has(t->line, i.call))) {  // (a text menu's line: its text's too)
                     text(c, {x0, y, x0 + w, y + scale(20)}, trMessage(i.message), i.level == TriggerIssue::Level::Error ? kTrigRed : i.level == TriggerIssue::Level::Info ? kDim : kTrigAmber, draw::kMiddle);
                     y += scale(22);
                 }
             y += scale(6);
-            static const wchar_t* titles[2] = {L"Conditions", L"Actions"};
+            const wchar_t* titles[2] = {t->isLine() ? L"Can be clicked when" : L"Conditions", t->isLine() ? L"When it is clicked" : L"Actions"};
             for (int sec = 0; sec < 2; ++sec) {
                 RECT hr{x0, y, x0 + w, y + scale(28)};
                 gTP.heading[sec] = hr;
@@ -1979,7 +1992,7 @@ private:
         }
         gTE.contentH = y + gTE.scroll;
         // </> at the top right, over the blocks that scroll under it (drawn first, the blocks hid it)
-        if (gTE.project) {
+        if (code) {
             roundRect(c, gTP.codeToggle, kBg, kBg);
             glyph(c, gTP.codeToggle, UiIcon::Code, gDock.triggerCode ? kTrigBlue : kDim);
             roundRect(c, gTP.codeMenu, kBg, kBg);

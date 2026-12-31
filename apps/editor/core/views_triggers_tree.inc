@@ -25,8 +25,9 @@ inline int trigIssueCount(const TriggerNode& n, TriggerIssue::Level level, const
 std::wstring trigVariableText(const TriggerVariable& v);  // (core/views_triggers_pane.inc)
 // The tree's label of a node: the name, with what to look at (errors, heavy) after it.
 inline std::wstring trigTreeLabel(const TriggerNode& n, const std::vector<TriggerIssue>& issues, bool definition = false) {
-    std::wstring s = widen(n.name);
-    if (definition && n.kind == TriggerNode::Kind::Trigger)  // (what an own block is: an action, a condition or a value)
+    std::wstring s = widen(n.shownName());
+    if (n.isLine() && s.empty()) s = tr(L"(empty)");
+    if (definition && n.kind == TriggerNode::Kind::Trigger && !n.isLine())  // (what an own block is: an action, a condition or a value)
         s += L"  (" + std::wstring(tr(n.own == TriggerNode::Own::Condition ? L"condition" : n.own == TriggerNode::Own::Value ? L"value" : L"action")) + L")";
     if (n.kind == TriggerNode::Kind::Variable) s += L"  (" + trigVariableText(n.variable) + L")";
     if (n.kind == TriggerNode::Kind::Trigger && !n.enabled) s += tr(L"  (off)");
@@ -46,6 +47,7 @@ public:
     virtual void treeSelected(const std::vector<int>& path) = 0;  // the user selected a node
     // The label typed in place (Enter, or the focus left the field); not called for an empty text or Escape.
     virtual void treeRename(const std::vector<int>& path, const std::string& name) = 0;
+    virtual void treeEditLine() = 0;  // F2 on a text menu's line: its text, on the menu's page
     virtual void treeDelete(const std::vector<int>& path) = 0;  // Delete
     // A drag dropped `from` as the `index`th child of `parent` (index as TriggerSet::move takes it: before the removal).
     virtual void treeMove(const std::vector<int>& from, const std::vector<int>& parent, int index) = 0;
@@ -110,16 +112,17 @@ public:
             [&](stardraft::kit::TreeNode& parent, const TriggerNode& n, std::vector<int> path, const std::string& key) {
                 static const UiIcon glyphs[4] = {UiIcon::Log, UiIcon::Folder, UiIcon::Triggers, UiIcon::Tag};
                 stardraft::kit::TreeNode& t = parent.addChild(trigTreeLabel(n, issues, path[0] == 0),
-                    int(path[0] == 0 && n.kind == TriggerNode::Kind::Trigger ? trigOwnIcon(n.own)
+                    int(n.isMenu() || n.isLine() ? UiIcon::DatStrings
+                        : path[0] == 0 && n.kind == TriggerNode::Kind::Trigger ? trigOwnIcon(n.own)
                         : n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Timer ? UiIcon::Recent  // (a clock)
                                                                                                                   : glyphs[int(n.kind) & 3]), paths_.size());
                 t.expanded = !closed_.count(key);
-                t.folder = n.kind == TriggerNode::Kind::Category || n.kind == TriggerNode::Kind::Folder;
+                t.folder = n.kind == TriggerNode::Kind::Category || n.kind == TriggerNode::Kind::Folder || n.isMenu();
                 Info inf;
                 inf.kind = n.kind, inf.key = key;
                 if (path.size() == 1) {  // a category: how many triggers it has
                     std::function<int(const TriggerNode&)> count = [&](const TriggerNode& k) {
-                        int c = k.kind == TriggerNode::Kind::Trigger;
+                        int c = k.kind == TriggerNode::Kind::Trigger && !k.isLine();
                         for (const auto& ch : k.children) c += count(ch);
                         return c;
                     };
@@ -168,6 +171,7 @@ public:
         if (!n || n->data >= info_.size() || info_[n->data].kind == TriggerNode::Kind::Category) return;
         const TriggerNode* tn = host_.treeNode(pathOf(n));
         if (!tn) return;
+        if (tn->isLine()) return host_.treeEditLine();
         ensureVisible(n);
         renaming_ = pathOf(n);
         field_.setText(widen(tn->name));  // without the notes

@@ -122,7 +122,7 @@ TriggerVariable::Kind variableKind(const std::string& name) {
     if (const auto it = shorter.find(name); it != shorter.end()) return it->second;
     for (int k = 0; k < TriggerVariable::kKinds; ++k)
         if (name == TriggerVariable::kindLabel(TriggerVariable::Kind(k))) return TriggerVariable::Kind(k);
-    fail("kind must be one of: number, flag, per player, array, unit, constant, text, unit group, timer");
+    fail("kind must be one of: number, flag, per player, array, unit, constant, text, unit group, timer, text menu");
 }
 // What a number, a constant, a list or a player array holds ("holds": "UnitType", "Location", "Dat:weapons"), with its default value.
 void readHolds(TriggerNode& n, const Json& op) {
@@ -145,6 +145,12 @@ void readHolds(TriggerNode& n, const Json& op) {
 
 Json nodeJson(const TriggerNode& n, const std::vector<int>& path) {
     Obj o;
+    if (n.isLine()) {  // a text menu's line: its text, when it can be clicked and what a click runs
+        Json conds = jarr(), acts = jarr();
+        for (const TriggerCall& c : n.conditions) conds.items.push_back(blockJson(c));
+        for (const TriggerCall& c : n.actions) acts.items.push_back(blockJson(c));
+        return o.add("path", pathText(path)).add("kind", "line").add("enabled", n.enabled).add("text", n.lineText()).add("conditions", conds).add("actions", acts);
+    }
     o.add("path", pathText(path)).add("name", n.name).add("enabled", n.enabled).add("comment", n.comment);
     switch (n.kind) {
     case TriggerNode::Kind::Category: o.add("kind", "category"); break;
@@ -239,6 +245,24 @@ void readOwn(TriggerSet& set, TriggerNode& n, const Json& op) {
     }
 }
 
+// A text menu's "lines": each a text, or {"text", "conditions", "actions"} (a line with actions can be clicked).
+void readLines(TriggerNode& n, const Json& op) {
+    if (!op.get("lines")) return;
+    if (!n.isMenu()) fail("\"lines\" is for a text menu");
+    std::vector<TriggerNode> lines;
+    for (const Json& j : arrayOf(op, "lines")) {
+        TriggerNode l = TriggerSet::newMenuLine(j.type == Json::Type::String ? j.s : j.str("text"));
+        if (l.lineText().find('\n') != std::string::npos) fail("a line of a text menu is one line of text");
+        if (j.get("conditions"))
+            for (const Json& b : arrayOf(j, "conditions")) l.conditions.push_back(blockFromJson(b));
+        if (j.get("actions"))
+            for (const Json& b : arrayOf(j, "actions")) l.actions.push_back(blockFromJson(b));
+        lines.push_back(std::move(l));
+    }
+    if (lines.size() > size_t(TriggerVariable::kMenuLines)) fail("a text menu has at most 11 lines");
+    n.children = std::move(lines);
+}
+
 // One edit of the set (throws CliError on a bad one).
 void applyTriggerOp(TriggerSet& set, const Json& op) {
     set.publishBlocks(), set.fitCalls();  // (an own block that an earlier op made)
@@ -257,6 +281,7 @@ void applyTriggerOp(TriggerSet& set, const Json& op) {
             if (op.get("initial")) n.variable.initial = textOf(op, "initial");
             if (op.get("size")) n.variable.size = int(num(op, "size"));
             readTimer(n, op);
+            readLines(n, op);
         } else {
             n = TriggerSet::newTrigger(title);
             readOwn(set, n, op);
@@ -275,6 +300,9 @@ void applyTriggerOp(TriggerSet& set, const Json& op) {
         p.children.insert(p.children.begin() + std::clamp(at, 0, int(p.children.size())), n);
     } else if (name == "set_node") {
         TriggerNode& n = nodeAt(set, nodePath(textOf(op, "path")));
+        if (n.isLine())
+            for (const char* f : {"name", "own", "params", "sentence"})
+                if (op.get(f)) fail(std::string("a line of a text menu has no ") + f);
         if (op.get("name")) {
             const std::string to = textOf(op, "name");
             if (n.kind == TriggerNode::Kind::Trigger && nodePath(textOf(op, "path"))[0] == 0) set.renameTrigger(n.name, to);
@@ -286,6 +314,12 @@ void applyTriggerOp(TriggerSet& set, const Json& op) {
         readHolds(n, op);
         if (op.get("initial") && n.kind == TriggerNode::Kind::Variable) n.variable.initial = textOf(op, "initial");
         readTimer(n, op);
+        readLines(n, op);
+        if (op.get("text")) {  // (a text menu's line)
+            if (!n.isLine()) fail("only a line of a text menu has a text");
+            if (textOf(op, "text").find('\n') != std::string::npos) fail("a line of a text menu is one line of text");
+            n.line[0].args[0] = textOf(op, "text"), n.line[0].normalizeText();
+        }
         if (op.get("conditions") || op.get("actions")) {
             if (n.kind != TriggerNode::Kind::Trigger) fail("only a trigger has conditions and actions");
             if (op.get("conditions")) {

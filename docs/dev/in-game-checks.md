@@ -39,6 +39,21 @@ small map, and gave the right result, with the fixes of that day. These parts ha
 | T8 | EUD: the tile values in Remastered (R58) | open |
 | T9 | Dynamic: a program with variables, a While and a timer gives the same results as in the simulator | open |
 
+## Text menus
+
+The text menus of Definitions (`include/stardraft/trigger_menus.h`, TRG-270 to TRG-279), in Remastered 1.23.10 with test maps,
+2026-12-31.
+
+| Check | What it answers | Status |
+| --- | --- | --- |
+| M1 | The message lines: line 1 from y 111, 16 pixels each, 11 lines; left texts from x 10; centered and right texts by the real width (853 in HD on a wide screen, 640 in SD) | passed 2026-12-31 |
+| M2 | The mouse is at `0x6CDDC4` (x) and `0x6CDDC8` (y) in game pixels, in HD and SD; `0x6CDDC0` has 2 while the left button is down | passed 2026-12-31 |
+| M3 | A click runs the line's actions once; a gray line does nothing; pages; HD and SD | passed 2026-12-31 |
+| M4 | 2 players on local UDP: each has their own menu, 10 of 10 quick clicks arrive for each, both computers have the same result, no desync | passed 2026-12-31 (about 30 seconds) |
+| M7 | 2 players: number, flag, list and timer of the whole game are the same on both screens; player array, player timer and text variable are each player's own; a line that one player's click makes false is gray for the other | passed 2026-12-31 |
+| M5 | 2 players over Battle.net for 10 minutes | open |
+| M6 | A click on a line also selects or orders units under the text, as any click on the map | open |
+
 ## Pathing problems overlay
 
 Steps: `docs/dev/research-pathing-overlay.md`, Phase 0.

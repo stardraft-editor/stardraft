@@ -6,6 +6,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### Triggers and briefings
 
+- EUD triggers: text menus. In Definitions, make a menu of up to 11 lines, and type and color the lines on a picture of the game screen. Each line has its own actions, and they run when a player clicks the line with the mouse. A line can also have conditions: while they are false, the line is gray and a click does nothing. Lines can use variables that all players share, such as a stock, and each player's own, such as their gold. New blocks: Show a text menu, Hide the text menu, Text menu is open. The project needs EUD Turbo.
 - Briefing: a sound of Play sound or Transmission has a play button, as in triggers.
 - Briefing: the times below a long timeline no longer cover each other. A last text that stays for hours no longer makes the other blocks too small to see.
 - Triggers: the warning icon of a condition or an action no longer covers its text.

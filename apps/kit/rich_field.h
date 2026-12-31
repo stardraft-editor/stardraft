@@ -92,6 +92,9 @@ public:
     void setLineAligns(std::vector<uint8_t> aligns);
     // Plain: the field draws no box of its own (the owner draws the box around it); the text keeps its padding.
     void setPlain(bool on);
+    // Rows of this height (px) and no space around the text (0: the font's height, and the field's padding).
+    void setRowHeight(int px);
+    void setTextShadow(draw::Color color) { shadow_ = color; }  // under each letter, right and below (kNone: no shadow)
     // The paragraph the caret is in (0 is the first).
     size_t caretParagraph() const;
 
@@ -188,8 +191,8 @@ private:
     size_t chipAt(draw::Point pt) const;          // the chip's unit under pt, or kNone
     size_t ordinalOf(size_t unit) const;          // the chip's number in reading order
     draw::Rect chipRect(size_t unit) const;       // in this field's coordinates
-    int padX() const { return px(6); }
-    int padY() const { return px(3); }
+    int padX() const { return rowH_ ? 0 : px(6); }
+    int padY() const { return rowH_ ? 0 : px(3); }
     draw::Rect inner() const;
     int lineTop(size_t L) const;
     void clampScroll();
@@ -243,6 +246,8 @@ private:
     std::vector<Unit> units_;
     std::vector<Line> lines_;
     int totalW_ = 0, lineH_ = 16, contentW_ = 0;
+    int rowH_ = 0;  // (setRowHeight)
+    draw::Color shadow_ = draw::kNone;
     bool laidOut_ = false;
     LayoutKey layoutKey_;
 

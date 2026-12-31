@@ -229,6 +229,13 @@
   "act.clearmessages": {
     "to": "The players whose message lines are cleared. All players is the default. Line 12 keeps its text."
   },
+  "act.menushow": {
+    "menu": "The text menu to show: a text menu from Definitions.",
+    "to": "The players who see the menu. All players is the default."
+  },
+  "act.menuhide": {
+    "to": "The players whose text menu goes. All players is the default."
+  },
   "act.objectives": {
     "text": "The text to show in the Objectives menu.",
     "to": "The players who get the objectives text. All players is the default."

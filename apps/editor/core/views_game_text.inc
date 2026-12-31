@@ -73,8 +73,10 @@ inline GameTextToolLayout gameTextToolLayout(draw::Canvas& c, const GameTextSpec
     for (int k = 0; k < 2; ++k) segW[k] = c.measure(names[k]) + scale(18);
     const int segH = scale(20), segY = top + (rowH - segH) / 2;
     int x = right - segW[0] - segW[1];
-    t.seg[0] = {x, segY, x + segW[0], segY + segH}, t.seg[1] = {x + segW[0], segY, right, segY + segH};
-    right = x - scale(10);
+    if (spec.raw) {
+        t.seg[0] = {x, segY, x + segW[0], segY + segH}, t.seg[1] = {x + segW[0], segY, right, segY + segH};
+        right = x - scale(10);
+    }
     if (spec.align && spec.multiline) {
         const int b = scale(22);
         for (int k = 2; k >= 0; --k) t.align[k] = {right - b, top + (rowH - b) / 2, right, top + (rowH - b) / 2 + b}, right -= b;
@@ -97,11 +99,60 @@ inline int gameTextHeight(draw::Canvas& c, const GameTextSpec& spec, int width, 
     return boxH + scale(4) + gameTextToolLayout(c, spec, 0, width).height;
 }
 
+// Draws the swatches and the align buttons, with their tooltips into `tips`. `at`: the caret's code (0xFF: none), `align`: its line's.
+template <class Hot>
+inline void paintGameTextTools(draw::Canvas& c, const GameTextSpec& spec, const GameTextToolLayout& tools, draw::Color normal, draw::Color back, bool raw, unsigned char at,
+                               int align, Hot hot, std::vector<std::pair<draw::Rect, std::wstring>>& tips) {
+    // The swatches (Preview: a ring on the caret's color)
+    for (const auto& [r, code] : tools.swatches) {
+        const bool over = hot(r), on = code == at;
+        if (on || over) {
+            const draw::Rect ring{r.left - scale(2), r.top - scale(2), r.right + scale(2), r.bottom + scale(2)};
+            c.roundBox(ring, draw::kNone, on ? kAccent : kBorderHot, float(scale(4)));
+        }
+        const unsigned char look = code;
+        if (look == kGameTextPlayerSwatch && spec.values) {  // a player's color: the first players' colors side by side
+            static const draw::Color stripes[] = {draw::rgb(244, 4, 4), draw::rgb(12, 72, 204), draw::rgb(44, 180, 148), draw::rgb(136, 64, 156)};
+            for (int k = 0; k < 4; ++k) c.fill({r.left + k * r.width() / 4, r.top, r.left + (k + 1) * r.width() / 4, r.bottom}, stripes[k]);
+            c.roundBox(r, draw::kNone, draw::rgb(70, 70, 76), float(scale(3)));
+        } else if (look == 1) {  // normal: the normal color with a slash through it (as the trigger text pop-out has it)
+            c.roundBox(r, normal, draw::rgb(150, 150, 156), float(scale(3)));
+            c.line(r.left + scale(3), r.bottom - scale(3), r.right - scale(3), r.top + scale(3), draw::rgb(30, 30, 32), scale(1));
+        } else if (spec.palette == TextPalette::Scenario && briefingTextColor(look, normal) == kInvisibleText) {  // hidden: an empty box, crossed
+            c.roundBox(r, back, kDim, float(scale(3)));
+            c.fill({r.left + scale(3), (r.top + r.bottom) / 2, r.right - scale(3), (r.top + r.bottom) / 2 + 1}, kDim);
+        } else {
+            c.roundBox(r, gameTextLookColor(spec.palette, look, normal), kBorder, float(scale(3)));  // (a line round it: white on a light theme)
+        }
+        std::wstring name;
+        for (const TextSwatch& s : gameTextSwatches(spec))
+            if (s.code == code) name = s.name;
+        if (code == kGameTextPlayerSwatch && spec.values) name = tr(name.c_str());
+        else name += tr(raw ? L". Puts its code in at the cursor." : L". Colors the selected text, or the text you type next.");
+        tips.push_back({r, name});
+    }
+    // The align buttons (Preview: the caret's line's alignment on)
+    if (spec.align && spec.multiline) {
+        const int now = raw ? -1 : align;
+        static const kitpaint::Ico glyphs[3] = {UiIcon::AlignLeft, UiIcon::AlignCenter, UiIcon::AlignRight};
+        static const wchar_t* names[3] = {L"Align left", L"Center the line (code 13)", L"Align right (code 12)"};
+        for (int k = 0; k < 3; ++k) {
+            const bool over = hot(tools.align[k]), on = k == now;
+            if (on) c.roundBox(tools.align[k], kSel, kAccentLine, float(scale(4)));
+            else if (over) c.roundBox(tools.align[k], kCtlHot, draw::kNone, float(scale(4)));
+            kitpaint::drawGlyph(c, tools.align[k], glyphs[k], on ? kAccent : over ? kText : kDim, 12);
+            tips.push_back({tools.align[k], tr(names[k])});
+        }
+    }
+}
+
 // A kit field that tells its owner when it gets or loses the focus (the editor's frame shows the focus).
 template <class Field>
 class GameTextFocusField final : public Field {
 public:
     std::function<void(bool has)> told;
+    std::function<bool(const draw::KeyEvent&)> beforeKey;  // true: the owner did the key
+    bool key(const draw::KeyEvent& e) override { return (beforeKey && beforeKey(e)) || Field::key(e); }
     void focusChanged(bool has) override {
         Field::focusChanged(has);
         if (told) told(has);
@@ -145,6 +196,19 @@ public:
     void setChanged(bool on) {
         if (on != changedLook_) changedLook_ = on, invalidate();
     }
+
+    // A line on a picture: only the text, in rows of rowH px, with no box and no tools (their owner draws them).
+    void setBare(int rowH) {
+        if (rowH == bareH_) return;
+        bareH_ = rowH;
+        rich_.setRowHeight(rowH);
+        rich_.setTextShadow(draw::rgb(0, 0, 0));  // (as the game draws it)
+        rich_.setFont({draw::Face::Ui, std::max(8, rowH * 13 / 16), false, false, false, true});
+        place();
+    }
+    void setBeforeKey(std::function<bool(const draw::KeyEvent&)> fn) { rich_.beforeKey = std::move(fn); }
+    unsigned char codeAtCaret() const { return caretCode(); }
+    int alignAtCaret() const { return caretAlign(); }
 
     // The text as the game's bytes: unchanged, the bytes that were put in.
     std::string bytes() const {
@@ -232,7 +296,7 @@ public:
 
     // The text changed (typed, a swatch, an alignment); the focus left the editor.
     std::function<void()> onChange;
-    std::function<void()> onFocusLost;
+    std::function<void()> onFocusLost, onFocused;
 
     // A text with values (GameTextSpec::values). chipLabel: a value's chip's words (empty: the value is left out, as a
     // value from the game the block does not have). onValueClick: a click on a chip (its index in reading order, its
@@ -299,6 +363,7 @@ public:
     void resized() override { place(); }
 
     void paint(draw::Canvas& c) override {
+        if (bareH_) return;
         // Preview | Raw's widths are the canvas's: the boxes are placed again when they change.
         const int w0 = c.measure(L"Preview"), w1 = c.measure(L"Raw");
         if (w0 != measured_[0] || w1 != measured_[1]) measured_[0] = w0, measured_[1] = w1, place();
@@ -314,48 +379,7 @@ public:
         }
         tools_ = gameTextToolLayout(c, spec_, frame_.bottom + scale(4), width());
         tips_.clear();
-        // The swatches (Preview: a ring on the caret's color)
-        const unsigned char at = rawMode_ ? 0xFF : caretCode();
-        for (const auto& [r, code] : tools_.swatches) {
-            const bool over = hot(r), on = code == at;
-            if (on || over) {
-                const draw::Rect ring{r.left - scale(2), r.top - scale(2), r.right + scale(2), r.bottom + scale(2)};
-                c.roundBox(ring, draw::kNone, on ? kAccent : kBorderHot, float(scale(4)));
-            }
-            const unsigned char look = code;
-            if (look == kGameTextPlayerSwatch && spec_.values) {  // a player's color: the first players' colors side by side
-                static const draw::Color stripes[] = {draw::rgb(244, 4, 4), draw::rgb(12, 72, 204), draw::rgb(44, 180, 148), draw::rgb(136, 64, 156)};
-                for (int k = 0; k < 4; ++k) c.fill({r.left + k * r.width() / 4, r.top, r.left + (k + 1) * r.width() / 4, r.bottom}, stripes[k]);
-                c.roundBox(r, draw::kNone, draw::rgb(70, 70, 76), float(scale(3)));
-            } else if (look == 1) {  // normal: the normal color with a slash through it (as the trigger text pop-out has it)
-                c.roundBox(r, normal_, draw::rgb(150, 150, 156), float(scale(3)));
-                c.line(r.left + scale(3), r.bottom - scale(3), r.right - scale(3), r.top + scale(3), draw::rgb(30, 30, 32), scale(1));
-            } else if (spec_.palette == TextPalette::Scenario && briefingTextColor(look, normal_) == kInvisibleText) {  // hidden: an empty box, crossed
-                c.roundBox(r, back_, kDim, float(scale(3)));
-                c.fill({r.left + scale(3), (r.top + r.bottom) / 2, r.right - scale(3), (r.top + r.bottom) / 2 + 1}, kDim);
-            } else {
-                c.roundBox(r, gameTextLookColor(spec_.palette, look, normal_), kBorder, float(scale(3)));  // (a line round it: white on a light theme)
-            }
-            std::wstring name;
-            for (const TextSwatch& s : gameTextSwatches(spec_))
-                if (s.code == code) name = s.name;
-            if (code == kGameTextPlayerSwatch && spec_.values) name = tr(name.c_str());
-            else name += tr(rawMode_ ?L". Puts its code in at the cursor." : L". Colors the selected text, or the text you type next.");
-            tips_.push_back({r, name});
-        }
-        // The align buttons (Preview: the caret's line's alignment on)
-        if (spec_.align && spec_.multiline) {
-            const int now = rawMode_ ? -1 : caretAlign();
-            static const kitpaint::Ico glyphs[3] = {UiIcon::AlignLeft, UiIcon::AlignCenter, UiIcon::AlignRight};
-            static const wchar_t* tips[3] = {L"Align left", L"Center the line (code 13)", L"Align right (code 12)"};
-            for (int k = 0; k < 3; ++k) {
-                const bool over = hot(tools_.align[k]), on = k == now;
-                if (on) c.roundBox(tools_.align[k], kSel, kAccentLine, float(scale(4)));
-                else if (over) c.roundBox(tools_.align[k], kCtlHot, draw::kNone, float(scale(4)));
-                kitpaint::drawGlyph(c, tools_.align[k], glyphs[k], on ? kAccent : over ? kText : kDim, 12);
-                tips_.push_back({tools_.align[k], tips[k]});
-            }
-        }
+        paintGameTextTools(c, spec_, tools_, normal_, back_, rawMode_, rawMode_ ? 0xFF : caretCode(), caretAlign(), [this](draw::Rect r) { return hot(r); }, tips_);
         // Preview | Raw
         {
             const wchar_t* names[2] = {L"Preview", L"Raw"};
@@ -405,6 +429,7 @@ private:
     // 9 px from the frame's left and 6 px from its top (the RichEdit box's place and its inner margins); Raw's 7 px from
     // the left (the edit box's margin).
     void place() {
+        if (bareH_) return rich_.setFrame({0, 0, width(), height()});
         const int toolsH = toolsHeight();
         frame_ = {0, 0, width(), std::max(scale(stardraft::kit::kFieldH), height() - toolsH - scale(4))};
         const draw::Rect in{frame_.left + 1, frame_.top + 1, frame_.right - 1, frame_.bottom - 1};
@@ -745,6 +770,7 @@ private:
     }
     void focusMoved(bool has) {
         invalidate();  // (the frame)
+        if (has && onFocused) onFocused();
         if (!has && !hasFocusInside() && onFocusLost) onFocusLost();
     }
 
@@ -761,6 +787,7 @@ private:
     unsigned char pending_ = 0xFF; // a swatch picked with no selection: the next text typed at pendingAt_ takes it
     size_t pendingAt_ = 0;
     stardraft::kit::TextModel::Mark look_;  // the Look of the field's step now (keepLook)
+    int bareH_ = 0;  // (setBare)
     draw::Rect frame_;
     int measured_[2] = {0, 0};
     GameTextToolLayout tools_;

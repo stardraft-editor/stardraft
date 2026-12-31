@@ -193,10 +193,11 @@ inline std::vector<PaletteUnit> trigFindRows() {
             const std::vector<TriggerNode> locals = only ? TriggerSet::localsIn(n) : std::vector<TriggerNode>{};
             vars = shared;
             for (const TriggerNode& l : locals) vars.emplace(l.name, &l);
-            if (only && !anyUse(n.conditions) && !anyUse(n.actions)) return;
-            const std::wstring name = widen(n.name);
+            if (only && !anyUse(n.line) && !anyUse(n.conditions) && !anyUse(n.actions)) return;
+            if (n.isLine() && n.lineText().empty()) return;
+            const std::wstring name = widen(n.shownName());
             gTrigFindTargets.push_back({path, {{{}, 1}, -1}});
-            out.push_back(quickRow(int(gTrigFindTargets.size()) - 1, name, std::wstring(tr(L"Trigger")) + (where.empty() ? L"" : L"  \x00B7  " + where), widen(n.comment)));
+            out.push_back(quickRow(int(gTrigFindTargets.size()) - 1, name, std::wstring(tr(n.isLine() ? L"Line of a text menu" : L"Trigger")) + (where.empty() ? L"" : L"  \x00B7  " + where), widen(n.comment)));
             std::function<void(const std::vector<TriggerCall>&, const TrigListRef&)> calls = [&](const std::vector<TriggerCall>& list, const TrigListRef& ref) {
                 for (size_t i = 0; i < list.size(); ++i) {
                     const TriggerCall& c = list[i];
@@ -223,7 +224,7 @@ inline std::vector<PaletteUnit> trigFindRows() {
                 gTrigFindTargets.push_back({path, {{{}, 1}, -1}});
                 out.push_back(quickRow(int(gTrigFindTargets.size()) - 1, widen(n.name), std::wstring(tr(L"Variable")) + (where.empty() ? L"" : L"  \x00B7  " + where)));
             }
-            return;
+            if (!n.isMenu()) return;
         }
         const std::wstring here = where.empty() ? widen(n.name) : where + L" / " + widen(n.name);
         for (size_t i = 0; i < n.children.size(); ++i) {

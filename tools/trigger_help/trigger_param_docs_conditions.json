@@ -101,6 +101,10 @@
     "cmp": "How the game time compares with the number of seconds. Use at least or at most, because triggers do not run every second.",
     "s": "The number of game seconds, counted at the game speed that the players selected."
   },
+  "cond.menuopen": {
+    "menu": "The text menu to check: a text menu from Definitions.",
+    "player": "The player who sees the menu. The current player is the default."
+  },
   "cond.timer": {
     "timer": "The timer to check: a timer variable from Definitions.",
     "state": "Ends is true in the one trigger cycle in which the time is over. Is running, is paused and is stopped are true for as long as the timer has that state.",

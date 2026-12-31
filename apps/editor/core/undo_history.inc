@@ -68,8 +68,12 @@ void trigHistoryNodes(const TriggerNode& n, std::vector<TrigHistoryNode>& out) {
         one.roots.resize(1);
         one.roots[0].children = {n};
         TrigHistoryNode h{n.kind, n.name, std::hash<std::string>{}(one.text()), {}};
-        for (const auto* list : {&n.conditions, &n.actions})
-            for (const TriggerCall& c : *list) h.blocks.emplace_back(c.def, trigBlockHash(c));
+        const auto blocks = [&h](const TriggerNode& t) {
+            for (const auto* list : {&t.conditions, &t.actions})
+                for (const TriggerCall& c : *list) h.blocks.emplace_back(c.def, trigBlockHash(c));
+        };
+        blocks(n);
+        for (const TriggerNode& line : n.children) blocks(line);  // (a text menu is one node, with its lines)
         out.push_back(std::move(h));
         return;
     }

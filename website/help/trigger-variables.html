@@ -12,6 +12,7 @@
 <tr><td>A text that changes: the status line</td><td><a href="#text">Text</a></td></tr>
 <tr><td>A number that never changes, and that you use in many places: a price</td><td><a href="#constant">Constant</a></td></tr>
 <tr><td>A time that counts by itself: the next wave</td><td><a href="#timer">Timer</a></td></tr>
+<tr><td>Lines on the screen that players click: a shop</td><td><a href="#text-menu">Text menu</a></td></tr>
 <tr><td>Many values of one sort: the size of each wave</td><td><a href="#list">List</a></td></tr>
 <tr><td>One value for each player: each player's gold</td><td><a href="#player-array">Player array</a></td></tr>
 </table>
@@ -94,6 +95,18 @@
 <li>In a number, gold is the value of the current player, gold[0] is the value of Player 1 and gold[7] is the value of Player 8.</li>
 </ul>
 <p><strong>Example:</strong> a player array gold. Inside For each player, "change gold of the current player: add 10", then display "Gold: {gold}". Each player sees their own gold.</p>
+<h2 id="text-menu">Text menu</h2>
+<p>Up to 11 lines of text on the screen that a player clicks with the mouse. Each line has its own actions. The project needs EUD Turbo.</p>
+<ul>
+<li>To type a line, click it on the picture of the game screen. Press Enter for the next line. The colors, the alignment and Insert value are below the picture.</li>
+<li>Below the picture, add the actions of the selected line at When it is clicked. The current player is the player who clicked.</li>
+<li>Add conditions at Can be clicked when. While they are false, the line is gray and a click does nothing.</li>
+<li>The text, the conditions and the actions can use all your variables. A number or a flag is the same for all players: a stock that they share. A player array is the value of the player who sees the menu: their own gold.</li>
+<li>A line with no actions only shows its text: a title, a price.</li>
+<li>Show the menu with <a href="eud-triggers.html#act-menushow">Show a text menu</a>, and hide it with <a href="eud-triggers.html#act-menuhide">Hide the text menu</a>. A line can show another menu, for a second page.</li>
+</ul>
+<p><strong>Example:</strong> a text menu shop with the line "Marine: 50 gold". It can be clicked when gold is at least 50. When it is clicked, subtract 50 from gold and create a Marine for the current player.</p>
+<p><strong>Watch out:</strong> a player sees one menu at a time. The menu uses the message lines, so it covers chat and other texts there. In the game, the click also goes to the map below the text.</p>
 <h2 id="local">Variables that only one trigger needs</h2>
 <p><a href="eud-triggers.html#act-newvar">New local variable</a> is an action. Its variable is there only for the actions after it in the same list, and it starts again from its value each time. Use it for a count or a sum inside one trigger. To keep a value from one trigger cycle to the next, use a variable in Definitions.</p>
 <p><strong>Example:</strong> "new number count = 0", then For each unit with "change count: add 1", then display "You have {count} units".</p>

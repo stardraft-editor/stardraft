@@ -32,6 +32,7 @@ public:
     const TriggerNode* treeNode(const std::vector<int>& path) override;
     void treeSelected(const std::vector<int>& path) override;
     void treeRename(const std::vector<int>& path, const std::string& name) override;
+    void treeEditLine() override;
     void treeDelete(const std::vector<int>& path) override;
     void treeMove(const std::vector<int>& from, const std::vector<int>& parent, int index) override;
     void treeMoveAll(const std::vector<std::vector<int>>& from, const std::vector<int>& parent, int index) override;
@@ -137,9 +138,18 @@ void trigWriteFailed(const std::wstring& error) {
 }
 
 void buildTriggersReloaded();
+// The text menu's page types into the set at once and saves after a short time: gTrigUnsaved until then.
+bool gTrigUnsaved = false;
+void trigSave();
+void trigShowChange();
+void trigFlush() {
+    if (std::exchange(gTrigUnsaved, false)) trigSave(), trigShowChange();
+}
+
 // Writes the edits that wait. When another program changed the file since it was read or written here, the user selects the
 // version to use, and the other one stays beside it as a backup (`ask` false: this program's version is used).
 void trigWrite(bool ask = true) {
+    trigFlush();
     TrigFile& f = gTrigFile;
     if (!f.waiting || f.writing) return;
     if (!gTE.project) return void(f.waiting = false);
@@ -350,13 +360,28 @@ void trigOwnNamesUnique(const std::vector<int>& path) {
     walk(*node, true);
 }
 
+// Where something that is no menu line goes when a line is selected: after its menu.
+std::vector<int> trigOutOfMenu(std::vector<int> at) {
+    if (const TriggerNode* n = gTE.set.at(at); n && n->isLine()) at.pop_back();
+    return at;
+}
+// Whether lines can go into the menu that `at` is, or is a line of (with a message when they cannot).
+bool trigLinesFit(const std::vector<int>& at, size_t count) {
+    const TriggerNode* n = gTE.set.at(at);
+    if (n && n->isLine()) n = gTE.set.at(std::vector<int>(at.begin(), at.end() - 1));
+    if (!n || !n->isMenu()) return setMessage(L"Select a text menu first"), false;
+    if (n->children.size() + count > size_t(TriggerVariable::kMenuLines)) return setMessage(L"A text menu has at most 11 lines"), false;
+    return true;
+}
+
 // Inserts a node: inside a category or folder, or after a trigger or variable (in its parent). Returns its path.
-std::vector<int> trigInsertNode(const std::vector<int>& at, TriggerNode node) {
+std::vector<int> trigInsertNode(std::vector<int> at, TriggerNode node) {  // (a menu line: in a text menu, or after a line)
+    if (!node.isLine()) at = trigOutOfMenu(std::move(at));
     TriggerNode* n = gTE.set.at(at);
     if (!n) return {};
     std::vector<int> parent = at;
     int index = -1;
-    if (n->kind == TriggerNode::Kind::Trigger || n->kind == TriggerNode::Kind::Variable) parent.pop_back(), index = at.back() + 1;
+    if (n->kind == TriggerNode::Kind::Trigger || (n->kind == TriggerNode::Kind::Variable && !(node.isLine() && n->isMenu()))) parent.pop_back(), index = at.back() + 1;
     TriggerNode* p = gTE.set.at(parent);
     if (index < 0) index = int(p->children.size());
     p->children.insert(p->children.begin() + index, std::move(node));
@@ -366,7 +391,8 @@ std::vector<int> trigInsertNode(const std::vector<int>& at, TriggerNode node) {
     return path;
 }
 
-void trigAdd(const std::vector<int>& at, bool folder) {
+void trigAdd(std::vector<int> at, bool folder) {
+    at = trigOutOfMenu(std::move(at));
     TriggerNode* n = gTE.set.at(at);
     if (!n) return;
     const TriggerNode* parent = n->kind == TriggerNode::Kind::Trigger || n->kind == TriggerNode::Kind::Variable
@@ -380,7 +406,8 @@ void trigAdd(const std::vector<int>& at, bool folder) {
 }
 
 // A block of the map's own, in Definitions: a value starts with Return a value.
-void trigAddOwn(const std::vector<int>& at, TriggerNode::Own own) {
+void trigAddOwn(std::vector<int> at, TriggerNode::Own own) {
+    at = trigOutOfMenu(std::move(at));
     TriggerNode* n = gTE.set.at(at);
     if (!n) return;
     const bool leaf = n->kind == TriggerNode::Kind::Trigger || n->kind == TriggerNode::Kind::Variable;
@@ -424,8 +451,9 @@ std::string trigTypeBaseName(const std::string& type) {
 }
 
 // `what`: the value of an item of trigVariableKindItems.
-void trigAddVariable(const std::vector<int>& at, const std::string& what) {
-    static const char* bases[] = {"number", "flag", "perPlayer", "list", "unit", "CONSTANT", "text", "units", "timer"};
+void trigAddVariable(std::vector<int> at, const std::string& what) {
+    at = trigOutOfMenu(std::move(at));
+    static const char* bases[] = {"number", "flag", "perPlayer", "list", "unit", "CONSTANT", "text", "units", "timer", "menu"};
     static_assert(std::size(bases) == TriggerVariable::kKinds, "a name for each kind of variable");
     TriggerNode* n = gTE.set.at(at);
     if (!n) return;
@@ -495,7 +523,7 @@ void trigDelete(const std::vector<int>& path) {
     if (!gSelfTest) {
         const std::wstring what = n->kind == TriggerNode::Kind::Folder ? L"the folder \"" + widen(n->name) + L"\" and everything in it"
                                 : n->kind == TriggerNode::Kind::Variable ? tr(L"the variable \"") + widen(n->name) + L"\""
-                                                                         : tr(L"the trigger \"") + widen(n->name) + L"\"";
+                                : tr(n->isLine() ? L"the line \"" : L"the trigger \"") + widen(n->shownName()) + L"\"";
         if (!trigAskDelete(tr(L"Delete ") + what + L"?")) return;
     }
     gTE.set.remove(path);
@@ -510,7 +538,7 @@ enum { kTrigTreeNewTrigger = 1, kTrigTreeNewFolder, kTrigTreeRename, kTrigTreeDe
 // What a node is to the values that can name it: a variable, or a trigger in Definitions.
 std::optional<TriggerObjectRef> trigNodeObject(const std::vector<int>& path) {
     const TriggerNode* n = gTE.set.at(path);
-    if (!n || (n->kind != TriggerNode::Kind::Variable && (n->kind != TriggerNode::Kind::Trigger || path[0] != 0))) return std::nullopt;
+    if (!n || n->isLine() || (n->kind != TriggerNode::Kind::Variable && (n->kind != TriggerNode::Kind::Trigger || path[0] != 0))) return std::nullopt;
     TriggerObjectRef o;
     o.kind = n->kind == TriggerNode::Kind::Variable ? TriggerObjectRef::Kind::Variable : TriggerObjectRef::Kind::Trigger;
     o.name = n->name;
@@ -651,6 +679,7 @@ bool trigRenameNode(std::vector<int> path, const std::string& name) {
 // many steps at once (the undo history's jump), with one save at the end.
 bool trigUndo(bool redo, size_t steps = 1) {
     if (collabTriggersLocked()) return setMessage(collabTriggersNotice()), false;  // (read-only: trigSave)
+    trigFlush();
     std::vector<int> sel;
     if (!trigHistoryStep(redo, sel)) return false;
     for (size_t done = 1; done < steps && trigHistoryStep(redo, sel);) ++done;
@@ -736,6 +765,10 @@ void trigLockedRevert() {
 void trigChanged() {
     if (gTrigEditOverride) return;  // a chip's value in the text pop-out: kept there until OK
     trigSave();
+    trigShowChange();
+}
+// The code pane, the tree and the pane after a change of the selected node.
+void trigShowChange() {
     trigCodeRefresh();
     // The tree's labels carry the issue counts.
     if (TriggerNode* n = trigSelectedNode()) gTrigTree.relabelSelected(trigTreeLabel(*n));
@@ -1028,7 +1061,7 @@ void trigCopy(bool cut) {
     const std::vector<std::vector<int>> all = gTrigTree.chosenPaths().size() > 1 ? gTrigTree.chosenPaths() : std::vector<std::vector<int>>{gTE.sel};
     gTrigClip.nodes.clear();
     for (const auto& p : all) gTrigClip.nodes.push_back(*gTE.set.at(p)), TriggerSet::nameArgs(gTrigClip.nodes.back());
-    setMessage((cut ? tr(L"Cut ") : tr(L"Copied ")) + (all.size() > 1 ? std::to_wstring(all.size()) + tr(L" items") : widen(n->name)));
+    setMessage((cut ? tr(L"Cut ") : tr(L"Copied ")) + (all.size() > 1 ? std::to_wstring(all.size()) + tr(L" items") : widen(n->shownName())));
     if (cut) {
         gTE.set.removeAll(all);
         trigSave();
@@ -1039,14 +1072,18 @@ void trigCopy(bool cut) {
 // Several nodes at `at` (as trigInsertNode takes it; behind: after it, also when it is a folder), one after the other with no gap:
 // one undo step; they are chosen then.
 void trigInsertNodes(std::vector<int> at, std::vector<TriggerNode> nodes, bool behind = false) {
+    const bool lines = !nodes.empty() && nodes[0].isLine();
+    std::erase_if(nodes, [&](const TriggerNode& n) { return n.isLine() != lines; });
+    if (lines && !trigLinesFit(at, nodes.size())) return;
+    if (!lines) at = trigOutOfMenu(std::move(at));
     std::vector<std::vector<int>> added;
     for (TriggerNode& node : nodes) {
         const TriggerNode* n = gTE.set.at(at);
         std::vector<int> parent = at;
-        const bool after = behind || !added.empty() || n->kind == TriggerNode::Kind::Trigger || n->kind == TriggerNode::Kind::Variable;
+        const bool after = behind || !added.empty() || n->kind == TriggerNode::Kind::Trigger || (n->kind == TriggerNode::Kind::Variable && !(lines && n->isMenu()));
         if (after) parent.pop_back();
         TriggerNode* p = gTE.set.at(parent);
-        node.name = trigUniqueName(*p, node.name, node.kind == TriggerNode::Kind::Variable);
+        if (!lines) node.name = trigUniqueName(*p, node.name, node.kind == TriggerNode::Kind::Variable);
         const int index = after ? at.back() + 1 : int(p->children.size());
         p->children.insert(p->children.begin() + index, std::move(node));
         at = parent, at.push_back(index);
@@ -1083,7 +1120,8 @@ void trigDuplicate() {
     }
     TriggerNode node = *n;
     std::vector<int> parent(gTE.sel.begin(), gTE.sel.end() - 1);
-    node.name = trigUniqueName(*gTE.set.at(parent), node.name, node.kind == TriggerNode::Kind::Variable);
+    if (node.isLine() ? !trigLinesFit(gTE.sel, 1) : false) return;
+    if (!node.isLine()) node.name = trigUniqueName(*gTE.set.at(parent), node.name, node.kind == TriggerNode::Kind::Variable);
     const std::vector<int> path = trigInsertNode(gTE.sel, std::move(node));
     trigSave();
     trigRefreshTree(path);
@@ -1105,13 +1143,14 @@ void trigPaste() {
         return setMessage(tr(L"Pasted ") + std::to_wstring(gTrigClip.nodes.size()) + tr(L" items"));
     }
     TriggerNode node = gTrigClip.nodes[0];
-    std::vector<int> parent = gTE.sel;
-    if (const TriggerNode* at = gTE.set.at(gTE.sel); at->kind == TriggerNode::Kind::Trigger || at->kind == TriggerNode::Kind::Variable) parent.pop_back();
-    node.name = trigUniqueName(*gTE.set.at(parent), node.name, node.kind == TriggerNode::Kind::Variable);
+    if (node.isLine() && !trigLinesFit(gTE.sel, 1)) return;
+    std::vector<int> parent = trigOutOfMenu(gTE.sel);
+    if (const TriggerNode* at = gTE.set.at(parent); at->kind == TriggerNode::Kind::Trigger || at->kind == TriggerNode::Kind::Variable) parent.pop_back();
+    if (!node.isLine()) node.name = trigUniqueName(*gTE.set.at(parent), node.name, node.kind == TriggerNode::Kind::Variable);
     const std::vector<int> path = trigInsertNode(gTE.sel, std::move(node));
     trigSave();
     trigRefreshTree(path);
-    setMessage(tr(L"Pasted ") + widen(gTE.set.at(path)->name));
+    setMessage(tr(L"Pasted ") + widen(gTE.set.at(path)->shownName()));
 }
 
 // --- The tree's commands (TrigTreeHost) -------------------------------------------------------------------------------
