@@ -56,6 +56,11 @@ jobs:
             echo "No new commit since $last (${sha:0:7})" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
+          # (the newer commits' runs failed: the newest one that passed is older than the last alpha's commit)
+          if [ -n "$last" ] && git merge-base --is-ancestor "$sha" "$last"; then
+            echo "The newest commit that passed (${sha:0:7}) is older than $last: no alpha now" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           stable=$(git tag -l 'v*' | grep -E '^v[0-9]+(\.[0-9]+){1,3}$' | sort -V | tail -n 1)
           base=${stable#v}
           next="${base%.*}.$(( ${base##*.} + 1 ))"
