@@ -186,18 +186,31 @@ def protoss():
     return R
 
 def zerg():
-    R=Race(); hi=C(214,142,108); midc=C(140,78,52); lo=C(58,22,12); navy=C(40,42,56)
-    R.tok=dict(COMMON,bg=(20,13,12),panel=(32,19,16),ctl=(56,46,46),ctlHot=(78,62,58),ctlDown=(8,5,10),field=(6,4,9),text=(240,236,232),dim=(196,176,166),border=(94,58,46),borderHot=(190,122,92),borderStrong=(168,106,80),
-     accentLine=(196,104,64),accentFill=(120,50,26),sel=(66,24,12),selHot=(92,36,18),thumb=(150,88,62),thumbHot=(200,130,96),rowLine=(54,34,28),gripDot=(170,110,86),rowHot=(58,32,25),hot=(56,46,46),rail=(25,16,14),readOnly=(26,17,15),readOnlyLine=(66,44,38),chip=(58,28,18),chipLine=(130,72,48),chipDim=(38,26,23),faint=(124,104,98))
+    R=Race(); hi=C(214,142,108); midc=C(140,78,52); lo=C(58,22,12); navy=C(40,42,56); steel=C(80,93,122)
+    R.tok=dict(COMMON,bg=(20,13,12),panel=(32,19,16),ctl=(46,51,68),ctlHot=(64,72,98),ctlDown=(8,5,10),field=(6,4,9),text=(240,236,232),dim=(196,176,166),border=(94,58,46),borderHot=(190,122,92),borderStrong=(168,106,80),
+     accentLine=(196,104,64),accentFill=(120,50,26),sel=(66,24,12),selHot=(92,36,18),thumb=(150,88,62),thumbHot=(200,130,96),rowLine=(54,34,28),gripDot=(170,110,86),rowHot=(58,32,25),hot=(46,51,68),rail=(25,16,14),readOnly=(26,17,15),readOnlyLine=(66,44,38),chip=(58,28,18),chipLine=(130,72,48),chipDim=(38,26,23),faint=(124,104,98))
     x,y=grid(TP,TP); wx=noise(TP,5.,50,lo=1); f1=noise(TP,2.,51,ax=.35,ay=2.2,lo=1); g_=noise(TP,1.2,52,lo=3); bl=noise(TP,2.8,53,lo=1)
     ph=(y+4.*wx+6*np.sin(x*2*np.pi/256)); fib=np.sin(ph*2*np.pi/4)*sm(-.1,1.2,bl); hh=.42*fib+.9*bl+.35*f1+.05*g_
     ten=np.zeros_like(x)
     for k,(p,am,s) in enumerate(((60,16,1),(150,22,1),(210,12,2))):    # tendons under the skin
         d=(y-p-am*np.sin(2*np.pi*s*x/256+k*2)-3*wx+128)%256-128; ten=np.maximum(ten,dome(np.abs(d),2.6)*2.2)
     hh=np.maximum(hh,ten+.4)
-    def pl(c,s):
-        a=C(*c)[None,None]*(1+s*(.13*f1+.18*bl+.03*g_))[...,None]+C(22,-1,-6)*(sm(.2,1.8,-bl)*.5*s)[...,None]; t=tone(shade(hh*s*.7,a,metal=.1,spec=.24,p=44,ao=.6,k=.8,wrap=True,sc=C(255,190,150)),C(60,24,14),C(150,86,60),10,70); return level(speck(level(t,c),54,.05,x,y),c)
-    R.panel=pl(R.tok['panel'],.62); R.rail=pl(R.tok['rail'],.9); R.menu=pl(R.tok['rail'],1.15); R.bg=pl(R.tok['bg'],.42); R.ground=pl((12,7,7),1.1)
+    # hull plates that the flesh has grown around: torn edges, rivets, a dent and a scratch or two
+    W=lambda v:(v+128)%256-128; jag=noise(TP,3.4,61,lo=5); rust=noise(TP,2.2,62,lo=2); brush=noise(TP,1.3,63,ax=.1)
+    hull=np.full_like(x,-99.); hh_=np.zeros_like(x)
+    for px,py,pw,ph_,sl in((150,74,52,30,.25),):
+        X,Y=W(x-px),W(y-py); X=X-sl*Y; o=np.minimum(cbox(X,Y,-pw,-ph_,pw,ph_,9),99)+1.5*jag; hull=np.maximum(hull,o)
+        for bx in(-pw+8,pw-8):
+            for by in(-ph_+7,ph_-7): d=np.hypot(X-bx,Y-by); hh_=hh_+.8*dome(d,2.)-.4*bump(d,2.6,.5)
+        hh_=hh_-.7*bump(X-pw*.25,0,.6)*(np.abs(Y)<ph_)
+    hm=sm(0,1.2,hull); hs=sm(0,1.6,hull)*.9+hh_-1.6*bump(hull,-1.2,1.1)
+    def pl(c,s,plate=0.):
+        a=C(*c)[None,None]*(1+s*(.13*f1+.18*bl+.03*g_))[...,None]+C(22,-1,-6)*(sm(.2,1.8,-bl)*.5*s)[...,None]; t=tone(shade(hh*s*.7,a,metal=.1,spec=.24,p=44,ao=.6,k=.8,wrap=True,sc=C(255,190,150)),C(60,24,14),C(150,86,60),10,70); t=level(t,c)
+        if plate:                                 # (only where little text lies: the side rail and the menus' bar)
+            k=C(*c).mean()/19; m=shade(hs*1.5,C(25,29,41)[None,None]*k*(1+.07*brush)[...,None]+C(22,5,-7)*k*(sm(.5,1.8,rust)*.8)[...,None],metal=.3,spec=.2,p=30,ao=.6,wrap=True)
+            t=t*(1-.55*plate*np.exp(-np.maximum(-hull,0)/1.6)*(hull<0))[...,None]; t=mix(t,m,hm*plate)
+        return level(speck(t,54,.05,x,y),t.mean((0,1)))
+    R.panel=pl(R.tok['panel'],.62); R.rail=pl(R.tok['rail'],.9,.9); R.menu=pl(R.tok['rail'],1.15,.9); R.bg=pl(R.tok['bg'],.42); R.ground=pl((12,7,7),1.1,.8)
     en=noise(192,2.2,55,lo=1); eg=noise(96,1.2,56,lo=3); crack=worley(192,46,57)
     def flesh(hh,t,x,y,G,rib): 
         a=mix(np.broadcast_to(lo,(*x.shape,3)),midc,sm(.0,.55,t)); a=mix(a,hi,sm(.45,1.,t)); a=a*(1+.10*G)[...,None]; a=mix(a,C(150,34,16),sm(.8,2.2,per(en,x,y))*.5); return a
@@ -205,6 +218,17 @@ def zerg():
         d=(e-cen)/r; H=np.sqrt(np.clip(1-d**2,0,1)); rb=np.cos((al+2.2*H)*2*np.pi/4.); h=H*r*.82+ribm*.62*rb*sm(0,.35,H); t=np.clip(.52*H+.22+.26*ribm*rb-.1*ribm,0,1); return np.abs(d)<1,h,t,H
     TV,TH=24,18
     def wet(hh,alb,x,y,spec=.75): return shade(hh,alb,metal=.08,spec=spec,p=52,ao=.75,sc=C(255,226,206))
+    lampC=C(255,46,18); torn=noise(192,3.2,65,lo=9)
+    def plating(c,hh,x,y,u,v,o,stripes,lamps):   # metal over the flesh where o>0: u along it, v across; the flesh swells at its edge
+        m=sm(-.1,.5,o); N=per(en,x,y); G=per(eg,x,y); wear=sm(.7,1.6,G+.5*N)
+        h=sm(0,1.7,o)*2.2; 
+        for bu,bv in lamps[1]: d=np.hypot(u-bu,v-bv); h=h+1.1*dome(d,1.7)-.7*bump(d,2.2,.45)
+        a=np.broadcast_to(steel,(*x.shape,3))*(1+.10*G)[...,None]; a=mix(a,C(104,62,40),wear*.6); a=mix(a,C(176,184,206),sm(2.2,.8,o)*sm(-.2,.9,G)*.6)
+        if stripes is not None:
+            q=((u+v*1.1)%10)<5.2; p=np.where(q[...,None],C(214,166,44),C(24,28,58)); a=mix(a,p,sm(.3,1.,stripes)*(1-sm(.5,1.1,G+.4*N))*.96); h=h-.7*sm(0,.8,stripes)
+        t=speck(shade(h,a,metal=.34,spec=.34,p=30,ao=.6,sc=C(220,226,255)),64,.05,x,y); lm=np.zeros_like(x)
+        for lu,lv in lamps[0]: d=np.hypot(u-lu,v-lv); t=mix(t,C(8,8,14),sm(3.,2.5,d)); k=sm(2.1,1.5,d); t=mix(t,lampC,k); t=mix(t,C(255,206,150),sm(1.2,0,d)*.8); lm=np.maximum(lm,k*m)
+        c=c*(1-.75*np.exp(-np.maximum(-o,0)/1.1)*(o<=0))[...,None]; c=mix(c,t,m); return glow(c,lm,lampC,2.,.55)
     def bezel():
         w,x,y,dx,dy,hor,e,a,al,ph,mid=arms(TV,TH); T=np.where(hor,TV,TH)*1.; e2=T-e; G=per(eg,x,y); N=per(en,x,y); s=2*np.pi/BP; q=al-BL
         # broken plating behind
@@ -212,8 +236,10 @@ def zerg():
         solid=np.where(e>5+1.2*N,1.,0.)
         sc_=np.where(hor,1.,.80); cen=(9.4+1.5*np.sin(s*q)+.8*np.sin(3*s*q+1))*sc_; bul=np.maximum(bump(((ph-96+96)%192)-96,0,17),bump(((ph+96)%192)-96,0,12)*.8); r=(7.2+.8*np.sin(2*s*q+2)+2.2*bul)*sc_
         ribm=sm(.55,.25,bul)*sm(-1.9,-1.2,N); m,h,t,H=tube(al,e,cen,r,x,y,ribm); body=m.copy(); hh=np.where(m,h+2.4,hh); al2=flesh(h,t,x,y,G,ribm); alb=np.where(m[...,None],al2,alb); solid=np.where(m,1.,solid)
+        ties=np.zeros_like(x)
         def tendon(c0,rt,k=1.):
-            nonlocal hh,alb,solid
+            nonlocal hh,alb,solid,ties
+            ties=np.maximum(ties,(np.abs(e-c0)<rt)*1.)
             d=np.abs(e-c0)/rt; ht=np.sqrt(np.clip(1-d**2,0,1)); mm=d<1; hh=np.where(mm,np.maximum(hh,ht*rt*1.2+7.6*sc_),hh-1.6*np.exp(-np.maximum(d-1,0)*1.2)*(d<3)); alb=np.where(mm[...,None],mix(np.broadcast_to(midc*1.0,alb.shape),hi*k,sm(.2,.95,ht)),alb); solid=np.where(mm,1.,solid)
         tendon((11.5+5.6*np.sin(s*q+2.4)+1.2*np.sin(3*s*q))*sc_,1.45); tendon((10.+6.2*np.sin(2*s*q+.6))*sc_,1.05,.9)
         # the corner: a knot of muscle
@@ -224,6 +250,13 @@ def zerg():
             dd=np.hypot((((ph-px+96)%192)-96)/1.0,(e-py*sc_)*1.25); hh=hh+1.0*bump(dd,pr+1.1,.8)*body*mid; pores=np.maximum(pores,sm(pr+.35,pr-.5,dd)*body*mid)
         for px,py,pr in((13,12,3.),(19,16.5,2.),(10.5,19,1.6)): dd=np.hypot(dx-px,dy-py); hh=hh+1.1*bump(dd,pr+1.1,.8)*k; pores=np.maximum(pores,sm(pr+.35,pr-.5,dd)*k)
         hh=hh-3.*pores; c=wet(hh,alb,x,y); c=mix(c,C(5,3,4),pores*.97); c=mix(c,C(190,150,140),pores*np.exp(-((G-1.4)/.5)**2)*.0)
+        # two plates in each stretch, bolted on; the tendons hold them
+        J=1.15*per(torn,x,y)
+        def pbox(p0,p1,t_,b,sl): v=(e/sc_); return np.where(mid,np.minimum(np.minimum(ph-p0-(v-11)*sl,p1-ph+(v-11)*sl),np.minimum(v-t_,b-v))+J,-9.)
+        v=e/sc_; flesh_c=c
+        o1=pbox(26,68,1.8,19.6,.45); c=plating(c,hh,x,y,ph,v,o1,np.minimum(np.minimum(ph-34-(v-11)*.45,60-ph+(v-11)*.45),np.minimum(v-5.6,15.8-v)),([],[(30,6),(64,16)]))
+        o2=pbox(126,166,3.,20.4,-.4); c=plating(c,hh,x,y,ph,v,o2,None,([(140,11.6),(147,11.6),(154,11.6)],[(134,7),(160,16.5)]))
+        over_=ties*(mid)*sm(-1.,1.2,np.sin(3*s*q+.5)+.35); c=mix(c,flesh_c*1.0,over_); solid=np.maximum(solid,((o1>0)|(o2>0))*1.)
         rim=sm(.4,.7,e2)*sm(1.8,1.4,e2)*sm(-.7,.1,N)*(~body); c=mix(c,C(128,126,140),rim*.7)
         t_=np.minimum(np.where(solid>0,9.,0.),e2); c=speck(c,58,.05,x,y); return edge(c,e2),blur(solid,.22)*sm(0,.4,e2)
     R.bezel=bezel; R.inset=(TH,TV,TH,TV)
@@ -232,21 +265,26 @@ def zerg():
         m,h,t,H=tube(x,y,cen,r,x,y,ribm); hh=np.where(m,h+2,0.); alb=flesh(h,t,x,y,G,0); q=(1-np.abs((y-cen)/r))*r; pores=np.zeros_like(x)
         for px,py,pr in((-15,10.5,2.9),(1,8.4,4.2),(17,10.8,2.5),(26,12.6,1.5)): d=np.hypot(x-w/2-px,(y-py)*1.2); hh=hh+1.2*bump(d,pr+1.2,.9)*m; pores=np.maximum(pores,sm(pr+.35,pr-.5,d))
         for c0,rt in((14.5+3.2*np.sin(u*7),1.3),(6.5+3.6*np.sin(u*6+2),1.)): d=np.abs(y-c0)/rt; ht=np.sqrt(np.clip(1-d**2,0,1)); mm=(d<1)&m&(np.abs(u)>.28); hh=np.where(mm,np.maximum(hh,ht*rt*1.3+H*r*.8+2.2),hh); alb=np.where(mm[...,None],mix(np.broadcast_to(midc,alb.shape),hi,sm(.2,.95,ht)),alb)
-        c=wet(hh-3*pores,alb,x,y); c=mix(c,C(5,3,4),pores*.97); return edge(speck(c,59,.05,x,y),q),sm(0,.5,q)
+        c=wet(hh-3*pores,alb,x,y); c=mix(c,C(5,3,4),pores*.97); X=x-w/2; J=1.1*per(torn,x,y)
+        for p0,p1,st in((-62,-28,True),(37,63,False)):
+            o=np.minimum(np.minimum(X-p0-(y-11)*.3,p1-X+(y-11)*.3),np.minimum(y-3.4,18.6-y))+J; o=np.minimum(o,q+1.5); c=plating(c,hh,x,y,X,y,o,np.minimum(np.minimum(X-p0-6-(y-11)*.3,p1-6-X+(y-11)*.3),np.minimum(y-6.6,15.4-y)) if st else None,([] if st else [(46,11),(53,11)],[]))
+        return edge(speck(c,59,.05,x,y),q),sm(0,.5,q)
     R.crest=crest
     def frame(w,h_,T,orn,cut,quiet=False):
         x,y=grid(w,h_); dx=np.minimum(x,w-x); dy=np.minimum(y,h_-y); hor=dy<dx; al=np.where(hor,x,y); e=np.minimum(dx,dy); G=per(eg,x,y); N=per(en,x,y); o=rbox(x,y,.2,.2,w-.2,h_-.2,cut); ins=rbox(x,y,T,T,w-T,h_-T,cut*.6); t=np.minimum(o,-ins)
         cr=per(crack,x,y); hh=sm(0,1.4,t)*1.4-.8*sm(1.2,.2,cr); alb=np.broadcast_to((navy if T>=4 else C(118,72,54))*(1. if not quiet else .7)+C(14,4,0),(*x.shape,3))*(1+.14*G)[...,None]; a=sm(0,.5,o)*sm(0,.5,-ins); pore=None
         if T>=4:
             q=al-24; r=T*.36; c0=T*.5+T*.16*np.sin(2*np.pi*q/48); d=np.abs(e-c0)/r; H=np.sqrt(np.clip(1-d**2,0,1)); rb=np.cos((al+H*1.5)*2*np.pi/3.); m=(d<1); hh=np.where(m,H*r+1.4+.35*rb,hh); alb=np.where(m[...,None],flesh(hh,np.clip(.2+.55*H+.2*rb,0,1),x,y,G,0),alb)
+        if T>=4 and w>120:
+            pd=np.minimum(np.minimum(q-30-(e-T/2)*.5,62-q+(e-T/2)*.5),np.minimum(e-.7,T-.7-e))+.3*N; pd=np.where((al>24)&(al<w-24),pd,-9.); mp=sm(-.1,.4,pd); hh=np.where(pd>0,sm(0,1.1,pd)*1.6+2.,hh); st=((al+e*1.1)%8)<4.; pn=np.where((np.abs(q-46)<10)[...,None]&st[...,None],C(206,160,44),steel*1.05); pn=mix(pn,C(104,62,40),sm(.9,1.8,G)*.6); alb=mix(alb,pn,mp)
         if orn:
             d=np.hypot(dx-6.4,dy-6.4)/(6.6+.5*N); H=np.sqrt(np.clip(1-d**2,0,1)); k=d<1; hh=np.where(k,H*4.6+1.6,hh); alb=np.where(k[...,None],flesh(hh,np.clip(.28+.66*H,0,1),x,y,G,0),alb); a=np.maximum(a,sm(1.,.92,d)*sm(0,.5,o)); t=np.where(k,np.minimum((1-d)*6,o),t); pore=np.maximum(sm(1.9,1.2,np.hypot(dx-5.8,dy-5.8)),sm(1.2,.7,np.hypot(dx-8.8,dy-8.4))); hh=hh-2*pore
         c=wet(hh,alb,x,y,.35 if quiet else .6); c=mix(c,C(134,128,134),sm(.3,.6,-ins)*sm(1.4,1.,-ins)*(.35 if quiet else .5)*(T<4 or 0)) 
         if pore is not None: c=mix(c,C(5,3,4),pore*.95)
         c=edge(speck(c,60,.05,x,y),t); sh=np.exp(-np.maximum(ins,0)/2.4)*.6*(ins>0); return over(np.zeros_like(c),sh,c,a)
-    R.frame=frame
+    R.frame=frame; R.frameMid=96
     R.shape=lambda x,y,w,h_,r: rbox(x,y,.2,.2,w-.2,h_-.2,r)-.25*np.abs(per(eg,x,y))*(np.minimum(np.minimum(x,w-x),np.minimum(y,h_-y))<2.5)
-    R.face=dict(metal=.12,spec=.24,rim=C(6,3,3),line=C(186,116,86),glow=C(255,96,40),sel=C(238,150,104)); R.led=C(255,176,60); R.ledHi=C(255,244,190); R.steel=C(164,98,70); R.grain=lambda x,y: .06*per(en,x,y)+.05*per(eg,x,y); R.r=5; R.edgeKind='plate'
+    R.face=dict(metal=.12,spec=.24,rim=C(6,3,3),line=C(176,150,150),glow=C(255,96,40),sel=C(238,150,104)); R.led=C(255,176,60); R.ledHi=C(255,244,190); R.steel=C(164,98,70); R.grain=lambda x,y: .06*per(en,x,y)+.05*per(eg,x,y); R.r=5; R.edgeKind='plate'
     return R
 
 # --- the pieces that every race has, in its own metal, shape and light -------------------------------------------------
@@ -304,9 +342,9 @@ def build(name,race,quiet,dst):
     P('thumb',grip(R,'thumb',12,24,True,0),(4,6,4,6)); P('thumbHot',grip(R,'thumbHot',12,24,True,0),(4,6,4,6))
     P('barTop',strip(R,44,False,True),(4,4,4,4)); P('barStatus',strip(R,24,True,False),(4,4,4,4))
     q=strip(R,60,False,True); P('barRail',(q[0].transpose(1,0,2),q[1].T),(4,4,4,4))
-    pl=24
+    pl=24; fm=getattr(R,'frameMid',48)          # (a frame's side repeats after fm)
     if quiet: P('panelFrame',R.frame(48+2*pl,48+2*pl,3,0,5,True),(pl,)*4,1,0)
-    else: P('panelFrame',R.frame(48+2*pl,48+2*pl,6,14,7),(pl,)*4,3,0)
+    else: P('panelFrame',R.frame(fm+2*pl,fm+2*pl,6,14,7),(pl,)*4,3,0)
     P('popup',R.frame(48+2*pl,48+2*pl,3,0,4),(pl,)*4,0,0); P('floatFrame',R.frame(48+2*pl,48+2*pl,4,0 if quiet else 10,5),(pl,)*4,0 if quiet else 2,0)
     st=[]
     if not quiet:
