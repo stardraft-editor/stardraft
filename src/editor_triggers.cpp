@@ -279,7 +279,7 @@ bool Editor::composeLayers(const Bytes& base, LayerStack& stack, std::vector<std
                     byTerrain[{both, terrain}].push_back(c);
                     asked[at] = terrain;
                 }
-            // (terrains that join, High Dirt (*): together, and with the plateau that they were a part of)
+            // (terrains that join, High Dirt (Dynamic): together, and with the plateau that they were a part of)
             if (modTable_ && modTable_->hasJoined())
                 for (auto& [key, corners] : byTerrain) {
                     if (corners.empty() || !modTable_->isJoinedTerrain(key.second)) continue;

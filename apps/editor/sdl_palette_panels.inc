@@ -81,7 +81,7 @@ void palettePanelRebuild(PalettePanelView& v) {
         if (kPanelModes[i] == v.mode) v.type.setValue(int(i));
     v.invalidate();
 }
-// Dynamic borders only changed: no Terrain palette of this tab has a pick that its list hides.
+// Hide border variants changed: no Terrain palette of this tab has a pick that its list hides.
 void palettePanelsTerrainPicks() {
     const auto fix = [](PanelState& s) {
         if (&s == gActivePanel) return paletteDropUnknown();

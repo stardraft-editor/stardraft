@@ -79,7 +79,7 @@ public:
     bool joined(uint16_t a, uint16_t b) const { return a < joinOf_.size() && b < joinOf_.size() && a != b && joinOf_[a] && joinOf_[a] == joinOf_[b]; }
     bool isJoinedTerrain(uint16_t t) const { return t < joinOf_.size() && joinOf_[t]; }
     bool hasJoined() const { return !joins_.empty(); }
-    // Each group of joined terrains is also a terrain to paint with, "High Dirt (*)": an id of the brush only, which
+    // Each group of joined terrains is also a terrain to paint with, "High Dirt (Dynamic)": an id of the brush only, which
     // Editor::resolveDynamic changes into the terrain of the group that fits the ground at each corner.
     static constexpr uint16_t kDynamicTerrain = 0xFF00;
     static bool isDynamic(uint16_t t) { return t >= kDynamicTerrain; }
@@ -503,7 +503,7 @@ private:
     // ground take those of the grounds' own border, so the edge goes on up to the cliff.
     void putGroundEdges(Chk& chk, const std::vector<uint8_t>& rects);
     void putGroundEdges(Chk& chk, uint16_t cliff, const std::vector<std::pair<int, int>>& at);  // (one dynamic terrain's)
-    // The dynamic terrain whose cliff is in a rect where two of its grounds meet (0: none). (Lava (*) on Dirt alone is none,
+    // The dynamic terrain whose cliff is in a rect where two of its grounds meet (0: none). (Lava (Dynamic) on Dirt alone is none,
     // and beside High Dirt (Lava) Lava is a ground.)
     uint16_t edgeCliff(int rx, int ry) const;
     // A rect's two diamonds with each terrain of the dynamic one `cliff` as the ground it stands on. False: no shape.

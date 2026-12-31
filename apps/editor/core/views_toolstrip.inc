@@ -165,7 +165,7 @@ void setTerrainKind(int kind) {
     stampsPanelSync();
     if (shellViewShown()) shellRelayout();  // the strip's height (no mirrors in Rectangle)
     fillToolCombo(app);  // tilesSync: the Tiles grid or the terrain palette
-    if (!rect) paletteDropUnknown(), dynamicTerrainMask(app.ed.get());  // (Dynamic borders only: Isometric's list hides some of Solid's terrains)
+    if (!rect) paletteDropUnknown(), dynamicTerrainMask(app.ed.get());  // (Hide border variants: Isometric's list hides some of Solid's terrains)
     if (kind == 3 || !rect) rebuildList(app);  // (Solid: the terrain list with its pick)
     updateStatus();
     setMessage(kind == 3 ? L"Rectangle: the tools place the tiles inside a terrain. Select a terrain in the list."
