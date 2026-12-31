@@ -11356,8 +11356,6 @@ constexpr UiText kRows[] = {
     {L"<1> shows no image. Add a layer, or make one visible", L"<1> n'affiche aucune image. Ajoutez un calque, ou rendez-en un visible"},
     {L"<1>, layer <2>: the image has <3> frames, and the last one is frame <4>", L"<1>, calque <2> : l'image a <3> trames, et la derni\u00E8re est la trame <4>"},
     {L"<1>, layer <2>: a flat color shows only the frames 0 to <3>", L"<1>, calque <2> : une couleur unie n'affiche que les trames 0 \u00E0 <3>"},
-    {L"The effects take <1> of the game's <2> units, and the map has <3>. Use fewer frames or layers", L"Les effets prennent <1> des <2> unit\u00E9s du jeu, et la carte en a <3>. Utilisez moins de trames ou de calques"},
-    {L"The effects take <1> of the game's <2> units, and the map has <3>. Players can have fewer units", L"Les effets prennent <1> des <2> unit\u00E9s du jeu, et la carte en a <3>. Les joueurs peuvent avoir moins d'unit\u00E9s"},
     {L"New effect", L"Nouvel effet"},
     {L"Search effects", L"Rechercher des effets"},
     {L"Rename effect", L"Renommer l'effet"},
@@ -11398,6 +11396,9 @@ constexpr UiText kRows[] = {
     {L"pictures need the game files of StarCraft: Remastered", L"les images ont besoin des fichiers de StarCraft: Remastered"},
     {L"Painted", L"Peint"},
     {L"Pixelated", L"Pix\u00E9lis\u00E9"},
+    {L"The map has 8 players, so Player 8 owns the invisible Scourge that moves the effects and pictures. It counts as a unit in Command and Bring", L"La carte a 8 joueurs, donc le Scourge invisible qui d\u00E9place les effets et les images appartient au Joueur 8. Il compte comme une unit\u00E9 dans Command et Bring"},
+    {L"The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers or dots", L"Les effets et les images prennent <1> des <2> sprites du jeu, et la carte a <3> unit\u00E9s. Utilisez moins d'images, de calques ou de points"},
+    {L"The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too", L"Les effets et les images prennent <1> des <2> sprites du jeu, et la carte a <3> unit\u00E9s. Les unit\u00E9s, les tirs et les explosions ont aussi besoin de sprites"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

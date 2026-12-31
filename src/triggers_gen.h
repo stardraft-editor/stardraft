@@ -1671,7 +1671,6 @@ struct Gen {
                    ", " + arg(c, *d, "px") + ");" + tag + "\n";
         }
         if (id == "act.pictureshow" || id == "act.picturehide") {  // sprites of the game: every computer has them (effect_picture.h)
-            pictures = true;
             if (id == "act.picturehide") return "sd_pictures.sd_pictureHide(" + arg(c, *d, "picture") + ");" + tag + "\n";
             return "sd_pictures.sd_pictureShow(" + arg(c, *d, "picture") + ", " + arg(c, *d, "where") + ", " + arg(c, *d, "play") + ");" + tag + "\n";
         }

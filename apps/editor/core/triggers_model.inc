@@ -63,7 +63,10 @@ TriggerMapInfo trigMapInfo() {
     for (const auto& [name, id] : aiProjectScripts()) m.aiScripts.push_back(id);  // (Run AI script may run them)
     m.aiKeep = aiProjectKeep();
     // (the unit list flags of the project's units.dat: the Data workspace saves each change to that file)
-    if (gTE.project) stardraft::applyProjectUnitFlags(m, st.ed->gameData(), gTE.project->datFile("units"));
+    if (gTE.project) {
+        stardraft::applyProjectUnitFlags(m, st.ed->gameData(), gTE.project->datFile("units"));
+        stardraft::applyProjectImages(m, st.ed->gameData(), gTE.project->datFile("images"));
+    }
     return m;
 }
 
@@ -317,6 +320,8 @@ int effectSprites() {
 bool trigLoadSet();
 void trigRefreshTree(std::vector<int> select);
 void picturesTriggersLoad() {
+    // (a picture can be ready while another map is in front: the open triggers and their undo steps stay)
+    if (!activeProject() || projectMedia().pictures.empty()) return;
     if (activeProject() != gTE.project && trigLoadSet()) trigRefreshTree({1});
 }
 EffectAt effectNamed(const std::string& name) {

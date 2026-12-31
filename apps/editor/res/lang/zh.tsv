@@ -11361,8 +11361,6 @@ An effect (in Assets).	特效（在素材中）。
 <1> shows no image. Add a layer, or make one visible	<1> 没有显示图像。请添加图层，或让一个图层可见
 <1>, layer <2>: the image has <3> frames, and the last one is frame <4>	<1>，图层 <2>：图像有 <3> 帧，最后一帧是第 <4> 帧
 <1>, layer <2>: a flat color shows only the frames 0 to <3>	<1>，图层 <2>：纯色只能显示第 0 至 <3> 帧
-The effects take <1> of the game's <2> units, and the map has <3>. Use fewer frames or layers	特效占用游戏 <2> 个单位中的 <1> 个，地图有 <3> 个。请减少帧或图层
-The effects take <1> of the game's <2> units, and the map has <3>. Players can have fewer units	特效占用游戏 <2> 个单位中的 <1> 个，地图有 <3> 个。玩家可拥有的单位会减少
 New effect	新建特效
 Search effects	搜索特效
 Rename effect	重命名特效
@@ -11403,3 +11401,6 @@ Add p&ictures…	添加图片(&I)…
 pictures need the game files of StarCraft: Remastered	图片需要《星际争霸：重制版》的游戏文件
 Painted	绘画
 Pixelated	像素
+The map has 8 players, so Player 8 owns the invisible Scourge that moves the effects and pictures. It counts as a unit in Command and Bring	地图有 8 名玩家，因此移动效果和图片的隐形 Scourge 属于玩家 8。它在 Command 和 Bring 中算作一个单位
+The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers or dots	效果和图片占用游戏 <2> 个精灵中的 <1> 个，地图有 <3> 个单位。请减少帧、图层或点
+The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	效果和图片占用游戏 <2> 个精灵中的 <1> 个，地图有 <3> 个单位。单位、射击和爆炸也需要精灵

@@ -11357,8 +11357,6 @@ constexpr UiText kRows[] = {
     {L"<1> shows no image. Add a layer, or make one visible", L"<1>\uC5D0 \uD45C\uC2DC\uD560 \uC774\uBBF8\uC9C0\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4. \uB808\uC774\uC5B4\uB97C \uCD94\uAC00\uD558\uAC70\uB098 \uD45C\uC2DC\uD558\uC138\uC694"},
     {L"<1>, layer <2>: the image has <3> frames, and the last one is frame <4>", L"<1>, \uB808\uC774\uC5B4 <2>: \uC774\uBBF8\uC9C0\uC758 \uD504\uB808\uC784\uC740 <3>\uAC1C\uC774\uACE0 \uB9C8\uC9C0\uB9C9\uC740 <4>\uBC88\uC785\uB2C8\uB2E4"},
     {L"<1>, layer <2>: a flat color shows only the frames 0 to <3>", L"<1>, \uB808\uC774\uC5B4 <2>: \uB2E8\uC0C9\uC740 \uD504\uB808\uC784 0~<3>\uB9CC \uD45C\uC2DC\uD569\uB2C8\uB2E4"},
-    {L"The effects take <1> of the game's <2> units, and the map has <3>. Use fewer frames or layers", L"\uD6A8\uACFC\uAC00 \uAC8C\uC784\uC758 \uC720\uB2DB <2>\uAC1C \uC911 <1>\uAC1C\uB97C \uC4F0\uACE0 \uB9F5\uC5D0\uB294 <3>\uAC1C\uAC00 \uC788\uC2B5\uB2C8\uB2E4. \uD504\uB808\uC784\uC774\uB098 \uB808\uC774\uC5B4\uB97C \uC904\uC774\uC138\uC694"},
-    {L"The effects take <1> of the game's <2> units, and the map has <3>. Players can have fewer units", L"\uD6A8\uACFC\uAC00 \uAC8C\uC784\uC758 \uC720\uB2DB <2>\uAC1C \uC911 <1>\uAC1C\uB97C \uC4F0\uACE0 \uB9F5\uC5D0\uB294 <3>\uAC1C\uAC00 \uC788\uC2B5\uB2C8\uB2E4. \uD50C\uB808\uC774\uC5B4\uAC00 \uAC00\uC9C8 \uC218 \uC788\uB294 \uC720\uB2DB\uC774 \uC904\uC5B4\uB4ED\uB2C8\uB2E4"},
     {L"New effect", L"\uC0C8 \uD6A8\uACFC"},
     {L"Search effects", L"\uD6A8\uACFC \uAC80\uC0C9"},
     {L"Rename effect", L"\uD6A8\uACFC \uC774\uB984 \uBC14\uAFB8\uAE30"},
@@ -11399,6 +11397,9 @@ constexpr UiText kRows[] = {
     {L"pictures need the game files of StarCraft: Remastered", L"\uADF8\uB9BC\uC5D0\uB294 \uC2A4\uD0C0\uD06C\uB798\uD504\uD2B8: \uB9AC\uB9C8\uC2A4\uD130\uC758 \uAC8C\uC784 \uD30C\uC77C\uC774 \uD544\uC694\uD569\uB2C8\uB2E4"},
     {L"Painted", L"\uADF8\uB9BC"},
     {L"Pixelated", L"\uD53D\uC140"},
+    {L"The map has 8 players, so Player 8 owns the invisible Scourge that moves the effects and pictures. It counts as a unit in Command and Bring", L"\uB9F5\uC5D0 \uD50C\uB808\uC774\uC5B4\uAC00 8\uBA85\uC774\uBBC0\uB85C \uD6A8\uACFC\uC640 \uADF8\uB9BC\uC744 \uC6C0\uC9C1\uC774\uB294 \uBCF4\uC774\uC9C0 \uC54A\uB294 \uC2A4\uCEE4\uC9C0\uB294 \uD50C\uB808\uC774\uC5B4 8\uC758 \uC720\uB2DB\uC785\uB2C8\uB2E4. Command\uC640 Bring\uC5D0\uC11C \uC720\uB2DB\uC73C\uB85C \uACC4\uC0B0\uB429\uB2C8\uB2E4"},
+    {L"The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers or dots", L"\uD6A8\uACFC\uC640 \uADF8\uB9BC\uC774 \uAC8C\uC784\uC758 \uC2A4\uD504\uB77C\uC774\uD2B8 <2>\uAC1C \uC911 <1>\uAC1C\uB97C \uC0AC\uC6A9\uD558\uACE0, \uB9F5\uC5D0 \uC720\uB2DB\uC774 <3>\uAC1C \uC788\uC2B5\uB2C8\uB2E4. \uD504\uB808\uC784, \uB808\uC774\uC5B4 \uB610\uB294 \uC810\uC744 \uC904\uC774\uC138\uC694"},
+    {L"The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too", L"\uD6A8\uACFC\uC640 \uADF8\uB9BC\uC774 \uAC8C\uC784\uC758 \uC2A4\uD504\uB77C\uC774\uD2B8 <2>\uAC1C \uC911 <1>\uAC1C\uB97C \uC0AC\uC6A9\uD558\uACE0, \uB9F5\uC5D0 \uC720\uB2DB\uC774 <3>\uAC1C \uC788\uC2B5\uB2C8\uB2E4. \uC720\uB2DB, \uD22C\uC0AC\uCCB4, \uD3ED\uBC1C\uC5D0\uB3C4 \uC2A4\uD504\uB77C\uC774\uD2B8\uAC00 \uD544\uC694\uD569\uB2C8\uB2E4"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

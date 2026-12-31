@@ -1037,6 +1037,32 @@ static void effectTests(const fs::path& dir) {
         TriggerSet none;
         check(!has(none.generate({}, is), "sd_fx"), "a set without effects has no code of them");
     }
+    {  // TRG-321, TRG-322: a loop before the trigger that shows the picture passes over the pictures' units
+        TriggerSet s = project({make("act.foreachunit")});
+        s.roots[0].children.clear();
+        TriggerMapInfo map;
+        map.pictures = {"Logo"}, map.pictureDots = 1300;
+        TriggerBuildOptions slow;
+        slow.turbo = false;
+        const auto has8 = [&] { return hasIssue(is, "The map has 8 players", TriggerIssue::Level::Warning); };
+        is.clear();
+        check(!has(s.generate(map, is, slow), "sd_pcOwns") && !hasIssue(is, "EUD Turbo") && !hasIssue(is, "sprites", TriggerIssue::Level::Warning), "pictures that no trigger shows add nothing");
+        TriggerSet later = project({block("act.pictureshow", {"Logo", "1", "1"})});
+        TriggerNode& where = s.roots[1].children.empty() ? s.roots[2] : s.roots[1];
+        for (auto& r : later.roots)
+            for (auto& t : r.children)
+                if (t.kind == TriggerNode::Kind::Trigger) where.children.push_back(t);
+        for (bool& p : map.playerActive) p = true;
+        map.known = true;
+        is.clear();
+        const std::string code = s.generate(map, is);
+        const size_t loop = code.find("sd_pictures.sd_pcOwns(cu1.ptr) == 0"), show = code.find("sd_pictures.sd_pictureShow(");
+        check(loop != std::string::npos && show != std::string::npos && loop < show, "For each unit passes over the pictures' units before Show picture");
+        check(has8() && hasIssue(is, "The effects and pictures take 1300 of the game's 2500 sprites", TriggerIssue::Level::Warning), "pictures alone: the warnings for 8 players and for the sprites");
+        check(!hasIssue(is, "EUD Turbo"), "a picture with EUD Turbo");
+        is.clear(), s.generate(map, is, slow);
+        check(hasIssue(is, "Show picture needs EUD Turbo"), "a picture without EUD Turbo is an error");
+    }
     {  // TRG-260: the problems
         const auto problems = [&](const TriggerSet& s, const TriggerMapInfo& map, bool turbo = true) {
             is.clear();
@@ -1060,9 +1086,9 @@ static void effectTests(const fs::path& dir) {
         EffectLayer big = b;
         big.first = 0, big.last = 999;
         s.roots[0].children[0].variable.layers = {big, big};
-        check(has(problems(s, map), "warning: The effects take 2000 of the game's 2500 sprites"), "effects that take over half of the sprites are a warning");
+        check(has(problems(s, map), "warning: The effects and pictures take 2000 of the game's 2500 sprites"), "effects that take over half of the sprites are a warning");
         s.roots[0].children[0].variable.layers = {big, big, big};
-        check(has(problems(s, map), "error: The effects take 3000"), "effects that take more sprites than the game has are an error");
+        check(has(problems(s, map), "error: The effects and pictures take 3000"), "effects that take more sprites than the game has are an error");
         s.roots[0].children[0].variable.layers = {b};
         map.known = true;
         for (bool& p : map.playerActive) p = true;

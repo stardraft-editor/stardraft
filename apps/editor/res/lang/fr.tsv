@@ -11360,8 +11360,6 @@ An effect (in Assets).	Un effet (dans Ressources).
 <1> shows no image. Add a layer, or make one visible	<1> n'affiche aucune image. Ajoutez un calque, ou rendez-en un visible
 <1>, layer <2>: the image has <3> frames, and the last one is frame <4>	<1>, calque <2> : l'image a <3> trames, et la dernière est la trame <4>
 <1>, layer <2>: a flat color shows only the frames 0 to <3>	<1>, calque <2> : une couleur unie n'affiche que les trames 0 à <3>
-The effects take <1> of the game's <2> units, and the map has <3>. Use fewer frames or layers	Les effets prennent <1> des <2> unités du jeu, et la carte en a <3>. Utilisez moins de trames ou de calques
-The effects take <1> of the game's <2> units, and the map has <3>. Players can have fewer units	Les effets prennent <1> des <2> unités du jeu, et la carte en a <3>. Les joueurs peuvent avoir moins d'unités
 New effect	Nouvel effet
 Search effects	Rechercher des effets
 Rename effect	Renommer l'effet
@@ -11402,3 +11400,6 @@ Add p&ictures…	Ajouter des i&mages…
 pictures need the game files of StarCraft: Remastered	les images ont besoin des fichiers de StarCraft: Remastered
 Painted	Peint
 Pixelated	Pixélisé
+The map has 8 players, so Player 8 owns the invisible Scourge that moves the effects and pictures. It counts as a unit in Command and Bring	La carte a 8 joueurs, donc le Scourge invisible qui déplace les effets et les images appartient au Joueur 8. Il compte comme une unité dans Command et Bring
+The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers or dots	Les effets et les images prennent <1> des <2> sprites du jeu, et la carte a <3> unités. Utilisez moins d'images, de calques ou de points
+The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	Les effets et les images prennent <1> des <2> sprites du jeu, et la carte a <3> unités. Les unités, les tirs et les explosions ont aussi besoin de sprites

@@ -11357,8 +11357,6 @@ constexpr UiText kRows[] = {
     {L"<1> shows no image. Add a layer, or make one visible", L"<1> zeigt kein Bild. F\u00FCgen Sie eine Ebene hinzu, oder blenden Sie eine ein"},
     {L"<1>, layer <2>: the image has <3> frames, and the last one is frame <4>", L"<1>, Ebene <2>: Das Bild hat <3> Einzelbilder, und das letzte ist Nummer <4>"},
     {L"<1>, layer <2>: a flat color shows only the frames 0 to <3>", L"<1>, Ebene <2>: Eine einfarbige Ebene zeigt nur die Einzelbilder 0 bis <3>"},
-    {L"The effects take <1> of the game's <2> units, and the map has <3>. Use fewer frames or layers", L"Die Effekte belegen <1> der <2> Einheiten des Spiels, und die Karte hat <3>. Verwenden Sie weniger Einzelbilder oder Ebenen"},
-    {L"The effects take <1> of the game's <2> units, and the map has <3>. Players can have fewer units", L"Die Effekte belegen <1> der <2> Einheiten des Spiels, und die Karte hat <3>. Spieler k\u00F6nnen weniger Einheiten haben"},
     {L"New effect", L"Neuer Effekt"},
     {L"Search effects", L"Effekte durchsuchen"},
     {L"Rename effect", L"Effekt umbenennen"},
@@ -11399,6 +11397,9 @@ constexpr UiText kRows[] = {
     {L"pictures need the game files of StarCraft: Remastered", L"Bilder brauchen die Spieldateien von StarCraft: Remastered"},
     {L"Painted", L"Gemalt"},
     {L"Pixelated", L"Verpixelt"},
+    {L"The map has 8 players, so Player 8 owns the invisible Scourge that moves the effects and pictures. It counts as a unit in Command and Bring", L"Die Karte hat 8 Spieler, deshalb geh\u00F6rt der unsichtbare Scourge, der die Effekte und Bilder bewegt, Spieler 8. Er z\u00E4hlt als Einheit in Command und Bring"},
+    {L"The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers or dots", L"Die Effekte und Bilder belegen <1> der <2> Sprites des Spiels, und die Karte hat <3> Einheiten. Verwenden Sie weniger Einzelbilder, Ebenen oder Punkte"},
+    {L"The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too", L"Die Effekte und Bilder belegen <1> der <2> Sprites des Spiels, und die Karte hat <3> Einheiten. Einheiten, Sch\u00FCsse und Explosionen brauchen auch Sprites"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

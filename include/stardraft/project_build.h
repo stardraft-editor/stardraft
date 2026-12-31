@@ -78,6 +78,9 @@ TriggerMapInfo projectTriggerMapInfo(const Editor& ed, const EudProject& pr, con
 // built map runs with: the game's, with the project's edits (`unitsDat`, EudProject::datFile("units"); no file: no
 // edits). A file that does not load leaves `m` as it is.
 void applyProjectUnitFlags(TriggerMapInfo& m, const GameData& data, const std::filesystem::path& unitsDat);
+// The images' frames and turns (TriggerMapInfo::imageFrames, imageTurns) with the project's edits of images.dat
+// (`imagesDat`, EudProject::datFile("images")). `data` must live as long as `m` is used.
+void applyProjectImages(TriggerMapInfo& m, const GameData& data, const std::filesystem::path& imagesDat);
 
 // The project's AI scripts file (aiscripts.json; stardraft/ai_blocks.h).
 std::filesystem::path aiScriptsFileOf(const EudProject& pr);

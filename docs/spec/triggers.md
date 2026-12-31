@@ -937,7 +937,7 @@ An effect is images of the game, blended in layers and shown at a place. What th
 - TRG-260: Errors: an effect without EUD Turbo; a frame that the image does not have; a flat color with a frame past 16 (the frame
   is the unit's direction); all effects and the map's units together over 2500 sprites; an effect block in Run local block
   (a desync). Warnings: an effect with no image; more than half of the 2500 sprites; a map with 8 players (Player 8 then owns
-  the Scourge). The frames are those of the project's images.dat.
+  the Scourge). The totals and the warning for 8 players are for the pictures too (TRG-321), also with no effects. The frames are those of the project's images.dat.
 - TRG-261: An effect has its own page, on the Effects tab of the Assets workspace (TRG-268). The stage shows it on the map's terrain, in the map view's
   graphics (SD, HD2, HD or Carbot), as it plays; an effect that does not repeat plays again after a short pause. A click selects the top
   layer there, a drag moves the selected layer (or, when it is not under the mouse, the top layer there), and the handle sets where it moves. A drag is one undo step, and Esc cancels it. Other keys do nothing during a drag.
@@ -979,7 +979,7 @@ An effect is images of the game, blended in layers and shown at a place. What th
   triggers, the workspace that has the change shows.
 - TRG-321: Show picture (`act.pictureshow`) shows a picture of the project (AST-67) with its middle at a location: again and
   again, one time and it stays, or one time and it goes. Hide picture (`act.picturehide`) hides it. Every player sees it. A picture has one place at a time: Show
-  picture again moves it and starts it again.
+  picture again moves it and starts it again. Without EUD Turbo it is an error: the dots get their colors in the first game frames.
 - TRG-322: The dots of all pictures are made at map start, up to 30 in each frame, by units of the effects' player (TRG-259), which
   the unit loops pass over. A picture that a trigger shows
   before its dots are made comes when they are ready (2400 dots take about 80 frames).

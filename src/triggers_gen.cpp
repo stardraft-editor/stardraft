@@ -54,20 +54,43 @@ void effectSoundIssues(const TriggerNode& n, const TriggerMapInfo& map, std::vec
             issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, n.name + ": the map has no sound " + s.sound});
     }
 }
-// All effects of a map share the game's 2500 sprites with the project's pictures, the map's units, shots and explosions.
-void effectTotalIssues(const std::vector<const TriggerNode*>& effects, int pieces, const TriggerMapInfo& map, std::vector<TriggerIssue>& issues) {
-    if (!pieces) return;
+// The first use of one of these actions, in the order of the tree: no node when no trigger has one that is on.
+struct ActionUse {
+    const TriggerNode* node = nullptr;
+    const TriggerCall* call = nullptr;
+};
+ActionUse firstUse(const std::vector<TriggerNode>& nodes, const std::vector<std::string>& defs) {
+    const std::function<const TriggerCall*(const std::vector<TriggerCall>&)> in = [&](const std::vector<TriggerCall>& list) -> const TriggerCall* {
+        for (const TriggerCall& c : list) {
+            if (!c.enabled) continue;
+            if (std::find(defs.begin(), defs.end(), c.def) != defs.end()) return &c;
+            for (const auto& l : c.lists)
+                if (const TriggerCall* found = in(l)) return found;
+        }
+        return nullptr;
+    };
+    for (const TriggerNode& n : nodes) {
+        if (!n.enabled) continue;
+        if (const TriggerCall* c = in(n.actions)) return {&n, c};
+        if (const ActionUse use = firstUse(n.children, defs); use.node) return use;
+    }
+    return {};
+}
+// The effects and the pictures share the game's 2500 sprites with the map's units, shots and explosions. `at`: the last
+// effect, or the trigger that shows the first picture.
+void effectTotalIssues(const TriggerNode* at, int pieces, const TriggerMapInfo& map, std::vector<TriggerIssue>& issues) {
+    if (!pieces || !at) return;
     bool all = true;
     for (int p = 0; p < 8; ++p) all &= map.playerActive[p];
     if (all && map.known)
-        issues.push_back({TriggerIssue::Level::Warning, effects.back(), nullptr, -1,
-                          "The map has 8 players, so Player 8 owns the invisible Scourge that moves the effects. It counts as a unit in Command and Bring"});
-    const int sprites = pieces + map.pictureDots + int(map.units.size());
+        issues.push_back({TriggerIssue::Level::Warning, at, nullptr, -1,
+                          "The map has 8 players, so Player 8 owns the invisible Scourge that moves the effects and pictures. It counts as a unit in Command and Bring"});
+    const int sprites = pieces + int(map.units.size());
     if (sprites <= kEffectSprites / 2) return;
     const bool over = sprites > kEffectSprites;
-    issues.push_back({over ? TriggerIssue::Level::Error : TriggerIssue::Level::Warning, effects.back(), nullptr, -1,
-                      "The effects take " + std::to_string(pieces) + (map.pictureDots ? " and the pictures " + std::to_string(map.pictureDots) : std::string()) + " of the game's " + std::to_string(kEffectSprites) + " sprites, and the map has " + std::to_string(map.units.size()) +
-                          (over ? (map.pictureDots ? ". Use fewer frames, layers or dots" : ". Use fewer frames or layers") : ". Units, shots and explosions need sprites too")});
+    issues.push_back({over ? TriggerIssue::Level::Error : TriggerIssue::Level::Warning, at, nullptr, -1,
+                      "The effects and pictures take " + std::to_string(pieces) + " of the game's " + std::to_string(kEffectSprites) + " sprites, and the map has " + std::to_string(map.units.size()) + " units. " +
+                          (over ? "Use fewer frames, layers or dots" : "Units, shots and explosions need sprites too")});
 }
 
 // The code without its marks, and the block of each line (see Gen::mark).
@@ -846,11 +869,16 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     };
     for (const auto& r : roots) declare(r);
     g.effects = !effects.empty();
+    // (before the triggers' code: a unit loop passes over the pictures' units also when a later trigger shows the picture)
+    const ActionUse picture = firstUse(roots, {"act.pictureshow", "act.picturehide"}), shown = firstUse(roots, {"act.pictureshow"});
+    g.pictures = picture.node != nullptr;
+    if (shown.node && !options.turbo) issues.push_back({TriggerIssue::Level::Error, shown.node, shown.call, -1, "Show picture needs EUD Turbo. Turn it on in the project settings"});
     const TimerCode timer = timerCode(timers);
     const EffectCode effect = effectCode(effects, triggerEffectPlayer(map), effectTurnsOf(map));
     int pieces = 0;
     for (const EffectDecl& d : effects) pieces += effectPieces(d.layers, d.turned ? effectTurnsOf(map) : EffectTurns{});
-    effectTotalIssues(effectNodes, pieces, map, issues);
+    if (g.pictures) pieces += map.pictureDots;
+    effectTotalIssues(effectNodes.empty() ? picture.node : effectNodes.back(), pieces, map, issues);
     for (size_t i = 0; i < timers.size(); ++i)
         if (timer.counter[i] >= 0) g.timerCounters[timerNodes[i]] = timer.counter[i];
     // Triggers: one function each, called in tree order from the category's hook.

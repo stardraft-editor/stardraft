@@ -478,6 +478,31 @@ TriggerMapInfo triggerMapInfo(const Editor& ed, const ProjectMedia& media) {
     return m;
 }
 
+// The images as the project's images.dat has them, read when an effect asks for it: an image can have another .grp there.
+void applyProjectImages(TriggerMapInfo& info, const GameData& data, const std::filesystem::path& imagesDat) {
+    const auto images = std::make_shared<std::unique_ptr<DatTable>>();
+    const auto read = [data = &data, file = imagesDat, images]() -> DatTable& {
+        std::unique_ptr<DatTable>& table = *images;
+        if (!table) {
+            table = std::make_unique<DatTable>();
+            const DatSchema* schema = DatSchema::find("images");
+            std::string error;
+            if (!schema || !table->load(*data, *schema, error) || !table->loadEdits(file, error)) *table = DatTable();
+        }
+        return *table;
+    };
+    info.imageFrames = [data = &data, read](int image) {
+        DatTable& table = read();
+        const DatField* grp = table.bytes().empty() ? nullptr : table.field("GRP File");
+        return gameImageFrames(*data, image, grp && table.changed(*grp, image) ? table.value(*grp, image) : 0);
+    };
+    info.imageTurns = [read, game = info.imageTurns](int image) {
+        DatTable& table = read();
+        const DatField* turns = table.bytes().empty() ? nullptr : table.field("Gfx Turns");
+        return turns && table.changed(*turns, image) ? table.value(*turns, image) != 0 : game(image);
+    };
+}
+
 TriggerMapInfo projectTriggerMapInfo(const Editor& ed, const EudProject& pr, const ProjectMedia& media) {
     TriggerMapInfo info = triggerMapInfo(ed, media);
     for (const ProjectPicture& p : media.pictures) {
@@ -492,28 +517,7 @@ TriggerMapInfo projectTriggerMapInfo(const Editor& ed, const EudProject& pr, con
             info.aiScripts.push_back(d.id);
             if ((d.flags & 1) || aiscript::usesLocation(d.body)) info.aiAtLocation.push_back(d.id);
         }
-    // The project's images.dat, read when an effect asks for it: an image can have another .grp there.
-    const auto images = std::make_shared<std::unique_ptr<DatTable>>();
-    const auto read = [data = &ed.gameData(), file = pr.datFile("images"), images]() -> DatTable& {
-        std::unique_ptr<DatTable>& table = *images;
-        if (!table) {
-            table = std::make_unique<DatTable>();
-            const DatSchema* schema = DatSchema::find("images");
-            std::string error;
-            if (!schema || !table->load(*data, *schema, error) || !table->loadEdits(file, error)) *table = DatTable();
-        }
-        return *table;
-    };
-    info.imageFrames = [data = &ed.gameData(), read](int image) {
-        DatTable& table = read();
-        const DatField* grp = table.bytes().empty() ? nullptr : table.field("GRP File");
-        return gameImageFrames(*data, image, grp && table.changed(*grp, image) ? table.value(*grp, image) : 0);
-    };
-    info.imageTurns = [read, game = info.imageTurns](int image) {
-        DatTable& table = read();
-        const DatField* turns = table.bytes().empty() ? nullptr : table.field("Gfx Turns");
-        return turns && table.changed(*turns, image) ? table.value(*turns, image) != 0 : game(image);
-    };
+    applyProjectImages(info, ed.gameData(), pr.datFile("images"));
     if (!ais.scripts.empty()) info.aiKeep = aiscript::keepKey(ais.keep);
     return info;
 }

@@ -11361,8 +11361,6 @@ An effect (in Assets).	효과입니다(에셋에 있음).
 <1> shows no image. Add a layer, or make one visible	<1>에 표시할 이미지가 없습니다. 레이어를 추가하거나 표시하세요
 <1>, layer <2>: the image has <3> frames, and the last one is frame <4>	<1>, 레이어 <2>: 이미지의 프레임은 <3>개이고 마지막은 <4>번입니다
 <1>, layer <2>: a flat color shows only the frames 0 to <3>	<1>, 레이어 <2>: 단색은 프레임 0~<3>만 표시합니다
-The effects take <1> of the game's <2> units, and the map has <3>. Use fewer frames or layers	효과가 게임의 유닛 <2>개 중 <1>개를 쓰고 맵에는 <3>개가 있습니다. 프레임이나 레이어를 줄이세요
-The effects take <1> of the game's <2> units, and the map has <3>. Players can have fewer units	효과가 게임의 유닛 <2>개 중 <1>개를 쓰고 맵에는 <3>개가 있습니다. 플레이어가 가질 수 있는 유닛이 줄어듭니다
 New effect	새 효과
 Search effects	효과 검색
 Rename effect	효과 이름 바꾸기
@@ -11403,3 +11401,6 @@ Add p&ictures…	그림 추가(&I)…
 pictures need the game files of StarCraft: Remastered	그림에는 스타크래프트: 리마스터의 게임 파일이 필요합니다
 Painted	그림
 Pixelated	픽셀
+The map has 8 players, so Player 8 owns the invisible Scourge that moves the effects and pictures. It counts as a unit in Command and Bring	맵에 플레이어가 8명이므로 효과와 그림을 움직이는 보이지 않는 스커지는 플레이어 8의 유닛입니다. Command와 Bring에서 유닛으로 계산됩니다
+The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers or dots	효과와 그림이 게임의 스프라이트 <2>개 중 <1>개를 사용하고, 맵에 유닛이 <3>개 있습니다. 프레임, 레이어 또는 점을 줄이세요
+The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	효과와 그림이 게임의 스프라이트 <2>개 중 <1>개를 사용하고, 맵에 유닛이 <3>개 있습니다. 유닛, 투사체, 폭발에도 스프라이트가 필요합니다
