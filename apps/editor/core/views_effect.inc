@@ -8,7 +8,8 @@
 // View > Graphics says.
 
 // A layer can have a pattern: copies of it in a ring, a cross, a fan, a spiral or a trail. It is in the layer's right-click
-// menu. The page shows its handle (size and direction) and its fields only for a layer that has one.
+// menu. Only for a layer that has one, the page shows the patterns as tiles, the shape with its handle on the stage, the
+// copies as dots and the delay's handle on the timeline. The mouse on a color or a pattern shows it on the stage.
 
 namespace effectpage {
 
@@ -16,6 +17,7 @@ using stardraft::EffectLayer;
 using stardraft::EffectLook;
 using stardraft::EffectPattern;
 
+constexpr draw::Color kOnStage = draw::rgb(236, 176, 84);  // a pattern on the stage: the terrain is dark in the light theme too
 constexpr double kFrameSeconds = 0.042;  // a game frame at Fastest
 
 // One image frame of a look onto `s`, its origin at s's origin plus (dx, dy) game pixels. `k`: s's pixels per game pixel
@@ -199,6 +201,63 @@ inline draw::Bitmap* imagePicture(const ListPickItem& it, int px) {
     return n ? &gThumbs.get(image, dataSprites().turns(image) ? std::min(3, n - 1) : n * 2 / 5, EffectLook::Original, gOwner, px, false) : nullptr;
 }
 
+// Another pattern of a layer, with that pattern's own copies and delay.
+inline void takePattern(EffectLayer& l, EffectPattern p) {
+    const auto& info = stardraft::effectPatterns()[size_t(p)];
+    if (p == EffectPattern::None) l.size = EffectLayer{}.size, l.angle = 0;
+    l.pattern = p, l.copies = info.copies, l.delay = info.delay;
+}
+// How many delays the last copy of a pattern waits.
+inline int patternTurns(EffectLayer l) {
+    l.delay = 1;
+    return stardraft::effectCopies(l).back().start - l.start;
+}
+// A pattern as dots in a box: the copies light up as they start at `time` (-1: all of them are lit).
+inline void drawPattern(draw::Canvas& c, draw::Rect box, EffectPattern p, draw::Color ink, draw::Color faint, int time) {
+    EffectLayer l;
+    l.x = l.y = 0, l.length = 10;
+    takePattern(l, p), l.size = 1000;
+    if (p == EffectPattern::Trail) l.angle = 45;
+    const std::vector<EffectLayer> all = stardraft::effectCopies(l);
+    int x0 = all[0].x, y0 = all[0].y, x1 = x0, y1 = y0;
+    for (const EffectLayer& at : all) x0 = std::min(x0, at.x), x1 = std::max(x1, at.x), y0 = std::min(y0, at.y), y1 = std::max(y1, at.y);
+    const float side = float(std::min(box.width(), box.height())), d = std::max(2.0f, side * (all.size() > 8 ? 0.1f : 0.13f)), f = (side * 0.84f - d) / float(std::max({1000, x1 - x0, y1 - y0}));
+    const float mx = (box.left + box.right) / 2.0f, my = (box.top + box.bottom) / 2.0f;
+    const int span = all.back().start + 14;
+    for (const EffectLayer& at : all) {
+        const bool lit = time < 0 || !l.delay || (time % span >= at.start && time % span < at.start + l.length);
+        const float x = mx + (at.x - (x0 + x1) / 2.0f) * f, y = my + (at.y - (y0 + y1) / 2.0f) * f;
+        c.smoothEllipse({x - d / 2, y - d / 2}, d, d, lit ? ink : faint);
+    }
+}
+// The lines that a pattern's copies stand on, from the layer's place in game pixels (a trail: only the line to its handle).
+inline std::vector<std::vector<std::pair<double, double>>> patternLines(const EffectLayer& l) {
+    std::vector<std::vector<std::pair<double, double>>> out;
+    const auto at = [&](double angle, double reach) {
+        const double a = angle * 3.14159265358979323846 / 180;
+        out.back().push_back({std::sin(a) * reach, -std::cos(a) * reach});
+    };
+    if (l.pattern == EffectPattern::Ring || l.pattern == EffectPattern::Fan) {
+        const bool ring = l.pattern == EffectPattern::Ring;
+        out.emplace_back();
+        for (int a = ring ? 0 : -45; a <= (ring ? 360 : 45); a += 5) at(l.angle + a, l.size);
+    } else if (l.pattern == EffectPattern::Cross) {
+        for (int arm = 0; arm < 2; ++arm) out.emplace_back(), at(l.angle + arm * 90, l.size), at(l.angle + arm * 90 + 180, l.size);
+    } else if (l.pattern == EffectPattern::Spiral) {
+        out.emplace_back();
+        for (int i = 0; i <= (l.copies - 1) * 6; ++i) at(l.angle + 7.5 * i, l.size * (i / 6.0 + 1) / l.copies);
+    }
+    return out;
+}
+// A direction (0 to 31) as an arrow in a box.
+inline void drawDirection(draw::Canvas& c, draw::Rect box, int direction, draw::Color ink, float width) {
+    const float a = float(direction) * 3.14159265f / 16, s = std::sin(a), k = std::cos(a), r = std::min(box.width(), box.height()) * 0.32f;
+    const float mx = (box.left + box.right) / 2.0f, my = (box.top + box.bottom) / 2.0f;
+    const auto at = [&](float x, float y) { return draw::Canvas::PointF{mx + (x * k - y * s) * r, my + (x * s + y * k) * r}; };
+    const draw::Canvas::PointF line[2] = {at(0, 1), at(0, -1)}, head[3] = {at(-0.55f, -0.4f), at(0, -1), at(0.55f, -0.4f)};
+    c.smoothStroke(line, 2, false, ink, width), c.smoothStroke(head, 3, false, ink, width);
+}
+
 // "0.8": seconds with one decimal.
 inline std::wstring seconds(int frames) {
     const int tenths = int(std::lround(frames * kFrameSeconds * 10));
@@ -290,8 +349,17 @@ public:
         if (!n) return;
         const auto& layers = n->variable.layers;
         paintTitle(c, *n);
+        std::vector<stardraft::EffectLayer> tried = layers;
+        if (!before_ && !dialing_ && size_t(layer_) < tried.size())
+            for (const Try& t : tries_)
+                if (surface_.hot(t.r)) {
+                    stardraft::EffectLayer& l = tried[size_t(layer_)];
+                    if (t.pattern >= 0 && int(l.pattern) != t.pattern) effectpage::takePattern(l, stardraft::EffectPattern(t.pattern));
+                    if (t.look >= 0) l.look = stardraft::EffectLook(t.look), keepFrames(l);
+                }
+        tries_.clear();
         if (layers.empty()) paintTemplates(c);
-        else rows_.clear(), paintStage(c, layers), paintStrip(c, layers[size_t(layer_)]), paintTimeline(c, n->variable);
+        else rows_.clear(), paintStage(c, tried), paintStrip(c, layers[size_t(layer_)]), paintTimeline(c, n->variable);
         paintSide(c, layers);
         surface_.paintFocus(c, *this);
     }
@@ -322,7 +390,7 @@ public:
     }
     void captureLost() override {
         if (releasing_) return;
-        surface_.endGrab(), span_ = 0;
+        surface_.endGrab(), span_ = 0, dialing_ = false;
         if (!before_) return invalidate();
         if (TriggerNode* n = effect()) setContent(*n, *before_), trigWriteLater();  // (the drag can be in the file by now)
         before_.reset(), layout(), invalidate();
@@ -387,6 +455,12 @@ private:
     int strip_ = 0, stripMost_ = 0;
     int down_ = 0, downMost_ = 0;  // how far the right side is scrolled (a small window)
     draw::Rect stage_, stripRect_, time0_, side_;
+    struct Try {
+        draw::Rect r;
+        int pattern = -1, look = -1;
+    };
+    std::vector<Try> tries_;  // the colors and the patterns of the last paint: the stage shows the one under the mouse
+    bool dialing_ = false;    // the preview's dial is dragged
     std::vector<std::pair<draw::Rect, int>> rows_;  // the rows and bars of a layer (a right click)
     draw::Point press_{};
     bool moved_ = false, releasing_ = false;
@@ -470,11 +544,7 @@ private:
         const TriggerNode* n = effect();
         if (!n || size_t(layer_) >= n->variable.layers.size() || n->variable.layers[size_t(layer_)].pattern == p) return;
         zoom_ = 0;
-        changeLayer([&](stardraft::EffectLayer& l) {
-            const auto& info = stardraft::effectPatterns()[size_t(p)];
-            if (p == stardraft::EffectPattern::None) l.size = stardraft::EffectLayer{}.size, l.angle = 0;
-            l.pattern = p, l.copies = info.copies, l.delay = info.delay;
-        });
+        changeLayer([&](stardraft::EffectLayer& l) { effectpage::takePattern(l, p); });
     }
     // One copy more or less (a cross: one more or less on each arm).
     void addCopies(int d) {
@@ -623,21 +693,26 @@ private:
     static bool shows(const stardraft::EffectLayer& l, int field) {
         return field < 4 || (field == 4 ? l.last > l.first : l.pattern != stardraft::EffectPattern::None);
     }
+    // The pattern's part of the right side: its tiles, the copies as dots, two fields. Only for a layer that has one.
+    int patternH() const {
+        const TriggerNode* n = effect();
+        return n && size_t(layer_) < n->variable.layers.size() && n->variable.layers[size_t(layer_)].pattern != stardraft::EffectPattern::None ? scale(164) : 0;
+    }
     int sideRowH() const {
         const TriggerNode* n = effect();
         const int k = std::max(1, n ? int(n->variable.layers.size()) : 0);
-        int rows = 0;  // (the rows of fields that not every layer has)
-        if (n && size_t(layer_) < n->variable.layers.size()) rows = (int(shows(n->variable.layers[size_t(layer_)], 4)) + 2 * int(shows(n->variable.layers[size_t(layer_)], 5)) + 1) / 2;
-        return std::clamp((height() - scale(380 + 32 * rows)) / k, scale(28), scale(46));
+        const int more = n && size_t(layer_) < n->variable.layers.size() && shows(n->variable.layers[size_t(layer_)], 4) ? scale(32) : 0;
+        return std::clamp((height() - scale(380) - more - patternH()) / k, scale(28), scale(46));
     }
     void layout() {
+        tries_.clear();  // (the tiles can be at other places now)
         const TriggerNode* n = effect();
         if (!n || width() <= 0) return;
         const int k = int(n->variable.layers.size()), pad = scale(20);
         const int sideW = std::clamp(width() * 32 / 100, scale(230), scale(376));
         side_ = {std::max(pad, width() - sideW - scale(16)), scale(56), width() - scale(16), height()};
         int fields = 0;
-        for (int i = 0; k && i < kFields; ++i) fields += shows(n->variable.layers[size_t(layer_)], i);
+        for (int i = 0; k && i < 5; ++i) fields += shows(n->variable.layers[size_t(layer_)], i);
         downMost_ = k ? std::max(0, fieldsTop(k) + (fields + 1) / 2 * scale(32) + scale(4) - height()) : 0;
         down_ = std::clamp(down_, 0, downMost_), side_.top -= down_;
         const int left = pad, right = side_.left - scale(16);
@@ -650,7 +725,8 @@ private:
         const int y = fieldsTop(k), col = (side_.right - side_.left) / 2, fw = scale(col < scale(150) ? 50 : 72);
         for (int i = 0, at = 0; i < kFields; ++i) {
             const bool on = one && shows(n->variable.layers[size_t(layer_)], i);
-            const int fy = y + (at / 2) * scale(32), fr = at % 2 ? side_.right : side_.left + col - scale(16);
+            if (i == 5) at = 0;  // (Copies and Delay: under the patterns)
+            const int fy = (i > 4 ? patternTop(k) + scale(116) : y) + (at / 2) * scale(32), fr = at % 2 ? side_.right : side_.left + col - scale(16);
             fields_[i].setFrame({fr - fw, fy, fr, fy + scale(stardraft::kit::kFieldH)});
             fields_[i].setVisible(on && fy >= scale(48));  // (not over the title)
             at += on;
@@ -660,7 +736,8 @@ private:
         fieldsFor_ = gTE.sel, fieldsLayer_ = layer_;
     }
     int colorsTop(int k) const { return side_.top + scale(32) + sideRowH() * k + scale(48); }
-    int fieldsTop(int k) const { return colorsTop(k) + scale(32) + scale(54) + scale(28) + scale(44); }
+    int patternTop(int k) const { return colorsTop(k) + scale(32) + scale(54) + scale(28) + scale(10); }
+    int fieldsTop(int k) const { return patternTop(k) + patternH() + scale(34); }
     float leastZoom() const { return std::max(stage_.width() / 510.0f, stage_.height() / 510.0f); }
 
     // --- The parts ----------------------------------------------------------------------------------------------------
@@ -836,9 +913,23 @@ private:
             const draw::Point end = onStage(l.x + std::sin(a) * l.size, l.y - std::cos(a) * l.size);
             // Past the stage's edge the handle waits at the edge, and a drag goes on from the real size.
             const draw::Point tip{std::clamp(end.x, stage_.left + half, stage_.right - half), std::clamp(end.y, stage_.top + half, stage_.bottom - half)};
-            c.line(from.x, from.y, end.x, end.y, kTrigAmber, std::max(1, scale(1)));
+            c.line(from.x, from.y, end.x, end.y, effectpage::kOnStage, std::max(1, scale(1)));
+            // Its shape, and a dot for each copy: a full one while the copy shows.
+            for (const auto& line : effectpage::patternLines(l)) {
+                std::vector<draw::Canvas::PointF> pts;
+                for (const auto& [x, y] : line) {
+                    const draw::Point at = onStage(l.x + x, l.y + y);
+                    pts.push_back({float(at.x), float(at.y)});
+                }
+                c.smoothStroke(pts.data(), int(pts.size()), false, effectpage::kOnStage, float(std::max(1, scale(1))));
+            }
+            for (const stardraft::EffectLayer& copy : stardraft::effectCopies(l)) {
+                const draw::Point at = onStage(copy.x, copy.y);
+                const int d = scale(3);
+                c.ellipse({at.x - d, at.y - d, at.x + d + 1, at.y + d + 1}, stardraft::effectFrameAt(copy, time_) >= 0 ? effectpage::kOnStage : draw::rgb(40, 40, 44), effectpage::kOnStage);
+            }
             const draw::Rect grip{tip.x - half, tip.y - half, tip.x + half, tip.y + half};
-            c.ellipse(grip, kTrigAmber, surface_.hot(grip) ? draw::rgb(255, 255, 255) : draw::rgb(0, 0, 0));
+            c.ellipse(grip, effectpage::kOnStage, surface_.hot(grip) ? draw::rgb(255, 255, 255) : draw::rgb(0, 0, 0));
             surface_.add({grip, [this](draw::Point p) {
                               dragLayer(p, [&](stardraft::EffectLayer& at, int mx, int my) {
                                   const auto [gx, gy] = made(mx / zoom_, my / zoom_);
@@ -850,8 +941,30 @@ private:
                           },
                           nullptr, tr(L"Size and direction of the pattern"), draw::Cursor::SizeAll, [this] { drop(); }});
         }
+        paintDial(c);
         c.popClip();
         kitpaint::drawBox(c, stage_, draw::kNone, kBorder);
+    }
+
+    // The direction that the stage shows, in its corner while it is another one than up: a drag turns it.
+    void paintDial(draw::Canvas& c) {
+        if (!facing_ && !dialing_) return;
+        const int d = scale(56), x = stage_.right - d - scale(12), y = stage_.top + scale(12);
+        const draw::Rect r{x, y, x + d, y + d};
+        c.smoothEllipse({float(x), float(y)}, float(d), float(d), kPanel);
+        c.smoothArc({float(x) + 1, float(y) + 1}, float(d - 2), float(d - 2), 0, 360, surface_.hot(r) || dialing_ ? kAccent : kBorderStrong, float(std::max(1, scale(1))));
+        for (int i = 0; i < 8; ++i) {
+            const double a = i * 3.14159265358979323846 / 4, reach = d * 0.42;
+            const float w = float(scale(3));
+            c.smoothEllipse({float(x + d / 2.0 + std::sin(a) * reach) - w / 2, float(y + d / 2.0 - std::cos(a) * reach) - w / 2}, w, w, facing_ == i * 4 ? kAccent : kDim);
+        }
+        effectpage::drawDirection(c, {x + d / 8, y + d / 8, x + d - d / 8, y + d - d / 8}, facing_, kAccent, float(scale(2)));
+        const auto turn = [this, r](draw::Point p) {
+            const int dx = p.x - (r.left + r.right) / 2, dy = p.y - (r.top + r.bottom) / 2;
+            if (dx || dy) turnTo(int(std::lround(std::atan2(double(dx), double(-dy)) * 16 / 3.14159265358979323846)));
+        };
+        surface_.add({r, [this, turn](draw::Point p) { dialing_ = true, turn(p); }, [this, turn] { if (!keyPressRuns()) turn(press_); }, tr(L"Preview direction"), draw::Cursor::Hand,
+                      [this] { dialing_ = false, invalidate(); }});
     }
 
     // The frames of the layer's image: a click shows one, a drag over several plays them.
@@ -939,7 +1052,9 @@ private:
             rows_.push_back({row, k});
             const bool sel = k == layer_;
             surface_.add({row, nullptr, [this, k] { select(k); }, L"", draw::Cursor::Arrow, nullptr, tr(L"Layer")});
-            c.text({row.left, top, x0 - scale(10), top + rh}, datEntryName("images", l.image), sel ? kAccent : l.visible ? kText : kFaint, draw::kMiddle | draw::kEllipsis);
+            const int pic = std::min(rh - scale(2), scale(22)), py = top + (rh - pic) / 2;
+            c.bitmap(effectpage::gThumbs.get(l.image, (l.first + l.last) / 2, l.look, owner_, pic, false), {0, 0, pic, pic}, {row.left, py, row.left + pic, py + pic}, false, l.visible ? 255 : 90);
+            c.text({row.left + pic + scale(8), top, x0 - scale(10), top + rh}, datEntryName("images", l.image), sel ? kAccent : l.visible ? kText : kFaint, draw::kMiddle | draw::kEllipsis);
             const draw::Rect b{xOf(l.start), top + scale(3), std::max(xOf(l.start) + scale(4), xOf(l.start + l.length)), top + rh - scale(3)};
             if (const int more = stardraft::effectCopies(l).back().start - l.start; more > 0)  // until the last copy ends
                 c.roundBox({b.left, b.top + (b.bottom - b.top) / 3, xOf(l.start + l.length + more), b.bottom - (b.bottom - b.top) / 3}, sel ? kAccent : kBorderStrong, draw::kNone, float(scale(2)));
@@ -960,13 +1075,30 @@ private:
                               },
                               [this, k] { select(k); }, L"", part ? draw::Cursor::SizeWE : draw::Cursor::SizeAll, [this] { drop(); }, tr(L"Timeline")});
             };
+            if (const int turns = sel && l.pattern != stardraft::EffectPattern::None ? effectpage::patternTurns(l) : 0) {  // the delay: where each copy ends, the last one a handle
+                const int d = scale(2), half = scale(6), mid = (b.top + b.bottom) / 2;
+                for (int i = 1; i < turns && l.delay * px >= scale(5); ++i) {
+                    const int x = xOf(l.start + l.length + i * l.delay);
+                    c.ellipse({x - d, mid - d, x + d + 1, mid + d + 1}, kTrigAmber, draw::kNone);
+                }
+                const int x = xOf(l.start + l.length + turns * l.delay) + scale(12);
+                const draw::Rect knob{x - half, mid - half, x + half + 1, mid + half + 1};
+                const bool room = knob.right <= time0_.right + scale(8);  // (the span does not count a hidden layer)
+                if (room) c.ellipse(knob, kTrigAmber, surface_.hot(knob) ? draw::rgb(255, 255, 255) : draw::rgb(0, 0, 0));
+                if (room) surface_.add({knob, [this, px, span, turns](draw::Point p) {
+                                  span_ = span;
+                                  dragLayer(p, [&](stardraft::EffectLayer& at, int dx, int) { at.delay += int(std::lround(dx / px / turns)), stardraft::fixEffectPattern(at); });
+                              },
+                              nullptr, tr(L"Game frames from one copy to the next"), draw::Cursor::SizeWE, [this] { drop(); }, tr(L"Timeline")});
+            }
             const int edge = std::min(scale(7), std::max(1, b.width() / 3));
             bar(b, 0), bar({b.left - scale(3), b.top, b.left + edge, b.bottom}, -1), bar({b.right - edge, b.top, b.right + scale(3), b.bottom}, 1);
         }
         marks_.clear();
         if (!v.effectSounds.empty()) {  // the sounds, in a row of their own
             const int top = rowsTop + int(layers.size()) * rh, size = std::min(rh, scale(20));
-            c.text({time0_.left, top, x0 - scale(10), top + rh}, tr(L"Sounds"), kText, draw::kMiddle | draw::kEllipsis);
+            c.icon({time0_.left + scale(2), top + (rh - scale(18)) / 2, time0_.left + scale(20), top + (rh + scale(18)) / 2}, int(UiIcon::Sound), kDim, scale(16));
+            c.text({time0_.left + std::min(rh - scale(2), scale(22)) + scale(8), top, x0 - scale(10), top + rh}, tr(L"Sounds"), kText, draw::kMiddle | draw::kEllipsis);
             for (int i = 0; i < int(v.effectSounds.size()); ++i) {
                 const auto& s = v.effectSounds[size_t(i)];
                 const int x = xOf(s.start), y = top + (rh - size) / 2;
@@ -1070,8 +1202,10 @@ private:
                 c.bitmap(effectpage::gThumbs.get(at.image, frame, look.look, owner_, side, false), {0, 0, side, side}, {(s.left + s.right - side) / 2, top, (s.left + s.right + side) / 2, top + side});
             }
             c.roundBox(s, draw::kNone, on ? kAccent : surface_.hot(s) ? kBorderHot : kBorder, 0.0f, on ? std::max(2, scale(2)) : 1);
+            tries_.push_back({clipTop(s, scale(46)), -1, int(look.look)});
             surface_.add({s, nullptr, [this, pick = look.look] { changeLayer([&](stardraft::EffectLayer& x) { x.look = pick, keepFrames(x); }); }, tr(widen(look.label))});
         }
+        if (at.pattern != stardraft::EffectPattern::None) paintPattern(c, at, n, l, r);
         kitpaint::drawSectionHeader(c, l, r, fieldsTop(n) - scale(34), scale(26), tr(L"Position"));
         const wchar_t* names[kFields] = {L"X", L"Y", L"Move X", L"Move Y", L"Frame time", L"Copies", L"Delay"};
         const wchar_t* tips[kFields] = {L"Pixels to the right of the effect's place", L"Pixels below the effect's place", L"How many pixels the image moves to the right",
@@ -1082,6 +1216,32 @@ private:
             kitpaint::drawFieldLabel(c, label, tr(names[i]), false);
             surface_.add({label, nullptr, nullptr, tr(tips[i]), draw::Cursor::Arrow});
         }
+    }
+
+    // The patterns, playing: a click takes one, the mouse on one shows it on the stage. Under them the copies.
+    void paintPattern(draw::Canvas& c, const stardraft::EffectLayer& at, int n, int l, int r) {
+        const int y = kitpaint::drawSectionHeader(c, l, r, patternTop(n), scale(26), tr(L"Pattern"));
+        const auto& all = stardraft::effectPatterns();
+        const int count = int(all.size()), gap = scale(6), w = (r - l - gap * (count - 1)) / count;
+        for (int i = 0; i < count; ++i) {
+            const draw::Rect s{l + i * (w + gap), y, l + i * (w + gap) + w, y + scale(48)};
+            const bool on = at.pattern == all[size_t(i)].pattern, hot = surface_.hot(s);
+            c.fill(s, kPanel);
+            effectpage::drawPattern(c, {s.left + scale(3), s.top + scale(3), s.right - scale(3), s.bottom - scale(3)}, all[size_t(i)].pattern, on ? kAccent : hot ? kText : kDim, kBorderStrong,
+                                    playing_ ? time_ : -1);
+            c.roundBox(s, draw::kNone, on ? kAccent : hot ? kBorderHot : kBorder, 0.0f, on ? std::max(2, scale(2)) : 1);
+            tries_.push_back({clipTop(s, scale(46)), i, -1});
+            surface_.add({s, nullptr, [this, p = all[size_t(i)].pattern] { setPattern(p); }, tr(widen(all[size_t(i)].label))});
+        }
+        // The copies as dots: a click or a drag sets how many.
+        const draw::Rect dots{l, y + scale(56), r, y + scale(76)};
+        const float step = float(r - l) / stardraft::kEffectCopies, d = std::min(step * 0.62f, float(scale(8))), mid = (dots.top + dots.bottom) / 2.0f;
+        for (int i = 0; i < stardraft::kEffectCopies; ++i)
+            c.smoothEllipse({l + step * (float(i) + 0.5f) - d / 2, mid - d / 2}, d, d, i < at.copies ? kTrigAmber : surface_.hot(dots) ? kBorderHot : kBorderStrong);
+        const auto take = [l, step](stardraft::EffectLayer& x, draw::Point p) { x.copies = std::max(1, int(float(p.x - l) / step) + 1), stardraft::fixEffectPattern(x); };
+        const auto set = [this, take] { changeLayer([&](stardraft::EffectLayer& x) { take(x, press_); }); };  // (also a click that moved a pixel)
+        surface_.add({dots, [this, take](draw::Point p) { dragLayer(p, [&](stardraft::EffectLayer& x, int, int) { take(x, p); }); },
+                      [this, set] { if (!keyPressRuns()) set(); }, tr(L"Number of images in the pattern"), draw::Cursor::Hand, [this, set] { before_ ? drop() : set(); }});
     }
 
     void menuAt(draw::Point p) {
@@ -1115,6 +1275,7 @@ private:
             std::vector<stardraft::kit::MenuItem> sub;
             for (int i = 0; i < 8; ++i) {
                 stardraft::kit::MenuItem it;
+                it.picture = [i](draw::Canvas& c, draw::Rect r, draw::Color ink) { effectpage::drawDirection(c, r, i * 4, ink, float(scale(2))); };
                 it.label = tr(names[i]), it.radio = true, it.checked = facing_ == i * 4, it.run = [this, i] { turnTo(i * 4); };
                 it.shortcut = i * 4 == ((facing_ + 4) & 31) ? L"." : i * 4 == ((facing_ - 4) & 31) ? L"," : L"";
                 sub.push_back(std::move(it));
@@ -1141,6 +1302,7 @@ private:
             stardraft::kit::MenuItem it;
             it.label = tr(widen(info.label)), it.shortcut = std::to_wstring(int(info.pattern)), it.radio = true, it.checked = at.pattern == info.pattern;
             it.run = [this, p = info.pattern] { setPattern(p); };
+            it.picture = [p = info.pattern](draw::Canvas& c, draw::Rect r, draw::Color ink) { effectpage::drawPattern(c, r, p, ink, ink, -1); };
             sub.push_back(std::move(it));
         }
         sub.emplace_back().separator = true;

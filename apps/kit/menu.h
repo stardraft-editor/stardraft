@@ -17,6 +17,9 @@ struct MenuItem {
     std::wstring label;
     std::wstring shortcut;        // at the right, in dim (e.g. L"Ctrl+Z"); empty: none
     int icon = -1;                // a UI icon (apps/editor/res/ui_icons.h); -1: none
+    // A small drawing in place of the icon (a pattern's shape, a direction): it gets its box and the color to draw in (the
+    // accent for a checked one). The row is a little higher. A menu of the system shows the label only.
+    std::function<void(draw::Canvas&, draw::Rect, draw::Color)> picture;
     draw::Color iconColor = draw::kNone;  // the icon's color while enabled (the feedback item's); kNone: the text's
     bool checked = false;         // a check mark in the icon column (it takes the place of the icon)
     bool radio = false;           // one choice of a group: a checked one shows a bullet, not a check mark

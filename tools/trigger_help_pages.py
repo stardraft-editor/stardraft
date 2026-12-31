@@ -269,7 +269,8 @@ def eud_page(data, pdocs):
            '<li><strong>Place</strong>: drag the layer in the preview. Drag its round handle to make it move while it shows.</li>',
            '<li><strong>Timeline</strong>: drag a bar to change when the layer starts, and its ends to change how long it shows.</li>',
            '<li><strong>Pattern</strong>: right-click a layer to repeat it in a ring, a cross, a fan, a spiral or a trail. Drag the '
-           'yellow handle in the preview to set its size and direction.</li>',
+           'yellow handle in the preview to set its size and direction. Click or drag over the dots to set the number of copies. Drag the '
+           'yellow handle in the timeline to start the copies one after the other.</li>',
            '<li><strong>Sound</strong>: right-click the preview or the timeline to add a sound. Drag it in the timeline to change when it plays.</li>',
            '<li><strong>Repeat</strong>: the effect plays until a trigger hides it.</li>',
            '</ul>',

@@ -395,7 +395,8 @@ void showFeedbackSdl(const std::wstring& on, draw::View* owner, const std::wstri
 
 // --rclick in a snapshot (kit::Menu's test hook): the items of the menu that opens next go to the output ("menu:
 // <label>"). With gMenuShotPick n >= 0, item n runs and the menu does not open; with -1, the menu opens and the
-// snapshot shows it (the host paints it over the window), and gMenuShotOpen says so. -2: no snapshot click.
+// snapshot shows it (the host paints it over the window), and gMenuShotOpen says so. An item n with a submenu shows the
+// submenu. -2: no snapshot click.
 int gMenuShotPick = -2;
 int gMenuShotSub = -1;  // (x,y:n.m: item m of item n's submenu runs)
 std::string gMenuShotLabel;  // (Menu=<label>: the item with that label runs, wherever it is in the menu or a submenu)
@@ -425,6 +426,12 @@ bool sdlMenuShot(const std::vector<kit::MenuItem>& items) {
         const kit::MenuItem& it = items[size_t(n)].sub[size_t(sub)];
         std::printf("menu: picked %s\n", narrow(it.label).c_str());
         if (it.enabled && it.run) it.run();
+        return true;
+    }
+    if (n < int(items.size()) && !items[size_t(n)].sub.empty() && gRoot) {  // a submenu's item: the snapshot shows the submenu
+        gMenuShotOpen = true;
+        const std::vector<kit::MenuItem>& in = items[size_t(n)].sub;
+        kit::Menu::popup(*gRoot, {gRoot->width() / 3, gRoot->height() / 4}, in, kit::Menu::measure(in));
         return true;
     }
     if (n < int(items.size()) && items[size_t(n)].enabled && items[size_t(n)].run) items[size_t(n)].run();

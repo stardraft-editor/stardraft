@@ -951,14 +951,17 @@ An effect is images of the game, blended in layers and shown at a place. What th
   before; on a cross, all four arms go on together. A copy has the layer's frames, look, movement and length. Copies are at one
   height, and the lower one on the screen is on top.
 - TRG-265: The page shows nothing of patterns until a layer has one. The layer's right-click menu gives the patterns and their
-  keys: 0 for none, 1 to 5 for a pattern, + and - for more and fewer copies. With a pattern, the stage has a handle for its size
-  and angle (it snaps to each 45 degrees, and waits at the stage's edge when the pattern reaches farther), and the fields Copies
-  and Delay show. In a number field these keys type. When the right side is higher than the page, the wheel scrolls it.
+  keys: 0 for none, 1 to 5 for a pattern, + and - for more and fewer copies. Each pattern in the menu has a
+  small drawing of its shape. With a pattern, the stage draws the shape with a dot for each copy (a full one while the copy shows)
+  and has a handle for its size and angle (it snaps to each 45 degrees, and waits at the stage's edge when the pattern reaches
+  farther). The right side then has the patterns as tiles, 32 dots that set the copies with a click or a drag, and the fields
+  Copies and Delay. On the timeline a handle after the layer's bar sets the delay; a cross with one copy on each arm has none. The
+  mouse on a color or a pattern tile shows it on the stage, and only a click changes the layer. In a number field these keys type. When the right side is higher than the page, the wheel scrolls it.
 - TRG-266: Show an effect in a direction turns it: 0 is up (as the effect is made), 64 right, 128 down, 192 left, in 32 steps. The
   places and the movement of every layer and copy turn. An image that the game turns (Gfx Turns in the project's images.dat, from 17
   frames on) turns too, mirrored to the left; it then takes sprites for all 32 directions, in this effect only. Other images change
   only their place. Show an effect shows it as it is made. The page can show another direction (the right-click menu, or the
-  keys , and .): this is a preview and is not in the project, and a drag on the turned stage changes the effect as it is made.
+  keys , and .; while the stage is turned, it has a dial that turns it further): this is a preview and is not in the project, and a drag on the turned stage changes the effect as it is made.
 - TRG-267: An effect can have up to 8 sounds, each with a game frame at which it plays, for all players, each time the effect
   shows or repeats. An effect lasts at least until its last sound starts. Move and hide do not play or stop a sound. A sound that neither the map nor the
   game has is a warning. The page shows nothing of sounds until the effect has one: Add sound is in the right-click menu (the

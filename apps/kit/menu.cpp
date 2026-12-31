@@ -23,13 +23,13 @@ using draw::WindowSpec;
 namespace {
 
 // Sizes at 100 %, as the painted context menu of the editor (apps/editor/context_menu.inc).
-constexpr int kMenuRowH = 30, kSepH = 9, kPad = 5, kIconCol = 34, kSubW = 22, kMinW = 200, kKeysGap = 36, kRightPad = 18;
+constexpr int kMenuRowH = 30, kPictureRowH = 36, kPictureSize = 28, kSepH = 9, kPad = 5, kIconCol = 34, kSubW = 22, kMinW = 200, kKeysGap = 36, kRightPad = 18;
 constexpr int kPanelRadius = kRadius, kRowRadius = kRadius, kNamePad = 10;
 constexpr int kHoverMs = 200;  // a submenu opens when the mouse rests on its item this long
 constexpr int kIconCheck = 76;
 constexpr int kArrowBand = 16;  // a scrolling menu's band with an arrow at the edge that has more rows  // UiIcon::Check (apps/editor/res/ui_icons.h)
 
-int rowHeight(const MenuItem& it) { return px(it.separator ? kSepH : kMenuRowH); }
+int rowHeight(const MenuItem& it) { return px(it.separator ? kSepH : it.picture ? kPictureRowH : kMenuRowH); }
 
 bool isLetter(int k) { return (k >= 'A' && k <= 'Z') || (k >= '0' && k <= '9'); }
 wchar_t lower(wchar_t c) { return c >= L'A' && c <= L'Z' ? wchar_t(c + 32) : c; }
@@ -320,7 +320,10 @@ void Panel::paintRow(Canvas& c, int i, Rect r) {
         if (on && (i == hot_ || i == open_)) c.roundBox(r, th.sel, th.sel, px(kRowRadius));
         const Color fg = on ? th.text : th.faint;
         const Rect mark{r.left + px(8), r.top + (r.height() - px(18)) / 2, r.left + px(26), r.top + (r.height() + px(18)) / 2};
-        if (it.checked && it.radio) {  // (a bullet, centred in the mark's box)
+        if (it.picture) {
+            const int s = px(kPictureSize), x = r.left + px(3), y = r.top + (r.height() - s) / 2;
+            it.picture(c, {x, y, x + s, y + s}, !on ? th.faint : it.checked ? th.accent : th.dim);
+        } else if (it.checked && it.radio) {  // (a bullet, centred in the mark's box)
             const int d = px(8), mx = (mark.left + mark.right) / 2, my = (mark.top + mark.bottom) / 2;
             c.roundBox({mx - d / 2, my - d / 2, mx - d / 2 + d, my - d / 2 + d}, on ? th.accent : th.faint, on ? th.accent : th.faint, d / 2);
         } else if (it.checked) c.icon(mark, kIconCheck, on ? th.accent : th.faint, px(16));
