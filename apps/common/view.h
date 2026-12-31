@@ -412,6 +412,7 @@ public:
     void attach(Host* h) { host_ = h; }
     void paintAll(Canvas& c) {
         paint(c);
+        if (painted) painted(*this);
         for (View* ch : children_)
             if (ch->visible_ && !ch->frame_.empty()) {
                 c.pushView(ch->frame_);
@@ -423,6 +424,8 @@ public:
     }
     // The ring of an armed control (the kit sets its look).
     static inline void (*wheelRing)(Canvas&, Rect) = nullptr;
+    // After each view's paint, before its children's (a snapshot: each dropdown that it painted takes the wheel, SHL-142).
+    static inline void (*painted)(View&) = nullptr;
     // The deepest visible view at `pt` (this view's coordinates), and `pt` in its coordinates.
     View* viewAt(Point pt, Point& local) {
         for (auto it = children_.rbegin(); it != children_.rend(); ++it) {

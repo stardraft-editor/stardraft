@@ -138,17 +138,24 @@ KIT_TEST(wheel_steps_at_once_where_nothing_scrolls) {
     CHECK(p.dd.value() == 1);
 }
 
-// A disabled dropdown, one with a picker of its own and one with its list open take no wheel and get no ring.
+// A disabled dropdown takes no wheel and gets no ring. One with a picker of its own (onOpen) steps its items as every
+// other one, but not when its one item is only the text that it shows.
 KIT_TEST(wheel_only_on_a_dropdown_that_steps) {
     Page p(false);
     pause(300);
     p.dd.setEnabled(false);
     p.host.move(60, 120);
     CHECK(!p.armed() && !wheelAt(p.host, 60, 120));
+    pause(300);  // (the wheel stopped)
     p.dd.setEnabled(true);
     p.dd.onOpen = [] {};
     p.host.move(61, 121);
-    CHECK(!p.armed() && !wheelAt(p.host, 61, 121));
+    CHECK(p.armed() && wheelAt(p.host, 61, 121));
+    CHECK(p.dd.value() == 1);
+    p.dd.setItems({values()[0]}), p.dd.setValue(0);
+    pause(300);
+    p.host.move(62, 120);
+    CHECK(!p.armed() && !wheelAt(p.host, 62, 120));
     CHECK(p.dd.value() == 0);
 }
 

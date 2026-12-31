@@ -56,6 +56,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Korean text of older maps shows correctly in map titles, unit names, locations, triggers and briefings. Before, it showed as unreadable letters.
 - Code and names in text boxes show as they are when the program is not in English. Before, words such as "if" and "Subtract" in the code pane were translated.
 - More of the program is translated: Change selection, the Edges tool and several tooltips and messages were in English in the other languages.
+- The mouse wheel changes every dropdown that you rest the mouse on. Before, it did nothing on the Briefing page, in the Display card, in Replace a button, on a mod's Language and in New unit.
 - Help: how to install StarDraft 2 on Windows, macOS and Linux.
 
 ### Feedback

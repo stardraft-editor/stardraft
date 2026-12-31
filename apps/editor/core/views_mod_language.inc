@@ -5,6 +5,7 @@
 #include "stardraft/mod_languages.h"
 
 bool modSettingPick(const draw::View& from, draw::Rect at, const std::wstring& prompt, const std::vector<ListPickItem>& items, const std::string& now, std::string& out);
+void sdlStepPick(const std::function<void(draw::Rect)>& click, draw::Rect r, int by);  // (sdl_data_extras.inc)
 bool modLanguageCommit();  // (the program: what is being typed goes into the mod first. False: it cannot, and a box said why)
 void modFilesRepaint();
 
@@ -67,4 +68,8 @@ void modLanguageFace(draw::Canvas& c, draw::Rect r, bool over) { kitpaint::drawP
 void modLanguageAsk(const draw::View& from, draw::Rect r) {
     std::string to = modLanguage();
     if (modSettingPick(from, r, tr(L"Language"), modLanguageItems(), to, to)) modLanguageSet(to);
+}
+// The wheel over the picker: the language `by` places before the one in use in its list.
+void modLanguageStep(const draw::View& from, int by) {
+    sdlStepPick([&from](draw::Rect r) { modLanguageAsk(from, r); }, {}, by);
 }

@@ -26,7 +26,7 @@ says which cases are new failures and which known ones pass now (take those out 
 To add a case: add a line to CASES. Pass only options that main_sdl.cpp reads (its argument loop in main()). In a
 case's options, {map}, {project}, {install} (the --install folder), {maps} (the game's maps folder in it), {root} (the repository), {out} (the --out folder),
 {newdir} (a new empty folder in --out), {kodir} (a new empty folder in --out with Korean letters and spaces in its
-name), {wav} (a short sound that the script writes in --out), {musicwav} and {dotpng} (a music track and a dot image for the Assets cases), {wirepng} (a picture for a wireframe), {photojpg} and {photopng} (a JPEG, and an opaque PNG like a photo), {e2s} (an EUD Editor 2 project of --map: IMPORT_E2S), {timers} (a project of --map with timers and no EUD Turbo: write_timer_project), {snapmap} (the map of --compare), {release} (GitHub's answer for the newest release, with a
+name), {wav} (a short sound that the script writes in --out), {musicwav} and {dotpng} (a music track and a dot image for the Assets cases), {wirepng} (a picture for a wireframe), {photojpg} and {photopng} (a JPEG, and an opaque PNG like a photo), {e2s} (an EUD Editor 2 project of --map: IMPORT_E2S), {timers} (a project of --map with timers and no EUD Turbo: write_timer_project), {buttons} (one with a trigger that replaces a button: write_button_project), {snapmap} (the map of --compare), {release} (GitHub's answer for the newest release, with a
 download for each system: RELEASE_JSON), {htmlpage} (the HTML view's test page HTML_PAGE, with its image), {oldsettings} (the settings file of an older release), {keyssettings} (saved keys, two of them fixed keys), {nosnapsettings} (a settings file with
 Options > Units > Snap buildings to tiles off), {setting:<name>=<number>,...} (a settings file with only those settings),
 {knownchoices:<type>=<codes, with commas>} (a settings file of a version whose list of that type has only these choices)
@@ -10219,6 +10219,47 @@ def write_hero_project(folder, map_path):
         json.dump(doc, f, indent=1)
 
 
+def write_button_project(folder, map_path):
+    # A trigger with Replace a button: place 1, icon 0.
+    if os.path.exists(folder):
+        return
+    os.makedirs(folder)
+    shutil.copyfile(map_path, os.path.join(folder, "Buttons.scx"))
+    with open(os.path.join(folder, "project.stardraft"), "w", encoding="utf-8") as f:
+        f.write("[project]\nname: Buttons\nmap: Buttons.scx\noutput: Buttons_EUD.scx\n\n[generated/triggers.eps]\n")
+    trigger = {"kind": "trigger", "name": "Buttons", "conditions": [], "actions": [
+        {"type": "act.btnreplace", "args": {"set": "0", "index": "0", "button": "1,0,4359520,4359520,0,0,0,0"}}]}
+    doc = {"format": "stardraft-triggers", "version": 5, "categories": [
+        {"kind": "category", "id": "definitions", "name": "Definitions", "children": []},
+        {"kind": "category", "id": "map_start", "name": "On map start", "children": [trigger]}]}
+    with open(os.path.join(folder, "triggers.json"), "w", encoding="utf-8") as f:
+        json.dump(doc, f, indent=1)
+
+
+# SHL-142: the wheel over a dropdown that a page paints itself. The briefing's Music (Terran, Zerg, Terran) and the unit of a
+# block; the Display card's grid (32 pixels, then the size after it); Replace a button's Place and Icon, then OK. (That no page
+# leaves a dropdown out: each snapshot checks the ones it paints, kitpaint::dropdownWheelCheck.)
+SCRIPTS["wheelcard"] = """command view.grid
+click 434,78
+wait 200
+wheel 470,236,0,-1
+"""
+SCRIPTS["wheelbutton"] = """click 800,328
+wheel 1100,474,0,-2
+wheel 1100,502,0,-1
+click 1170,652
+"""
+CASES += [("map-wheel-briefing", ["--workspace", "briefing", "--size", "1600x1000", "--briefing", "demo:4", "--wheel", "1500,807,0,-1",
+                                  "--wheel", "1500,807,0,-1", "--wheel", "1500,807,0,1"], "map"),
+          ("map-wheel-display-card", ["--size", "1600x1000", "--script", "{script:wheelcard}"], "map"),
+          ("map-wheel-replace-button", ["--workspace", "triggers", "--size", "1600x1000", "--trig", "1:0", "--trigsel", "0", "--script", "{script:wheelbutton}", "{buttons}"], "map")]
+CHECKS.update({
+    "map-wheel-briefing": lambda o: None if o.rfind("; preview music 1") > o.rfind("; preview music 0") >= 0 else "the wheel did not step the preview's music",
+    "map-wheel-display-card": lambda o: None if re.search(r"overlays: stepped to \S", o) else "the wheel did not step the grid's size",
+    "map-wheel-replace-button": lambda o: None if "act.btnreplace(0,0,3,1," in o else "the wheel did not step the button's place and icon",
+})
+
+
 def write_timer_project(folder, map_path):
     # Three timers (one that nothing starts and that is shorter than a cycle) and a trigger with each of their blocks.
     if os.path.exists(folder):
@@ -10571,7 +10612,7 @@ def main():
         if os.path.exists(png):
             os.replace(png, png + ".old")  # (a PNG from an earlier run does not count; never deleted)
         cmd = [a.exe]
-        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{snapmap}", "{protectedmap}", "{koreanmap}", "{timers}", "{errproject}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
+        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{snapmap}", "{protectedmap}", "{koreanmap}", "{timers}", "{buttons}", "{errproject}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
         # {newdir}: a new empty folder in --out for each run (a folder is never deleted)
         newdir = tempfile.mkdtemp(prefix=name + "-", dir=a.out) if any("{newdir}" in x for x in args) else ""
         # {kodir}: the same, its name in Korean with spaces (a path that is not ASCII: the save and the open)
@@ -10630,6 +10671,9 @@ def main():
         map2 = os.path.join(a.out, name + "-map2.scx")  # {map2}: a copy of the map with another name
         if any("{map2}" in x for x in args):
             shutil.copyfile(a.map, map2)
+        buttons = os.path.join(a.out, "buttons")
+        if any("{buttons}" in x for x in args):
+            write_once(buttons, lambda: write_button_project(buttons, a.map))
         if any("{timers}" in x for x in args):
             write_once(timers, lambda: write_timer_project(timers, a.map))
         typed = os.path.join(a.out, "typed")
@@ -10802,7 +10846,7 @@ def main():
         paths = dict(map2=map2, snapmap=os.path.join(ROOT, "tools", "tests", "data", "snapshots", "map.scx"), errproject=errproject, brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, xmlmod=xmlmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, protectedmap=protectedmap, koreanmap=koreanmap, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, sheetpng=sheetpng, dotpng=dotpng, wirepng=wirepng, photojpg=photojpg, photopng=photopng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, htmllong=htmllong, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
-                     timers=os.path.join(timers, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), typededit=os.path.join(typededit, "project.stardraft"), typedlocs=os.path.join(typededit, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),
+                     timers=os.path.join(timers, "project.stardraft"), buttons=os.path.join(buttons, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), typededit=os.path.join(typededit, "project.stardraft"), typedlocs=os.path.join(typededit, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),
                      heroes=os.path.join(heroes, "project.stardraft"))
 
         def script(m):  # {script:<name>}: SCRIPTS[name] with the paths, as a file in --out

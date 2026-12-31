@@ -948,6 +948,7 @@ int main(int argc, char** argv) {
             break;
         }
     if (!snapshot.empty()) gSilent = true, gNoBoxes = true, gShotDialogs = true, gTimelineByWait = true;  // (a snapshot shows no file dialog: --pick answers)
+    if (!snapshot.empty()) draw::View::painted = kitpaint::dropdownWheelCheck;  // (the wheel steps every dropdown that shows: SHL-142)
     if (!gShotBoxes.empty()) msgbox::hostBox() = sdlShotBox;
     if (gNoBoxes || gNoActivate || gKpi) gMapMotion = false;  // (a snapshot or a test: the zoom is at its goal at once)
     if (gNoActivate) gSilent = true, gNoBoxes = true;  // (a test: no sound, the default settings, no question waits)

@@ -555,7 +555,7 @@ bool Dropdown::mouse(const MouseEvent& e) {
     case MouseKind::Wheel: {
         // Only while the field is armed (draw::WheelGesture); else the wheel goes to the page under it, so that a scroll
         // past the field changes nothing.
-        if (!enabled_ || listOpen_ || items_.empty() || onOpen) return false;
+        if (wheelTarget(e.pt).empty()) return false;
         if (!draw::wheelStep(e)) return wheelAcc_ = 0, false;
         wheelAcc_ += e.wheel;
         while (wheelAcc_ >= 1) wheelAcc_ -= 1, step(-1);

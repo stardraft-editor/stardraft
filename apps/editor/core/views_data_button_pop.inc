@@ -85,7 +85,7 @@ public:
             hits_.push_back({r, [this, r, click] {
                                  click(r);
                                  invalidate();
-                             }});
+                             }, true});
             y += rowH;
         };
         Button& b = button_;
@@ -93,13 +93,13 @@ public:
             std::vector<ListPickItem> items;
             for (int k = 1; k <= 9; ++k) items.push_back({buttonPlaceName(k), L"", std::to_string(k)});
             std::string picked;
-            if (host_.choose(L"Place", items, std::to_string(button_.pos), r, picked)) button_.pos = uint16_t(std::stoul(picked));
+            if (choose(L"Place", items, std::to_string(button_.pos), r, picked)) button_.pos = uint16_t(std::stoul(picked));
         });
         static const std::string kIcons = "icons";
         const auto& iconNames = DatSchema::entryNames(kIcons);
         row(L"Icon", b.icon < iconNames.size() ? widen(iconNames[b.icon]) : L"Icon", [this](draw::Rect r) {
             std::string picked;
-            if (host_.choose(L"Icon", host_.entryItems("icons"), std::to_string(button_.icon), r, picked)) button_.icon = uint16_t(std::stoul(picked));
+            if (choose(L"Icon", host_.entryItems("icons"), std::to_string(button_.icon), r, picked)) button_.icon = uint16_t(std::stoul(picked));
         }, host_.icon("icons", b.icon), b.icon);
         for (int which = 0; which < 2; ++which) {
             const bool cond = which == 0;
@@ -112,7 +112,7 @@ public:
                 for (const auto& f : cond ? ButtonSets::conditions() : ButtonSets::actions()) items.push_back({widen(f.name), L"", std::to_string(f.address)});
                 std::string picked;
                 Button& x = button_;
-                if (host_.choose(cond ? L"Shown when" : L"Action", items, std::to_string(cond ? x.condition : x.action), r, picked))
+                if (choose(cond ? L"Shown when" : L"Action", items, std::to_string(cond ? x.condition : x.action), r, picked))
                     (cond ? x.condition : x.action) = uint32_t(std::stoul(picked));
             });
             if (d && d->arg) {
@@ -121,7 +121,7 @@ public:
                 row(cond ? L"Shown when: value" : L"Action: value", host_.argName(kind, v), [this, cond, kind](draw::Rect r) {
                     std::string picked;
                     Button& x = button_;
-                    if (host_.choose(L"Value", host_.entryItems(kind), std::to_string(cond ? x.conditionArg : x.actionArg), r, picked))
+                    if (choose(L"Value", host_.entryItems(kind), std::to_string(cond ? x.conditionArg : x.actionArg), r, picked))
                         (cond ? x.conditionArg : x.actionArg) = uint16_t(std::stoul(picked));
                 }, host_.argIcon(kind, v), v);
             }
@@ -131,7 +131,7 @@ public:
             row(which ? L"Tooltip when grayed" : L"Tooltip", s ? host_.stringLine(s) : L"None", [this, which](draw::Rect r) {
                 std::string picked;
                 Button& x = button_;
-                if (host_.choose(L"Tooltip", host_.entryItems("strings", true), std::to_string(which ? x.disabledString : x.enabledString), r, picked))
+                if (choose(L"Tooltip", host_.entryItems("strings", true), std::to_string(which ? x.disabledString : x.enabledString), r, picked))
                     (which ? x.disabledString : x.enabledString) = uint16_t(std::stoul(picked));
             }, {}, s ? s : -1);
         }
@@ -161,6 +161,21 @@ public:
 
     bool mouse(const draw::MouseEvent& e) override {
         if (e.kind == draw::MouseKind::Move) return invalidate(), true;  // the part under the mouse
+        if (e.kind == draw::MouseKind::Wheel) {  // over a dropdown: the item before (away from the user) or after; a part of a notch waits
+            for (const Hit& h : hits_)
+                if (h.steps && h.r.contains(e.pt) && draw::wheelStep(e)) {
+                    wheelAcc_ += e.wheel;
+                    if (const int by = -int(wheelAcc_)) {
+                        wheelAcc_ += float(by);
+                        const auto click = h.click;
+                        step_ = by, stepping_ = true;
+                        click();
+                        stepping_ = false;
+                    }
+                    return true;
+                }
+            return wheelAcc_ = 0, false;
+        }
         if (e.kind != draw::MouseKind::Up || e.button != 0) return false;
         for (auto it = hits_.rbegin(); it != hits_.rend(); ++it)
             if (it->r.contains(e.pt)) {
@@ -176,6 +191,11 @@ public:
         if (e.key == draw::Key::Enter) return done(true), true;
         return false;
     }
+    draw::Rect wheelTarget(draw::Point pt) override {  // (a dropdown: draw::WheelGesture)
+        for (const Hit& h : hits_)
+            if (h.steps && h.r.contains(pt)) return h.r;
+        return {};
+    }
     draw::Cursor cursor(draw::Point pt) override {
         for (auto it = hits_.rbegin(); it != hits_.rend(); ++it)
             if (it->r.contains(pt)) return draw::Cursor::Hand;
@@ -186,7 +206,16 @@ private:
     struct Hit {
         draw::Rect r;
         std::function<void()> click;
+        bool steps = false;  // a dropdown: the wheel runs its click, and choose() gives the next item in place of a list
     };
+    // The list of a dropdown; while the wheel steps it, the item `step_` places after the one it has.
+    bool choose(const std::wstring& prompt, std::vector<ListPickItem> items, const std::string& current, draw::Rect box, std::string& out) {
+        if (!stepping_) return host_.choose(prompt, std::move(items), current, box, out);
+        const auto now = std::find_if(items.begin(), items.end(), [&](const ListPickItem& i) { return i.value == current; });
+        if (now == items.end()) return false;  // (a value that the list does not have stays)
+        const int at = int(now - items.begin()), to = std::clamp(at + step_, 0, int(items.size()) - 1);
+        return to != at && (out = items[size_t(to)].value, true);
+    }
     bool hot(draw::Rect r) const { return host() && r.contains(host()->mouse(*this)); }
     void done(bool accepted) {
         if (onDone) onDone(accepted);
@@ -209,4 +238,7 @@ private:
     ButtonPopHost& host_;
     Button button_;
     std::vector<Hit> hits_;
+    int step_ = 0;
+    bool stepping_ = false;
+    float wheelAcc_ = 0;  // a part of a wheel notch
 };

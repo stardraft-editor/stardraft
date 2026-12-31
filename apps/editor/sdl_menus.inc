@@ -1443,6 +1443,7 @@ void sdlWheelShot(const std::string& spec) {
 #endif
     gHost->setPreciseScrollHook([precise] { return precise; });
     gHost->setMacScrollTest(mac);
+    if (gOverlaysVisible) gHost->snapshotLayout(*gRoot);  // (the Display card: its rows are where its paint puts them)
     draw::noteScriptedRest({int(x), int(y)});  // (as a user who moved there and rested: SHL-142)
     for (int k = 0; k < repeat; ++k) gHost->snapshotMouse(sdlShotRoot(), events);
     gHost->setMacScrollTest(false);

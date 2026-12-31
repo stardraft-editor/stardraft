@@ -178,6 +178,7 @@ std::string shotBriefingState() {
         for (const BriefingAction& a : t.actions) s += " " + std::to_string(int(a.type));
     }
     if (gSoundAsks) s += "; " + std::to_string(gSoundAsks) + " plays, last \"" + gSoundAsked + "\"";
+    if (gSdlBriefing.music != -1) s += "; preview music " + std::to_string(gSdlBriefing.music);  // (changed from the player's race's)
     return s;
 }
 

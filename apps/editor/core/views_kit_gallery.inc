@@ -298,6 +298,7 @@ public:
             kitui::pickBox(c, s_, {col, y + scale(4), col + w, y + scale(30)}, L"Terran Infantry Armor", false, [](Rect) {}, L"Not usable", icon("upgrades", 0), 0,
                            nullptr, false);
             caption(col, y + scale(33), L"not usable");
+            kitpaint::dropdownFaces().clear();  // (samples: they have no list to step)
             y += rowH + scale(18);
             label(L"Slider");
             for (int k = 0; k < 3; ++k) {  // works; under the mouse; not usable
