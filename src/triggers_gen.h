@@ -1562,6 +1562,20 @@ struct Gen {
             if (!turbo) issue(TriggerIssue::Level::Warning, &c, -1, "Without EUD Turbo, the unit takes no orders for 2 seconds after it");
             return "if (" + unitLives(u, v) + ") sd_place(" + u + ", " + arg(c, *d, "x") + ", " + arg(c, *d, "y") + ");" + tag + "\n";
         }
+        if (id == "act.unitbeside") {
+            helpers.insert("beside"), helpers.insert("place");
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v), tv = raw(c, *d, "target"), t = unitRef(c, d->param("target"), tv);
+            if (v == tv) issue(TriggerIssue::Level::Warning, &c, d->param("target"), "A unit cannot stay beside itself. Select another unit");
+            if (!turbo) issue(TriggerIssue::Level::Warning, &c, -1, "Without EUD Turbo, the unit follows every 2 seconds only");
+            return "if (" + unitLives(u, v) + " && " + unitLives(t, tv) + ") sd_beside(" + u + ", " + t + ", " + arg(c, *d, "d") + ", " + arg(c, *d, "a") + ", " +
+                   (raw(c, *d, "turn") == "1" ? "1" : "0") + ");" + tag + "\n";
+        }
+        if (id == "act.locbeside") {
+            helpers.insert("locbeside");
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v);
+            return "if (" + unitLives(u, v) + ") sd_locBeside(" + arg(c, *d, "where") + ", " + u + ", " + arg(c, *d, "d") + ", " + arg(c, *d, "a") + ", " +
+                   (raw(c, *d, "turn") == "1" ? "1" : "0") + ");" + tag + "\n";
+        }
         if (id == "act.unitvital") {  // up to the unit's most; down to 0 (no hit points: the unit dies)
             helpers.insert("vital"), helpers.insert("upgrade");
             return "sd_vital(" + unitRef(c, d->param("unit"), raw(c, *d, "unit")) + ", " + raw(c, *d, "vital") + ", " + raw(c, *d, "mod") + ", " +

@@ -2510,6 +2510,21 @@ int main(int argc, char** argv) {
         unitCode(block("act.unitplace", {"hero", "1024", "960"}), found, false);
         check(hasIssue(found, "takes no orders for 2 seconds", TriggerIssue::Level::Warning), "Place a unit at a point without EUD Turbo is a warning");
     }
+    {  // Beside a unit (TRG-343)
+        std::vector<TriggerIssue> found;
+        std::string code = unitCode(block("act.unitbeside", {"pet", "64", "hero", "128", "1"}), found);
+        check(code.find(" && " + heroLives + ") sd_beside(v_pet, v_hero, 64, 128, 1);") != std::string::npos && code.find("import .sdlib.f_sd_beside;") != std::string::npos &&
+                  code.find("    sd_placeDone();") != std::string::npos,
+              "Keep a unit beside another unit: both are alive");
+        check(found.empty(), "Keep a unit beside another unit has no problems with EUD Turbo");
+        unitCode(block("act.unitbeside", {"hero", "64", "hero", "128", "1"}), found);
+        check(hasIssue(found, "cannot stay beside itself", TriggerIssue::Level::Warning), "a unit beside itself is a warning");
+        unitCode(block("act.unitbeside", {"pet", "64", "hero", "128", "1"}), found, false);
+        check(hasIssue(found, "follows every 2 seconds only", TriggerIssue::Level::Warning), "a unit beside another one without EUD Turbo is a warning");
+        code = unitCode(block("act.locbeside", {"1", "48", "hero", "0", "0"}), found);
+        check(code.find("if (" + heroLives + ") sd_locBeside(1, 48") == std::string::npos && code.find("if (" + heroLives + ") sd_locBeside(1, v_hero, 48, 0, 0);") != std::string::npos && found.empty(),
+              "Keep a location beside a unit");
+    }
     {  // an order brings a unit that dies back, and an order on a unit that is gone crashes the game: both are checked first
         const std::string lib = TriggerSet::helperLibrary();
         TriggerSet s;

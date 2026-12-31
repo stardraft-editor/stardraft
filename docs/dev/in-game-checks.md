@@ -194,3 +194,5 @@ the game's memory.
 | U7 | A door and a trap (Installation doors, on badlands) | passed: exactly on the point, and they keep their order 167 |
 | U8 | A point outside the map; the placed Ghost and Siege Tank die | passed: the unit is at the edge, and the game goes on |
 | U9 | Order one unit to a point in the same trigger, after the placement | passed: it moves from its new place. The order 17 clears the order target, so the helper keeps the target until the unit is placed |
+| U10 | Keep a unit beside another unit: a Wraith above a Ghost that walks, and a Marine in front of it that turns with it | passed: at most one step behind, exactly there when the Ghost stands. The two then attack from there |
+| U11 | Keep a location beside a unit | passed: the point is right, and the size stays |

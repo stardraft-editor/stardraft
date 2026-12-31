@@ -431,6 +431,9 @@ Users:
   the order 17 clears. The point is moved so that the whole unit is on the map. A building (not a door or a trap), an unfinished unit
   and a unit in a bunker or a transport stay. The three workers do not have the point at 0xD0: Move Unit moves them, with
   the locations 254 and 255 for that moment. A warning without EUD Turbo.
+- TRG-343: Keep a unit beside another unit and Keep a location beside a unit work out the point with eudplib's `lengthdir_256` (0 is
+  up). "From its front" adds the direction in which the unit looks (`currentDirection1`). The unit is placed as in TRG-342, and only
+  when it is not on the point already, so a unit beside one that stands takes orders and attacks. The location keeps its size.
 - TRG-163: A camera block for all players (Center the camera, Center the camera on a unit, Pan, Shake) calls the helper
   `sd_centerViewAll`, not eudplib's `CenterViewAll`: it sets the current player to this computer's player, runs
   `CenterView` as the last action of its own trigger, then sets the current player back in a later trigger. The game

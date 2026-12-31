@@ -393,6 +393,25 @@ std::string TriggerSet::helperLibrary() {
            "    bwrite(p + 0x4E, 1);\n"
            "    bwrite(p + 0x4D, 17);\n"
            "}\n";
+    // Beside a unit: a point at a distance and a direction from it. With `turn`, the direction counts from the unit's own.
+    out += "function sd_beside(u: CUnit, to: CUnit, d, a, turn) {\n"
+           "    if (turn) a += to.currentDirection1;\n"
+           "    const x, y = lengthdir_256(d, a & 0xFF);\n"
+           "    sd_place(u, to.posX + x, to.posY + y);\n"
+           "}\n"
+           "function sd_locBeside(loc, to: CUnit, d, a, turn) {  // the middle of the location goes there, and it keeps its size\n"
+           "    if (turn) a += to.currentDirection1;\n"
+           "    const x, y = lengthdir_256(d, a & 0xFF);\n"
+           "    const at = 0x58DC60 + 20 * (loc - 1);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n"
+           "    const w = dwread(at + 8) - dwread(at);\n"
+           "    const h = dwread(at + 12) - dwread(at + 4);\n"
+           "    const left = to.posX + x - w / 2;\n"
+           "    const top = to.posY + y - h / 2;\n"
+           "    dwwrite(at, left);\n"
+           "    dwwrite(at + 4, top);\n"
+           "    dwwrite(at + 8, left + w);\n"
+           "    dwwrite(at + 12, top + h);\n"
+           "}\n";
     // Center the camera for all players: CenterView as this computer's player, the last action of its own trigger (the
     // game can hold a trigger there), and the current player back in a trigger after it.
     out += "function sd_centerViewAll(where) {  // the view of this computer's player\n"
@@ -1426,6 +1445,8 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             {"cloak", "sd_cloak"},
             {"vital", "sd_vital"},
             {"giveunit", "sd_giveUnit"},
+            {"locbeside", "sd_locBeside"},
+            {"beside", "sd_beside"},
             {"place", "sd_place sd_placeDone"},
             {"pass", "sd_pass sd_passAll"},
             {"survive", "sd_survive"},

@@ -19,6 +19,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - EUD triggers: new actions and a condition for one unit. Survive a deadly hit keeps a unit alive when a hit would kill it, and then runs your actions, for example for a hero who falls and gets up.
 - EUD triggers: Pass through other units lets a unit walk or fly through others, so units do not get stuck behind each other.
 - EUD triggers: Place a unit at a point puts a unit exactly where you select, also doors and traps.
+- EUD triggers: Keep a unit beside another unit makes a unit stay at a distance and a direction from another one. Keep a location beside a unit does the same for a location, for example to show an effect in front of a hero.
 - Briefing: a sound of Play sound or Transmission has a play button, as in triggers.
 - Briefing: the times below a long timeline no longer cover each other. A last text that stays for hours no longer makes the other blocks too small to see.
 - Triggers: the warning icon of a condition or an action no longer covers its text.
