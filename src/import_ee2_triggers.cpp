@@ -15,9 +15,10 @@
 // editor's section (the sound list) or a service that is gone (SCDB), so they are left out, and `problems` says so.
 // The project's button sets and stat_txt.tbl text edits come from its other sections (ctx.ee2Sections), the map's
 // forces from ctx.playerForces and ctx.playerControls, and the game's stat_txt.tbl from ctx.data. Where that data is
-// missing, or an element has a name that this EUD Editor 2 (0.17.8.2) does not know, the text gets an epScript comment
+// missing, or an element has a name that EUD Editor 2 (up to 0.18.1.7) does not know, the text gets an epScript comment
 // and `problems` gets a line.
 
+#include <algorithm>
 #include <cctype>
 #include <cerrno>
 #include <charconv>
@@ -26,7 +27,9 @@
 #include <cstdlib>
 #include <map>
 #include <memory>
+#include <functional>
 #include <set>
+#include <sstream>
 #include <string_view>
 
 #include "stardraft/dat_extras.h"
@@ -40,6 +43,7 @@ using text::trim;
 using text::replaceAll;
 
 #include "data/ee2_triggers.inc"
+#include "data/eudplib_globals.inc"
 
 constexpr const char* kNl = "\r\n";
 constexpr const char* kSep = "\xE0\xAE\x90";  // EUD Editor 2's value separator (U+0B90)
@@ -248,12 +252,25 @@ struct Gen {
     std::map<std::string, int> said;  // problem -> times
     std::vector<std::string> order;   // (problems in the order they came)
     std::string where;                // the part being written ("onPluginStart", "function Foo")
+    // An element with a value that still holds the name of its kind: that is a variable or a parameter of that name, or
+    // a value the editor never set. Which one is known only when all the code is made (resolveUnset), so the element is a
+    // mark in the text until then.
+    struct Unset {
+        std::string code, comment, problem;  // the code, the comment in its place, and the problem it then makes
+        std::vector<std::string> names;      // the values that hold their kind's name
+    };
+    std::vector<Unset> unset;
 
     std::vector<std::string> lines;
     std::unique_ptr<Element> addText, functions, globalVar, rawTriggers, start, before, after;
 
     int waitCounter = 0;
     std::string variableName;
+    // ee2TriggerEditorCodeMarked: marks around each classic trigger's conditions, and around its actions when it has no
+    // wait (markActs: the trigger in hand); `info` gets what each trigger is.
+    bool marking = false, markActs = false;
+    const Element* markParts = nullptr;  // (a section: marks around each of its parts)
+    Ee2ClassicTriggers* info = nullptr;
     std::string fail;  // set when a value cannot be made (the element becomes a comment)
     std::set<std::string> loading;  // (TEFunction functions being read)
     // Limits for a file that is not what EUD Editor 2 writes: the elements' depth, and the size of an element's code.
@@ -520,7 +537,10 @@ struct Gen {
     std::string parse(const Element& e, const std::string& value, const std::string& kind, bool isNumber) {
         std::string r = value;
         if (kind == "PlayerX") {
-            if (vbIs(value, 13)) r = "getcurpl()";
+            // EUD Editor 2 compares the value with 13; a name (a variable PlayerID) makes that throw, and it then writes the
+            // value's index, a player that the trigger does not mean. The name is written, as later forks of it write it.
+            double d;
+            if (vbNumber(value, d) && d == 13) r = "getcurpl()";
         } else if (kind == "VariableModifier") {
             static const char* const k[] = {"=", "+=", "-=", "*=", "/="};
             for (int i = 0; i < 5; ++i)
@@ -635,11 +655,9 @@ struct Gen {
                 return r;
             }
         } else if (kind == "Location") {
-            if (isNumber) {
-                double d;
-                if (vbNumber(r, d)) r = vbText(d - 1);
-                return r;
-            }
+            // A number stays as it is (eudplib's locations are 1-based). EUD Editor 2 0.17 wrote it 1 lower; its
+            // 0.18 releases (made with the eudplib that euddraft 0.10 and later use) no longer do.
+            if (isNumber) return r;
         } else if (kind == "CText") {
             return ctextEncode(r);
         } else if (kind == "DBText") {
@@ -833,16 +851,93 @@ struct Gen {
     }
 
     // An element that cannot be made: a comment, and a problem.
-    std::string comment(const Element& e, const std::string& why) {
+    std::string commentText(const Element& e, const std::string& why) const {
         const std::string what = std::string(e.type == Act ? "action " : "condition ") + e.acName;
-        problem(what + ": " + why + "; it is a comment in TriggerEditor.eps");
         const std::string text = "EUD Editor 2 " + what + "(" + valuesText(e) + "): " + why;
-        return e.type == Act ? "// " + text : "/* " + text + " */";
+        // A condition's comment is false (0), so that its if still builds and its actions do not run.
+        return e.type == Act ? "// " + text : "/* " + replaceAll(text, "*/", "* /") + " */ 0";
+    }
+    std::string comment(const Element& e, const std::string& why) {
+        problem(std::string(e.type == Act ? "action " : "condition ") + e.acName + ": " + why + "; it is a comment in TriggerEditor.eps");
+        return commentText(e, why);
+    }
+
+    // The names that the code declares: var and const names, function parameters, foreach names.
+    static std::set<std::string> declaredNames(const std::string& code) {
+        std::set<std::string> out;
+        auto names = [&](std::string_view list) {
+            std::string word;
+            for (size_t i = 0; i <= list.size(); ++i) {
+                const char c = i < list.size() ? list[i] : ',';
+                if (std::isalnum(uint8_t(c)) || c == '_') word += c;
+                else {
+                    if (!word.empty() && !std::isdigit(uint8_t(word[0]))) out.insert(word);
+                    word.clear();
+                    if (c == '=' || c == ':') {  // (an initial value or a foreach source: up to the next comma)
+                        int depth = 0;
+                        while (i < list.size() && !(depth == 0 && list[i] == ',')) {
+                            if (list[i] == '(' || list[i] == '[') ++depth;
+                            else if (list[i] == ')' || list[i] == ']') --depth;
+                            ++i;
+                        }
+                    }
+                }
+            }
+        };
+        auto isWord = [&](size_t at, std::string_view w) {
+            return code.compare(at, w.size(), w) == 0 && (at == 0 || !(std::isalnum(uint8_t(code[at - 1])) || code[at - 1] == '_')) &&
+                   at + w.size() < code.size() && !(std::isalnum(uint8_t(code[at + w.size()])) || code[at + w.size()] == '_');
+        };
+        for (size_t i = 0; i < code.size(); ++i) {
+            if (isWord(i, "var") || isWord(i, "const")) {  // up to the end of the statement
+                const size_t from = i + (code[i] == 'v' ? 3 : 5), end = code.find_first_of(";\n", from);
+                names(std::string_view(code).substr(from, (end == std::string::npos ? code.size() : end) - from));
+            } else if (isWord(i, "function") || isWord(i, "foreach")) {  // its parameters, or its names before ":"
+                const size_t open = code.find('(', i), close = open == std::string::npos ? open : code.find(')', open);
+                if (close != std::string::npos && code.find_first_of("{;", i) > open) names(std::string_view(code).substr(open + 1, close - open - 1));
+            }
+        }
+        return out;
+    }
+
+    // Each mark of an element with unset values: its code when every such value names a variable or a parameter that the
+    // code declares (EUD Editor 2 writes the name, and it builds), else a comment that is reported.
+    std::string resolveUnset(const std::string& code) {
+        if (unset.empty()) return code;
+        const std::set<std::string> declared = declaredNames(code);
+        std::string out;
+        out.reserve(code.size());
+        for (size_t i = 0; i < code.size(); ++i) {
+            if (code[i] != '\x01') {
+                out += code[i];
+                continue;
+            }
+            const size_t end = code.find('\x01', i + 1);
+            if (end == std::string::npos) break;
+            const size_t n = size_t(std::strtoul(code.c_str() + i + 1, nullptr, 10));
+            i = end;
+            if (n >= unset.size()) continue;
+            const Unset& u = unset[n];
+            bool all = true;
+            for (const std::string& name : u.names) all = all && declared.count(name);
+            if (all) out += u.code;
+            else {
+                out += u.comment;
+                if (said[u.problem]++ == 0) order.push_back(u.problem);
+            }
+        }
+        return out;
     }
 
     std::string actConCode(const Element& e) {
-        if (!e.ac) return comment(e, "this EUD Editor 2 (0.17.8.2) has no " + std::string(e.type == Act ? "action" : "condition") + " of that name");
+        if (!e.ac) return comment(e, "EUD Editor 2 (up to 0.18.1.7) has no " + std::string(e.type == Act ? "action" : "condition") + " of that name");
         const std::string name = e.ac->name;
+        // A condition left out (toCode reported it): false, so that its if still builds.
+        if (e.type == Cond && (name == "CurrentBGM" || name == "BGMPlaying" || name.rfind("SCDB:", 0) == 0)) return commentText(e, "left out");
+        if (e.type == Cond && name == "Briefing")
+            return comment(e, "eudplib has no Briefing condition (it is true only in a briefing, where a map's code does not run)");
+        // ChatWrite calls tct.chatwrite, which no customText of EUD Editor 2 has: its build fails there too.
+        if (e.type == Act && name == "ChatWrite") return comment(e, "EUD Editor 2's customText has no chatwrite, so this action never builds");
         std::string t = e.ac->code;
         fail.clear();
         if (e.type == Act) {
@@ -999,14 +1094,36 @@ struct Gen {
             fail.clear();
             return comment(e, why);
         }
-        // Values that the editor never set (they still hold the name of their kind). Only a value whose place the
-        // code template uses can leave a placeholder in the code: EUD Editor 2 lists some values (for example
-        // ChatAnnouncement's Player) that its code never reads, and those do not break the build. Such an action
-        // becomes an epScript comment (it builds), reported as a problem.
+        // A place in the code that is not one of its values (SetUnitHitpointsEPD's $Number$, where EUD Editor 2 lists Count):
+        // nothing fills it, so the code would not build.
+        for (size_t a = std::string_view(e.ac->code).find('$'); a != std::string::npos;) {
+            const std::string code(e.ac->code);
+            const size_t b = code.find('$', a + 1);
+            if (b == std::string::npos) break;
+            const std::string place = code.substr(a + 1, b - a - 1);
+            const bool word = !place.empty() && std::all_of(place.begin(), place.end(), [](char c) { return std::isalpha(uint8_t(c)) != 0; });
+            if (word && std::find(e.defs.begin(), e.defs.end(), place) == e.defs.end() && t.find("$" + place + "$") != std::string::npos)
+                return comment(e, "its code uses a value " + place + " that the action does not have (an error in EUD Editor 2's list)");
+            a = word ? code.find('$', b + 1) : b;
+        }
+        // Values that still hold the name of their kind: a variable or parameter of that name (a function's UnitPTR), or a
+        // value the editor never set. Only a value whose place the code template uses matters (EUD Editor 2 lists some
+        // values, for example ChatAnnouncement's Player, that its code never reads). The element is a mark until all the
+        // code is made; then resolveUnset writes the code, or a comment that is reported.
+        Unset u;
         for (size_t i = 0; i < e.defs.size() && i < e.values.size(); ++i)
             if (e.defs[i] != "None" && e.values[i] == e.defs[i] && std::string(e.ac->code).find("$" + e.defs[i] + "$") != std::string::npos)
-                return comment(e, "its value " + e.defs[i] + " is not set");
-        return t;
+                u.names.push_back(e.defs[i]);
+        if (u.names.empty()) return t;
+        std::string why = "its value " + u.names[0];
+        for (size_t i = 1; i < u.names.size(); ++i) why += (i + 1 == u.names.size() ? " and " : ", ") + u.names[i];
+        why += u.names.size() > 1 ? " are not set" : " is not set";
+        u.code = t;
+        u.comment = commentText(e, why);
+        u.problem = (where.empty() ? "" : where + ": ") + std::string(e.type == Act ? "action " : "condition ") + e.acName + ": " + why +
+                    "; it is a comment in TriggerEditor.eps";
+        unset.push_back(std::move(u));
+        return "\x01" + std::to_string(unset.size() - 1) + "\x01";
     }
 
     std::string getCode(Element& e) {
@@ -1110,11 +1227,9 @@ struct Gen {
                 problem("action " + name + " left out: SCDB (an online save service for the original StarCraft) does not work in StarCraft: Remastered");
             }
         } else if (e.type == Cond) {
-            if (name == "CurrentBGM" || name == "BGMPlaying") {
-                abled = false;
+            if (name == "CurrentBGM" || name == "BGMPlaying") {  // (false: actConCode)
                 problem("condition " + name + " left out: EUD Editor 2's BGM player needs the project's sound list and sound files");
             } else if (name.rfind("SCDB:", 0) == 0) {
-                abled = false;
                 problem("condition " + name + " left out: SCDB (an online save service for the original StarCraft) does not work in StarCraft: Remastered");
             }
         }
@@ -1148,13 +1263,15 @@ struct Gen {
             if (e.type == TriggerAct) --intend;
 
             const std::string code = getCode(e);
+            const bool mark = marking && e.parent && e.parent->type == TriggerCond && (e.type == Cond || e.type == FuncCall);
             if (code.find('\r') != std::string::npos) {
                 const auto parts = split(code, "\r");
-                sb += spaces(intend) + trim(parts[0]);
+                sb += spaces(intend) + (mark ? "/*@sd:c*/" : "") + trim(parts[0]);
                 for (size_t i = 1; i < parts.size(); ++i) sb += kNl + spaces(intend) + trim(parts[i]);
             } else {
-                sb += spaces(intend) + code;
+                sb += spaces(intend) + (mark ? "/*@sd:c*/" : "") + code;
             }
+            if (mark) sb += "/*@sd:e*/";
 
             if (e.type == FuncDef && vbBool(e.v(1))) {
                 ++intend;
@@ -1186,7 +1303,12 @@ struct Gen {
         else if (e.type == Folder) intend -= 2;
 
         if (e.type != FuncArgs) {
-            for (size_t i = 0; i < e.kids.size(); ++i) sb += toCode(*e.kids[i], intend, i + 1 == e.kids.size());
+            for (size_t i = 0; i < e.kids.size(); ++i) {
+                std::string kid = toCode(*e.kids[i], intend, i + 1 == e.kids.size());
+                if (markActs && e.type == TriggerAct && !kid.empty()) kid = "/*@sd:a*/" + kid + "/*@sd:e*/";
+                if (marking && &e == markParts && !kid.empty()) kid = "/*@sd:s*/" + kid + "/*@sd:e*/";
+                sb += kid;
+            }
             if (sb.size() >= 5 && !e.kids.empty() && trim(sb.substr(sb.size() - 5)) == "&&") sb.erase(sb.size() - 5, 2);
         }
 
@@ -1286,6 +1408,7 @@ struct Gen {
                 else for (int p = 0; p < 8; ++p) add(p, i);
             }
         }
+        if (info) info->order = players;
         std::string sb;
         for (int i = 0; i < 8; ++i) {
             sb += spaces(1) + "//\xED\x94\x8C\xEB\xA0\x88\xEC\x9D\xB4\xEC\x96\xB4 " + std::to_string(i + 1) + kNl;  // ("//player N" in Korean)
@@ -1316,7 +1439,7 @@ struct Gen {
         const auto line = [&](const std::string& s) { made += s + kNl; };
         line("import punitloop as lp;");
         line("import tempcustomText as tct;");
-        line(std::string(kNl) + "var txtPtr;");
+        line(std::string(kNl) + "var txtPtr, btnPtr, btnPos, oldCP;");  // (0.18 declares the last three for raw code to use)
         line("const trgk = $T('Artanis & safhfh');");
         where = "GlobalVar";
         line(toCode(*globalVar, -1));
@@ -1347,7 +1470,29 @@ struct Gen {
             variableName = "ClassicTriggerExecTimer" + is + "[getcurpl()]";
             line("const ClassicTriggerExecTimer" + is + " = [0, 0, 0, 0, 0, 0, 0, 0];");
             line("function ClassicTriggerExec" + is + "() {");
+            if (info) {
+                Ee2ClassicTrigger ti;
+                ti.enabled = !t.disabled;
+                std::function<bool(const Element&)> waits = [&](const Element& x) {
+                    if (x.disabled) return false;
+                    if (x.type == Wait) return true;
+                    for (const auto& k : x.kids)
+                        if (waits(*k)) return true;
+                    return false;
+                };
+                if (t.kids.size() > 1)
+                    for (const auto& k : t.kids[1]->kids) {
+                        if (k->type != Act) continue;
+                        if (k->acName == "PreserveTrigger") ti.preserved = true;  // (off too: EUD Editor 2's code resets the timer all the same)
+                        if (k->disabled) continue;
+                        if (k->acName == "Comment" && ti.name.empty() && k->values.size() > 1) ti.name = trim(k->values[1]);
+                    }
+                ti.waits = t.kids.size() > 1 && waits(*t.kids[1]);
+                info->triggers.push_back(ti);
+                markActs = marking && !ti.waits;
+            }
             line(t.kids.size() > 1 ? toCode(*t.kids[1], 2) : "");
+            markActs = false;
             line("}");
         }
         for (size_t i = 0; i < n; ++i) {
@@ -1377,6 +1522,7 @@ struct Gen {
         where = "onPluginStart";
         line("function onPluginStart() {");
         line(spaces(1) + "randomize();");
+        markParts = start.get();
         line(toCode(*start, 0));
         line("}");
         where = "beforeTriggerExec";
@@ -1386,10 +1532,13 @@ struct Gen {
         line(spaces(2) + "ClassicTriggerExec();");
         line(spaces(1) + "EUDEndPlayerLoop();");
         line(spaces(1) + "ClassicTriggerStarter();");
+        markParts = before.get();
         line(toCode(*before, 0) + "}");
         line("function afterTriggerExec() {");
         where = "afterTriggerExec";
+        markParts = after.get();
         line(toCode(*after, 0) + "}");
+        markParts = nullptr;
         where.clear();
         return made;
     }
@@ -1434,11 +1583,101 @@ struct Gen {
 
 }  // namespace
 
-bool ee2TriggerEditorCode(const std::vector<std::string>& lines, const ImportCodeContext& ctx, std::string& eps,
-                          std::vector<std::pair<std::string, std::string>>& modules, std::vector<std::string>& problems) {
+// Calls f(at, length, depth) for each name of the code (not in a string or a comment; depth: the { } level).
+template <class F>
+static void eachName(const std::string& s, F&& f) {
+    int depth = 0;
+    auto isName = [](char c) { return std::isalnum(uint8_t(c)) || c == '_'; };
+    for (size_t i = 0; i < s.size();) {
+        const char c = s[i];
+        if (c == '/' && i + 1 < s.size() && s[i + 1] == '/') {
+            i = s.find('\n', i);
+            if (i == std::string::npos) return;
+        } else if (c == '/' && i + 1 < s.size() && s[i + 1] == '*') {
+            i = s.find("*/", i + 2);
+            if (i == std::string::npos) return;
+            i += 2;
+        } else if (c == '"' || c == '\'') {
+            for (++i; i < s.size() && s[i] != c && s[i] != '\n'; ++i)
+                if (s[i] == '\\') ++i;
+            ++i;
+        } else if (c == '{') {
+            ++depth, ++i;
+        } else if (c == '}') {
+            --depth, ++i;
+        } else if (isName(c) && !std::isdigit(uint8_t(c))) {
+            size_t e = i;
+            while (e < s.size() && isName(s[e])) ++e;
+            f(i, e - i, depth);
+            i = e;
+        } else if (std::isdigit(uint8_t(c))) {
+            while (i < s.size() && isName(s[i])) ++i;
+        } else {
+            ++i;
+        }
+    }
+}
+
+std::string renameEudplibGlobals(const std::string& eps, std::vector<std::string>& renamed) {
+    static const std::set<std::string_view> kGlobals(std::begin(kEudplibGlobals), std::end(kEudplibGlobals));
+    // The names of the global var and const statements: each name after var/const or after a "," at the statement's
+    // own level, up to its ";" (an initial value can hold calls and lists with commas).
+    std::set<std::string> all, clash;
+    eachName(eps, [&](size_t at, size_t n, int) { all.insert(eps.substr(at, n)); });
+    eachName(eps, [&](size_t at, size_t n, int depth) {
+        const std::string_view w(eps.data() + at, n);
+        if (depth != 0 || (w != "var" && w != "const")) return;
+        const size_t end = eps.find(';', at);
+        int level = 0;
+        bool expectName = true;
+        for (size_t i = at + n; i < (end == std::string::npos ? eps.size() : end); ++i) {
+            const char c = eps[i];
+            if (c == '(' || c == '[' || c == '{') ++level;
+            else if (c == ')' || c == ']' || c == '}') --level;
+            else if (c == '=' && level == 0) expectName = false;
+            else if (c == ',' && level == 0) expectName = true;
+            else if (expectName && (std::isalpha(uint8_t(c)) || c == '_')) {
+                size_t e = i;
+                while (e < eps.size() && (std::isalnum(uint8_t(eps[e])) || eps[e] == '_')) ++e;
+                if (const std::string name = eps.substr(i, e - i); kGlobals.count(name)) clash.insert(name);
+                expectName = false;
+                i = e - 1;
+            }
+        }
+    });
+    if (clash.empty()) return eps;
+    std::map<std::string, std::string> to;
+    for (const std::string& name : clash) {
+        std::string n = name + "_";
+        for (int k = 2; all.count(n) || kGlobals.count(n); ++k) n = name + "_" + std::to_string(k);
+        all.insert(n);
+        to[name] = n;
+        renamed.push_back(name + " is renamed " + n);
+    }
+    std::string out;
+    size_t last = 0;
+    eachName(eps, [&](size_t at, size_t n, int) {
+        const auto it = to.find(eps.substr(at, n));
+        if (it == to.end()) return;
+        size_t p = at;
+        while (p > 0 && (eps[p - 1] == ' ' || eps[p - 1] == '\t')) --p;
+        if (p > 0 && eps[p - 1] == '.') return;  // (a member: tct.Gas is the module's)
+        out.append(eps, last, at - last);
+        out += it->second;
+        last = at + n;
+    });
+    out.append(eps, last, std::string::npos);
+    return out;
+}
+
+namespace {
+
+bool triggerEditorCode(const std::vector<std::string>& lines, const ImportCodeContext& ctx, std::string& eps,
+                       std::vector<std::pair<std::string, std::string>>& modules, std::vector<std::string>& problems, Ee2ClassicTriggers* info) {
     eps.clear();
     Gen g{ctx, problems};
     g.lines = lines;
+    g.marking = info != nullptr, g.info = info;
     for (const char* key : {"&functions&", "&GlobalVar&", "&onPluginStart&", "&beforeTriggerExec&", "&afterTriggerExec&"})
         if (g.section(key) == std::string::npos) return false;
     try {
@@ -1473,11 +1712,16 @@ bool ee2TriggerEditorCode(const std::vector<std::string>& lines, const ImportCod
             eps = g.made + "\r\n// EUD Editor 2 stops its build here: a value that it cannot read\r\n";
             g.complete = false;
         }
+        eps = g.resolveUnset(eps);
+        std::vector<std::string> renamed;
+        eps = renameEudplibGlobals(eps, renamed);
+        for (const std::string& r : renamed)
+            g.problem("the global variable " + r + ": euddraft 0.10 and later refuse the old name, which eudplib now has");
     } catch (const std::bad_alloc&) {
         throw;
     } catch (...) {
         g.problem("the trigger editor's code could not be made");
-        eps = g.made;
+        eps = g.resolveUnset(g.made);
         g.complete = false;
     }
 
@@ -1487,6 +1731,308 @@ bool ee2TriggerEditorCode(const std::vector<std::string>& lines, const ImportCod
         problems.push_back(n > 1 ? p + " (" + std::to_string(n) + " times)" : p);
     }
     return g.complete;
+}
+
+std::string trimmedText(const std::string& s) {
+    const size_t a = s.find_first_not_of(" \t\r\n");
+    return a == std::string::npos ? std::string() : s.substr(a, s.find_last_not_of(" \t\r\n") - a + 1);
+}
+
+// The marked parts in `t`, in order: (kind, text); false when the marks are not as made.
+bool markedParts(const std::string& t, std::vector<std::pair<char, std::string>>& parts, std::vector<std::string>* between = nullptr) {
+    size_t last = 0;
+    for (size_t at = t.find("/*@sd:"); at != std::string::npos; at = t.find("/*@sd:", at)) {
+        if (at + 9 > t.size() || t.compare(at + 7, 2, "*/") != 0) return false;
+        const char kind = t[at + 6];
+        const size_t end = t.find("/*@sd:e*/", at + 9);
+        if (end == std::string::npos || kind == 'e') return false;
+        if (between) between->push_back(t.substr(last, at - last));
+        parts.push_back({kind, t.substr(at + 9, end - at - 9)});
+        at = last = end + 9;
+    }
+    if (between) between->push_back(t.substr(last));
+    return true;
+}
+
+}  // namespace
+
+bool ee2TriggerEditorCode(const std::vector<std::string>& lines, const ImportCodeContext& ctx, std::string& eps,
+                          std::vector<std::pair<std::string, std::string>>& modules, std::vector<std::string>& problems) {
+    return triggerEditorCode(lines, ctx, eps, modules, problems, nullptr);
+}
+
+bool ee2TriggerEditorCodeMarked(const std::vector<std::string>& lines, const ImportCodeContext& ctx, std::string& eps, Ee2ClassicTriggers& info,
+                                std::vector<std::string>& problems) {
+    info = {};
+    std::vector<std::pair<std::string, std::string>> modules;
+    std::vector<std::string> probs;  // (the same as ee2TriggerEditorCode's)
+    const bool ok = triggerEditorCode(lines, ctx, eps, modules, probs, &info);
+    if (!ok) problems.push_back("classic triggers: the code with marks could not be made, so the triggers stay in the code");
+    return ok;
+}
+
+bool ee2TriggerSet(const std::string& epsIn, const Ee2ClassicTriggers& info, ImportBlockMapper& mapper, TriggerSet& set, std::string& mainEps,
+                   int& made, std::vector<std::string>& problems, const std::string& others) {
+    made = 0;
+    const std::string kFile = "TriggerEditor";
+    const size_t n = info.triggers.size();
+    // The file's plain globals as the project's variables (each use renamed to Build's name).
+    std::string eps = epsIn;
+    std::vector<TriggerNode> globals;
+    if (const size_t head = eps.find(n ? "\nconst ClassicTriggerExecTimer0 = [" : "\nfunction ClassicTriggerExec() {"); head != std::string::npos)
+        globals = importLiftGlobals(eps, head, others + "\n" + importIdent(kFile) + "_code\n");
+    mapper.setVariables(globals);
+    const auto fail = [&](const std::string& why) { return problems.push_back("classic triggers: " + why + ", so the triggers stay in the code"), false; };
+
+    // Where each part is: the triggers' Exec functions, their Starter functions, then ClassicTriggerExec and the others.
+    std::vector<size_t> exec(n + 1), starter(n + 1);
+    size_t from = 0;
+    for (size_t i = 0; i < n; ++i) {
+        exec[i] = eps.find("\nconst ClassicTriggerExecTimer" + std::to_string(i) + " = [", from);
+        if (exec[i] == std::string::npos) return fail("trigger " + std::to_string(i + 1) + " is not in the code");
+        from = ++exec[i];
+    }
+    for (size_t i = 0; i < n; ++i) {
+        starter[i] = eps.find("\nfunction ClassicTriggerStarter" + std::to_string(i) + "() {", from);
+        if (starter[i] == std::string::npos) return fail("trigger " + std::to_string(i + 1) + " has no start");
+        from = ++starter[i];
+    }
+    starter[n] = eps.find("\nfunction ClassicTriggerExec() {", from);
+    if (starter[n] == std::string::npos) return fail("the code has no ClassicTriggerExec");
+    ++starter[n];
+    exec[n] = starter[0];  // (no classic triggers: where ClassicTriggerExec is)
+
+    // The file's level: imports, variables and functions (before the triggers), and after them the other functions.
+    std::string imports, other;
+    {
+        std::istringstream in(eps.substr(0, exec[0]));
+        for (std::string l; std::getline(in, l);) {
+            if (!l.empty() && l.back() == '\r') l.pop_back();
+            (trimmedText(l).rfind("import ", 0) == 0 ? imports : other) += l + "\n";
+        }
+    }
+    std::string waitable, start, before, cycle;
+    {
+        const std::string rest = eps.substr(starter[n]);
+        size_t i = 0;
+        while (i < rest.size()) {
+            const size_t f = rest.find("function ", i);
+            const size_t open = f == std::string::npos ? std::string::npos : rest.find('{', f);
+            const size_t endf = open == std::string::npos ? std::string::npos : importCloseOf(rest, open);
+            if (f == std::string::npos || endf == std::string::npos) {
+                if (!trimmedText(rest.substr(i)).empty()) other += rest.substr(i);
+                break;
+            }
+            if (!trimmedText(rest.substr(i, f - i)).empty()) other += rest.substr(i, f - i);
+            const std::string name = trimmedText(rest.substr(f + 9, rest.find('(', f) - f - 9));
+            const std::string inside = rest.substr(open + 1, endf - open - 2);
+            if (name == "WaitableTriggerExec") {
+                waitable = trimmedText(inside);
+            } else if (name == "onPluginStart") {
+                start = inside;
+            } else if (name == "beforeTriggerExec") {
+                const std::string call = "ClassicTriggerStarter();";
+                const size_t c = inside.find(call);
+                if (c == std::string::npos) return fail("beforeTriggerExec does not start the triggers");
+                before = inside.substr(c + call.size());
+            } else if (name == "afterTriggerExec") {
+                cycle = inside;
+            } else if (name != "ClassicTriggerExec" && name != "ClassicTriggerStarter") {
+                other += rest.substr(f, endf - f) + "\n";
+            }
+            i = endf;
+        }
+    }
+
+    TriggerNode folder = TriggerSet::newFolder(kFile);
+    std::set<std::string> names;
+    std::function<void(const TriggerNode&)> taken = [&](const TriggerNode& x) {
+        if (x.kind == TriggerNode::Kind::Trigger) names.insert(x.name);
+        for (const auto& c : x.children) taken(c);
+    };
+    taken(set.roots[0]);
+    auto unique = [&](std::string s) {
+        std::string u = s;
+        for (int k = 2; names.count(u); ++k) u = s + " (" + std::to_string(k) + ")";
+        names.insert(u);
+        return u;
+    };
+    std::vector<int> runs(n);  // the number of players each trigger runs for
+    for (const auto& list : info.order)
+        for (size_t t : list) ++runs[t];
+
+    std::string waitCode, waitExecs;  // the triggers that wait: their code stays (the timers and Exec functions)
+    std::vector<std::string> runName(n);
+    std::set<std::string> flagNames;
+    for (const TriggerNode& g : globals) flagNames.insert(g.name);
+    std::vector<TriggerNode> nodes, flags;
+    const TriggerCall always = TriggerCall::make(*TriggerDef::find("cond.always"));
+    for (size_t t = 0; t < n; ++t) {
+        const Ee2ClassicTrigger& ti = info.triggers[t];
+        const std::string execText = eps.substr(exec[t], exec[t + 1] - exec[t]);
+        const std::string startText = eps.substr(starter[t], starter[t + 1] - starter[t]);
+        std::string base = trimmedText(ti.name.substr(0, ti.name.find('\n')));
+        if (base.size() >= 2 && base.front() == '"' && base.back() == '"') base = trimmedText(base.substr(1, base.size() - 2));
+        if (base.empty()) base = "Trigger " + std::to_string(t + 1);
+        const std::string name = unique(base);
+        runName[t] = name;
+        TriggerNode node = TriggerSet::newTrigger(name);
+        node.enabled = ti.enabled;
+
+        // The conditions: each one a block when they are all joined by "&&", else all of it as one.
+        const size_t ifAt = startText.find("if(");
+        const size_t thenAt = startText.find("){\r\n        if (ClassicTriggerExecTimer");
+        if (ifAt == std::string::npos || thenAt == std::string::npos || thenAt < ifAt)
+            return fail("the start of trigger " + std::to_string(t + 1) + " is not as made");
+        const std::string condText = startText.substr(ifAt + 3, thenAt - ifAt - 3);
+        std::vector<std::pair<char, std::string>> cparts;
+        std::vector<std::string> between;
+        if (!markedParts(condText, cparts, &between)) return fail("the marks of trigger " + std::to_string(t + 1) + " are not in order");
+        bool joined = trimmedText(between.front()).empty() && trimmedText(between.back()).empty();
+        for (size_t k = 1; k + 1 < between.size(); ++k) joined = joined && trimmedText(between[k]) == "&&";
+        std::vector<TriggerCall> conds;
+        if (joined) {
+            for (const auto& [k, c] : cparts) conds.push_back(mapper.condition(replaceAll(trimmedText(c), "\r\n", "\n")));
+        } else {  // (or-joined, or other code: one epScript condition)
+            conds.push_back(ImportBlockMapper::rawCondition(replaceAll(trimmedText(ee3ClassicStripMarks(condText)), "\r\n", "\n")));
+        }
+
+        std::vector<TriggerCall> acts;
+        if (ti.waits) {  // its actions stay in the code: started as EUD Editor 2 starts them
+            waitCode += ee3ClassicStripMarks(execText);
+            waitExecs += "    ClassicTriggerExec" + std::to_string(t) + "();\n";
+            const std::string timer = "ClassicTriggerExecTimer" + std::to_string(t) + "[getcurpl()]";
+            acts.push_back(ImportBlockMapper::rawAction("if (" + timer + " == 0) {\n    " + timer + " = 1;\n    ClassicTriggerExec" + std::to_string(t) +
+                                                        "();\n}"));
+        } else {
+            std::vector<std::pair<char, std::string>> aparts;
+            if (!markedParts(execText, aparts)) return fail("the marks of trigger " + std::to_string(t + 1) + " are not in order");
+            for (const auto& [k, a] : aparts) {
+                const std::string code = trimmedText(a);
+                if (code == "PreserveTrigger();") continue;  // (a trigger that is not preserved runs once: below)
+                for (const TriggerCall& x : mapper.actions(replaceAll(code, "\r\n", "\n"))) acts.push_back(x);
+            }
+            if (!ti.preserved) {
+                if (runs[t] > 1) {  // once for each player: a flag for each player
+                    const std::string flag = importUniqueIdent(name + "_done", flagNames);
+                    for (TriggerCall& c : conds)  // (an "or" in it: its own brackets, before the flag's "and")
+                        if (c.def == "cond.raw") c.args[0] = "(" + c.args[0] + ")";
+                    TriggerNode v = TriggerSet::newVariable(flag, TriggerVariable::Kind::PerPlayer);
+                    v.comment = "1 when \"" + name + "\" ran for the player (EUD Editor 2: a trigger that is not preserved runs once)";
+                    flags.push_back(v);
+                    const TriggerDef* cd = TriggerDef::find("cond.compare");
+                    TriggerCall test = TriggerCall::make(*cd);
+                    test.args[size_t(cd->param("a"))] = flag, test.args[size_t(cd->param("cmp"))] = "==", test.args[size_t(cd->param("b"))] = "0";
+                    conds.push_back(test);
+                    const TriggerDef* sd = TriggerDef::find("act.setvar");
+                    TriggerCall set1 = TriggerCall::make(*sd);
+                    set1.args[size_t(sd->param("var"))] = flag, set1.args[size_t(sd->param("mod"))] = "SetTo", set1.args[size_t(sd->param("value"))] = "1";
+                    acts.push_back(set1);
+                } else {
+                    TriggerCall once = TriggerCall::make(*TriggerDef::find("act.once"));
+                    once.lists[0] = acts;
+                    acts = {once};
+                }
+            }
+        }
+        if (conds.empty()) conds.push_back(always);
+        node.conditions = conds, node.actions = acts;
+        nodes.push_back(node);
+        ++made;
+    }
+
+    {
+        TriggerNode code = TriggerSet::newVariable(importIdent(kFile) + "_code", TriggerVariable::Kind::Code);
+        code.comment = "EUD Editor 2's trigger editor: its imports, variables and functions, which its triggers use";
+        std::string body = imports + other;
+        if (!waitCode.empty()) body += "// The classic triggers that wait: their actions, step by step\n" + waitCode;
+        if (!waitExecs.empty()) body += "function ClassicTriggerExec() {\n" + waitExecs + "}\n";
+        if (!waitable.empty() || !waitExecs.empty()) body += "function WaitableTriggerExec() {\n    " + waitable + "\n}\n";
+        code.variable.initial = replaceAll(body, "\r\n", "\n");
+        if (!globals.empty()) {
+            TriggerNode f = TriggerSet::newFolder("Variables");
+            f.children = globals;
+            folder.children.push_back(f);
+        }
+        folder.children.push_back(code);
+    }
+    if (!flags.empty()) {  // (after the triggers, in a folder of their own)
+        TriggerNode f = TriggerSet::newFolder("Once for each player");
+        f.children = flags;
+        nodes.push_back(f);
+    }
+    for (auto& x : nodes) folder.children.push_back(x);
+    set.roots[0].children.push_back(folder);
+
+    TriggerNode r = TriggerSet::newTrigger(unique(kFile + ": each player's triggers"));
+    r.comment = "EUD Editor 2 runs the classic triggers before the map's triggers: Player 1's in their order, then Player 2's, ...";
+    if (!waitable.empty() || !waitExecs.empty())
+        r.actions.push_back(ImportBlockMapper::rawAction(std::string("EUDPlayerLoop()();\n    WaitableTriggerExec();\n") +
+                                                         (waitExecs.empty() ? "" : "    ClassicTriggerExec();\n") + "EUDEndPlayerLoop();"));
+    for (int p = 0; p < 8; ++p) {
+        TriggerCall loop = TriggerCall::make(*TriggerDef::find("act.foreachplayer"));
+        loop.args[0] = "P" + std::to_string(p + 1);
+        if (size_t(p) < info.order.size())
+            for (size_t t : info.order[size_t(p)])
+                if (info.triggers[t].enabled) {
+                    TriggerCall run = TriggerCall::make(*TriggerDef::find("act.runtrigger"));
+                    run.args[0] = runName[t];
+                    loop.lists[0].push_back(run);
+                }
+        if (!loop.lists[0].empty()) r.actions.push_back(loop);
+    }
+    if (!r.actions.empty()) set.roots[3].children.push_back(r);
+
+    // onPluginStart, the rest of beforeTriggerExec and afterTriggerExec: each of their parts (an element at the top of
+    // the section: a folder, an If, an action, ...) a trigger in its category, in their order. A part that starts with a
+    // comment (a folder's name) has it as its name.
+    const auto sectionTriggers = [&](const std::string& text, const std::string& label, int root, const std::string& first) {
+        std::vector<std::pair<char, std::string>> parts;
+        std::vector<std::string> between;
+        if (!markedParts(text, parts, &between)) parts.clear(), between = {text};
+        std::vector<std::string> codes;
+        for (size_t k = 0; k < between.size(); ++k) {
+            const std::string b = trimmedText(ee3ClassicStripMarks(between[k]));
+            if (!b.empty()) codes.push_back(b);
+            if (k < parts.size() && !trimmedText(parts[k].second).empty()) codes.push_back(trimmedText(parts[k].second));
+        }
+        // A part that declares a variable of the section (a line at its own level: a folder is no scope): it and the parts
+        // after it (which can use it) are one trigger.
+        const auto declares = [](const std::string& c) {
+            int depth = 0;
+            std::istringstream in(c);
+            for (std::string l; std::getline(in, l);) {
+                const std::string t = trimmedText(l);
+                if (depth == 0 && (t.rfind("var ", 0) == 0 || t.rfind("const ", 0) == 0 || t.rfind("static ", 0) == 0)) return true;
+                if (t.rfind("//", 0) == 0) continue;
+                for (char ch : t) depth += ch == '{' ? 1 : ch == '}' ? -1 : 0;
+            }
+            return false;
+        };
+        for (size_t k = 0; k < codes.size(); ++k)
+            if (declares(codes[k])) {
+                for (size_t j = k + 1; j < codes.size(); ++j) codes[k] += "\n" + codes[j];
+                codes.resize(k + 1);
+                break;
+            }
+        for (size_t k = 0; k < codes.size(); ++k) {
+            std::string c = replaceAll(codes[k], "\r\n", "\n"), name;
+            if (c.rfind("//", 0) == 0) name = trimmedText(c.substr(2, c.find('\n') == std::string::npos ? std::string::npos : c.find('\n') - 2));
+            TriggerNode s = TriggerSet::newTrigger(unique(name.empty() ? label + " " + std::to_string(k + 1) : name));
+            if (k == 0 && !first.empty()) s.actions.push_back(ImportBlockMapper::rawAction(first));
+            for (const TriggerCall& a : mapper.actions(c)) s.actions.push_back(a);
+            set.roots[size_t(root)].children.push_back(s);
+            ++made;
+        }
+    };
+    sectionTriggers(start, "Map start", 1, "");
+    // (EUD Editor 2 runs the rest of beforeTriggerExec with the last player in the game as the current player: For each
+    // player gives it back)
+    sectionTriggers(before, "Before the map's triggers", 3, "for (var p = 0; p < 8; p++) {\n    if (playerexist(p)) {\n        setcurpl(p);\n    }\n}");
+    sectionTriggers(cycle, "Every trigger cycle", 2, "");
+    mainEps = "// EUD Editor 2's trigger editor: its triggers are in the Triggers workspace now (Definitions / " + kFile +
+              "). Its imports stay here: this file comes before the triggers' code in the build, so that they find these modules.\r\n" + imports;
+    return true;
 }
 
 }  // namespace stardraft

@@ -138,7 +138,7 @@ void testEmpty() {
         "import punitloop as lp;\r\n"
         "import tempcustomText as tct;\r\n"
         "\r\n"
-        "var txtPtr;\r\n"
+        "var txtPtr, btnPtr, btnPos, oldCP;\r\n"
         "const trgk = $T('Artanis & safhfh');\r\n"
         "\r\n"     // GlobalVar
         "\r\n\r\n"  // AddText
@@ -231,7 +231,7 @@ void testElements() {
     expectLines(eps, {"    SetMemoryEPD(epd + 0x008 / 4, SetTo, 100);"}, "CUnit write");
     expectLines(eps, {"    SetMemory(0x58A364, (7), 7);"}, "memory");
     expectLines(eps, {"    Transmission((0), (1), \"sound\\\\a.wav\", (8), 2000, \"hi\", (4));"}, "transmission");
-    expectLines(eps, {"    // EUD Editor 2 action NoSuchAction(1): this EUD Editor 2 (0.17.8.2) has no action of that name;", "", "}"},
+    expectLines(eps, {"    // EUD Editor 2 action NoSuchAction(1): EUD Editor 2 (up to 0.18.1.7) has no action of that name;", "", "}"},
                 "unknown action, and BGM left out");
     check(hasProblem(problems, "NoSuchAction"), "problem: unknown action");
     check(hasProblem(problems, "BGMPlay"), "problem: BGM");
@@ -264,7 +264,7 @@ void testFunctions() {
                       "        BarTimer[getcurpl()] += 1;", "    }", "}"},
                 "function that waits");
     expectLines(eps, {"function WaitableTriggerExec() {", "    Bar(Barp[getcurpl()]);", "}"}, "waitable functions");
-    expectLines(eps, {"    randomize();", "    Foo(4,7);", "    if (BarTimer[getcurpl()] == 0) {", "        BarTimer[getcurpl()] = 1;",
+    expectLines(eps, {"    randomize();", "    Foo(5,7);", "    if (BarTimer[getcurpl()] == 0) {", "        BarTimer[getcurpl()] = 1;",
                       "        Barp[getcurpl()] = getcurpl();", "        Bar(Barp[getcurpl()]);", "    }"},
                 "function calls");
     check(problems.empty(), "functions: no problems");
@@ -293,6 +293,160 @@ void testClassic() {
     expectLines(eps, {"    if (playerexist(1)){", "        setcurpl(1);", "    }"}, "player 2 runs none (trigger 2 is disabled)");
     expectLines(eps, {"    if (playerexist(2)){", "        setcurpl(2);", "        ClassicTriggerStarter0();", "    }"}, "player 3 runs trigger 1");
     check(problems.empty(), "classic: no problems");
+}
+
+// The classic triggers as StarDraft triggers (ee2TriggerSet): the marked code is the code; each trigger, its blocks, the
+// run for each player in order; a trigger that waits keeps its actions in the code.
+// A folder's children, without the Variables folder that an import makes for the file's globals.
+std::vector<const TriggerNode*> kidsOf(const TriggerNode& f) {
+    std::vector<const TriggerNode*> out;
+    for (const TriggerNode& c : f.children)
+        if (!(c.kind == TriggerNode::Kind::Folder && c.name == "Variables")) out.push_back(&c);
+    return out;
+}
+// The blocks as text: each one's id and values, and the blocks inside it.
+std::string codeOf(const std::vector<TriggerCall>& calls) {
+    std::string s;
+    for (const TriggerCall& c : calls) {
+        s += c.def + "(";
+        for (const std::string& a : c.args) s += a + ";";
+        s += ")";
+        for (const auto& l : c.lists) s += "{" + codeOf(l) + "}";
+        s += "\n";
+    }
+    return s;
+}
+
+// The review's cases: "or" conditions with the once flag keep their meaning; two names give two flags; a turned-off
+// PreserveTrigger still preserves; a variable declared in a folder of a section stays with the parts that use it.
+void testTriggerSetEdges() {
+    Tree t;
+    t.rawTriggers.kids = {
+        node(24, {"5"}, {node(26, {"Or"}, {con("Always", "None"), con("Never", "None")}), node(27, {}, {act("Victory", "None")})}),
+        node(24, {"5"}, {node(26, {"And"}, {}), node(27, {}, {act("Defeat", "None")})}),
+        node(24, {"5"}, {node(26, {"And"}, {}), node(27, {}, {act("Draw", "None"), act("PreserveTrigger", "None", true)})}),
+    };
+    t.start.kids = {node(21, {"Init"}, {node(23, {"var hp = 500;"})}), act("Victory", "None")};
+    std::vector<std::string> problems;
+    run(t, problems);
+    ImportCodeContext ctx;
+    std::string marked;
+    Ee2ClassicTriggers info;
+    check(ee2TriggerEditorCodeMarked(t.lines(), ctx, marked, info, problems), "edges: the marked code is made");
+    check(info.triggers.size() == 3 && info.triggers[2].preserved, "edges: a turned-off PreserveTrigger preserves");
+    TriggerMapInfo map;
+    ImportBlockMapper mapper(map, {});
+    TriggerSet set;
+    std::string mainEps;
+    int made = 0;
+    std::vector<std::string> probs;
+    check(ee2TriggerSet(marked, info, mapper, set, mainEps, made, probs), "edges: the triggers are made");
+    const auto f = kidsOf(set.roots[0].children[0]);
+    check(f.size() >= 4 && f[1]->conditions.size() == 2 && f[1]->conditions[0].def == "cond.raw" && f[1]->conditions[0].args[0].front() == '(',
+          "edges: the \"or\" conditions in brackets, then the flag");
+    const TriggerNode& flags = *f.back();
+    check(flags.children.size() == 2 && flags.children[0].name != flags.children[1].name, "edges: two flags, two names");
+    check(set.roots[1].children.size() == 2 && codeOf(set.roots[1].children[1].actions).find("hp = 500") != std::string::npos &&
+              codeOf(set.roots[1].children[1].actions).find("act.victory") != std::string::npos,
+          "edges: the folder that declares hp and the part after it are one trigger");
+    std::vector<TriggerIssue> issues;
+    set.generate(map, issues);
+    int errors = 0;
+    for (const TriggerIssue& i : issues)
+        if (i.level == TriggerIssue::Level::Error) ++errors, std::printf("    %s\n", i.message.c_str());
+    check(errors == 0, "edges: no errors");
+}
+
+// A trigger editor with no classic triggers: each part of its sections is a trigger (a folder's name as its name).
+void testSectionTriggers() {
+    Tree t;
+    t.after.kids = {node(21, {"Economy"}, {act("Victory", "None")}), act("Defeat", "None")};
+    std::vector<std::string> problems;
+    const std::string eps = run(t, problems);
+    ImportCodeContext ctx;
+    std::string marked;
+    Ee2ClassicTriggers info;
+    check(ee2TriggerEditorCodeMarked(t.lines(), ctx, marked, info, problems), "sections: the marked code is made");
+    check(ee3ClassicStripMarks(marked) == eps, "sections: without its marks it is the code");
+    TriggerMapInfo map;
+    ImportBlockMapper mapper(map, {});
+    TriggerSet set;
+    std::string mainEps;
+    int made = 0;
+    std::vector<std::string> probs;
+    check(ee2TriggerSet(marked, info, mapper, set, mainEps, made, probs), "sections: the triggers are made");
+    const auto& cycle = set.roots[2].children;
+    check(cycle.size() == 2 && cycle[0].name == "Economy" && cycle[1].name == "Every trigger cycle 2", "sections: two parts, the folder's by its name");
+    check(cycle.size() == 2 && codeOf(cycle[1].actions).find("act.defeat") != std::string::npos, "sections: the second part's code (Defeat as a block)");
+    check(set.roots[3].children.empty(), "sections: no classic triggers to run");
+}
+
+void testTriggerSet() {
+    Tree t;
+    t.rawTriggers.kids = {
+        node(24, {"5"}, {node(26, {"And"}, {con("Always", "None")}), node(27, {}, {act("Victory", "None")})}),
+        node(24, {"1"}, {node(26, {"And"}, {con("Always", "None")}), node(27, {}, {act("Victory", "None"), node(20, {"3"}), act("PreserveTrigger", "None")})}),
+        node(24, {"1"}, {node(26, {"And"}, {}), node(27, {}, {act("Defeat", "None"), act("PreserveTrigger", "None")})}),
+        node(24, {"1"}, {node(26, {"And"}, {}), node(27, {}, {})}),
+    };
+    t.rawTriggers.kids[3].disabled = true;
+    std::vector<std::string> problems;
+    const std::string eps = run(t, problems);
+    ImportCodeContext ctx;
+    std::string marked;
+    Ee2ClassicTriggers info;
+    check(ee2TriggerEditorCodeMarked(t.lines(), ctx, marked, info, problems), "set: the marked code is made");
+    check(ee3ClassicStripMarks(marked) == eps, "set: without its marks it is the code");
+    check(marked.find("/*@sd:c*/") != std::string::npos && marked.find("/*@sd:a*/") != std::string::npos, "set: the code has marks");
+    check(info.triggers.size() == 4 && !info.triggers[0].preserved && !info.triggers[0].waits && info.triggers[1].waits && info.triggers[2].preserved &&
+              !info.triggers[3].enabled,
+          "set: what each trigger is");
+    TriggerMapInfo map;
+    ImportBlockMapper mapper(map, {});
+    TriggerSet set;
+    std::string mainEps;
+    int made = 0;
+    std::vector<std::string> probs;
+    check(ee2TriggerSet(marked, info, mapper, set, mainEps, made, probs), "set: the triggers are made");
+    check(made == 5 && probs.empty(), "set: four triggers and onPluginStart's one, no problems");
+    check(set.roots[1].children.size() == 1 && set.roots[1].children[0].actions.size() == 1 &&
+              set.roots[1].children[0].actions[0].def == "act.randomize",
+          "set: On map start: onPluginStart's code");
+    check(mainEps.find("import punitloop as lp;") != std::string::npos && mainEps.find("function") == std::string::npos, "set: the file keeps its imports");
+    const TriggerNode* folder = set.roots[0].children.empty() ? nullptr : &set.roots[0].children[0];
+    const auto kids = folder ? kidsOf(*folder) : std::vector<const TriggerNode*>();
+    check(folder && folder->name == "TriggerEditor" && kids.size() == 6, "set: Definitions / TriggerEditor: code, 4 triggers, flags");
+    if (!folder || kids.size() != 6) return;
+    check(folder->children[0].name == "Variables" && !folder->children[0].children.empty() && folder->children[0].children[0].name == "txtPtr",
+          "set: the file's plain globals are variables");
+    const TriggerNode& code = *kids[0];
+    check(code.kind == TriggerNode::Kind::Variable && code.variable.kind == TriggerVariable::Kind::Code &&
+              code.variable.initial.find("function ClassicTriggerExec1()") != std::string::npos &&
+              code.variable.initial.find("function ClassicTriggerExec0()") == std::string::npos,
+          "set: the code keeps only the waiting trigger's actions");
+    const TriggerNode& t1 = *kids[1];
+    check(t1.name == "Trigger 1" && t1.conditions.size() == 2 && t1.conditions[0].def == "cond.always" && t1.conditions[1].def == "cond.compare",
+          "set: trigger 1: its condition, then its flag");
+    check(t1.actions.size() == 2 && t1.actions[0].def != "act.raw" && t1.actions[1].def == "act.setvar", "set: trigger 1: Victory is a block, then the flag");
+    const TriggerNode& t2 = *kids[2];
+    check(t2.actions.size() == 1 && t2.actions[0].def == "act.raw" && t2.actions[0].args[0].find("ClassicTriggerExec1();") != std::string::npos,
+          "set: trigger 2 waits: it starts its actions in the code");
+    const TriggerNode& t3 = *kids[3];
+    check(t3.conditions.size() == 1 && t3.conditions[0].def == "cond.always" && t3.actions.size() == 1 && t3.actions[0].def != "act.raw",
+          "set: trigger 3 is preserved: no flag, Defeat without PreserveTrigger");
+    check(!kids[4]->enabled, "set: trigger 4 is off");
+    check(kids[5]->kind == TriggerNode::Kind::Folder && kids[5]->children.size() == 1, "set: the flags' folder");
+    const TriggerNode* runs = set.roots[3].children.empty() ? nullptr : &set.roots[3].children[0];
+    check(runs && runs->actions.size() == 3 && runs->actions[0].def == "act.raw" && runs->actions[1].def == "act.foreachplayer" &&
+              runs->actions[1].args[0] == "P1" && runs->actions[1].lists[0].size() == 3 && runs->actions[2].args[0] == "P3" &&
+              runs->actions[2].lists[0].size() == 1,
+          "set: Before the map's triggers: the waits, then Player 1's three triggers, then Player 3's one");
+    std::vector<TriggerIssue> issues;
+    set.generate(map, issues);
+    int errors = 0;
+    for (const TriggerIssue& i : issues)
+        if (i.level == TriggerIssue::Level::Error) ++errors, std::printf("    %s\n", i.message.c_str());
+    check(errors == 0, "set: the triggers have no errors");
 }
 
 // Parts that need data outside the trigger editor's section: a comment, and a problem each.
@@ -556,7 +710,102 @@ void testUnsetUsedValue() {
     check(hasProblem(problems, "its value Upgrade is not set"), "unset used value: reported");
 }
 
+void testLaterActions() {
+    // Actions that EUD Editor 2 0.18.1.7 added (projects saved by it use them): code, not a comment.
+    Tree t;
+    t.functions.kids = {node(16, {vals({"Foo", "False"})}, {node(17, {}, {}), node(18, {}, {
+        act("SetVariableToNewUnitEPD", vals({"brush", "UnitBrush", "Location", "PlayerID"})),
+        act("DisplayTextAll", vals({"\"hi\""}))})})};
+    std::vector<std::string> problems;
+    const std::string eps = run(t, problems);
+    check(eps.find("brush = cunitepdread_epd(EPD(0x628438))[[1]]; CreateUnit(1, (UnitBrush), (Location), (PlayerID))") != std::string::npos,
+          "0.18.1.7 action: SetVariableToNewUnitEPD is code");
+    check(eps.find("DisplayTextAll(\"hi\")") != std::string::npos, "0.18.1.7 action: DisplayTextAll is code");
+    check(problems.empty(), "0.18.1.7 actions: no problems (" + std::to_string(problems.size()) + ")");
+}
+
+void testLocationNumbers() {
+    // A location number is written as it is: eudplib's locations are 1-based, as EUD Editor 2 0.18 writes them.
+    Tree t;
+    t.functions.kids = {node(16, {vals({"Foo", "False"})}, {node(17, {}, {}), node(18, {}, {
+        act("MoveLocation", vals({"55", "0", "P1", "7"}))})})};
+    std::vector<std::string> problems;
+    const std::string eps = run(t, problems);
+    check(eps.find("MoveLocation((55), (0), (P1), (7))") != std::string::npos, "location numbers: written as they are");
+}
+
+void testEudplibGlobals() {
+    // A global variable named as an eudplib name (Gas): euddraft 0.11 refuses it, so it is renamed everywhere in the code,
+    // but not in strings, comments, members or other names; a parameter or a local of that name stays.
+    std::vector<std::string> renamed;
+    const std::string in = "var a, Gas = f(1, 2), Ore;\nconst Score = [0, 0];\nfunction g(Upgrade) { var Image = Gas + Ore; Score[1] = tct.Gas;\n"
+                           "  // Gas here\n  DisplayText(\"Gas\"); Gas_ = 1; GasX = 2; }\nvar Gas_;\n";
+    const std::string out = renameEudplibGlobals(in, renamed);
+    const std::string want = "var a, Gas_2 = f(1, 2), Ore_;\nconst Score_ = [0, 0];\nfunction g(Upgrade) { var Image = Gas_2 + Ore_; Score_[1] = tct.Gas;\n"
+                             "  // Gas here\n  DisplayText(\"Gas\"); Gas_ = 1; GasX = 2; }\nvar Gas_;\n";
+    check(out == want, "eudplib globals: renamed\n" + out);
+    check(renamed.size() == 3 && renamed[0] == "Gas is renamed Gas_2", "eudplib globals: each rename is said (" + std::to_string(renamed.size()) + ")");
+    std::vector<std::string> none;
+    check(renameEudplibGlobals("function f() { var Gas = 1; }\n", none) == "function f() { var Gas = 1; }\n" && none.empty(),
+          "eudplib globals: a local keeps its name");
+}
+
+void testPlayerName() {
+    // A player that is a variable's name (const PlayerID = getcurpl()): the name, not the value's index.
+    Tree t;
+    t.functions.kids = {node(16, {vals({"Foo", "False"})}, {node(17, {}, {}), node(18, {}, {
+        act("SetSupply", vals({"PlayerID", "1", "2", "limit * 2", "0"}))})})};
+    std::vector<std::string> problems;
+    const std::string eps = run(t, problems);
+    check(eps.find("SetMemoryEPD(EPD(0x582144) + (1) * 36 + (2) * 12 + (PlayerID), (7), limit * 2)") != std::string::npos,
+          "player name: written as it is\n" + eps.substr(eps.find("function Foo() {")));
+}
+
+void testChatWrite() {
+    // ChatWrite calls a function that no customText has: a comment, reported.
+    Tree t;
+    t.functions.kids = {node(16, {vals({"Foo", "False"})}, {node(17, {}, {}), node(18, {}, {act("ChatWrite", vals({"11", "\"hi\""}))})})};
+    std::vector<std::string> problems;
+    const std::string eps = run(t, problems);
+    check(eps.find("tct.chatwrite") == std::string::npos && eps.find("// EUD Editor 2 action ChatWrite") != std::string::npos &&
+              hasProblem(problems, "no chatwrite"),
+          "ChatWrite: a comment, reported");
+}
+
+void testConditionsThatDoNotBuild() {
+    // A condition left out (BGM) or with no eudplib function (Briefing) is false in its if, so the if still builds; an
+    // action whose code has a place none of its values fills (SetUnitHitpointsEPD's $Number$) is a comment. All reported.
+    Tree t;
+    t.functions.kids = {node(16, {vals({"Foo", "False"})}, {node(17, {}, {}), node(18, {}, {
+        node(1, {}, {node(3, {"And"}, {con("CurrentBGM", vals({"0", "0"}))}), node(5, {}, {act("RawCode", "a();")})}),
+        node(1, {}, {node(3, {"And"}, {con("Briefing", "None")}), node(5, {}, {act("RawCode", "b();")})}),
+        act("SetUnitHitpointsEPD", vals({"u", "5"}))})})};
+    std::vector<std::string> problems;
+    const std::string eps = run(t, problems);
+    check(eps.find("left out */ 0") != std::string::npos && eps.find("Briefing condition") != std::string::npos &&
+              eps.find("Briefing()") == std::string::npos,
+          "conditions that do not build: false in the if\n" + eps.substr(eps.find("function Foo() {")));
+    check(eps.find("$Number$") == std::string::npos && hasProblem(problems, "a value Number that the action does not have"),
+          "an unfilled code place: a comment, reported");
+}
+
+void testValueNamesAParameter() {
+    // A value that holds its kind's name and is also a parameter of the function (Corona TD: upgradePerk(Upgrade, Number)):
+    // it names that parameter, so the code is written as EUD Editor 2 writes it, with no problem.
+    Tree t;
+    t.functions.kids = {node(16, {vals({"upgradePerk", "False"})},
+                             {node(17, {}, {act("CreateVariableWithNoini", vals({"Upgrade", "0"})), act("CreateVariableWithNoini", vals({"Count", "0"}))}),
+                              node(18, {}, {act("SetUpgrade", vals({"0", "Upgrade", "0", "Count", "0"}))})})};
+    std::vector<std::string> problems;
+    const std::string eps = run(t, problems);
+    check(eps.find("SetMemoryEPD(") != std::string::npos || eps.find("bwrite(") != std::string::npos, "value names a parameter: the code is written");
+    check(eps.find("// EUD Editor 2 action SetUpgrade") == std::string::npos, "value names a parameter: no comment");
+    check(eps.find('\x01') == std::string::npos, "value names a parameter: no mark is left");
+    check(problems.empty(), "value names a parameter: no problems (" + std::to_string(problems.size()) + ")");
+}
+
 int main(int argc, char** argv) {
+    std::setvbuf(stdout, nullptr, _IONBF, 0);  // (a failure shows also when a later check stops the program)
     std::filesystem::path samples, out;
     if (argc > 3) out = argv[3];
     if (argc > 2) samples = argv[2];
@@ -569,7 +818,17 @@ int main(int argc, char** argv) {
     testFunctions();
     testUnusedValues();
     testUnsetUsedValue();
+    testLaterActions();
+    testValueNamesAParameter();
+    testLocationNumbers();
+    testEudplibGlobals();
+    testPlayerName();
+    testChatWrite();
+    testConditionsThatDoNotBuild();
     testClassic();
+    testTriggerSet();
+    testSectionTriggers();
+    testTriggerSetEdges();
     testLeftOut();
     testWithData();
     testBadInput();

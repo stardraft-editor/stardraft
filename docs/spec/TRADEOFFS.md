@@ -98,8 +98,10 @@ on more than one area.
   one; a scenario that was not edited writes back byte for byte, and unknown sections stay (formats.md).
 - TRD-37: **`triggers.json` is the source.** The generated epScript is never read back; unknown blocks are kept, and a
   newer or invalid file is never saved over (triggers.md).
-- TRD-38: **Imports write epScript, not blocks.** A project from EUD Editor 2 or 3 becomes the epScript that its old
-  editor's build would write, with the problems reported (triggers.md).
+- TRD-38: **Imports make triggers and blocks, with epScript where no block is the same.** A project's classic
+  triggers from EUD Editor 2 and 3 (and EUD Editor 2's section code, part by part) become the project's triggers: a
+  block where the block's code is the same call, else an epScript block with the code that its old editor's build
+  would write; the old order stays. The problems are reported (triggers.md).
 - TRD-39: **A project's .dat edits are whole .dat files.** Build turns the differences into masked memory writes at map
   start, in address order, so the output is the same each time (data-editor.md).
 - TRD-40: **Build uses StarDraft's own euddraft.** One folder for each version; other editors' copies are not used.

@@ -185,9 +185,11 @@ bool triggerVariableUses(const TriggerVariable& v, const TriggerObjectRef& o) {
     }
     if (o.kind == TriggerObjectRef::Kind::Variable) {  // (its size or its default value made from a constant; a text's value is words)
         std::string initial = v.initial;
+        if (v.kind == TriggerVariable::Kind::Code) return !o.name.empty() && replaceVariable("Code", initial, o.name, o.name) > 0;
         return !o.name.empty() && (v.sizeConstant == o.name || (v.kind != TriggerVariable::Kind::Text && replaceIdent(initial, o.name, o.name) > 0));
     }
     if (o.kind == TriggerObjectRef::Kind::Trigger) return false;
+    if (v.kind == TriggerVariable::Kind::Code) return o.kind == TriggerObjectRef::Kind::Location && o.location >= 0 && epScriptUsesLocation(v.initial, o.location + 1, o.name);
     const bool unitType = o.kind == TriggerObjectRef::Kind::UnitType;
     if (v.kind == TriggerVariable::Kind::Card) return unitType && o.unitType >= 0 && std::find(v.playerValues.begin(), v.playerValues.end(), std::to_string(o.unitType)) != v.playerValues.end();
     if (v.holds != (unitType ? "UnitType" : "Location") || (unitType ? o.unitType : o.location) < 0) return false;
@@ -291,6 +293,7 @@ int moveTriggerLocations(TriggerSet& set, const std::map<int, int>& to) {
     };
     std::function<void(TriggerNode&)> walk = [&](TriggerNode& n) {
         if (n.kind == TriggerNode::Kind::Trigger) return calls(n.line), calls(n.conditions), calls(n.actions);
+        if (n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Code) code(n.variable.initial);
         if (n.kind == TriggerNode::Kind::Variable && n.variable.holds == "Location") {
             for (std::string& v : n.variable.playerValues) value(v);
             if (n.variable.kind != TriggerVariable::Kind::PerPlayer) value(n.variable.initial);

@@ -261,6 +261,17 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-103: The result lists what came in and what did not, with the reason. A part that the user left out is listed as "not selected".
 - PRJ-104: The import is marked "Experimental" on each step. The first step says that the old project does not change and
   has Report feedback.
+- PRJ-104a: EUD Editor 2's extra .eds text (`extraedssetting`) is all its lines, up to `extramainsettings` or the end of
+  the plugin settings, as EUD Editor 2 reads it. Its sections become plugins or scripts. The lines of `extramainsettings`
+  go into [main]; a line for a setting that the project sets itself (input, output, debug) is reported, not added.
+- PRJ-104b: The map's own unit, weapon, upgrade and technology values (its settings sections, as in PRJ-85) go into the
+  project's .dat values, and the map's settings get the game's values in their place: each value is in one place, and
+  the Data workspace shows the value that the game uses. Where the old project also changes a value, the value is the
+  one its build gave: EUD Editor 2 adds its change to the map's value (its writes are Add and Subtract; a Subtract
+  stops at 0); EUD Editor 3's value stays (it sets its values). A unit type that the map places (or a subunit of one)
+  keeps its hit points and shields in the map too: the game makes those units before the .dat edits run. A map with
+  files that StarDraft cannot read back (a protected map) is not written: it keeps its values, and the report says so.
+  `tools/import_data_check.py` applies the map's settings, then EUD Editor 2's writes.
 
 ## Invariants
 

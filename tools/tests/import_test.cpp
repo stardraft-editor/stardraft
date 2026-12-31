@@ -348,6 +348,27 @@ static void e2sTest(const GameData& data, const char* map, const fs::path& dir) 
     CHECK(pr.plugin("unlimiter") && pr.sectionLines("freeze") == std::vector<std::string>{"freeze : 0"} && pr.plugin("eudTurbo"), "e2s: the plugins (EUD Turbo kept) and the extra .eds text");
     CHECK(!has(rep.notImported, "button sets"), "e2s: the button sets come in now");
 
+    // The extra .eds text over several lines (EUD Editor 2 saves it as typed), then extra [main] settings.
+    {
+        std::string multi = readFile(dir / "Old.e2s");
+        const std::string one = "extraedssetting : [freeze]##freeze : 0\r\n";
+        multi.replace(multi.find(one), one.size(),
+                      "extraedssetting : [MSQC]\r\nKeyDown(W); NotTyping : inputUp, 1\r\nMouse ; NotTyping :  1\r\n\r\n"
+                      "extramainsettings : objFieldN: 8\r\noutput: other.scx\r\n");
+        writeFile(dir / "Multi" / "Old.e2s", multi);
+        ImportScan sm;
+        EudProject pm;
+        ImportReport rm;
+        CHECK(scanImport(dir / "Multi" / "Old.e2s", data, sm, err) && importProject(sm, defaultChoices(sm), dir, "FromE2sMulti", data, pm, rm, err),
+              ("e2s multi-line: the import " + err).c_str());
+        const std::vector<std::string> msqc = {"KeyDown(W); NotTyping : inputUp, 1", "Mouse ; NotTyping :  1"};
+        CHECK(pm.sectionLines("MSQC") == msqc, "e2s multi-line: every line of the extra .eds text");
+        const auto& mainLines = pm.sections().front().lines;
+        CHECK(std::find(mainLines.begin(), mainLines.end(), "objFieldN: 8") != mainLines.end() &&
+                  std::find(mainLines.begin(), mainLines.end(), "output: other.scx") == mainLines.end() && has(rm.notImported, "output: other.scx"),
+              "e2s multi-line: the extra [main] settings (output is the project's own)");
+    }
+
     // The trigger editor's code from EUD Editor 2's build folder (TriggerEditor.eps beside the .e2s).
     writeFile(dir / "Trig" / "Old.e2s", readFile(dir / "Old.e2s").replace(readFile(dir / "Old.e2s").find("S_TriggerEditorSET\r\nE_"), 22,
                                                                           "S_TriggerEditorSET\r\nType:0\r\nType:1\r\nType:2\r\nType:3\r\nType:4\r\nType:5\r\nType:6\r\nType:7\r\nE_"));
@@ -389,14 +410,16 @@ static void e2sNativeTest(const GameData& data, const char* map, const fs::path&
     ImportReport rep;
     const bool ok = importProject(scan, defaultChoices(scan), dir, "FromNative", data, pr, rep, err);
     const auto names = pr.scripts();
+    // (the code is the project's triggers now, TRG-106f: TriggerEditor.eps keeps the imports)
     CHECK(ok && std::find(names.begin(), names.end(), "triggers/TriggerEditor.eps") != names.end() &&
-              readFile(pr.folder() / "triggers" / "TriggerEditor.eps").find("// from the trigger editor") != std::string::npos,
+              (readFile(pr.folder() / "triggers" / "TriggerEditor.eps") + readFile(pr.folder() / "triggers.json")).find("from the trigger editor") !=
+                  std::string::npos,
           ("e2s native: TriggerEditor.eps, made from the tree, is the project's script " + err).c_str());
     CHECK(ok && std::find(names.begin(), names.end(), "triggers/tempcustomText.py") == names.end() &&
-              readFile(pr.folder() / "triggers" / "tempcustomText.py").find("from eudplib.memio.rwcommon import br1, bw1") != std::string::npos &&
+              readFile(pr.folder() / "triggers" / "tempcustomText.py").find("customText 0.5.2") != std::string::npos &&
               fs::exists(pr.folder() / "triggers" / "punitloop.py") &&
               !fs::exists(pr.folder() / "scripts" / "TriggerEditor.eps"),
-          "e2s native: its modules beside it (not sections), with the new eudplib places");
+          "e2s native: its modules beside it (not sections), customText 0.5.2 (it builds with euddraft 0.11)");
 }
 
 static void edsTest(const GameData& data, const char* map, const fs::path& dir) {

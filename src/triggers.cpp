@@ -524,6 +524,13 @@ std::string listKey(const std::string& title) {
 }
 }  // namespace
 
+int exprFunctionValues(const std::string& name) {
+    static const std::map<std::string, int> n = {{"EPD", 1},       {"bread", 1},     {"wread", 1},  {"dwread", 1}, {"dwread_epd", 1}, {"dwrand", 0},
+                                                 {"rand", 0},      {"bitlshift", 2}, {"bitrshift", 2}, {"bitand", 2}, {"bitor", 2},     {"bitxor", 2}};
+    const auto it = n.find(name);
+    return it == n.end() ? -1 : it->second;
+}
+
 int triggerPlaceholders(const std::string& text) {
     int n = 0;
     for (size_t i = 0; i + 1 < text.size(); ++i) {
@@ -826,6 +833,7 @@ const char* TriggerVariable::kindLabel(Kind k) {
     case Kind::Menu: return "text menu";
     case Kind::Card: return "command card";
     case Kind::Effect: return "effect";
+    case Kind::Code: return "epScript code";
     }
     return "number";
 }
@@ -953,6 +961,31 @@ struct ExprParser {
             out = {"GetTBLAddr(" + n.code + ")"};
             return true;
         }
+        // eudplib's functions, for EUD maps (Build writes them as they are): EPD(address) (an address as eudplib counts it:
+        // (address - 0x58A364) / 4); bread, wread, dwread(address) and dwread_epd(epd) (the byte, 2 bytes or 4 bytes
+        // there); dwrand() and rand() (a random number, the same on each computer); bitlshift, bitrshift, bitand, bitor,
+        // bitxor(a, b).
+        if (const int n = exprFunctionValues(name); n >= 0 && !vars.count(name)) {
+            ws();
+            if (i >= t.size() || t[i] != '(') return fail(name + " needs ( )");
+            ++i;
+            std::string code = name + "(";
+            for (int k = 0; k < n; ++k) {
+                if (k) {
+                    ws();
+                    if (i >= t.size() || t[i] != ',') return fail(name + " needs " + std::to_string(n) + " values");
+                    ++i, code += ", ";
+                }
+                Val a;
+                if (!expr(a)) return false;
+                code += a.code;
+            }
+            ws();
+            if (i >= t.size() || t[i] != ')') return fail("A ) is missing");
+            ++i;
+            out = {code + ")"};
+            return true;
+        }
         // A player property: P1.ore, P2.gas, P3.killScore (the names of the player's properties; ore for minerals).
         if (name.size() == 2 && (name[0] == 'P' || name[0] == 'p') && name[1] >= '1' && name[1] <= '8' && i < t.size() && t[i] == '.') {
             ++i;
@@ -1031,6 +1064,7 @@ struct ExprParser {
         case TriggerVariable::Kind::UnitGroup: return fail(name + " is a unit group, not a number");
         case TriggerVariable::Kind::Menu: return fail(name + " is a text menu, not a number");
         case TriggerVariable::Kind::Card: return fail(name + " is a command card, not a number");
+        case TriggerVariable::Kind::Code: return fail(name + " is epScript code, not a number");
         case TriggerVariable::Kind::Text:
             if (v.holds == "Text") return fail(name + " is a text parameter. Use it in a text, as {" + name + "}");
             if (!v.holds.empty()) return fail(name + " says which property. Select it where a block asks for the property");
@@ -1136,7 +1170,7 @@ TriggerExprResult triggerExpression(const std::string& text, const std::map<std:
 // --- The set and its file ------------------------------------------------------------------------------------------
 
 TriggerSet::TriggerSet() {
-    for (const char* n : {"Definitions", "On map start", "On every trigger cycle"}) {
+    for (const char* n : {"Definitions", "On map start", "On every trigger cycle", "Before the map's triggers"}) {
         TriggerNode c;
         c.kind = TriggerNode::Kind::Category;
         c.name = n;
@@ -1313,6 +1347,7 @@ const char* varKindName(TriggerVariable::Kind k) {
     case TriggerVariable::Kind::Menu: return "menu";
     case TriggerVariable::Kind::Card: return "card";
     case TriggerVariable::Kind::Effect: return "effect";
+    case TriggerVariable::Kind::Code: return "code";
     default: return "number";
     }
 }
@@ -1328,6 +1363,7 @@ TriggerVariable::Kind varKindOf(const std::string& s) {
     if (s == "menu") return TriggerVariable::Kind::Menu;
     if (s == "card") return TriggerVariable::Kind::Card;
     if (s == "effect") return TriggerVariable::Kind::Effect;
+    if (s == "code") return TriggerVariable::Kind::Code;
     return TriggerVariable::Kind::Number;
 }
 
@@ -1378,7 +1414,7 @@ void writeCalls(std::ostringstream& o, const std::vector<TriggerCall>& calls, co
     o << (calls.empty() ? "]" : "\n" + pad + "]");
 }
 
-const char* const kCategoryIds[3] = {"definitions", "map_start", "trigger_cycle"};
+const char* const kCategoryIds[TriggerSet::kCategories] = {"definitions", "map_start", "trigger_cycle", "before_triggers"};
 
 void writeNode(std::ostringstream& o, const TriggerNode& n, const std::string& pad, const char* id = nullptr) {
     o << pad << "{\"kind\": \"" << (n.isButton() ? "button" : n.isLine() ? "line" : kindName(n.kind)) << "\"";
@@ -1737,7 +1773,7 @@ bool TriggerSet::load(const fs::path& file, std::string& error) {
                 // By id (version 3), else by name (and the third's first name).
                 const std::string id = c.str("id");
                 int at = -1;
-                for (int i = 0; i < 3; ++i)
+                for (int i = 0; i < kCategories; ++i)
                     if (id == kCategoryIds[i] || (id.empty() && (n.name == roots[size_t(i)].name || (i == 2 && n.name == "On every frame")))) at = i;
                 if (at >= 0) roots[size_t(at)].children = std::move(n.children), roots[size_t(at)].extra = n.extra;
             }
@@ -1776,6 +1812,9 @@ static bool publishOnce(const TriggerSet& set) {
     gOwnBlocks.now = std::move(next);
     return changed;
 }
+
+TriggerSet::KeepOwnBlocks::KeepOwnBlocks() : was(gOwnBlocks.now) {}
+TriggerSet::KeepOwnBlocks::~KeepOwnBlocks() { gOwnBlocks.now = was; }
 
 bool TriggerSet::publishBlocks() const {
     // Again while something changed: a block's cost counts the blocks that it uses, which can come after it.
@@ -1945,11 +1984,13 @@ std::map<std::string, const TriggerNode*> TriggerSet::variablesIn(const TriggerN
 
 int TriggerSet::formatVersion() const {
     bool timer = false, params = false, typed = false, units = false, items = false, menus = false, effects = false;
+    bool code = roots.size() > 3 && (!roots[3].children.empty() || !roots[3].extra.empty());
     static const std::set<std::string> old = {"Number", "Player", "UnitType", "Location", "UnitRef"};
     const std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& n) {
         for (const auto& p : n.params) params |= !old.count(paramType(p));
         timer |= n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Timer;
         effects |= n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Effect;
+        code |= n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Code;
         units |= n.kind == TriggerNode::Kind::Variable && n.variable.unitEachPlayer;
         menus |= n.isMenu() || n.isCard();
         items |= n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Array && !n.variable.playerValues.empty();
@@ -1967,7 +2008,7 @@ int TriggerSet::formatVersion() const {
             menus |= c.def == "act.menushow" || c.def == "act.menuhide" || c.def == "cond.menuopen" || c.def.rfind("act.card", 0) == 0 || c.def == "cond.cardopen" || c.def == "act.loctarget" || c.def == "val.targetx" || c.def == "val.targety" || c.def == "act.textfx" || c.def == "act.textfxhide";
         });
     }
-    return effects ? kFormatVersion : menus ? 10 : items ? 9 : units ? 8 : typed ? 7 : params ? 6 : timer ? 5 : 4;
+    return code ? kFormatVersion : effects ? 11 : menus ? 10 : items ? 9 : units ? 8 : typed ? 7 : params ? 6 : timer ? 5 : 4;
 }
 
 std::string TriggerSet::text() const {
@@ -1984,8 +2025,9 @@ std::string TriggerSet::text() const {
     std::ostringstream o;
     o << "{\"format\": \"stardraft-triggers\", \"version\": " << formatVersion() << ",\n\"categories\": [\n";
     for (size_t i = 0; i < roots.size(); ++i) {
+        if (i == 3 && roots[i].children.empty() && roots[i].extra.empty()) continue;  // (Before the map's triggers: only when used)
         if (i) o << ",\n";
-        writeNode(o, roots[i], "", i < 3 ? kCategoryIds[i] : nullptr);
+        writeNode(o, roots[i], "", i < size_t(kCategories) ? kCategoryIds[i] : nullptr);
     }
     o << "\n]}\n";
     return o.str();
@@ -2276,7 +2318,8 @@ int TriggerSet::renameVariable(const std::string& fromRef, const std::string& to
     std::function<void(TriggerNode&)> walk = [&](TriggerNode& node) {
         if (node.kind == TriggerNode::Kind::Variable && node.name == from) node.name = to;
         if (node.kind == TriggerNode::Kind::Variable && node.variable.sizeConstant == from) node.variable.sizeConstant = to, ++n;
-        if (node.kind == TriggerNode::Kind::Variable) n += replaceIdent(node.variable.initial, from, to);  // a default value made from a constant
+        if (node.kind == TriggerNode::Kind::Variable) // a default value made from a constant, or the epScript of a code item
+            n += node.variable.kind == TriggerVariable::Kind::Code ? replaceVariable("Code", node.variable.initial, from, to) : replaceIdent(node.variable.initial, from, to);
         calls(node.line), calls(node.conditions), calls(node.actions);
         for (auto& c : node.children) walk(c);
     };

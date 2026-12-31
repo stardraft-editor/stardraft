@@ -178,8 +178,10 @@ Users:
 
 ### EUD blocks: model and file
 
-- TRG-34: The trigger set has three fixed categories in this order: Definitions, On map start, On every trigger
-  cycle. They hold folders, triggers and (in Definitions) variables. A category cannot be moved, renamed or deleted.
+- TRG-34: The trigger set has four fixed categories in this order: Definitions, On map start, On every trigger
+  cycle, Before the map's triggers. They hold folders, triggers and (in Definitions) variables. A category cannot be
+  moved, renamed or deleted. The file and the tree have Before the map's triggers only when it holds something: an
+  import from EUD Editor 2 or 3 puts triggers there.
 - TRG-175: A category or folder of the tree that the user closed stays closed when the tree changes (an item added,
   deleted, moved or changed), until the user opens it; the selected item's folders open. Another project's tree is open.
 - TRG-35: A new trigger has the condition Always and no actions.
@@ -235,10 +237,14 @@ Users:
 - TRG-42: Unit types are saved by id (groups 229-232 are Any unit, Men, Buildings, Factories). Locations are saved by
   number (1-255, Anywhere 64). Names in older files are changed to ids when the file opens (`upgradeNames`).
 - TRG-43: `triggers.json` is the source of the triggers. `generated/triggers.eps` is output and is never read back.
-- TRG-44: A variable has one kind: Number, Flag, PerPlayer, Array, Unit, Constant, Text, UnitGroup, Timer (TRG-207), Menu (TRG-270) or Card (TRG-300). New
+- TRG-44: A variable has one kind: Number, Flag, PerPlayer, Array, Unit, Constant, Text, UnitGroup, Timer (TRG-207), Menu (TRG-270), Card (TRG-300), Effect (TRG-260) or Code (TRG-44a). New
   kinds go at the end of the list.
+- TRG-44a: A variable of the kind Code ("epScript code") holds epScript of the file's own level: imports, variables and
+  functions, as an import brings them (TRG-106b). Build writes its import lines with the other imports and the rest
+  after the variables, as written: its names are its own (no `v_`). It is not offered for new variables or as a value,
+  and its kind does not change. The Triggers workspace shows its first 40 lines.
 - TRG-45: A variable name has letters, digits and `_`, does not start with a digit, and is not `counter` or `current`.
-  A rename changes every use of the variable in values and expressions.
+  A rename changes every use of the variable in values and expressions, and `v_<name>` in epScript blocks and code items.
 - TRG-225: A number, a constant, a list and a player array hold numbers or one type (`TriggerVariable::holds`): a unit type, a
   location, a player, a switch, or an entry of a .dat file (a weapon, an upgrade, a technology, a flingy, a sprite, an image, an
   order, a game sound, a portrait). The kind picker lists a typed number as a kind of its own (`location`). A list, a constant and
@@ -343,7 +349,10 @@ Users:
   that is kept with the block, and `{{` and `}}` for braces. A format code can follow a colon (`{gold:x}`). A text
   has at most two values.
 - TRG-60: A number can be an expression: whole numbers, variables, `array[index]`, `perPlayer[player]`, the counter,
-  the current player, `+ - * / %` and brackets. A constant expression is calculated in the editor.
+  the current player, `+ - * / %` and brackets. A constant expression is calculated in the editor. For EUD maps it can
+  also have `EPD(address)`, `bread(address)`, `wread(address)`, `dwread(address)`, `dwread_epd(epd)`, `dwrand()`,
+  `rand()`, `bitlshift(a, b)`, `bitrshift(a, b)`, `bitand(a, b)`, `bitor(a, b)` and `bitxor(a, b)`, which Build writes
+  as eudplib's functions of these names. A variable of one of these names is the variable.
 - TRG-61: A value of the type "one unit" can be only the unit of For each unit, a unit variable or a unit picked on the
   map. It cannot be typed.
 - TRG-62: Values and units follow `website/help/values-and-units.html`: the raw value of the game stays the value in the
@@ -358,7 +367,8 @@ Users:
   `generated/sdlib.eps`. Only the helpers that the triggers use are imported.
 - TRG-65: The same triggers always give byte-identical code. The code, not the built map, is what you compare.
 - TRG-66: Each trigger is one function named after it (`t_Starting_resources`). A name that is taken gets `_2`, `_3`.
-  Triggers run in tree order from `onPluginStart` (On map start) or `afterTriggerExec` (On every trigger cycle).
+  Triggers run in tree order from `onPluginStart` (On map start), `afterTriggerExec` (On every trigger cycle) or
+  `beforeTriggerExec` (Before the map's triggers: every cycle, before the map's own triggers).
 - TRG-67: An own block is a function (`act_`, `cond_` or `val_` and its name) before the functions that use it. One that no
   trigger uses gets an Info.
 - TRG-68: Disabled triggers, folders, and blocks are not emitted. A trigger with no conditions (or all of them off) runs its
@@ -540,7 +550,7 @@ Users:
 - TRG-318: Inside Run local block, a message in the middle of the screen is an error: the game desyncs (checked in the game, C16).
 - TRG-96: Inside Run local block, a blocking block is an error, and so is a random number, in an action or in a value
   block. Any other action that changes the game is an error.
-- TRG-97: Inside Run local block, a variable change is a warning, and Set memory, raw epScript and an own action are
+- TRG-97: Inside Run local block, a variable change is a warning, and the blocks that write memory, raw epScript and an own action are
   warnings ("it is not known what it changes").
 - TRG-98: A value that differs on each computer (effect `differs`: the local player, the mouse, the screen) gives a
   warning outside Run local block and outside blocks that only show or play something.
@@ -564,20 +574,90 @@ Users:
 
 ### Imports from EUD Editor 2 and 3
 
-- TRG-106: File > Import project turns EUD Editor 2's trigger editor into `triggers/TriggerEditor.eps`, EUD Editor
-  3's classic triggers and block scripts into `.eps` files, and expands EUD Editor 3's Lua macros. The result is
-  epScript files, not blocks.
+- TRG-106: File > Import project turns the classic triggers of EUD Editor 3's main file and of EUD Editor 2's trigger
+  editor into the project's triggers (TRG-106a to TRG-106f). The rest of EUD Editor 2's trigger editor, EUD Editor 3's
+  block scripts and its other classic trigger files become `.eps` files, and EUD Editor 3's Lua macros are expanded.
+- TRG-106a: Each EUD Editor 3 trigger becomes a trigger in Definitions / <file> (its comment as its name, else "Trigger
+  N"). A condition or action becomes a block when the block's own code is the same call with the same values (a unit
+  type or location by number or by name, a player, a choice by its eudplib name or number, a text, unit properties)
+  and the checker finds no problem in it (`ImportBlockMapper`). A block whose code Build makes itself with "who sees
+  it" (Minimap ping, Play a sound, ...) maps from `X(value)` (the current player) and `XAll(value)` (all players). Any
+  other becomes an epScript block (epScript condition, epScript) that holds the code the old editor's build writes,
+  after its Lua macros. A trigger that waits (Wait) is one epScript block. A trigger's code text before its conditions
+  is an epScript block, then an If with its conditions.
+- TRG-106g: The plain globals of the file (`var X = 5;`, `var X;`, `var A, B;`, `const X = 5;`, `const X = PVariable();`,
+  and `const X = [8 numbers];` when each use takes an item) become the project's variables (Number, Constant, Per
+  player with its 8 values) in Definitions / <file> / Variables, and each use in the code is renamed to Build's name
+  (`v_X`). A global stays in the code when another file of the project names it, a call uses it as a value's name
+  (`f(X = 1)`), it is also a field's name (after a "."), or StarDraft keeps the name (`counter`, `current`, `P1` to
+  `P8`, the functions of expressions); also when a variable the import makes has its name. In a function of the file
+  that has a value or a variable of the same name, the name is the function's and stays as it is. With them, a number value can be an expression of the variables (`+ - * / %`, brackets, `X[i]`, the current
+  player), the same tree as the code's (brackets and spaces do not count; constants are worked out); a comparison of
+  two numbers is Compare numbers; `X = a`, `X += a`, `X -= a`, `X++` and `X--` are Change a variable. Memory calls are
+  the memory blocks (Write a byte, Write 2 bytes, Write 4 bytes, Change memory (EPD), Set memory bits (EPD), Memory
+  value (EPD), Memory bits (EPD)), with expressions as addresses and values. A block that maps may have a checker
+  warning (advice on the same code, such as the deaths of a unit type); never an error. eudplib's text calls
+  (`println`, `printAll`, `eprintf`, `eprintAll`, `printAt`, `printAllAt`) with one text and no values are Display
+  text. An AI script given by its name is Run an AI script.
+- TRG-106h: An action's code that is more than one statement is a block for each statement, in order: `if (...) {...}
+  else {...}` is If / else (If without else; `else if` an If in Else) with a condition for each part of an "and" (only
+  "or" at the top: Any of these with a condition for each part; "and" and "or" together: one condition; a condition
+  left as epScript keeps its brackets) and its statements as its blocks;
+  `once {...}` is Once; a `//` comment line is a Comment block (not counted as a block of its own in the report). Any
+  other statement is mapped as one action. The parts of the sections (TRG-106f) are split the same way.
+- TRG-106b: Definitions / <file> also has a variable of the kind Code (TRG-44a) with the file's imports, its variables
+  (other than those of TRG-106g) and the code after its triggers. When the code reads `cp` (EUD Editor 3: the player
+  whose triggers run), the project has a variable `cp` (TRG-106g). When the file has a `cp` of its own, the triggers'
+  `cp` is renamed (`cp_2`), as EUD Editor 3's `cp` hides the file's own in its triggers.
+- TRG-106c: A trigger in Before the map's triggers, "<file>: each player's triggers", runs them as EUD Editor 3 does:
+  For each player with Player 1, its triggers by Run a trigger in their order, then Player 2, and so on (first `cp =
+  getcurpl()` when the code reads `cp`: Change a variable, cp set to the current player). The players of a trigger whose copies are the same and keep nothing from one
+  run to the next share it; else each player has their own copy, "<name> (Player N)". A trigger that is not preserved
+  runs once for each player: Once around its actions, or, when players share it, a player array `<name>_done` that a
+  condition tests (EUD Editor 3: the first; EUD Editor 2: the last) and its last action sets. onPluginStart and afterTriggerExec code of the file go to On map start
+  and On every trigger cycle as epScript blocks.
+- TRG-106d: The file keeps only its imports, and it comes before `generated/triggers.eps` in the build: euddraft finds a
+  module in the folder of a file it has loaded. When the marks cannot be read, or the macros are not expanded, the file
+  keeps the code of its triggers (TRG-106) as before.
+- TRG-106f: EUD Editor 2's classic triggers become triggers in Definitions / TriggerEditor the same way: a block for
+  each condition and action that maps, else an epScript block (the conditions are one epScript condition when they are
+  not all joined by "and"). For Player 1 to 8 in turn, "TriggerEditor: each player's triggers" runs the player's
+  triggers in EUD Editor 2's order. A trigger that is not preserved runs once for each player (TRG-106c; an epScript
+  condition is in brackets before the flag's test), also with a PreserveTrigger that is off, as EUD Editor 2's code
+  does; a trigger that is off is off. The flags' names are unique. A trigger that waits keeps its actions in the code with their step counters (its conditions are
+  blocks, and an epScript block starts it), and the trigger first runs the steps for each player, as EUD Editor 2 does.
+  Each part at the top of onPluginStart, of the rest of beforeTriggerExec and of afterTriggerExec (a folder, an If, an
+  action) is a trigger in On map start, Before the map's triggers and On every trigger cycle, in
+  their order; a folder's name is its name. A part that declares a variable of the section (also in a folder, which
+  is no scope) is one trigger with the parts after it. The first part of beforeTriggerExec first makes the last player in the game the current player, as
+  EUD Editor 2's run of the triggers leaves it (EUD Editor 3's code after its triggers: the same). The flags of
+  TRG-106c are in the folder "Once for each player", after the triggers.
+- TRG-106e: The import report says, for each file: the triggers made, the conditions and actions, how many are blocks
+  and how many epScript, and the functions most often left as epScript. What came in with a change (a global renamed
+  for euddraft, a text place counted in UTF-8) is listed as "Imported with a change", not as not imported.
 - TRG-107: The generators write the text that the old editor's own build writes, quirks included (CRLF line ends, the
   same names). They need no build folder.
 - TRG-108: What a generator cannot make goes to `problems` (one line each, English) and into the import report. The
   rest is still written. A name or value that is not known gets an epScript comment. A value that EUD Editor 2 lists but its code never uses
   (ChatAnnouncement's Player) is not a problem when it is left unset. An unset value whose place the code uses makes
-  the action an epScript comment that is reported, never a placeholder that does not build.
+  the action an epScript comment that is reported, never a placeholder that does not build. A value that names a variable or
+  parameter the code declares (a function's `Upgrade`) is that variable, so the action is code.
+- TRG-108b: The actions and conditions are those of EUD Editor 2 up to 0.18.1.7: 0.17.8.2's, then those that
+  0.18.1.7 adds. The text module beside TriggerEditor.eps (tempcustomText.py) is 0.18.1.7's customText 0.5.2, which
+  builds with euddraft 0.11; a location number is written as it is, as 0.18 writes it.
+- TRG-108c: The made TriggerEditor.eps builds with euddraft 0.11. It declares `txtPtr, btnPtr, btnPos, oldCP` as 0.18
+  does. A global var or const whose name eudplib also has (a variable `Gas`) is renamed in the whole file (`Gas_`),
+  and the rename is reported. A player value that is a name (`PlayerID`) is written as it is, not as the value's index.
+  ChatWrite, whose function no customText has, is a reported comment, and so is an action whose code has a place that
+  none of its values fills. A condition that is left out or has no eudplib function (Briefing) is false (`/* ... */ 0`),
+  so its if still builds; it is reported.
 - TRG-108a: An EUD Editor 2 text whose number is past the end of stat_txt.tbl is left out and reported; it is never
   silently dropped (StarCraft has no such string).
 - TRG-109: When EUD Editor 2's trigger code is only partly made, the importer uses the old build folder's
   `TriggerEditor.eps` if there is one. Without it the import says what is missing.
 - TRG-110: A GUIPy block script gives no code (EUD Editor 3 has no Python maker for block scripts). It is reported.
+- TRG-111a: When a script's macros are expanded in the import, the report has no "uses the macro X: needs EUD Editor
+  3's build" line for it (the code makers say so before the macro step).
 - TRG-111: The Lua of an imported project runs in a sandbox: only the base, string, table and math libraries
   (no io, os, package or debug), no loading of binary chunks, a memory limit, an instruction limit and a time limit
   for each script, and a limit on the pattern matcher. Past a limit the block stops with an error and stays as
@@ -1121,8 +1201,10 @@ An effect is images of the game, blended in layers and shown at a place. What th
   itself (marker Comments, a Comment action), so that other editors and the game see a valid map. The cost: a batch
   trigger needs a free switch to split, and Apply refuses when none is free (TRG-25).
 - **Headings are not available in a Cosmonarchy BW map.** Its Comment actions are mod commands (TRG-17).
-- **Imports write epScript, not blocks.** An import does not guess a block for an old editor's action. It writes the
-  code that the old editor would build, and reports what it could not make.
+- **Imports make triggers and blocks, with epScript where no block is the same** (the user's decision of
+  2026-12-13). An import does not guess a block for an old editor's action: a block only when its code is the same
+  call, else an epScript block with the code that the old editor would build. The triggers keep the old editor's order
+  (Before the map's triggers, Run a trigger for each player), so the map does what the old build did.
 - **Cost numbers are rough.** A unit loop counts 1,700 units, a type filter a sixteenth of them, a loop over one
   player's units an eighth. The numbers feed a warning, not a proof.
 
@@ -1177,7 +1259,7 @@ Briefing:
 - `apps/editor/core/views_briefing.inc`, `views_briefing_page.inc`: the edit model and the page.
 
 Imports:
-- `include/stardraft/import_codegen.h`, `src/import_ee2_triggers.cpp`, `src/import_ee3_classic.cpp`,
+- `include/stardraft/import_codegen.h`, `src/import_ee2_triggers.cpp`, `src/import_ee3_classic.cpp`, `src/import_blocks.cpp`, `src/data/eudplib_globals.inc`,
   `src/import_ee3_blocks.cpp`, `src/import_ee3_macros.cpp`, `src/import_ee3_media.cpp`,
   `include/stardraft/import_ee3_extras.h`, `src/project_import.cpp`.
 

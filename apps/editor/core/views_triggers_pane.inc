@@ -1858,8 +1858,23 @@ private:
         if (!v.isMenu() && !v.isCard()) drawTitle(c, widen(v.name), x0, w, y);  // (a text menu, a command card: over its page)
         const std::string holds = v.variable.kind == TriggerVariable::Kind::Text ? "" : v.variable.holds;
         const auto held = [&](const std::string& value) { return value.empty() ? std::wstring(holds.empty() ? L"0" : L"\x2014") : holds.empty() ? widen(value) : trigHeldText(holds, value); };
-        row(L"Kind", v.variable.kind == TriggerVariable::Kind::Number ? trigVariableText(v.variable) : trigKindName(v.variable.kind), 0, true);
+        const bool code = v.variable.kind == TriggerVariable::Kind::Code;
+        row(L"Kind", v.variable.kind == TriggerVariable::Kind::Number ? trigVariableText(v.variable) : trigKindName(v.variable.kind), 0, !code);  // (epScript code keeps its kind)
         if (v.variable.kind == TriggerVariable::Kind::Constant || v.variable.kind == TriggerVariable::Kind::Array) row(L"Holds", trigParamTypeName(holds.empty() ? "Number" : holds), 4, true);
+        if (code) {  // its lines, as Build puts them into the code (the first ones; it is edited in the project's files)
+            std::istringstream in(v.variable.initial);
+            int shown = 0, more = 0;
+            for (std::string line; std::getline(in, line);) {
+                if (!line.empty() && line.back() == '\r') line.pop_back();
+                if (shown >= 40) {
+                    ++more;
+                    continue;
+                }
+                text(c, {x0, y, x0 + w, y + scale(20)}, widen(line), kText, draw::kMiddle);
+                y += scale(20), ++shown;
+            }
+            if (more) text(c, {x0, y, x0 + w, y + scale(20)}, L"\x2026 " + std::to_wstring(more) + L" more lines", kDim, draw::kMiddle), y += scale(20);
+        }
         if (v.variable.kind == TriggerVariable::Kind::Array) {
             const int size = triggerListSize(v.variable, trigVariables());
             row(tr(L"Size"), (v.variable.sizeConstant.empty() ? L"" : widen(v.variable.sizeConstant) + L" = ") + std::to_wstring(size) + tr(L" items (0 to ") +
@@ -1952,7 +1967,7 @@ private:
 
     // Under the heavy trigger's cost: each fix with Apply. Returns the y under them.
     int drawCostFixes(draw::Canvas& c, const TriggerNode& t, int x0, int w, int y) {
-        const int category = gTE.sel.empty() ? 2 : std::clamp(gTE.sel[0], 0, 2);
+        const int category = gTE.sel.empty() ? 2 : std::clamp(gTE.sel[0], 0, stardraft::TriggerSet::kCategories - 1);
         const auto fixes = TriggerSet::costFixes(t, category);
         for (size_t k = 0; k < fixes.size() && k < 2; ++k) {
             const std::wstring apply = L"Apply";
@@ -1994,8 +2009,9 @@ private:
             drawTitle(c, widen(node->name), x0, w, y, !category);
             // What runs there: a tooltip on the title.
             static const wchar_t* about[] = {L"Your variables, and blocks of your own: actions, conditions and values that triggers use", L"These triggers run once, when the map starts",
-                                             L"These triggers run each trigger cycle while the game runs"};
-            const int cat = gTE.sel.empty() ? 0 : std::clamp(gTE.sel[0], 0, 2);
+                                             L"These triggers run each trigger cycle while the game runs",
+                                             L"These triggers run each trigger cycle, before the map's classic triggers"};
+            const int cat = gTE.sel.empty() ? 0 : std::clamp(gTE.sel[0], 0, stardraft::TriggerSet::kCategories - 1);
             gTP.tips.push_back({{x0, titleY, x0 + w / 2, titleY + scale(34)}, category ? about[cat] : tr(L"A folder in ") + widen(gTE.set.roots[size_t(cat)].name), kBorderHot});
             bool templates = false;
             for (const auto& tp : triggerTemplates()) templates |= tp.category == cat;

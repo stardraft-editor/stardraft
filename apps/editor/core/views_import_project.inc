@@ -719,7 +719,9 @@ inline bool importFromWizard(const ImportWizardView& view) {
     stardraft::EudProject pr;
     stardraft::ImportReport rep;
     std::string err;
-    if (!stardraft::importProject(view.scan(), view.choices(), fs::path(view.location()), narrow(view.name()), shellState().data, pr, rep, err)) {
+    const bool made = stardraft::importProject(view.scan(), view.choices(), fs::path(view.location()), narrow(view.name()), shellState().data, pr, rep, err);
+    gTE.set.publishBlocks();  // (the import has sets of its own; the open project stays when the new one does not open)
+    if (!made) {
         shellErrorBox(importFmt(tr(L"Could not import the project. %s"), {trMessage(err)}), tr(L"Import project"));
         return false;
     }
@@ -728,6 +730,8 @@ inline bool importFromWizard(const ImportWizardView& view) {
                        "parts below, a build, and a test of the map in the game. If a part is not imported correctly, tell us: "
                        "Report feedback, at the top right of the window.\n\nImported:\n";
     for (const std::string& l : rep.imported) text += "  - " + l + "\n";
+    if (!rep.changed.empty()) text += "\nImported with a change:\n";
+    for (const std::string& l : rep.changed) text += "  - " + l + "\n";
     text += "\nNot imported:\n";
     for (const std::string& l : rep.notImported) text += "  - " + l + "\n";
     if (rep.notImported.empty()) text += "  (nothing)\n";

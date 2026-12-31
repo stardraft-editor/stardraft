@@ -601,6 +601,29 @@
     "addr": "The memory address to write, usually in hex. A wrong address crashes the game.",
     "mask": "The bits to change. Only the bits that are set in the mask change."
   },
+  "act.bwrite": {
+    "addr": "The memory address to write, usually in hex. A wrong address crashes the game.",
+    "value": "The byte to write, from 0 to 255."
+  },
+  "act.wwrite": {
+    "addr": "The memory address to write, usually in hex. A wrong address crashes the game.",
+    "value": "The 2-byte value to write, from 0 to 65535."
+  },
+  "act.dwwrite": {
+    "addr": "The memory address to write, usually in hex. A wrong address crashes the game.",
+    "value": "The 4-byte value to write, as a number."
+  },
+  "act.setmemoryepd": {
+    "mod": "Set the memory to the value, or add the value to it or subtract the value from it.",
+    "n": "The 4-byte value to write, as a number.",
+    "epd": "The place in memory to write, as an EPD: (address - 0x58A364) / 4. A wrong place crashes the game."
+  },
+  "act.setmemoryxepd": {
+    "mod": "Set the memory bits to the value, or add the value to it or subtract the value from it.",
+    "n": "The value to write into the bits of the mask.",
+    "epd": "The place in memory to write, as an EPD: (address - 0x58A364) / 4. A wrong place crashes the game.",
+    "mask": "The bits to change. Only the bits that are set in the mask change."
+  },
   "act.createunitvar": {
     "unit": "The unit type to create.",
     "where": "The location where the unit appears. The unit appears around its center, where there is space.",

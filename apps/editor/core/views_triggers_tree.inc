@@ -143,7 +143,8 @@ public:
                     addNode(t, n.children[i], child, key + '\x1f' + n.children[i].name);
                 }
             };
-        for (size_t i = 0; i < set.roots.size(); ++i) addNode(root(), set.roots[i], {int(i)}, std::to_string(i));
+        for (size_t i = 0; i < set.roots.size(); ++i)
+            if (i < 3 || !set.roots[i].children.empty()) addNode(root(), set.roots[i], {int(i)}, std::to_string(i));
         refresh();
         selectNode(selNode);
     }

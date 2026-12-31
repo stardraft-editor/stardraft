@@ -264,8 +264,16 @@ def check_case(build, scratch, name, root, expect):
     if expect.get("text") and not any(x.startswith("%d texts of stat_txt" % expect["text"]) for x in imported):
         print("%s: stat_txt wrote %d, imported %s" % (name, expect["text"], [x for x in imported if "stat_txt" in x]))
         ok = False
+    # The project builds with euddraft, as StarDraft runs it.
+    project_file = os.path.join(scratch, name + "-out", name, "project.stardraft")
+    r = subprocess.run([os.path.join(build, "stardraft-cli.exe"), "project-build", project_file], capture_output=True, encoding="utf-8",
+                       errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    res = json.loads(r.stdout[r.stdout.index("{"):]) if "{" in r.stdout else {}
+    if not res.get("built"):
+        print("%s: the build fails: %s %s" % (name, (res.get("errors") or [r.stdout[-300:]])[:2], res.get("script_error")))
+        ok = False
     if ok:
-        print("%s: ok (%d leaves, %d imported items, %d problems)" % (name, len(want), len(imported), len(rep.get("notImported", []))))
+        print("%s: ok (%d leaves, %d imported items, %d problems, built)" % (name, len(want), len(imported), len(rep.get("notImported", []))))
     return ok
 
 

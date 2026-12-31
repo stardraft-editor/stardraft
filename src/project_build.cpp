@@ -169,6 +169,17 @@ std::filesystem::path aiScriptsFileOf(const EudProject& pr) { return pr.folder()
 
 std::vector<std::string> gameAiScriptsRun(const EudProject& pr, const Editor& ed) {
     std::set<std::string> ids;
+    // (epScript: a game script's name in quotes, as RunAIScript("Set Player to Enemy") has it)
+    const auto code = [&](const std::string& text) {
+        if (text.find("RunAIScript") == std::string::npos) return;
+        for (size_t at = text.find('"'); at != std::string::npos; at = text.find('"', at + 1)) {
+            const size_t e = text.find('"', at + 1);
+            if (e == std::string::npos) break;
+            const std::string s = text.substr(at + 1, e - at - 1), id = aiscript::gameScriptId(s);
+            if (id != s) ids.insert(id);
+            at = e;
+        }
+    };
     // (the classic triggers: the action stores the script's 4 characters)
     for (const ClassicTrigger& t : ed.classicTriggers().triggers)
         for (const ClassicAction& a : t.actions)
@@ -184,16 +195,19 @@ std::vector<std::string> gameAiScriptsRun(const EudProject& pr, const Editor& ed
         std::function<void(const std::vector<TriggerCall>&)> calls = [&](const std::vector<TriggerCall>& l) {
             for (const TriggerCall& c : l) {
                 if ((c.def == "act.ai" || c.def == "act.aiat") && !c.args.empty()) ids.insert(aiscript::gameScriptId(c.args[0]));
+                if (c.def == "act.raw" || c.def == "cond.raw")
+                    for (const std::string& a : c.args) code(a);
                 for (const auto& sub : c.lists) calls(sub);
             }
         };
         std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& n) {
+            if (n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Code) code(n.variable.initial);
             calls(n.conditions), calls(n.actions);
             for (const TriggerNode& ch : n.children) walk(ch);
         };
         for (const TriggerNode& r : set.roots) walk(r);
     }
-    // (the project's own code: a game script's name in quotes, as RunAIScript("Set Player to Enemy") has it)
+    // (the project's own code)
     std::error_code ec;
     for (std::filesystem::recursive_directory_iterator it(pr.folder(), ec), end; !ec && it != end; it.increment(ec)) {
         const std::filesystem::path& f = it->path();
@@ -201,14 +215,7 @@ std::vector<std::string> gameAiScriptsRun(const EudProject& pr, const Editor& ed
         if (f.lexically_normal() == (pr.folder() / "generated" / "triggers.eps").lexically_normal()) continue;
         std::ifstream in(f, std::ios::binary);
         const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-        if (text.find("RunAIScript") == std::string::npos) continue;
-        for (size_t at = text.find('"'); at != std::string::npos; at = text.find('"', at + 1)) {
-            const size_t e = text.find('"', at + 1);
-            if (e == std::string::npos) break;
-            const std::string s = text.substr(at + 1, e - at - 1), id = aiscript::gameScriptId(s);
-            if (id != s) ids.insert(id);
-            at = e;
-        }
+        code(text);
     }
     // (an id of the project's own here does no harm: the project's script takes the place of a game script with it)
     return {ids.begin(), ids.end()};

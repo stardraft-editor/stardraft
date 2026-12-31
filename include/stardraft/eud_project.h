@@ -120,6 +120,9 @@ public:
     // traceReport() when it closes (eptrace.h). Call save() to keep a change.
     bool traceBuild() const;
     void setTraceBuild(bool on);
+    // Adds lines to [main] for euddraft (an old editor's extra [main] settings). A line whose key [main] already has, or
+    // that is StarDraft's own (input, output, debug, ...), is not added; it is returned in `skipped`.
+    void addMainLines(const std::vector<std::string>& lines, std::vector<std::string>& skipped);
     // New graphics for preplaced units ("remake: 1" in [project]; not written to the .eds): the game makes the preplaced
     // units before the .dat edits run, so they keep the old graphics. With this option, Build takes each preplaced unit
     // that the edits give other graphics out of the map that euddraft gets (writeBuildMap), and the map's code makes it
