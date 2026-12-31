@@ -26,6 +26,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - EUD triggers: an order to a dead unit, or to a variable with no unit, does nothing. Before, an order could bring a dying unit back.
 - EUD triggers: Cloak and Decloak work in Order one unit.
 - EUD triggers: Wait is no longer in the list, because the actions after it never waited in an EUD trigger. Use a timer. Maps with a Wait keep it, and Transmission has a warning about this.
+- Data, in an EUD project: a value that crashes the game together with others now says so, for example a bullet's animation script on a unit. Units that cannot move or attack, and images that do not show, have a warning. The text is under the value, and in the log of Build.
 
 ### Map
 

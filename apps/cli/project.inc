@@ -165,6 +165,7 @@ static Json cmdProjectBuild(Session& s) {
         fail("the build stopped before euddraft (" + detail + ")");
     }
     for (const std::string& m : report.datNotes) warnings.items.push_back(jstr(m));
+    for (const std::string& m : report.datWarnings) warnings.items.push_back(jstr(m));
     Json log = jarr();
     const euddraft::BuildResult r = stardraft::compileBuild(pr, [&](const std::string& line) { log.items.push_back(jstr(line)); });
     Json errors = jarr();
@@ -227,9 +228,30 @@ static void mapProblems(const Editor& ed, Json& problems, Json& warnings) {
                 "'s start location cannot reach player " + std::to_string(starts[0]->owner + 1) + "'s by ground"));
 }
 
+// The .dat values of a project that crash the game (problems) or stop a unit (warnings): DAT-122.
+static void dataProblems(const GameData& data, const EudProject& pr, const Editor& ed, Json& problems, Json& warnings) {
+    std::vector<std::string> names;
+    for (uint16_t i = 0; i < ed.unitTypes().size(); ++i) names.push_back(ed.unitTypes()[i].name);
+    std::string err;
+    std::vector<std::unique_ptr<stardraft::DatTable>> tables;
+    std::vector<const stardraft::DatTable*> list;
+    for (const char* name : {"units", "weapons", "flingy", "sprites", "images"}) {
+        auto t = std::make_unique<stardraft::DatTable>();
+        if (!t->load(data, *stardraft::DatSchema::find(name), err) || !t->loadEdits(pr.datFile(name), err)) {
+            problems.items.push_back(Obj().add("kind", "data").add("problem", err));  // (Build stops there)
+            return;
+        }
+        list.push_back(tables.emplace_back(std::move(t)).get());
+    }
+    const auto found = stardraft::datProblems(data, list);
+    for (const bool crash : {true, false})
+        for (const std::string& m : stardraft::datProblemNotes(found, crash, names))
+            (crash ? problems : warnings).items.push_back(Obj().add("kind", "data").add("problem", m));
+}
+
 // check <map | project>: the checks of a save and a build, with no change: for a map, its start locations and
 // playability; for a project, also its scripts that are not there and the triggers' checker (errors and warnings).
-// `passed` is false when a problem stops a save or a build (warnings do not).
+// `passed` is false when a problem stops a save or a build, or a .dat value crashes the game (warnings do not).
 static Json cmdCheck(Session& s) {
     if (s.args.positional.empty()) fail("usage: stardraft-cli check <map | project>");
     const std::string word = s.args.positional[0];
@@ -265,6 +287,7 @@ static Json cmdCheck(Session& s) {
             (i.level == TriggerIssue::Level::Error ? problems : warnings).items.push_back(item);
         }
     }
+    dataProblems(s.data, pr, ed, problems, warnings);
     {  // (the AI scripts: their problems stop a build; the rules of thumb are warnings)
         stardraft::aiscript::Project ais;
         std::string aiErr;

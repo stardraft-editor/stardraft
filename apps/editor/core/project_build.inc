@@ -252,6 +252,7 @@ void compileProject() {
     shellLogNewBuild();  // a new build: the errors of the last one go (#85); the log keeps their lines
     shellLogLine(L"------------------------------------------------------------");  // (the log stays as it is: it opens by itself if the build fails)
     for (const std::string& m : report.datNotes) shellLogError(widen(m));
+    for (const std::string& m : report.datWarnings) shellLogLine(widen(m));
     if (report.remakeOn)
         for (const std::wstring& m : remakeNotesOf(report.remake)) shellLogLine(m);
     buildLogAppend(L"Compiling " + pr->file().wstring());

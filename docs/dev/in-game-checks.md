@@ -107,6 +107,35 @@ Steps: `docs/dev/research-dat-preview.md`, open questions.
 | R1 | Remastered takes images.dat Remapping from an EUD write (a source says no; the view shows it now) | open |
 | R2 | A preplaced unit with the remake option off keeps the old graphics in the game (the "old graphics" marker) | open |
 
+## Data checks
+
+The combinations of .dat values that the data editor and Build report (DAT-122 to DAT-124), in StarCraft: Remastered 1.23.10.
+Each case is a map of its own: a trigger writes the values, makes the unit, moves it, gives it a ground and an air target, and
+kills it. The unit is a Marine (image 239, shadow 240, dead body image 241, bullet image 527), if not said. The game test
+tool also ran all 398 scripts on the four images outside the game: the checks and those runs agree on each crash when the unit,
+the sprite or the bullet is made.
+
+| Check | What it answers | Status |
+| --- | --- | --- |
+| K1 | A script that changes a unit, on a unit in its first tick: 232, 72, 148, 229 | crash. No crash: 147 and 91, which wait first |
+| K2 | The same on a sprite: 80, 93, 314, 120, 92, 232, and 20 (after its wait) | crash. No crash: 72 (only the first tick) and 312 (`gotorepeatattk`) |
+| K3 | The same on a bullet: 20, 91, 92, 93 | crash. No crash: 238, another bullet's script |
+| K4 | The same on the shadow: 232, 72, 229 | crash. No crash: 236 (`sigorder` later) |
+| K5 | No overlay file: script 125 on each of the four images, script 9 when the unit attacks | crash, also with the overlay field set: Remastered keeps the image's files. No crash: 9 with Use Full Iscript off |
+| K6 | GRP File set to the graphic of a bullet | no effect: the Marine moves and fights as before |
+| K7 | A Goliath turret on the Marine | crash, also with Special Overlay set. No crash: a tank turret on the Goliath |
+| K8 | A script that ends the unit's image: 2 and 316 when the unit is made, 5 after 250 frames, 103 and 112 when it moves | crash. No crash: 2 on the shadow, 73 and 112 on a unit that stands |
+| K9 | `switchul` on the shadow: 216 | crash |
+| K10 | No Death animation: 288 and 336 on the shadow | crash when the unit dies. On the unit (335; 288 with Use Full Iscript off): no crash, but it stays on the map |
+| K11 | An image that makes itself (script 78 on the shadow) | no crash: no check |
+| K12 | Draw function 11 | crash on a unit, on its shadow and on a sprite |
+| K13 | Draw functions 2, 4, 5 and 7 on a sprite | crash. No crash on a unit or its shadow; 1, 3, 6, 8, 9, 12 and 14 to 17 are fine on a sprite too |
+| K14 | Draw functions on a bullet | 4 and 7 crash when the weapon fires, and 11 too. No crash: the others from 1 to 17 |
+| K15 | No attack animation: script 75 on the Marine, an air weapon for the Zealot and the Firebat | the unit turns into a rock doodad and does no damage; no crash |
+| K16 | No spell animation: the Marine's script on the High Templar | the order never ends, and there is no storm |
+| K17 | Script 0, which has no `move` | the unit does not move, also with Movement Control 0. Use Full Iscript off: the same, and it does not attack |
+| K18 | Frames that the image does not have: the Marine's script on the SCV | only the shadow shows |
+
 ## Data pictures
 
 The rules of the Data workspace's pictures that are not compared with the game (or OpenBW) yet. Until 2026-12-08 a
@@ -136,8 +165,8 @@ Steps: `docs/dev/research-collaborative-editing.md` and the merge notes of `dev/
 
 | Check | What it answers | Status |
 | --- | --- | --- |
-| K1 | macOS: while a key records, Cmd+H, Cmd+M and Cmd+` reach the recorder and are refused; menu keys come back after another app has the keyboard | open |
-| K2 | A Polish keyboard layout on Windows: AltGr letters type in a text field and run no shortcut | open |
+| K19 | macOS: while a key records, Cmd+H, Cmd+M and Cmd+` reach the recorder and are refused; menu keys come back after another app has the keyboard | open |
+| K20 | A Polish keyboard layout on Windows: AltGr letters type in a text field and run no shortcut | open |
 
 ## Effects (triggers)
 

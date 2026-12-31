@@ -955,6 +955,50 @@ std::vector<ListPickItem> dataAllDropdownItems(const DatField& f) {
     return items;
 }
 
+// The combinations of an EUD project's values that crash the game or stop a unit (stardraft/dat_checks.h). A mod and a
+// Cosmonarchy map have their own scripts: none there.
+const std::vector<stardraft::DatProblem>& dataProblems() {
+    static std::vector<stardraft::DatProblem> found;
+    static stardraft::DatChecks checks;
+    static bool tried = false;
+    static std::pair<const EudProject*, int> key{nullptr, -1};
+    const DataModel& d = dataState();
+    if (key == std::pair{d.project, d.edits}) return found;
+    key = {d.project, d.edits};
+    found.clear();
+    if (!d.project || d.mod || d.map()) return found;
+    const auto table = [](const char* name) -> const DatTable* { return datTable(datTabOf(name)); };
+    const stardraft::DatCheckTables t{table("units"), table("weapons"), table("flingy"), table("sprites"), table("images")};
+    if (!t.complete() || !t.changed()) return found;  // (most projects: the scripts are not read)
+    std::string error;
+    if (!std::exchange(tried, true)) checks.load(shellState().data, error);
+    return found = checks.run(t);
+}
+// The problems to show under a field of an entry, a crash first: those that this value makes. An entry with more than one of a
+// problem's values shows it once. Other units and weapons: their names come first ("Terran Marine: ...").
+std::vector<std::pair<bool, std::wstring>> dataFieldProblems(const std::string& dat, int entry, const std::string& field) {
+    std::vector<std::pair<bool, std::wstring>> out;
+    std::vector<std::pair<const stardraft::DatProblem*, std::vector<int>>> shown;  // and the owners with the same text
+    for (const stardraft::DatProblem& p : dataProblems()) {
+        const auto at = std::find_if(p.places.begin(), p.places.end(), [&](const auto& x) { return x.dat == dat && x.entry == entry; });
+        if (at == p.places.end() || at->field != field) continue;
+        const auto same = std::find_if(shown.begin(), shown.end(), [&](const auto& s) { return s.first->text == p.text && s.first->owner.dat == p.owner.dat; });
+        if (same != shown.end()) same->second.push_back(p.owner.entry);
+        else shown.push_back({&p, {p.owner.entry}});
+    }
+    std::stable_sort(shown.begin(), shown.end(), [](const auto& a, const auto& b) { return a.first->crash > b.first->crash; });
+    for (const auto& [p, owners] : shown) {
+        std::wstring who;
+        if (p->owner.dat != dat || owners != std::vector<int>{entry}) {
+            for (size_t i = 0; i < owners.size() && i < 2; ++i) who += (i ? L", " : L"") + datEntryName(p->owner.dat, owners[i]);
+            if (owners.size() > 2) who += L" +" + std::to_wstring(owners.size() - 2);
+            who += L": ";
+        }
+        out.push_back({p->crash, who + trMessage(p->text)});
+    }
+    return out;
+}
+
 // References: every entry of any .dat whose fields point at the open one, grouped by its .dat. Click a name to
 // go there.
 struct DataRef {

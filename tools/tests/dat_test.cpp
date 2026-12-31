@@ -10,6 +10,7 @@
 #include <sstream>
 
 #include "stardraft/classic_settings.h"
+#include "stardraft/dat_checks.h"
 #include "stardraft/dat_edit.h"
 #include "stardraft/dat_extras.h"
 #include "stardraft/dat_preview.h"
@@ -668,6 +669,85 @@ int main(int argc, char** argv) {
                       mu.units[50].hitPoints == 100 * 256 && mu.units[50].armor == def.units.units[50].armor,
                   "a placed unit type: the map keeps its hit points, the other values go");
         }
+    }
+
+    // Combinations of values that crash the game or stop a unit (DAT-122 to DAT-124): the game's own data has none.
+    {
+        DatChecks checks;
+        check(checks.load(data, err), "the data checks load " + err);
+        std::map<std::string, DatTable> t;
+        for (const char* n : {"units", "weapons", "flingy", "sprites", "images"}) check(t[n].load(data, *DatSchema::find(n), err), std::string(n) + err);
+        const DatCheckTables tables{&t["units"], &t["weapons"], &t["flingy"], &t["sprites"], &t["images"]};
+        const auto stock = checks.run(tables, true);
+        for (const DatProblem& p : stock) std::printf("  %s %d: %s\n", p.owner.dat.c_str(), p.owner.entry, p.text.c_str());
+        check(stock.empty(), "the game's own data has no problem");
+
+        // Each case was tried in the game: with the changed value it crashes (C), a unit stops or an image does not show (W), there is
+        // no crash (N), or no report at all ("").
+        struct Case {
+            const char* what;
+            std::vector<std::tuple<const char*, const char*, int, uint32_t>> values;
+            const char *level, *owner, *text;
+        };
+        const int zealot = 65, templar = 67, scv = 247, sprite = 241, shadow = 240, marine = 239, bullet = 527;
+        const std::vector<Case> cases = {
+            {"a bullet's script on a unit", {{"images", "Iscript ID", marine, 232}}, "C", "units", "not made for units"},
+            {"setfldirect in the first tick of a unit", {{"images", "Iscript ID", marine, 72}}, "C", "units", "not made for units"},
+            {"setfldirect after one tick of a unit", {{"images", "Iscript ID", marine, 91}}, "W", "units", "cannot move"},
+            {"a gas script on a unit", {{"images", "Iscript ID", marine, 125}}, "C", "units", "overlay file that image 239"},
+            {"the overlay's field does not help", {{"images", "Iscript ID", marine, 125}, {"images", "Special Overlay", marine, 334}}, "C", "units", "overlay file that image 239"},
+            {"a script that ends", {{"images", "Iscript ID", marine, 2}}, "C", "units", "the animation of the unit ends"},
+            {"a script that ends in the shadow", {{"images", "Iscript ID", shadow, 2}}, "", "", ""},
+            {"a script whose walking animation ends", {{"images", "Iscript ID", marine, 112}}, "C", "units", "when the unit moves"},
+            {"an attack that needs an overlay file", {{"images", "Iscript ID", marine, 9}}, "C", "units", "when the unit attacks"},
+            {"the same with Use Full Iscript off", {{"images", "Iscript ID", marine, 9}, {"images", "Use Full Iscript", marine, 0}}, "N", "", ""},
+            {"Use Full Iscript off", {{"images", "Use Full Iscript", marine, 0}}, "W", "units", "Turn on Use Full Iscript"},
+            {"a building's graphics on the Marine: no animation, and no word of Use Full Iscript", {{"units", "Graphics", 0, 94}}, "W", "units", "Its script has no animation for this"},
+            {"a script with no death animation in the shadow", {{"images", "Iscript ID", shadow, 288}}, "C", "units", "image 240 has no death animation"},
+            {"a script with no death animation", {{"images", "Iscript ID", marine, 335}}, "W", "units", "stays on the map"},
+            {"switchul in the shadow", {{"images", "Iscript ID", shadow, 216}}, "C", "units", "not made for overlays"},
+            {"sigorder later in the shadow", {{"images", "Iscript ID", shadow, 236}}, "", "", ""},
+            {"an image that makes itself", {{"images", "Iscript ID", shadow, 78}}, "N", "", ""},
+            {"an attack script on a sprite", {{"images", "Iscript ID", sprite, 80}}, "C", "units", "The script of sprite 236 needs a unit"},
+            {"setfldirect in the first tick of a sprite", {{"images", "Iscript ID", sprite, 72}}, "N", "", ""},
+            {"a unit's script on a bullet", {{"images", "Iscript ID", bullet, 91}}, "C", "weapons", "not made for weapons"},
+            {"another bullet's script on a bullet", {{"images", "Iscript ID", bullet, 238}}, "", "", ""},
+            {"a turret on the Marine", {{"units", "Subunit 1", 0, 4}}, "C", "units", "Special Overlay"},
+            {"another turret on the Goliath", {{"units", "Subunit 1", 3, 6}}, "", "", ""},
+            {"no attack", {{"images", "Iscript ID", marine, 75}}, "W", "units", "cannot attack and turns into a rock"},
+            {"an air weapon for the Zealot", {{"units", "Air Weapon", zealot, 0}}, "W", "units", "cannot attack air units"},
+            {"a ground weapon for the Medic, which has another attack order", {{"units", "Ground Weapon", 34, 0}}, "", "", ""},
+            {"no spells", {{"images", "Iscript ID", 126, 78}}, "W", "units", "cannot cast spells"},
+            {"frames that the SCV does not have", {{"images", "Iscript ID", scv, 78}}, "W", "units", "Image 247 is invisible"},
+            {"draw function 11 on a unit", {{"images", "Draw Function", marine, 11}}, "C", "units", "only for health bars"},
+            {"draw function 4 on a unit", {{"images", "Draw Function", marine, 4}}, "", "", ""},
+            {"draw function 4 on a sprite", {{"images", "Draw Function", sprite, 4}}, "C", "units", "Draw function 4 of image 241"},
+            {"draw function 4 on a bullet", {{"images", "Draw Function", bullet, 4}}, "C", "weapons", "Draw function 4 of image 527"},
+            {"draw function 2 on a bullet", {{"images", "Draw Function", bullet, 2}}, "", "", ""},
+            {"a weapon that starts an attack animation: at the weapon", {{"units", "Ground Weapon", 34, 0}, {"images", "Iscript ID", 944, 9}}, "C", "units", "when the unit attacks"},
+            {"draw function 3 on a sprite", {{"images", "Draw Function", sprite, 3}}, "", "", ""},
+            {"other hit points", {{"units", "Hit Points", templar, 256}}, "", "", ""},
+        };
+        for (const Case& k : cases) {
+            for (const auto& [dat, field, entry, v] : k.values) t[dat].set(*t[dat].field(field), entry, v);
+            const auto found = checks.run(tables);
+            for (const auto& [dat, field, entry, v] : k.values) t[dat].reset(*t[dat].field(field), entry);
+            bool ok = *k.level ? !found.empty() : found.empty();
+            if (*k.level == 'N') ok = std::none_of(found.begin(), found.end(), [](const DatProblem& p) { return p.crash; });
+            else if (*k.level)
+                ok = std::any_of(found.begin(), found.end(), [&](const DatProblem& p) {
+                    const auto& [dat, field, entry, v] = k.values.front();
+                    return p.crash == (*k.level == 'C') && p.owner.dat == k.owner && p.text.find(k.text) != std::string::npos &&
+                           std::any_of(p.places.begin(), p.places.end(), [&](const DatProblem::Place& at) { return at.dat == dat && at.entry == entry && at.field == field; });
+                });
+            check(ok, std::string("data checks: ") + k.what + (ok ? "" : found.empty() ? " (nothing found)" : " (" + found[0].text + ")"));
+        }
+        // The notes of Build, and a chain: the Marine gets the graphics of a bullet.
+        t["units"].set(*t["units"].field("Graphics"), 0, t["weapons"].value(*t["weapons"].field("Graphics"), 0));
+        const auto chain = datProblems(data, {&t["units"], &t["weapons"], &t["flingy"], &t["sprites"], &t["images"]});
+        const auto notes = datProblemNotes(chain, true, {"Terran Marine"});
+        check(chain.size() == 1 && chain[0].places.size() == 1 && chain[0].places[0].field == "Graphics" && notes.size() == 1 && notes[0].starts_with("Terran Marine: The game crashes when "),
+              "data checks: a bullet's graphics for the Marine" + (notes.empty() ? std::string() : ": " + notes[0]));
     }
 
     std::printf("\n%d failures\n", failures);

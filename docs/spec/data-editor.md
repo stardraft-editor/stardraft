@@ -158,6 +158,22 @@ at its start.
   does not have; a Graphics of units.dat, a Sprite or an Image File past the end of its table. An entry's own game value
   is permitted (Mind Control, Feedback). A project that has such a value (from an older version or an import) keeps it
   in the map, and Build's notes name the field and the entries.
+- DAT-122: Values that are fine alone, but crash the game or stop a unit together, are set, and the problem shows
+  (`DatChecks`). It shows under the changed values that make it, once for each entry: red for a crash, orange for the others. When the open entry
+  is not the unit or weapon with the problem, its name comes first. Build's notes, `check` and `project-data-apply` of the CLI
+  give the same texts; a crash is an error in `check`. The build does not stop. Only EUD projects have the checks (a mod
+  has its own scripts). Values that nobody changed make no report, and the game's own data has no problem. The checks read
+  what each script of iscript.bin does; there is no list of IDs. A unit or weapon with a crash shows only that.
+- DAT-123: A crash: a script that changes a unit runs where no unit is (before a unit is ready, in a sprite after its first
+  tick, in a bullet, where only `sigorder` and `domissiledmg` are fine); a script that needs an overlay file the image does
+  not have, or a subunit on an image with no Special Overlay file; the main image of a unit ends in an animation other than
+  Death (the checks follow Init, Death, walking, attacks, Cast Spell and the building animations, and only Init of a weapon); `switchul` in an overlay; an overlay that has no Death animation and does not end by itself; draw function 11, and
+  draw functions 2, 4, 5 and 7 in a sprite, and 4 and 7 in a bullet. The checks use the game's own GRP and overlay files, because Remastered does
+  not take other values for them.
+- DAT-124: A warning: a unit that cannot move, attack or cast spells, because its script has no animation for this (or no
+  `move` command with Movement Control "iscript.bin control") or Use Full Iscript is off; a unit that stays on the map after its
+  death (no Death animation); frames that the image does not have. A unit that could not do it in the game's data has no
+  report, except for a new weapon with the usual attack order.
 - DAT-47: Delete puts the game's value back into the selected cells, also into a read-only field. Ctrl+D copies
   the top cell down.
 - DAT-48: Copy gives tab-separated text, as spreadsheets do. The menu can also copy with a row of column names, or as
@@ -418,6 +434,7 @@ at its start.
 ## Code map
 
 - Library: `include/stardraft/dat_edit.h`, `src/dat_edit.cpp` (schema, table, masked writes, fields that stop a map),
+  `include/stardraft/dat_checks.h`, `src/dat_checks.cpp` (combinations that crash the game, DAT-122),
   `src/data/dat_schema.inc` and `src/data/dat_names.inc` (generated), `include/stardraft/dat_extras.h`,
   `src/dat_extras.cpp` (strings, requirements, button sets, unit looks), `include/stardraft/dat_units.h`,
   `include/stardraft/game_time.h` (frames and seconds),
@@ -445,7 +462,7 @@ Other files of this area:
 - `tools/tests/dat_test.cpp`: every .dat loads; the Marine's values; masked and full-dword writes; save, load and remove of
   edits; strings, requirements, buttons and unit display (code, save, read back); ranks; wireframes; portdata and sfxdata
   memory runs; the fields that stop a map (no code, a note); project build with euddraft; the edited selection circle and Unit
-  Direction.
+  Direction; the data checks (none on the game's data; each case of `docs/dev/in-game-checks.md`, "Data checks").
 - `tools/tests/dat_preview_test.cpp`: the fields that the map view shows and does not show (DAT-109).
 - `tools/tests/editor_test.cpp` (`iscriptPlayerTest`, `bulletTest`): the image player's scripts; the bullets of every
   unit's attacks (DAT-115).
