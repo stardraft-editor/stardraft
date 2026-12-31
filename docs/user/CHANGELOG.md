@@ -7,6 +7,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 ### Triggers and briefings
 
 - Briefing: a sound of Play sound or Transmission has a play button, as in triggers.
+- Briefing: the times below a long timeline no longer cover each other. A last text that stays for hours no longer makes the other blocks too small to see.
 - Triggers: the warning icon of a condition or an action no longer covers its text.
 - Triggers: when an update adds a choice to a list of a condition or an action, the choice has a dot until you use it.
 - Code panes: Ctrl+wheel changes the text size, and Ctrl+0 resets it.

@@ -1125,11 +1125,15 @@ private:
 
     // The timeline: a row per kind of action, a block per action (its length), the playhead; click or drag to seek.
     void paintTimeline(draw::Canvas& c, draw::Rect r) {
-        const uint32_t span = std::max<uint32_t>(total_, 1000);
+        // (a last action that stays much longer than all before it, as a text of 9,999,999 ms: the track ends soon after it
+        // starts, so that the other blocks keep a width)
+        uint32_t lastStart = 0;
+        for (const BriefingEvent& e : timeline_) lastStart = std::max(lastStart, e.at);
+        const uint32_t span = std::max<uint32_t>(total_ > 60000 && total_ / 2 > lastStart ? std::max<uint32_t>(60000, lastStart + lastStart / 8) : total_, 1000);
         c.fill(r, draw::rgb(14, 14, 16));
         c.roundBox(r, draw::kNone, kBorder, float(scale(4)));
         const int x0 = r.left + scale(8), x1 = r.right - scale(8);
-        auto xAt = [&](uint32_t ms) { return x0 + int(int64_t(ms) * (x1 - x0) / span); };
+        auto xAt = [&](uint32_t ms) { return x0 + int(int64_t(std::min(ms, span)) * (x1 - x0) / span); };
         const int laneH = scale(10), ly = r.top + scale(8);
         for (const BriefingEvent& e : timeline_) {
             const int lane = briefLane(e.a->type);
@@ -1143,7 +1147,7 @@ private:
         // Seconds.
         const int ty = ly + 3 * (laneH + scale(3)) + scale(2);
         uint32_t step = span > 120000 ? 30000 : span > 40000 ? 10000 : span > 10000 ? 5000 : 1000;
-        while (span / step > 60) step *= 2;  // (a very long briefing: at most about 60 marks)
+        while (int64_t(span / step) * scale(60) > x1 - x0) step *= 2;  // (a long briefing: the times do not cover each other)
         for (uint64_t at = 0; at <= span; at += step) {
             const uint32_t ms = uint32_t(at);
             const int x = xAt(ms), w = scale(60);
