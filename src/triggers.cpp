@@ -1315,7 +1315,11 @@ void writeNode(std::ostringstream& o, const TriggerNode& n, const std::string& p
                 const EffectLayer& l = n.variable.layers[k];
                 o << (k ? "," : "") << "\n" << pad << "  {\"image\": " << l.image << ", \"first\": " << l.first << ", \"last\": " << l.last << ", \"step\": " << l.step << ", \"look\": \""
                   << effectLook(l.look).key << "\", \"x\": " << l.x << ", \"y\": " << l.y << ", \"moveX\": " << l.moveX << ", \"moveY\": " << l.moveY << ", \"start\": " << l.start
-                  << ", \"length\": " << l.length << (l.visible ? "" : ", \"hidden\": true") << "}";
+                  << ", \"length\": " << l.length << (l.visible ? "" : ", \"hidden\": true");
+                if (l.pattern != EffectPattern::None)
+                    o << ", \"pattern\": \"" << effectPatterns()[size_t(l.pattern)].key << "\", \"copies\": " << l.copies << ", \"size\": " << l.size << ", \"angle\": " << l.angle
+                      << ", \"delay\": " << l.delay;
+                o << "}";
             }
             o << "]";
         }
@@ -1510,6 +1514,11 @@ EffectLayer readEffectLayer(const Json& j) {
     l.moveX = number("moveX", 0, -8192, 8192), l.moveY = number("moveY", 0, -8192, 8192);
     l.start = number("start", 0, 0, kEffectMaxFrames - 1), l.length = number("length", l.length, 1, kEffectMaxFrames - l.start);
     l.visible = !j.boolean("hidden", false);
+    for (const auto& p : effectPatterns())
+        if (j.str("pattern") == p.key) l.pattern = p.pattern, l.copies = p.copies, l.delay = p.delay;
+    l.copies = j.integer("copies", l.copies), l.size = j.integer("size", l.size), l.angle = j.integer("angle", 0), l.delay = j.integer("delay", l.delay);
+    if (l.pattern == EffectPattern::None) l.size = EffectLayer{}.size, l.angle = 0;
+    fixEffectPattern(l);
     return l;
 }
 

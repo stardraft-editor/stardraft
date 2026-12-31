@@ -922,8 +922,8 @@ An effect is images of the game, blended in layers and shown at a place. What th
   image, its frames (one, or a range that plays in a loop, each for the same number of game frames), a look, a place from the
   effect's place, how far it moves while it shows, when it starts and how long it shows, and whether it is visible. A value out
   of range in a file loads as the nearest one, an unknown look as Original. A set with an effect saves as version 10.
-- TRG-257: An effect lasts until its last visible layer ends. It takes one sprite for each frame of each visible
-  layer, for the whole game. A frame that two layers show counts twice.
+- TRG-257: An effect lasts until its last visible layer ends, with all copies of its pattern (TRG-264). It takes one sprite for each
+  frame of each visible layer, and of each copy, for the whole game. A frame that two layers show counts twice.
 - TRG-258: Show an effect starts it at the middle of a location, also when it shows already. Move an effect changes its place and not its
   time. Hide an effect hides it at once. An effect that does not repeat hides itself at its end. An effect is in one place at a time.
 - TRG-259: No animation script of an image runs, because an attack or death script deals damage, makes sprites or deletes its image.
@@ -944,6 +944,16 @@ An effect is images of the game, blended in layers and shown at a place. What th
   limits the frames to 0 to 16, on the page too. An effect with no layer shows the ready-made effects.
 - TRG-263: A flat color keeps how see-through a glowing image is. The preview draws an image as the .dat files say, with the project's
   edits, and in the color of the player that the pictures belong to.
+- TRG-264: A layer can have a pattern: 2 to 32 copies of it round its place. Its size (1 to 1024 pixels) and its angle (0 is up,
+  90 is right) say how far it reaches and where to. Ring: evenly on a circle, the first copy at the angle. Cross: four arms from
+  the middle out, so a multiple of 4 copies. Fan: on a quarter of a circle, its middle at the angle. Spiral: each copy 45 degrees
+  further and farther out. Trail: a line from the layer's place. Each copy starts the delay (0 to 60 game frames) after the one
+  before; on a cross, all four arms go on together. A copy has the layer's frames, look, movement and length. Copies are at one
+  height, and the lower one on the screen is on top.
+- TRG-265: The page shows nothing of patterns until a layer has one. The layer's right-click menu gives the patterns and their
+  keys: 0 for none, 1 to 5 for a pattern, ] and [ for more and fewer copies. With a pattern, the stage has a handle for its size
+  and angle (it snaps to each 45 degrees, and waits at the stage's edge when the pattern reaches farther), and the fields Copies
+  and Delay show. In a number field these keys type. When the right side is higher than the page, the wheel scrolls it.
 
 ## 3. Invariants
 
@@ -1082,7 +1092,7 @@ Other files of this area:
   code for each tier, checker samples (one for each check, T.5), picked units (T.10), cost and fixes (T.8), the line
   map (T.1), the debug build (T.5), container effects (T.11), templates (T.9), renames, the file round trip, older
   versions, unknown content, MSQC lines, the blocks' points, the uses of a location or a unit and the point's text
-  (TRG-137, TRG-139), the effects (TRG-256 to TRG-260). With an install and a map it builds with euddraft.
+  (TRG-137, TRG-139), the effects (TRG-256 to TRG-260, TRG-264). With an install and a map it builds with euddraft.
 - `tools/tests/classic_trigger_test.cpp`: every map of a corpus reads and writes back the same bytes, every entry has a
   sentence, list operations, batches (R23), the uses of a location (TRG-139), and the project migration (L.4).
 - `tools/tests/dynamic_triggers_test.cpp`: LangUMS's test programs (`tools/tests/data/langums`) with LangUMS's IR,

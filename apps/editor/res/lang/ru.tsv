@@ -11311,6 +11311,23 @@ Frost nova	Ледяная вспышка
 Lightning field	Поле молний
 Poison cloud	Ядовитое облако
 Dark portal	Тёмный портал
+Pattern	Узор
+No pattern	Без узора
+Ring	Кольцо
+Cross	Крест
+Fan	Веер
+Spiral	Спираль
+Trail	След
+Plasma cross	Плазменный крест
+Blue spiral	Синяя спираль
+Shockwave	Ударная волна
+ copies	 коп.
+Delay	Задержка
+Add copy	Добавить копию
+Remove copy	Убрать копию
+Size and direction of the pattern	Размер и направление узора
+Number of images in the pattern	Число изображений в узоре
+Game frames from one copy to the next	Игровые кадры от одной копии до следующей
 Show an effect	Показать эффект
 Move an effect	Переместить эффект
 Hide an effect	Скрыть эффект

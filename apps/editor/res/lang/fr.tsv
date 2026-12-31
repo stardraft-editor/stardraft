@@ -11310,6 +11310,23 @@ Frost nova	Nova de givre
 Lightning field	Champ de foudre
 Poison cloud	Nuage de poison
 Dark portal	Portail sombre
+Pattern	Motif
+No pattern	Aucun motif
+Ring	Anneau
+Cross	Croix
+Fan	Éventail
+Spiral	Spirale
+Trail	Traînée
+Plasma cross	Croix de plasma
+Blue spiral	Spirale bleue
+Shockwave	Onde de choc
+ copies	 copies
+Delay	Délai
+Add copy	Ajouter une copie
+Remove copy	Retirer une copie
+Size and direction of the pattern	Taille et direction du motif
+Number of images in the pattern	Nombre d'images du motif
+Game frames from one copy to the next	Trames du jeu d'une copie à la suivante
 Show an effect	Afficher un effet
 Move an effect	Déplacer un effet
 Hide an effect	Masquer un effet

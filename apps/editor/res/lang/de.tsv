@@ -11311,6 +11311,23 @@ Frost nova	Frostnova
 Lightning field	Blitzfeld
 Poison cloud	Giftwolke
 Dark portal	Dunkles Portal
+Pattern	Muster
+No pattern	Kein Muster
+Ring	Ring
+Cross	Kreuz
+Fan	Fächer
+Spiral	Spirale
+Trail	Spur
+Plasma cross	Plasmakreuz
+Blue spiral	Blaue Spirale
+Shockwave	Druckwelle
+ copies	 Kopien
+Delay	Verzögerung
+Add copy	Kopie hinzufügen
+Remove copy	Kopie entfernen
+Size and direction of the pattern	Größe und Richtung des Musters
+Number of images in the pattern	Anzahl der Bilder im Muster
+Game frames from one copy to the next	Spielframes von einer Kopie zur nächsten
 Show an effect	Einen Effekt anzeigen
 Move an effect	Einen Effekt versetzen
 Hide an effect	Einen Effekt ausblenden

@@ -6208,6 +6208,12 @@ def check_own_params_order(output):
     return None if "own:Reward(0,P1,100) own:Reward(37,P2,250)" in output else "Undo did not bring the dragged order back"
 
 
+def check_effect_field(output):
+    """The digits typed in a number field change its value and not the pattern."""
+    last = re.findall(r"image 218 .*", output)
+    return None if last and " at 50,-10 " in last[-1] and " ring of 12 " in last[-1] else f"the layer: {last[-1:]}"
+
+
 def check_effect_edit(output):
     """Each step changes the effect's layers, except the lost drag; Undo brings the first layers back each time."""
     states = [m.split("\n  ui:")[0] for m in re.findall(r"(?s)effect firePortal.*?\n  ui:", output)]
@@ -6652,6 +6658,11 @@ CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
           ("effect-pick", TIMERS + ["--size", "1600x1000", "--trig", "0:0", "--popclick", "1395,296", "{effects}"], "map"),
           ("effect-blocks", TIMERS + ["--trig", "2:0", "{effects}"], "map"),
           ("effect-edit", TIMERS + ["--trig", "0:0"] + [x for step in EFFECT_STEPS for x in (*step, "--key", "Ctrl+Z")] + ["{effects}"], "map"),
+          ("effect-pattern", TIMERS + ["--trig", "0:0", "--click", "1200,250", "--key", "4", "--key", "]", "{effects}"], "map"),
+          ("effect-pattern-field", TIMERS + ["--trig", "0:0", "--click", "1100,205", "--key", "1", "--click", "1080,497", "--key", "Ctrl+A", "--key", "5", "--type", "5", "--key", "0", "--type", "0", "--key", "Enter",
+                                             "--click", "1080,561", "--key", "Ctrl+A", "--key", "1", "--type", "1", "--key", "2", "--type", "2", "--key", "Enter", "{effects}"], "map"),
+          ("effect-pattern-small", TIMERS + ["--size", "1000x640", "--trig", "0:0", "--click", "850,250", "--key", "2", "--wheel", "850,300,0,-5", "{effects}"], "map"),
+          ("effect-pattern-menu", TIMERS + ["--trig", "0:0", "--rclick", "1200,250", "{effects}"], "map"),
           ("effect-ready-made", TIMERS + ["--trig", "0:1", "--click", "480,230", "--key", "Del", "{effects}"], "map"),
           ("own-params-order", TIMERS + ["--trig", "0:0", "--script", "{script:trigparams}", "{ownorder}"], "map"),
           ("typed-blocks", TIMERS + ["--trig", "2:0", "{typed}"], "map"),
@@ -8461,6 +8472,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
                                                   and '"New trigger"; 1 conditions: own:Is ready(); 1 actions: act.setresources(Add,[own:Score(0)],Ore,[own:Score(0)])' in o) else "the own blocks",
           "own-params-order": check_own_params_order,
           "effect-edit": check_effect_edit,
+          "effect-pattern-field": check_effect_field,
           "effect-ready-made": lambda output: None if re.findall(r"effect newEffect.*?\n((?:  image .*\n)*)", output)[-1].count("image") == 1 else "the ready-made effect and Del did not leave one layer",
           "data-triggers-find-uses": lambda o: None if "blocks: own:New action*" in o else "the use is not selected",
           "map-file-watch-tabs": lambda o: None if re.search(r'tab 0 \(open\) "Blood Bath"\s+filewatch: tab 1 "Bottleneck"\s+filewatch: tab 2 "Road War"', o) else "the tabs are not as they were",

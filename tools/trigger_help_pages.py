@@ -268,11 +268,13 @@ def eud_page(data, pdocs):
            'the frames 0 to 16.</li>',
            '<li><strong>Place</strong>: drag the layer in the preview. Drag its round handle to make it move while it shows.</li>',
            '<li><strong>Timeline</strong>: drag a bar to change when the layer starts, and its ends to change how long it shows.</li>',
+           '<li><strong>Pattern</strong>: right-click a layer to repeat it in a ring, a cross, a fan, a spiral or a trail. Drag the '
+           'yellow handle in the preview to set its size and direction.</li>',
            '<li><strong>Repeat</strong>: the effect plays until a trigger hides it.</li>',
            '</ul>',
            '<p>The actions <a href="#act-effectshow">Show an effect</a>, <a href="#act-effectmove">Move an effect</a> and '
            '<a href="#act-effecthide">Hide an effect</a> use it in the game.</p>',
-           '<p><strong>Watch out:</strong> effects need EUD Turbo, on the Project page. Each frame of each layer takes one of the 2500 sprites '
+           '<p><strong>Watch out:</strong> effects need EUD Turbo, on the Project page. Each frame of each layer, and of each copy in a pattern, takes one of the 2500 sprites '
            'that the game has, for the whole game: the number is at the top right. A project with an effect does not open in older '
            'versions of StarDraft.</p>']
     for kind, title, intro in KINDS:

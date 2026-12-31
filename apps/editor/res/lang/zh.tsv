@@ -11311,6 +11311,23 @@ Frost nova	冰霜新星
 Lightning field	闪电场
 Poison cloud	毒云
 Dark portal	黑暗传送门
+Pattern	图案
+No pattern	无图案
+Ring	环形
+Cross	十字
+Fan	扇形
+Spiral	螺旋
+Trail	轨迹
+Plasma cross	等离子十字
+Blue spiral	蓝色螺旋
+Shockwave	冲击波
+ copies	 个副本
+Delay	延迟
+Add copy	添加副本
+Remove copy	移除副本
+Size and direction of the pattern	图案的大小和方向
+Number of images in the pattern	图案中的图像数量
+Game frames from one copy to the next	从一个副本到下一个副本的游戏帧数
 Show an effect	显示特效
 Move an effect	移动特效
 Hide an effect	隐藏特效

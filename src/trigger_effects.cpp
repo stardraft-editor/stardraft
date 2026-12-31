@@ -1,6 +1,7 @@
 #include "stardraft/trigger_effects.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace stardraft {
 
@@ -16,16 +17,57 @@ const std::vector<EffectLookInfo>& effectLooks() {
 }
 const EffectLookInfo& effectLook(EffectLook look) { return effectLooks()[size_t(look)]; }
 
+const std::vector<EffectPatternInfo>& effectPatterns() {
+    using P = EffectPattern;
+    static const std::vector<EffectPatternInfo> list = {
+        {P::None, "none", "No pattern", 1, 0}, {P::Ring, "ring", "Ring", 8, 0},       {P::Cross, "cross", "Cross", 12, 3},
+        {P::Fan, "fan", "Fan", 5, 0},          {P::Spiral, "spiral", "Spiral", 12, 2}, {P::Trail, "trail", "Trail", 5, 4},
+    };
+    return list;
+}
+void fixEffectPattern(EffectLayer& l) {
+    const bool none = l.pattern == EffectPattern::None;
+    l.copies = none ? 1 : std::clamp(l.copies, 2, kEffectCopies);
+    if (l.pattern == EffectPattern::Cross) l.copies = (l.copies + 3) / 4 * 4;
+    l.size = std::clamp(l.size, 1, kEffectSize), l.delay = none ? 0 : std::clamp(l.delay, 0, kEffectDelay);
+    l.angle = (l.angle % 360 + 360) % 360;
+}
+std::vector<EffectLayer> effectCopies(const EffectLayer& l) {
+    if (l.pattern == EffectPattern::None) return {l};
+    EffectLayer at = l;
+    fixEffectPattern(at);
+    const int n = at.copies;
+    std::vector<EffectLayer> out;
+    EffectLayer copy = at;
+    copy.pattern = EffectPattern::None, copy.copies = 1, copy.delay = 0;
+    for (int i = 0; i < n; ++i) {
+        double angle = at.angle, far = at.size;
+        int turn = i;  // which one after the other
+        switch (at.pattern) {
+        case EffectPattern::Ring: angle += 360.0 * i / n; break;
+        case EffectPattern::Cross: angle += 90.0 * (i % 4), turn = i / 4, far = far * (turn + 1) / (n / 4); break;  // (from the middle out)
+        case EffectPattern::Fan: angle += 90.0 * i / (n - 1) - 45; break;
+        case EffectPattern::Spiral: angle += 45.0 * i, far = far * (i + 1) / n; break;
+        default: far = far * i / (n - 1); break;  // a trail: from the place to its end
+        }
+        const double a = angle * 3.14159265358979323846 / 180;
+        copy.x = at.x + int(std::lround(std::sin(a) * far)), copy.y = at.y - int(std::lround(std::cos(a) * far));
+        copy.start = at.start + turn * at.delay;
+        out.push_back(copy);
+    }
+    return out;
+}
+
 int effectLength(const std::vector<EffectLayer>& layers) {
     int n = 0;
     for (const auto& l : layers)
-        if (l.visible) n = std::max(n, l.start + l.length);
+        if (l.visible) n = std::max(n, effectCopies(l).back().start + l.length);
     return n;
 }
 int effectPieces(const std::vector<EffectLayer>& layers) {
     int n = 0;
     for (const auto& l : layers)
-        if (l.visible) n += l.last - l.first + 1;
+        if (l.visible) n += (l.last - l.first + 1) * int(effectCopies(l).size());
     return n;
 }
 int effectFrameAt(const EffectLayer& l, int time) {
@@ -39,16 +81,18 @@ void effectPlaceAt(const EffectLayer& l, int time, int& x, int& y) {
 
 const std::vector<EffectTemplate>& effectTemplates() {
     using L = EffectLook;
+    using P = EffectPattern;
     static const std::vector<EffectTemplate> list = {
         {"Fireball", false, {{332, 0, 8, 3, L::Original, 0, 0, 0, 0, 6, 27, true}, {429, 0, 9, 2, L::Original, 0, 0, 0, 0, 0, 20, true}}},
-        {"Ring of fire", true,
-         {{451, 0, 23, 2, L::Original, 0, -26, 0, 0, 0, 48, true}, {451, 0, 23, 2, L::Original, -34, -4, 0, 0, 0, 48, true},
-          {451, 0, 23, 2, L::Original, 34, -4, 0, 0, 0, 48, true}, {451, 0, 23, 2, L::Original, 0, 18, 0, 0, 0, 48, true}}},
+        {"Ring of fire", true, {{451, 0, 23, 2, L::Original, 0, 0, 0, 0, 0, 48, true, P::Ring, 6, 40}}},
         {"Frost nova", false,
          {{391, 0, 10, 2, L::Original, 0, 0, 0, 0, 0, 22, true}, {213, 0, 8, 2, L::White, 0, 0, 0, 0, 4, 18, true}, {546, 0, 7, 3, L::Original, 0, 0, 0, 0, 2, 24, true}}},
         {"Lightning field", true, {{391, 6, 10, 3, L::Half, 0, 0, 0, 0, 0, 42, true}, {525, 0, 13, 3, L::Original, 0, 0, 0, 0, 0, 42, true}}},
         {"Poison cloud", true, {{383, 0, 14, 3, L::Yellow, 14, -10, 0, 0, 0, 45, true}, {383, 0, 14, 3, L::Original, 0, 0, 0, 0, 0, 45, true}}},
         {"Dark portal", true, {{391, 6, 10, 4, L::Black, 0, 0, 0, 0, 0, 40, true}, {544, 3, 12, 4, L::Red, 0, 0, 0, 0, 0, 40, true}}},
+        {"Plasma cross", false, {{213, 0, 8, 2, L::Original, 0, 0, 0, 0, 0, 18, true, P::Cross, 12, 72, 0, 4}}},
+        {"Blue spiral", false, {{213, 0, 8, 2, L::Blue, 0, 0, 0, 0, 0, 18, true, P::Spiral, 12, 72, 0, 2}}},
+        {"Shockwave", false, {{332, 0, 8, 2, L::White, 0, 0, 0, 0, 0, 18, true, P::Fan, 5, 60, 90, 0}}},
     };
     return list;
 }
@@ -61,7 +105,7 @@ EffectCode effectCode(const std::vector<EffectDecl>& effects, int player) {
         std::string items;
         void add(long long v) { items += (items.empty() ? "" : ", ") + std::to_string(uint32_t(v)); }  // (a negative number as the game keeps it)
     };
-    // One item for each piece, for each layer, and for each effect.
+    // One item for each piece, for each copy of a layer, and for each effect.
     Table image{"Image", {}}, frame{"Frame", {}}, draw{"Draw", {}}, script{"Script", {}}, turn{"Turn", {}}, wait{"Wait", {}}, height{"Height", {}};
     Table first{"First", {}}, count{"Count", {}}, step{"Step", {}}, start{"Start", {}}, length{"Length", {}}, x{"X", {}}, y{"Y", {}}, moveX{"MoveX", {}}, moveY{"MoveY", {}};
     Table layer{"LayerFrom", {}}, layers{"Layers", {}}, time{"Time", {}}, repeat{"Repeat", {}};
@@ -73,19 +117,20 @@ EffectCode effectCode(const std::vector<EffectDecl>& effects, int player) {
         layer.add(rows), time.add(std::max(1, effectLength(d.layers))), repeat.add(d.repeat);
         int n = 0;
         for (size_t k = 0; k < d.layers.size(); ++k) {
-            const EffectLayer& l = d.layers[k];
-            if (!l.visible) continue;
-            const EffectLookInfo& look = effectLook(l.look);
-            first.add(pieces), count.add(l.last - l.first + 1), step.add(std::max(1, l.step)), start.add(l.start), length.add(std::max(1, l.length));
-            x.add(l.x), y.add(l.y), moveX.add(l.moveX), moveY.add(l.moveY);
-            for (int f = l.first; f <= l.last; ++f) {
-                const bool flat = look.color >= 0;
-                image.add(l.image), draw.add(look.draw < 0 ? 255 : look.draw), height.add(std::min(18, 11 + int(k)));
-                // Script 193 changes the color each frame; script 203 shows the frame with the tileset's number and waits.
-                script.add(flat ? 193 : 203), frame.add(flat ? 0 : f), turn.add(flat ? f : 0), wait.add(flat ? look.color : 0);
-                ++pieces;
+            if (!d.layers[k].visible) continue;
+            for (const EffectLayer& l : effectCopies(d.layers[k])) {
+                const EffectLookInfo& look = effectLook(l.look);
+                first.add(pieces), count.add(l.last - l.first + 1), step.add(std::max(1, l.step)), start.add(l.start), length.add(std::max(1, l.length));
+                x.add(l.x), y.add(l.y), moveX.add(l.moveX), moveY.add(l.moveY);
+                for (int f = l.first; f <= l.last; ++f) {
+                    const bool flat = look.color >= 0;
+                    image.add(l.image), draw.add(look.draw < 0 ? 255 : look.draw), height.add(std::min(18, 11 + int(k)));
+                    // Script 193 changes the color each frame; script 203 shows the frame with the tileset's number and waits.
+                    script.add(flat ? 193 : 203), frame.add(flat ? 0 : f), turn.add(flat ? f : 0), wait.add(flat ? look.color : 0);
+                    ++pieces;
+                }
+                ++rows, ++n;
             }
-            ++rows, ++n;
         }
         layers.add(n);
     }
@@ -106,9 +151,10 @@ EffectCode effectCode(const std::vector<EffectDecl>& effects, int player) {
          "const sd_fxSprite = EUDArray(" + P + "); // the picture's sprite\n"
          "const sd_fxBorn = EUDArray(" + P + ");   // the frame it was made in\n"
          "const sd_fxFree = EUDArray(" + P + ");   // 1: it has no unit any more, so it can be shown\n"
-         "const sd_fxShown = EUDArray(" + R + ");  // a layer's piece that shows now, from 1 (0: none), and where\n"
+         "const sd_fxShown = EUDArray(" + R + ");  // a layer's (or a copy's) piece that shows now, from 1 (0: none), and where\n"
          "const sd_fxAtX = EUDArray(" + R + ");\nconst sd_fxAtY = EUDArray(" + R + ");\n"
          "const sd_fxOn = EUDArray(" + E + ");     // an effect: it shows, since when, and where\n"
+         "const sd_fxBusy = EUDArray(" + E + ");   // it shows, or has pictures to hide\n"
          "const sd_fxSince = EUDArray(" + E + ");\nconst sd_fxPlaceX = EUDArray(" + E + ");\nconst sd_fxPlaceY = EUDArray(" + E + ");\n"
          "const sd_fxKeep = EUDArray(10);  // the locations 254 and 255, as the map has them\n"
          "var sd_fxMade = 0;\nvar sd_fxReady = 0;\nvar sd_fxAgain = 0;\n"
@@ -324,7 +370,10 @@ function sd_fxCycle() {
              "        if (sd_fxOn[e] == 1 && t >= time) {\n"
              "            if (sd_fxRepeat[e] == 1) { t = t % time; } else { sd_fxOn[e] = 0; }\n"
              "        }\n"
-             "        for (var k = 0; k < layers; k++) { sd_fxLayer(sd_fxLayerFrom[e] + k, sd_fxOn[e], sd_fxPlaceX[e], sd_fxPlaceY[e], t); }\n"
+             "        if (sd_fxOn[e] == 1 || sd_fxBusy[e] == 1) {\n"
+             "            for (var k = 0; k < layers; k++) { sd_fxLayer(sd_fxLayerFrom[e] + k, sd_fxOn[e], sd_fxPlaceX[e], sd_fxPlaceY[e], t); }\n"
+             "            sd_fxBusy[e] = sd_fxOn[e];\n"
+             "        }\n"
              "    }\n"
              "    if (sd_fxMoved == 1) { sd_fxCarry(8, sd_fxRest()); }\n";
     }

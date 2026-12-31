@@ -161,6 +161,8 @@ Json nodeJson(const TriggerNode& n, const std::vector<int>& path) {
             Obj x;
             x.add("image", l.image).add("first", l.first).add("last", l.last).add("step", l.step).add("look", stardraft::effectLook(l.look).key).add("x", l.x).add("y", l.y);
             x.add("moveX", l.moveX).add("moveY", l.moveY).add("start", l.start).add("length", l.length).add("hidden", !l.visible);
+            if (l.pattern != stardraft::EffectPattern::None)
+                x.add("pattern", stardraft::effectPatterns()[size_t(l.pattern)].key).add("copies", l.copies).add("size", l.size).add("angle", l.angle).add("delay", l.delay);
             layers.items.push_back(x.j);
         }
         o.add("repeat", n.variable.effectRepeat).add("layers", layers);
@@ -209,6 +211,10 @@ void readEffect(TriggerNode& n, const Json& op) {
         bool known = !j.get("look");
         for (const auto& l : stardraft::effectLooks()) looks += (looks.empty() ? "" : ", ") + std::string(l.key), known |= j.str("look") == l.key;
         if (!known) fail("a layer's look is one of: " + looks);
+        std::string patterns;
+        known = !j.get("pattern");
+        for (const auto& p : stardraft::effectPatterns()) patterns += (patterns.empty() ? "" : ", ") + std::string(p.key), known |= j.str("pattern") == p.key;
+        if (!known) fail("a layer's pattern is one of: " + patterns);
         layers.push_back(stardraft::readEffectLayer(j));
     }
     if (layers.size() > size_t(stardraft::kEffectLayers)) fail("an effect has at most " + std::to_string(stardraft::kEffectLayers) + " layers");

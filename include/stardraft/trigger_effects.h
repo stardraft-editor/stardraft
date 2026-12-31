@@ -34,6 +34,16 @@ struct EffectLookInfo {
 const std::vector<EffectLookInfo>& effectLooks();
 const EffectLookInfo& effectLook(EffectLook look);
 
+// Copies of a layer in a shape round its place.
+enum class EffectPattern { None, Ring, Cross, Fan, Spiral, Trail };
+struct EffectPatternInfo {
+    EffectPattern pattern;
+    const char* key;    // in triggers.json
+    const char* label;  // in the editor
+    int copies, delay;  // what the editor starts with
+};
+const std::vector<EffectPatternInfo>& effectPatterns();  // in the order of the enum
+
 struct EffectLayer {
     int image = 213;          // images.dat
     int first = 0, last = 0;  // its frames: one, or an animation that goes on again while the layer shows
@@ -43,16 +53,26 @@ struct EffectLayer {
     int moveX = 0, moveY = 0;    // how far it moves while it shows
     int start = 0, length = 24;  // when it shows, in game frames
     bool visible = true;
+    EffectPattern pattern = EffectPattern::None;
+    int copies = 1;            // 2 to kEffectCopies with a pattern (a cross: a multiple of 4)
+    int size = 64, angle = 0;  // how far the pattern reaches in pixels, and its direction in degrees (0 up, 90 right)
+    int delay = 0;             // game frames from a copy to the next one
     bool operator==(const EffectLayer&) const = default;
 };
 inline constexpr int kEffectLayers = 8;        // at most: each has a height of its own above the ground
+inline constexpr int kEffectCopies = 32;       // of one layer
+inline constexpr int kEffectSize = 1024;       // of a pattern, in pixels
+inline constexpr int kEffectDelay = 60;        // from a copy to the next one
 inline constexpr int kEffectFlatFrames = 17;   // a flat color shows the frames 0 to 16 (the frame is the unit's direction)
 inline constexpr int kEffectMaxFrames = 2400;  // an effect's length, about 100 seconds
 inline constexpr int kEffectSprites = 2500;  // what the game has for the whole map
 
+// The layer once for each copy of its pattern, each with its own place and start, and no pattern.
+std::vector<EffectLayer> effectCopies(const EffectLayer& l);
+void fixEffectPattern(EffectLayer& l);  // values out of range become the nearest ones
 int effectLength(const std::vector<EffectLayer>& layers);  // game frames, visible layers only
 int effectPieces(const std::vector<EffectLayer>& layers);  // the sprites it takes
-// The layer's frame at a time of the effect (-1: it does not show), and its place.
+// The frame at a time of the effect (-1: it does not show) and the place, of a layer or of one copy.
 int effectFrameAt(const EffectLayer& l, int time);
 void effectPlaceAt(const EffectLayer& l, int time, int& x, int& y);
 

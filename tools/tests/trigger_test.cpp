@@ -634,6 +634,48 @@ static void effectTests(const fs::path& dir) {
             for (const auto& l : t.layers) safe &= l.last >= l.first && (effectLook(l.look).color < 0 || l.last < kEffectFlatFrames);
         check(safe && !effectTemplates().empty(), "the ready-made effects have frames that their colors can show");
     }
+    {  // TRG-264: the patterns
+        const auto places = [](EffectPattern p, int copies, int size, int angle, int delay) {
+            EffectLayer l;
+            l.x = 10, l.y = 20, l.start = 5, l.length = 10, l.pattern = p, l.copies = copies, l.size = size, l.angle = angle, l.delay = delay;
+            std::string s;
+            for (const EffectLayer& c : effectCopies(l)) s += std::to_string(c.x - 10) + "," + std::to_string(c.y - 20) + "@" + std::to_string(c.start - 5) + " ";
+            return s;
+        };
+        const auto same = [](const std::string& got, const std::string& want, const char* what) { check(got == want, std::string(what) + ": " + got); };
+        same(places(EffectPattern::None, 1, 64, 0, 0), "0,0@0 ", "a layer with no pattern is one image");
+        same(places(EffectPattern::Ring, 4, 50, 0, 2), "0,-50@0 50,0@2 0,50@4 -50,0@6 ", "a ring");
+        same(places(EffectPattern::Cross, 7, 60, 0, 3), "0,-30@0 30,0@0 0,30@0 -30,0@0 0,-60@3 60,0@3 0,60@3 -60,0@3 ", "a cross has whole arms from the middle out");
+        same(places(EffectPattern::Fan, 3, 100, 90, 0), "71,-71@0 100,0@0 71,71@0 ", "a fan round its direction");
+        same(places(EffectPattern::Spiral, 4, 80, 0, 1), "0,-20@0 28,-28@1 60,0@2 57,57@3 ", "a spiral");
+        same(places(EffectPattern::Trail, 3, 40, 270, 4), "0,0@0 -20,0@4 -40,0@8 ", "a trail");
+        EffectLayer ring = a;
+        ring.pattern = EffectPattern::Ring, ring.copies = 6, ring.size = 40, ring.delay = 4;
+        check(effectPieces({ring}) == 54 && effectLength({ring}) == 18 + 5 * 4, "each copy takes the sprites of its layer, and the effect ends with the last copy");
+        TriggerSet s = project({});
+        s.roots[0].children[0].variable.layers = {ring, b};
+        TriggerSet back;
+        check(s.save(dir / "pattern.json", err) && back.load(dir / "pattern.json", err) && back.roots[0].children[0].variable.layers == s.roots[0].children[0].variable.layers, "a pattern loads and saves the same");
+        std::string odd = s.text();
+        for (const auto& [from, to] : {std::pair<std::string, std::string>{"\"copies\": 6", "\"copies\": 900"}, {"\"size\": 40", "\"size\": -5"}, {"\"angle\": 0", "\"angle\": -90"}, {"\"delay\": 4", "\"delay\": 999"}})
+            if (const size_t at = odd.find(from); at != std::string::npos) odd.replace(at, from.size(), to);
+        std::ofstream(dir / "pattern_odd.json", std::ios::binary) << odd;
+        TriggerSet o;
+        check(o.load(dir / "pattern_odd.json", err), "a pattern with values out of range loads");
+        const EffectLayer& l = o.roots[0].children[0].variable.layers.at(0);
+        check(l.copies == 32 && l.size == 1 && l.angle == 270 && l.delay == 60, "a pattern's values out of range become the nearest ones");
+        const std::string code = s.generate({}, is);
+        check(has(code, "const sd_fxLayers = EUDArray(list(7));") && has(code, "const sd_fxStart = EUDArray(list(0, 4, 8, 12, 16, 20, 6));") && has(code, "const sd_fxFirst = EUDArray(list(0, 9, 18, 27, 36, 45, 54));"),
+              "the code has a row for each copy, with its own start and pictures");
+        bool whole = true;
+        for (const auto& t : effectTemplates())
+            for (EffectLayer x : t.layers) {
+                const EffectLayer was = x;
+                fixEffectPattern(x);
+                whole &= x == was;
+            }
+        check(whole, "the ready-made effects have patterns within the limits");
+    }
     {  // TRG-258, TRG-259: the code
         TriggerSet s = project({block("act.effectshow", {"blast", "1"}), block("act.effectmove", {"blast", "1"}), block("act.effecthide", {"blast"})});
         const std::string code = s.generate({}, is);

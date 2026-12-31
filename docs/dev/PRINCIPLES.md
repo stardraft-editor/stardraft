@@ -104,6 +104,8 @@ Only the user puts an item into the roadmap or changes its order. An agent write
 command into the unit's right-click menu and the Unit properties, a trigger value into its pop-out. Do not make a new
 place for one feature.
 
+**Simple by default.** A page shows what a new mapper needs. An advanced mapper finds more in the menus and the shortcuts.
+
 **Three levels.** Put each feature on the lowest level that its users can find.
 
 1. **Always visible:** only what most users of that surface use each time. Each new visible control costs the

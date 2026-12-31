@@ -11311,6 +11311,23 @@ Frost nova	서리 폭발
 Lightning field	번개 장
 Poison cloud	독구름
 Dark portal	어둠의 차원문
+Pattern	패턴
+No pattern	패턴 없음
+Ring	고리
+Cross	십자
+Fan	부채꼴
+Spiral	나선
+Trail	궤적
+Plasma cross	플라스마 십자
+Blue spiral	푸른 나선
+Shockwave	충격파
+ copies	개 사본
+Delay	지연
+Add copy	사본 추가
+Remove copy	사본 제거
+Size and direction of the pattern	패턴의 크기와 방향
+Number of images in the pattern	패턴의 이미지 수
+Game frames from one copy to the next	한 사본에서 다음 사본까지의 게임 프레임
 Show an effect	효과 표시
 Move an effect	효과 옮기기
 Hide an effect	효과 숨기기

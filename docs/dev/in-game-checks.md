@@ -105,6 +105,8 @@ Looked at in Remastered 1.23.10.13515, a map with one player: Installation and J
 | E8 | Hundreds of pictures: the start of the map and the speed of a cycle | 1,800 pictures are made and show; the speed is not measured |
 | E9 | Kill and Remove for all players: the effects go on, and Move an effect works after it | passed |
 | E10 | The units that made the pictures come back: more pictures than the game has units (1700) | passed with 1,800 |
+| E12 | The patterns: ring, cross, fan, spiral and trail stand where the page shows them, and each copy starts after its delay | passed, HD and SD |
+| E13 | Many copies at the same time | 40: 60 pictures a second, as without effects. 256 that all change each 2 frames: in the right places, but 18 to 40 pictures a second |
 | E11 | What the corner with the hidden pictures looks like | the minimap panel covers it; an explosion of 200 pixels shows its edge |
 
 What stops the game, so the code avoids it: a unit that dies with no sprite (it gets a spare one, which is taken away 3 frames
