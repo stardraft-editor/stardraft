@@ -258,8 +258,11 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   beside a plateau that is already joined keeps it joined (`IsomGrid::joinedPlaces`), and so do a paste, a resize and a map layer (`IsomGrid::joinsIn`). All other painting is as without the groups. In a
   terrain mask, High Dirt (*) is each terrain of its group.
   A stroke of (*) is fitted as if all grounds of the group were the lowest one (`IsomGrid::applyOnOneGround`): the plateau has the shape that High
-  Dirt (Dirt) has on Dirt, and the ground outside it does not change. A group has only terrains whose ground stands on that lowest one, over one or
+  Dirt (Dirt) has on Dirt, and the ground outside it does not change, except for the step below. A group has only terrains whose ground stands on that lowest one, over one or
   more others. Where something near the stroke has no place on the lowest ground, the stroke is fitted as a paste is.
+  Where the edge between two grounds comes to the cliff, the tiles that have only ground there are those of the grounds' own border
+  (`IsomGrid::putGroundEdges`), so the edge has no straight cut. Where the edge runs along the cliff, the ground at the cliff's foot grows by one
+  corner at most three corners from the cliff (`IsomGrid::easeGroundEdges`), as a cliff piece has one ground.
 - MOD-136: A terrain whose template is another tileset's needs only that tileset's tile groups (`Tileset::loadGroups`, CV5): the program does not
   read that tileset's pictures or terrain rules when a map opens.
 - MOD-132: New variants during a stroke (TER-22) take only whole pieces of the terrain's own set, also for a terrain whose template is another
