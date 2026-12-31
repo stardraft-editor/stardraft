@@ -1238,11 +1238,15 @@ bool dataRemoveEntry(int u) {
         return shellErrorBox(tr(L"Only the last entry of the list can be removed, because the other entries must keep their numbers."), title), false;
     std::wstring users;
     int more = 0;
-    for (const DataRef& r : dataRefs(t->schema().name, u)) {
+    const std::vector<DataRef>& refs = dataRefs(t->schema().name, u);
+    const auto isMission = [](const DataRef& r) { return r.dat.starts_with("mission:"); };
+    const bool onlyMissions = std::all_of(refs.begin(), refs.end(), isMission);
+    for (const DataRef& r : refs) {
+        if (isMission(r) && !onlyMissions) continue;  // (a mission uses it through these entries: a weapon of a unit that its Barracks make)
         if (std::count(users.begin(), users.end(), L'\n') >= 8) { ++more; continue; }
-        const bool mission = r.dat.starts_with("mission:");
+        const bool mission = isMission(r);
         const std::wstring name = mission ? modMissionName(r.entry) : tabEntryName(datTabOf(r.dat), r.entry);
-        users += L"\n" + (mission ? tr(widen(r.dat.substr(8))) : tabTitle(datTabOf(r.dat))) + L": " + (name.empty() ? L"" : name + L" ") + L"#" + std::to_wstring(r.entry);
+        users += L"\n" + (mission ? tr(widen(r.dat.substr(8))) : tabTitle(datTabOf(r.dat))) + L": " + (mission ? name : (name.empty() ? L"" : name + L" ") + L"#" + std::to_wstring(r.entry));
     }
     if (more) users += L"\n+ " + std::to_wstring(more);
     if (!users.empty()) return shellErrorBox(tr(L"The mod still uses this entry. Select another entry in:") + users, title), false;
