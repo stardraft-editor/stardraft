@@ -1322,6 +1322,12 @@ void writeNode(std::ostringstream& o, const TriggerNode& n, const std::string& p
                 o << "}";
             }
             o << "]";
+            if (!n.variable.effectSounds.empty()) {
+                o << ", \"sounds\": [";
+                for (size_t k = 0; k < n.variable.effectSounds.size(); ++k)
+                    o << (k ? ", " : "") << "{\"sound\": " << quote(n.variable.effectSounds[k].sound) << ", \"start\": " << n.variable.effectSounds[k].start << "}";
+                o << "]";
+            }
         }
         o << ", \"initial\": " << quote(n.variable.initial) << n.extra
           << "}";
@@ -1502,6 +1508,7 @@ TriggerCall readCall(const Json& j) {
 }  // namespace
 
 // Numbers outside what the game has are changed to the nearest it has.
+EffectSound readEffectSound(const Json& j) { return {j.str("sound"), std::clamp(j.integer("start", 0), 0, kEffectMaxFrames - 1)}; }
 EffectLayer readEffectLayer(const Json& j) {
     EffectLayer l;
     const auto number = [&](const char* name, int def, int least, int most) { return std::clamp(j.integer(name, def), least, most); };
@@ -1553,6 +1560,9 @@ TriggerNode readNode(const Json& j, bool blocks = true) {  // (blocks: with thei
                     if (n.variable.layers.size() == size_t(kEffectLayers)) break;
                     n.variable.layers.push_back(readEffectLayer(x));
                 }
+            if (const Json* ss = j.get("sounds"))
+                for (const Json& x : ss->items)
+                    if (EffectSound s = readEffectSound(x); !s.sound.empty() && n.variable.effectSounds.size() < size_t(kEffectSounds)) n.variable.effectSounds.push_back(std::move(s));
         }
         if (const Json* pv = j.get("values"))
             for (const Json& x : pv->items) n.variable.playerValues.push_back(x.type == Json::Type::String ? x.s : jsonText(x));
@@ -1573,7 +1583,7 @@ TriggerNode readNode(const Json& j, bool blocks = true) {  // (blocks: with thei
     if (blocks) n.conditions = readCalls(j.get("conditions")), n.actions = readCalls(j.get("actions"));
     if (const Json* c = j.get("children"))
         for (const Json& child : c->items) n.children.push_back(readNode(child, blocks));
-    n.extra = extraFields(j, {"kind", "id", "name", "enabled", "once", "comment", "sentence", "type", "size", "sizeFrom", "initial", "holds", "unit", "end", "start", "per", "values", "repeat", "layers", "own", "params", "conditions", "actions", "children"});
+    n.extra = extraFields(j, {"kind", "id", "name", "enabled", "once", "comment", "sentence", "type", "size", "sizeFrom", "initial", "holds", "unit", "end", "start", "per", "values", "repeat", "layers", "sounds", "own", "params", "conditions", "actions", "children"});
     return n;
 }
 

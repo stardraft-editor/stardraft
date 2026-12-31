@@ -11319,7 +11319,22 @@ Spiral	Spirale
 Trail	Traînée
 Plasma cross	Croix de plasma
 Blue spiral	Spirale bleue
-Shockwave	Onde de choc
+Afterimages	Images rémanentes
+Preview direction	Direction de l'aperçu
+Up	Haut
+Up right	Haut droite
+Down right	Bas droite
+Down	Bas
+Down left	Bas gauche
+Up left	Haut gauche
+Change sound…	Changer le son…
+Delete sound	Supprimer le son
+Show an effect in a direction	Afficher un effet dans une direction
+show {effect} at {where} in direction {a}	afficher {effect} à {where} dans la direction {a}
+Shows the effect at the center of the location, turned to a direction. The direction is 0 to 255, as the game counts directions: 0 is up, 64 is right, 128 is down and 192 is left.	Affiche l'effet au centre de l'emplacement, tourné dans une direction. La direction va de 0 à 255, comme le jeu compte les directions : 0 est le haut, 64 la droite, 128 le bas et 192 la gauche.
+The preview shows the effect as it looks upward. Images of units turn with the effect; explosions only change their place.	L'aperçu montre l'effet tel qu'il est vers le haut. Les images d'unités tournent avec l'effet ; les explosions changent seulement de place.
+show slash at Hero in direction dir: the slash goes the way that the hero looks, when dir is the hero's facing direction.	afficher slash à Hero dans la direction dir : le coup va là où le héros regarde, quand dir est la direction du regard du héros.
+<1>: the map has no sound <2>	<1> : la carte n'a pas le son <2>
  copies	 copies
 Delay	Délai
 Add copy	Ajouter une copie

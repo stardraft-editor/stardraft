@@ -11320,7 +11320,22 @@ Spiral	Спираль
 Trail	След
 Plasma cross	Плазменный крест
 Blue spiral	Синяя спираль
-Shockwave	Ударная волна
+Afterimages	Остаточные образы
+Preview direction	Направление просмотра
+Up	Вверх
+Up right	Вверх вправо
+Down right	Вниз вправо
+Down	Вниз
+Down left	Вниз влево
+Up left	Вверх влево
+Change sound…	Изменить звук…
+Delete sound	Удалить звук
+Show an effect in a direction	Показать эффект в направлении
+show {effect} at {where} in direction {a}	показать {effect} в {where} в направлении {a}
+Shows the effect at the center of the location, turned to a direction. The direction is 0 to 255, as the game counts directions: 0 is up, 64 is right, 128 is down and 192 is left.	Показывает эффект в центре области, повёрнутым в заданном направлении. Направление — от 0 до 255, как считает игра: 0 — вверх, 64 — вправо, 128 — вниз, 192 — влево.
+The preview shows the effect as it looks upward. Images of units turn with the effect; explosions only change their place.	Просмотр показывает эффект направленным вверх. Изображения юнитов поворачиваются вместе с эффектом, а взрывы только меняют место.
+show slash at Hero in direction dir: the slash goes the way that the hero looks, when dir is the hero's facing direction.	показать slash в Hero в направлении dir: удар идёт туда, куда смотрит герой, если dir — направление взгляда героя.
+<1>: the map has no sound <2>	<1>: на карте нет звука <2>
  copies	 коп.
 Delay	Задержка
 Add copy	Добавить копию

@@ -2009,6 +2009,10 @@ struct Gen {
             return "foreach (" + v + " : EUDLoopRange(" + from + ", (" + to + ") + 1)) {" + tag + "\n" + b + "}\n";
         }
         if (id == "act.effecthide") return "sd_fxHide(" + target(c, d->param("effect"), "EffectTarget", raw(c, *d, "effect")) + ");" + tag + "\n";
+        if (id == "act.effectface") {
+            const std::string e = target(c, d->param("effect"), "EffectTarget", raw(c, *d, "effect"));
+            return "sd_fxShowTo(" + e + ", " + arg(c, *d, "where") + ", " + arg(c, *d, "a") + ");" + tag + "\n";
+        }
         if (id == "act.effectshow" || id == "act.effectmove")
             return std::string(id == "act.effectshow" ? "sd_fxShow(" : "sd_fxPlace(") + target(c, d->param("effect"), "EffectTarget", raw(c, *d, "effect")) + ", " + arg(c, *d, "where") + ");" + tag + "\n";
         if (id == "act.once") return "once {" + tag + "\n" + body(c, 0) + "}\n";

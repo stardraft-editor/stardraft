@@ -11320,7 +11320,22 @@ Spiral	나선
 Trail	궤적
 Plasma cross	플라스마 십자
 Blue spiral	푸른 나선
-Shockwave	충격파
+Afterimages	잔상
+Preview direction	미리보기 방향
+Up	위
+Up right	오른쪽 위
+Down right	오른쪽 아래
+Down	아래
+Down left	왼쪽 아래
+Up left	왼쪽 위
+Change sound…	사운드 변경…
+Delete sound	사운드 삭제
+Show an effect in a direction	방향을 정해 효과 표시
+show {effect} at {where} in direction {a}	{where}에 {effect}을(를) 방향 {a}(으)로 표시
+Shows the effect at the center of the location, turned to a direction. The direction is 0 to 255, as the game counts directions: 0 is up, 64 is right, 128 is down and 192 is left.	로케이션 중앙에 효과를 지정한 방향으로 돌려 표시합니다. 방향은 게임이 세는 대로 0~255입니다. 0은 위, 64는 오른쪽, 128은 아래, 192는 왼쪽입니다.
+The preview shows the effect as it looks upward. Images of units turn with the effect; explosions only change their place.	미리보기는 효과가 위쪽을 향한 모습을 보여 줍니다. 유닛 이미지는 효과와 함께 돌고, 폭발은 위치만 바뀝니다.
+show slash at Hero in direction dir: the slash goes the way that the hero looks, when dir is the hero's facing direction.	Hero에 slash을(를) 방향 dir(으)로 표시: dir이 영웅이 바라보는 방향이면 베기가 영웅이 보는 쪽으로 나갑니다.
+<1>: the map has no sound <2>	<1>: 맵에 사운드 <2>이(가) 없습니다
  copies	개 사본
 Delay	지연
 Add copy	사본 추가

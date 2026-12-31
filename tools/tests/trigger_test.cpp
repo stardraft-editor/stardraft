@@ -676,6 +676,62 @@ static void effectTests(const fs::path& dir) {
             }
         check(whole, "the ready-made effects have patterns within the limits");
     }
+    {  // TRG-266: a direction
+        int x = 0, y = -100;
+        effectTurn(8, x, y);
+        check(x == 100 && y == 0, "a place above turns to the right");
+        x = 30, y = -40, effectTurn(16, x, y);
+        check(x == -30 && y == 40, "half a turn puts a place on the other side");
+        x = 30, y = -40, effectTurn(0, x, y);
+        check(x == 30 && y == -40, "direction 0 is the effect as it is made");
+        const EffectFrame right = effectFrameTurned(0, 8), left = effectFrameTurned(0, 24), next = effectFrameTurned(17, 31);
+        check(right.frame == 8 && !right.mirrored && left.frame == 8 && left.mirrored && next.frame == 18 && next.mirrored, "an image turns, mirrored to the left, and keeps its set of frames");
+        const EffectTurns turns = [](int image) { return image == 215 ? 34 : 0; };
+        check(effectPieces({a, b}) == 10 && effectPieces({a, b}, turns) == 9 + 32, "an image that turns takes sprites for all directions");
+        TriggerMapInfo map;
+        map.imageFrames = [](int) { return 34; }, map.imageTurns = [](int image) { return image == 215; };
+        const std::string plain = project({block("act.effectshow", {"blast", "1"})}).generate(map, is);
+        check(!has(plain, "sd_fxShowTo") && !has(plain, "sd_fxSine"), "an effect that no trigger turns has no code for it");
+        TriggerCall group = make("act.if");
+        group.lists[1] = {block("act.effectface", {"blast", "1", "64"})};
+        const TriggerSet s = project({group});
+        check(effectShowsInDirection(s.roots, "blast") && !effectShowsInDirection(s.roots, "other"), "a block inside a block turns its effect");
+        is.clear();
+        const std::string code = s.generate(map, is);
+        check(is.empty() && has(code, "sd_fxShowTo(v_blast, ") && has(code, "function sd_fxShowTo(") && has(code, "sd_fxSine"), "an effect in a direction has its code and no problems");
+    }
+    {  // TRG-267: the sounds
+        TriggerSet s = project({block("act.effectshow", {"blast", "1"})});
+        check(!has(s.text(), "\"sounds\"") && !has(s.generate({}, is), "sd_fxSounds"), "an effect without sounds has none in its file and code");
+        auto& v = s.roots[0].children[0].variable;
+        v.effectSounds = {{"sound\\Misc\\Buzz.wav", 3}, {"staredit\\wav\\my \"boom\".ogg", 40}};
+        TriggerSet back;
+        check(s.save(dir / "sounds.json", err) && back.load(dir / "sounds.json", err) && back.roots[0].children[0].variable.effectSounds == v.effectSounds && back.text() == s.text(), "sounds load and save the same");
+        check(effectLength(v.layers, v.effectSounds) == 41, "an effect lasts until its last sound starts");
+        is.clear();
+        const std::string code = s.generate({}, is);
+        check(is.empty() && has(code, "if (was <= 3 && t >= 3) PlayWAVAll(\"sound\\\\Misc\\\\Buzz.wav\");") && has(code, "my \\\"boom\\\".ogg"), "a sound plays once at its time, for all players");
+        v.layers[0].visible = v.layers[1].visible = false;
+        check(has(s.generate({}, is), "    sd_fxHear(now);\n    sd_fxBorrow();"), "an effect with sounds alone plays them");
+        is.clear(), v.layers[0].visible = v.layers[1].visible = true;
+        TriggerMapInfo map;
+        map.known = true, map.sounds = {"SOUND\\misc\\buzz.wav"};
+        is.clear();
+        s.generate(map, is);
+        check(std::count_if(is.begin(), is.end(), [&](const auto& i) { return has(i.message, "blast: the map has no sound staredit\\wav\\my"); }) == 1 &&
+                  std::none_of(is.begin(), is.end(), [&](const auto& i) { return has(i.message, "Buzz"); }),
+              "a sound that the map does not have is a warning");
+        std::string many = "{\"sound\": \"a.wav\", \"start\": -5}";
+        for (int i = 0; i < 12; ++i) many += ", {\"sound\": \"b.wav\", \"start\": 99999}";
+        std::string odd = project({}).text();
+        if (const size_t at = odd.find("\"layers\": ["); at != std::string::npos) odd.insert(at, "\"sounds\": [" + many + "], ");
+        std::ofstream(dir / "sounds_odd.json", std::ios::binary) << odd;
+        TriggerSet o;
+        check(o.load(dir / "sounds_odd.json", err), "sounds out of range load");
+        const auto& got = o.roots[0].children[0].variable.effectSounds;
+        check(got.size() == size_t(kEffectSounds) && got[0].start == 0 && got[1].start == kEffectMaxFrames - 1, "more than 8 sounds and times out of range are cut");
+        is.clear();
+    }
     {  // TRG-258, TRG-259: the code
         TriggerSet s = project({block("act.effectshow", {"blast", "1"}), block("act.effectmove", {"blast", "1"}), block("act.effecthide", {"blast"})});
         const std::string code = s.generate({}, is);

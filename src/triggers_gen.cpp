@@ -15,6 +15,20 @@ int triggerEffectPlayer(const TriggerMapInfo& map) {
     return 7;
 }
 
+bool effectShowsInDirection(const std::vector<TriggerNode>& nodes, const std::string& effect) {
+    const std::function<bool(const std::vector<TriggerCall>&)> in = [&](const std::vector<TriggerCall>& list) {
+        return std::any_of(list.begin(), list.end(), [&](const TriggerCall& c) {
+            if (!c.enabled) return false;
+            return (c.def == "act.effectface" && !c.args.empty() && c.args[0] == effect) || std::any_of(c.lists.begin(), c.lists.end(), in);
+        });
+    };
+    return std::any_of(nodes.begin(), nodes.end(), [&](const TriggerNode& n) { return n.enabled && (in(n.actions) || effectShowsInDirection(n.children, effect)); });
+}
+EffectTurns effectTurnsOf(const TriggerMapInfo& map) {
+    if (!map.imageFrames || !map.imageTurns) return {};
+    return [&map](int image) { return map.imageTurns(image) ? map.imageFrames(image) : 0; };
+}
+
 namespace {
 void effectIssues(const TriggerNode& n, const TriggerMapInfo& map, bool turbo, std::vector<TriggerIssue>& issues) {
     const auto add = [&](TriggerIssue::Level level, const std::string& text) { issues.push_back({level, &n, nullptr, -1, text}); };
@@ -31,10 +45,17 @@ void effectIssues(const TriggerNode& n, const TriggerMapInfo& map, bool turbo, s
             add(TriggerIssue::Level::Error, layer + "a flat color shows only the frames 0 to " + std::to_string(kEffectFlatFrames - 1));
     }
 }
+void effectSoundIssues(const TriggerNode& n, const TriggerMapInfo& map, std::vector<TriggerIssue>& issues) {
+    for (const EffectSound& s : n.variable.effectSounds) {
+        const auto same = [&](const std::string& g) {
+            return std::equal(g.begin(), g.end(), s.sound.begin(), s.sound.end(), [](unsigned char x, unsigned char y) { return std::tolower(x) == std::tolower(y); });
+        };
+        if (map.known && std::none_of(map.sounds.begin(), map.sounds.end(), same) && !(map.gameSounds && std::any_of(map.gameSounds->begin(), map.gameSounds->end(), same)))
+            issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, n.name + ": the map has no sound " + s.sound});
+    }
+}
 // All effects of a map share the game's 2500 sprites with the map's units, shots and explosions.
-void effectTotalIssues(const std::vector<const TriggerNode*>& effects, const TriggerMapInfo& map, std::vector<TriggerIssue>& issues) {
-    int pieces = 0;
-    for (const TriggerNode* n : effects) pieces += effectPieces(n->variable.layers);
+void effectTotalIssues(const std::vector<const TriggerNode*>& effects, int pieces, const TriggerMapInfo& map, std::vector<TriggerIssue>& issues) {
     if (!pieces) return;
     bool all = true;
     for (int p = 0; p < 8; ++p) all &= map.playerActive[p];
@@ -635,7 +656,8 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                 d.name = n.name, d.comment = g.nodeMark(n), d.repeat = n.variable.effectRepeat, d.layers = n.variable.layers;
                 std::istringstream lines(n.comment);
                 for (std::string line; std::getline(lines, line);) d.comment += "// " + line + "\n";
-                effectIssues(n, map, options.turbo, issues);
+                d.sounds = n.variable.effectSounds, d.turned = effectShowsInDirection(roots, n.name);
+                effectIssues(n, map, options.turbo, issues), effectSoundIssues(n, map, issues);
                 effects.push_back(d), effectNodes.push_back(&n);
                 return;
             }
@@ -754,8 +776,10 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     for (const auto& r : roots) declare(r);
     g.effects = !effects.empty();
     const TimerCode timer = timerCode(timers);
-    const EffectCode effect = effectCode(effects, triggerEffectPlayer(map));
-    effectTotalIssues(effectNodes, map, issues);
+    const EffectCode effect = effectCode(effects, triggerEffectPlayer(map), effectTurnsOf(map));
+    int pieces = 0;
+    for (const EffectDecl& d : effects) pieces += effectPieces(d.layers, d.turned ? effectTurnsOf(map) : EffectTurns{});
+    effectTotalIssues(effectNodes, pieces, map, issues);
     for (size_t i = 0; i < timers.size(); ++i)
         if (timer.counter[i] >= 0) g.timerCounters[timerNodes[i]] = timer.counter[i];
     // Triggers: one function each, called in tree order from the category's hook.

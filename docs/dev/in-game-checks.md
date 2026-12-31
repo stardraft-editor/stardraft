@@ -101,12 +101,15 @@ Looked at in Remastered 1.23.10.13515, a map with one player: Installation and J
 | E4 | A layer that moves; Move an effect while it shows | passed |
 | E5 | The effects stay in sync with two players | open |
 | E6 | An effect at the map's edge, and in the fog of war | the game goes on with an effect on the last pixels of the right and the bottom edge; how it looks there and in the fog: open |
-| E7 | A saved game with effects loads | open |
+| E7 | A saved game with effects loads | not needed: maps with EUDs do not support saved games |
 | E8 | Hundreds of pictures: the start of the map and the speed of a cycle | 1,800 pictures are made and show; the speed is not measured |
 | E9 | Kill and Remove for all players: the effects go on, and Move an effect works after it | passed |
 | E10 | The units that made the pictures come back: more pictures than the game has units (1700) | passed with 1,800 |
 | E12 | The patterns: ring, cross, fan, spiral and trail stand where the page shows them, and each copy starts after its delay | passed, HD and SD |
 | E13 | Many copies at the same time | 40: 60 pictures a second, as without effects. 256 that all change each 2 frames: in the right places, but 18 to 40 pictures a second |
+| E14 | An effect in a direction: a unit's image turns, is mirrored to the left, and the places turn (0, 64, 80, 160, 208 and 224) | passed, HD; also SD with Afterimages at 0, 64, 96 and 160 |
+| E15 | An effect with a sound goes on and repeats | the game goes on; that the sound is heard: open |
+| E16 | Animated images of spells: Recall, Stasis Field, Maelstrom, EMP, Irradiate, Ensnare, Psionic Storm | passed, HD |
 | E11 | What the corner with the hidden pictures looks like | the minimap panel covers it; an explosion of 200 pixels shows its edge |
 
 What stops the game, so the code avoids it: a unit that dies with no sprite (it gets a spare one, which is taken away 3 frames

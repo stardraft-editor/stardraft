@@ -367,6 +367,11 @@ TriggerMapInfo triggerMapInfo(const Editor& ed) {
         m.aiAtLocation = names;
     }
     m.imageFrames = [data = &ed.gameData()](int image) { return gameImageFrames(*data, image); };
+    m.imageTurns = [data = &ed.gameData(), of = uint64_t(-1), dat = Bytes()](int image) mutable {  // (images.dat: the bytes after the 999 GRP numbers)
+        std::string error;
+        if (of != data->generation()) dat.clear(), data->readFile("arr\\images.dat", dat, error), of = data->generation();
+        return image >= 0 && image < 999 && size_t(3996 + image) < dat.size() && dat[size_t(3996 + image)] != 0;
+    };
     for (uint16_t i = 0; i < ed.unitTypes().size(); ++i) m.unitNames.push_back(ed.unitTypes()[i].name);
     // Create units makes only a type with "Unit Listing & Palette" (2) in its Staredit Availability Flags.
     for (uint16_t i = 0; i < ed.unitTypes().size(); ++i) m.unitNotMade.push_back((ed.unitTypes()[i].availability & UnitAvail::Palette) == 0);
@@ -412,15 +417,26 @@ TriggerMapInfo projectTriggerMapInfo(const Editor& ed, const EudProject& pr, con
             if ((d.flags & 1) || aiscript::usesLocation(d.body)) info.aiAtLocation.push_back(d.id);
         }
     // The project's images.dat, read when an effect asks for it: an image can have another .grp there.
-    info.imageFrames = [data = &ed.gameData(), file = pr.datFile("images"), table = std::shared_ptr<DatTable>()](int image) mutable {
+    const auto images = std::make_shared<std::unique_ptr<DatTable>>();
+    const auto read = [data = &ed.gameData(), file = pr.datFile("images"), images]() -> DatTable& {
+        std::unique_ptr<DatTable>& table = *images;
         if (!table) {
-            table = std::make_shared<DatTable>();
+            table = std::make_unique<DatTable>();
             const DatSchema* schema = DatSchema::find("images");
             std::string error;
             if (!schema || !table->load(*data, *schema, error) || !table->loadEdits(file, error)) *table = DatTable();
         }
-        const DatField* grp = table->bytes().empty() ? nullptr : table->field("GRP File");
-        return gameImageFrames(*data, image, grp && table->changed(*grp, image) ? table->value(*grp, image) : 0);
+        return *table;
+    };
+    info.imageFrames = [data = &ed.gameData(), read](int image) {
+        DatTable& table = read();
+        const DatField* grp = table.bytes().empty() ? nullptr : table.field("GRP File");
+        return gameImageFrames(*data, image, grp && table.changed(*grp, image) ? table.value(*grp, image) : 0);
+    };
+    info.imageTurns = [read, game = info.imageTurns](int image) {
+        DatTable& table = read();
+        const DatField* turns = table.bytes().empty() ? nullptr : table.field("Gfx Turns");
+        return turns && table.changed(*turns, image) ? table.value(*turns, image) != 0 : game(image);
     };
     if (!ais.scripts.empty()) info.aiKeep = aiscript::keepKey(ais.keep);
     return info;

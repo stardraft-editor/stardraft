@@ -13,6 +13,7 @@
 // while the piece is made. The .dat values that a piece needs are put back before anything else runs.
 
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -67,11 +68,35 @@ inline constexpr int kEffectFlatFrames = 17;   // a flat color shows the frames 
 inline constexpr int kEffectMaxFrames = 2400;  // an effect's length, about 100 seconds
 inline constexpr int kEffectSprites = 2500;  // what the game has for the whole map
 
+// A sound that plays at a time of the effect.
+struct EffectSound {
+    std::string sound;  // a file of the map or a sound of the game
+    int start = 0;      // in game frames
+    bool operator==(const EffectSound&) const = default;
+};
+inline constexpr int kEffectSounds = 8;  // at most
+
+// An effect that shows in a direction (Show an effect in a direction): it is made as it looks upward, and turns round its
+// place. There are 32 directions, clockwise from up. A layer's image turns with it when it is one that the game turns (a
+// unit: 17 frames from up to down, the others mirrored); any other image only changes its place and its movement.
+inline constexpr int kEffectDirections = 32;
+void effectTurn(int direction, int& x, int& y);  // a place or a way, exactly as the epScript turns it
+struct EffectFrame {
+    int frame = 0;
+    bool mirrored = false;
+};
+// How many frames an image has when it turns, else 0 (empty: none turns).
+using EffectTurns = std::function<int(int image)>;
+EffectFrame effectFrameTurned(int frame, int direction);
+
 // The layer once for each copy of its pattern, each with its own place and start, and no pattern.
 std::vector<EffectLayer> effectCopies(const EffectLayer& l);
 void fixEffectPattern(EffectLayer& l);  // values out of range become the nearest ones
-int effectLength(const std::vector<EffectLayer>& layers);  // game frames, visible layers only
-int effectPieces(const std::vector<EffectLayer>& layers);  // the sprites it takes
+// Whether a layer's image turns with the effect: all of its frames are in whole turns.
+bool effectLayerTurns(const EffectLayer& l, const EffectTurns& turns);
+int effectLength(const std::vector<EffectLayer>& layers, const std::vector<EffectSound>& sounds = {});  // game frames, visible layers only
+// The sprites it takes. `turns`: it shows in a direction, so an image that turns needs all of its directions.
+int effectPieces(const std::vector<EffectLayer>& layers, const EffectTurns& turns = {});
 // The frame at a time of the effect (-1: it does not show) and the place, of a layer or of one copy.
 int effectFrameAt(const EffectLayer& l, int time);
 void effectPlaceAt(const EffectLayer& l, int time, int& x, int& y);
@@ -81,13 +106,15 @@ struct EffectDecl {
     std::string comment;  // lines before its constant, each with its end
     bool repeat = false;
     std::vector<EffectLayer> layers;
+    std::vector<EffectSound> sounds;
+    bool turned = false;  // a trigger shows it in a direction
 };
 struct EffectCode {
     std::string declarations;  // empty without effects
     std::string cycle;         // in afterTriggerExec
 };
 // `player`: who owns the carrier, 0 to 7 (Create Unit makes no unit for Player 12).
-EffectCode effectCode(const std::vector<EffectDecl>& effects, int player);
+EffectCode effectCode(const std::vector<EffectDecl>& effects, int player, const EffectTurns& turns = {});
 
 struct EffectTemplate {
     const char* name;

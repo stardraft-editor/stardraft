@@ -58,17 +58,32 @@ std::vector<EffectLayer> effectCopies(const EffectLayer& l) {
     return out;
 }
 
-int effectLength(const std::vector<EffectLayer>& layers) {
+int effectLength(const std::vector<EffectLayer>& layers, const std::vector<EffectSound>& sounds) {
     int n = 0;
+    for (const auto& s : sounds) n = std::max(n, s.start + 1);
     for (const auto& l : layers)
         if (l.visible) n = std::max(n, effectCopies(l).back().start + l.length);
     return n;
 }
-int effectPieces(const std::vector<EffectLayer>& layers) {
+// A layer of an effect that turns: its pictures are whole turns of 32, from the turn of its first frame to that of its last.
+bool effectLayerTurns(const EffectLayer& l, const EffectTurns& turns) { return turns && turns(l.image) >= (l.last / 17 + 1) * 17; }
+int effectPieces(const std::vector<EffectLayer>& layers, const EffectTurns& turns) {
     int n = 0;
     for (const auto& l : layers)
-        if (l.visible) n += (l.last - l.first + 1) * int(effectCopies(l).size());
+        if (l.visible) n += (effectLayerTurns(l, turns) ? (l.last / 17 - l.first / 17 + 1) * kEffectDirections : l.last - l.first + 1) * int(effectCopies(l).size());
     return n;
+}
+// The sine of the direction, 256 for 1.
+static int turnSine(int direction) { return int(std::lround(std::sin((direction & 31) * 3.14159265358979323846 / 16) * 256)); }
+void effectTurn(int direction, int& x, int& y) {
+    if (!(direction & 31)) return;
+    const int s = turnSine(direction), c = turnSine(direction + 8), px = x, py = y;
+    const auto part = [](int v) { return (v + 128 + (1 << 30)) / 256 - (1 << 22); };  // (rounded down below 0 too)
+    x = part(px * c - py * s), y = part(px * s + py * c);
+}
+EffectFrame effectFrameTurned(int frame, int direction) {
+    const int turn = frame / 17 * 17, d = (frame % 17 + direction) & 31;
+    return {turn + (d > 16 ? 32 - d : d), d > 16};
 }
 int effectFrameAt(const EffectLayer& l, int time) {
     if (time < l.start || time >= l.start + l.length) return -1;
@@ -92,12 +107,13 @@ const std::vector<EffectTemplate>& effectTemplates() {
         {"Dark portal", true, {{391, 6, 10, 4, L::Black, 0, 0, 0, 0, 0, 40, true}, {544, 3, 12, 4, L::Red, 0, 0, 0, 0, 0, 40, true}}},
         {"Plasma cross", false, {{213, 0, 8, 2, L::Original, 0, 0, 0, 0, 0, 18, true, P::Cross, 12, 72, 0, 4}}},
         {"Blue spiral", false, {{213, 0, 8, 2, L::Blue, 0, 0, 0, 0, 0, 18, true, P::Spiral, 12, 72, 0, 2}}},
-        {"Shockwave", false, {{332, 0, 8, 2, L::White, 0, 0, 0, 0, 0, 18, true, P::Fan, 5, 60, 90, 0}}},
+        {"Afterimages", false,
+         {{151, 0, 0, 2, L::White, 0, 40, 0, 0, 0, 6, true, P::Trail, 4, 72, 0, 4}, {151, 0, 0, 2, L::Half, 0, 40, 0, 0, 6, 14, true, P::Trail, 4, 72, 0, 4}}},
     };
     return list;
 }
 
-EffectCode effectCode(const std::vector<EffectDecl>& effects, int player) {
+EffectCode effectCode(const std::vector<EffectDecl>& effects, int player, const EffectTurns& turns) {
     EffectCode out;
     if (effects.empty()) return out;
     struct Table {
@@ -109,12 +125,26 @@ EffectCode effectCode(const std::vector<EffectDecl>& effects, int player) {
     Table image{"Image", {}}, frame{"Frame", {}}, draw{"Draw", {}}, script{"Script", {}}, turn{"Turn", {}}, wait{"Wait", {}}, height{"Height", {}};
     Table first{"First", {}}, count{"Count", {}}, step{"Step", {}}, start{"Start", {}}, length{"Length", {}}, x{"X", {}}, y{"Y", {}}, moveX{"MoveX", {}}, moveY{"MoveY", {}};
     Table layer{"LayerFrom", {}}, layers{"Layers", {}}, time{"Time", {}}, repeat{"Repeat", {}};
+    Table turned{"Turned", {}}, from{"From", {}};  // (only when an effect turns)
+    const bool turning = std::any_of(effects.begin(), effects.end(), [](const EffectDecl& d) { return d.turned; });
+    std::string sounds;  // each effect's sounds, for the frames from `was` to t
+    for (size_t e = 0; e < effects.size(); ++e) {
+        if (effects[e].sounds.empty()) continue;
+        sounds += "    if (e == " + std::to_string(e) + ") {\n";
+        for (const EffectSound& s : effects[e].sounds) {
+            std::string file;  // (a text of epScript)
+            for (const char ch : s.sound) file += ch == '\\' || ch == '"' ? std::string("\\") + ch : std::string(1, ch);
+            const std::string at = std::to_string(s.start);
+            sounds += "        if (was <= " + at + " && t >= " + at + ") PlayWAVAll(\"" + file + "\");\n";
+        }
+        sounds += "    }\n";
+    }
     int pieces = 0, rows = 0;
     std::string names;
     for (size_t e = 0; e < effects.size(); ++e) {
         const EffectDecl& d = effects[e];
-        names += d.comment + "const v_" + d.name + " = " + std::to_string(e) + ";  // " + d.name + " (effect, " + std::to_string(effectPieces(d.layers)) + " sprites)\n";
-        layer.add(rows), time.add(std::max(1, effectLength(d.layers))), repeat.add(d.repeat);
+        names += d.comment + "const v_" + d.name + " = " + std::to_string(e) + ";  // " + d.name + " (effect, " + std::to_string(effectPieces(d.layers, d.turned ? turns : EffectTurns{})) + " sprites)\n";
+        layer.add(rows), time.add(std::max(1, effectLength(d.layers, d.sounds))), repeat.add(d.repeat);
         int n = 0;
         for (size_t k = 0; k < d.layers.size(); ++k) {
             if (!d.layers[k].visible) continue;
@@ -122,11 +152,16 @@ EffectCode effectCode(const std::vector<EffectDecl>& effects, int player) {
                 const EffectLookInfo& look = effectLook(l.look);
                 first.add(pieces), count.add(l.last - l.first + 1), step.add(std::max(1, l.step)), start.add(l.start), length.add(std::max(1, l.length));
                 x.add(l.x), y.add(l.y), moveX.add(l.moveX), moveY.add(l.moveY);
-                for (int f = l.first; f <= l.last; ++f) {
-                    const bool flat = look.color >= 0;
+                const bool flat = look.color >= 0, whole = d.turned && effectLayerTurns(l, turns);
+                turned.add(whole), from.add(l.first);
+                const int a = whole ? l.first / 17 * 17 : l.first, b = whole ? a + (l.last / 17 - l.first / 17 + 1) * kEffectDirections - 1 : l.last;
+                for (int i = a; i <= b; ++i) {
+                    EffectFrame at{i, false};
+                    if (whole) at = effectFrameTurned(a + (i - a) / kEffectDirections * 17, (i - a) % kEffectDirections);
+                    const int f = at.frame, side = at.mirrored ? 32 - f % 17 : 0;  // (the game mirrors the frames of the directions 17 to 31)
                     image.add(l.image), draw.add(look.draw < 0 ? 255 : look.draw), height.add(std::min(18, 11 + int(k)));
                     // Script 193 changes the color each frame; script 203 shows the frame with the tileset's number and waits.
-                    script.add(flat ? 193 : 203), frame.add(flat ? 0 : f), turn.add(flat ? f : 0), wait.add(flat ? look.color : 0);
+                    script.add(flat ? 193 : 203), frame.add(flat ? 0 : side ? f / 17 * 17 : f), turn.add(side ? side : flat ? f : 0), wait.add(flat ? look.color : 0);
                     ++pieces;
                 }
                 ++rows, ++n;
@@ -145,6 +180,9 @@ EffectCode effectCode(const std::vector<EffectDecl>& effects, int player) {
     if (!rows) first.add(0), count.add(1), step.add(1), start.add(0), length.add(1), x.add(0), y.add(0), moveX.add(0), moveY.add(0);
     for (const Table* t : {&image, &frame, &draw, &script, &turn, &wait, &height, &first, &count, &step, &start, &length, &x, &y, &moveX, &moveY, &layer, &layers, &time, &repeat})
         c += std::string("const sd_fx") + t->name + " = EUDArray(list(" + t->items + "));\n";
+    if (!rows) turned.add(0), from.add(0);
+    if (turning)
+        for (const Table* t : {&turned, &from}) c += std::string("const sd_fx") + t->name + " = EUDArray(list(" + t->items + "));\n";
     const std::string P = std::to_string(std::max(1, pieces)), R = std::to_string(std::max(1, rows)), E = std::to_string(effects.size());
     c += "const sd_fxUnit = EUDArray(" + P + ");   // the unit that was made for a picture\n"
          "const sd_fxAge = EUDArray(" + P + ");    // and which use of its place in the unit list it is\n"
@@ -160,6 +198,16 @@ EffectCode effectCode(const std::vector<EffectDecl>& effects, int player) {
          "var sd_fxMade = 0;\nvar sd_fxReady = 0;\nvar sd_fxAgain = 0;\n"
          "var sd_fxSpare = 0;    // a sprite that the units die with, and its unit\nvar sd_fxSpareUnit = 0;\n"
          "var sd_fxCarrier = 0;  // the unit that moves the pictures\nvar sd_fxCarrierAge = 0;\nvar sd_fxMoved = 0;\n";
+    if (turning) {  // the places and ways as they look upward, and as the direction turns them
+        Table sine{"Sine", {}};
+        for (int i = 0; i < 32; ++i) sine.add(turnSine(i));
+        c += "const sd_fxSine = EUDArray(list(" + sine.items + "));  // of the 32 directions, 256 for 1\n"
+             "const sd_fxUpX = EUDArray(list(" + x.items + "));\nconst sd_fxUpY = EUDArray(list(" + y.items + "));\n"
+             "const sd_fxUpMoveX = EUDArray(list(" + moveX.items + "));\nconst sd_fxUpMoveY = EUDArray(list(" + moveY.items + "));\n"
+             "const sd_fxFaces = EUDArray(" + E + ");  // the direction of each effect, 0 to 31\nvar sd_fxFace = 0;\n";
+    }
+    if (!sounds.empty())
+        c += "const sd_fxHeard = EUDArray(" + E + ");  // the frame after the last one whose sounds played\nfunction sd_fxSounds(e, was, t) {\n" + sounds + "}\n";
     // The two locations are borrowed for a moment. All pointers are written whole. A value of an array goes into a var
     // before it is compared or subtracted: epScript keeps a const of it as a reference, and does not compile that.
     c += R"(function sd_fxBorrow() {
@@ -271,12 +319,41 @@ function sd_fxPlace(e, loc) {
     sd_fxPlaceX[e] = (dwread_epd(l) + dwread_epd(l + 2)) / 2;
     sd_fxPlaceY[e] = (dwread_epd(l + 1) + dwread_epd(l + 3)) / 2;
 }
-function sd_fxShow(e, loc) {
+)";
+    if (turning)
+        c += R"(// Turns a place or a way round (0, 0): the numbers below 0 are above 2^31, so a part of 2^30 keeps the division right.
+function sd_fxPartOf(v) { return (v + 0x40000080) / 256 - 0x400000; }
+function sd_fxTurnTo(e, angle) {
+    const to = ((angle + 4) & 255) / 8;  // (256 directions of the game are 32 here)
+    var was = sd_fxFaces[e];
+    if (was == to) return;
+    sd_fxFaces[e] = to;
+    var s = sd_fxSine[to];
+    var c = sd_fxSine[(to + 8) & 31];
+    var rows = sd_fxLayers[e];
+    for (var k = 0; k < rows; k++) {
+        const r = sd_fxLayerFrom[e] + k;
+        var x = sd_fxUpX[r];
+        var y = sd_fxUpY[r];
+        sd_fxX[r] = sd_fxPartOf(x * c - y * s);
+        sd_fxY[r] = sd_fxPartOf(x * s + y * c);
+        x = sd_fxUpMoveX[r];
+        y = sd_fxUpMoveY[r];
+        sd_fxMoveX[r] = sd_fxPartOf(x * c - y * s);
+        sd_fxMoveY[r] = sd_fxPartOf(x * s + y * c);
+    }
+}
+)";
+    c += R"(function sd_fxBegin(e, loc) {
     sd_fxPlace(e, loc);
     sd_fxSince[e] = dwread_epd(EPD(0x57F23C));
     sd_fxOn[e] = 1;
-}
-function sd_fxHide(e) { sd_fxOn[e] = 0; }
+)";
+    if (!sounds.empty()) c += "    sd_fxHeard[e] = 0;\n";
+    c += "}\n";
+    c += turning ? "function sd_fxShow(e, loc) { sd_fxTurnTo(e, 0); sd_fxBegin(e, loc); }\nfunction sd_fxShowTo(e, loc, angle) { sd_fxTurnTo(e, angle); sd_fxBegin(e, loc); }\n"
+                 : "function sd_fxShow(e, loc) { sd_fxBegin(e, loc); }\n";
+    c += R"(function sd_fxHide(e) { sd_fxOn[e] = 0; }
 // How far a layer moved after t of n frames (`way` can be negative).
 function sd_fxPart(way, t, n) {
     if (way >= 0x80000000) return -((-way) * t / n);
@@ -292,8 +369,19 @@ function sd_fxLayer(r, on, place_x, place_y, t) {
         t -= start;
         x = place_x + sd_fxX[r] + sd_fxPart(sd_fxMoveX[r], t, length);
         y = place_y + sd_fxY[r] + sd_fxPart(sd_fxMoveY[r], t, length);
-        const p = sd_fxFirst[r] + (t / sd_fxStep[r]) % sd_fxCount[r];
-        // (past the map's edge it does not show)
+)";
+    c += turning ? R"(        var p = sd_fxFirst[r];
+        var frame = (t / sd_fxStep[r]) % sd_fxCount[r];
+        if (sd_fxTurned[r] == 1) {  // whole turns of 32 pictures
+            var begin = sd_fxFrom[r];
+            frame += begin;
+            p += (frame / 17 - begin / 17) * 32 + ((frame % 17 + sd_fxFace) & 31);
+        } else {
+            p += frame;
+        }
+)"
+                 : "        const p = sd_fxFirst[r] + (t / sd_fxStep[r]) % sd_fxCount[r];\n";
+    c += R"(        // (past the map's edge it does not show)
         if (sd_fxFree[p] == 1 && x < wread(0x57F1D4) * 32 && y < wread(0x57F1D6) * 32) want = p + 1;
     }
     var now = sd_fxShown[r];
@@ -305,9 +393,35 @@ function sd_fxLayer(r, on, place_x, place_y, t) {
     sd_fxAtX[r] = x;
     sd_fxAtY[r] = y;
 }
-function sd_fxCycle() {
+)";
+    // Apart from the pictures: an effect with sounds alone, or one whose pictures are not made yet, plays them too.
+    if (!sounds.empty())
+        c += "function sd_fxHear(now) {\n"
+             "    for (var e = 0; e < " + E + "; e++) {\n"
+             "        var since = sd_fxSince[e];\n"
+             "        var t = now - since;\n"
+             "        var was = sd_fxHeard[e];\n"
+             "        if (sd_fxOn[e] == 1 && t >= was) {\n"
+             "            sd_fxHeard[e] = t + 1;\n"
+             "            var time = sd_fxTime[e];\n"
+             "            if (sd_fxRepeat[e] == 1) {\n"
+             "                if (t / time != was / time) {  // it started again: first the end of the last time\n"
+             "                    sd_fxSounds(e, was % time, time - 1);\n"
+             "                    was = 0;\n"
+             "                }\n"
+             "                sd_fxSounds(e, was % time, t % time);\n"
+             "            } else {\n"
+             "                sd_fxSounds(e, was, t);\n"
+             "                if (t >= time) { sd_fxOn[e] = 0; }\n"
+             "            }\n"
+             "        }\n"
+             "    }\n"
+             "}\n";
+    c += R"(function sd_fxCycle() {
     const now = dwread_epd(EPD(0x57F23C));
-    sd_fxBorrow();
+)";
+    if (!sounds.empty()) c += "    sd_fxHear(now);\n";
+    c += R"(    sd_fxBorrow();
 )";
     if (pieces) {
         c += "    if (sd_fxReady < " + P + ") {  // at map start: up to 10 pieces in each frame\n"
@@ -371,6 +485,7 @@ function sd_fxCycle() {
              "            if (sd_fxRepeat[e] == 1) { t = t % time; } else { sd_fxOn[e] = 0; }\n"
              "        }\n"
              "        if (sd_fxOn[e] == 1 || sd_fxBusy[e] == 1) {\n"
+             + std::string(turning ? "            sd_fxFace = sd_fxFaces[e];\n" : "") +
              "            for (var k = 0; k < layers; k++) { sd_fxLayer(sd_fxLayerFrom[e] + k, sd_fxOn[e], sd_fxPlaceX[e], sd_fxPlaceY[e], t); }\n"
              "            sd_fxBusy[e] = sd_fxOn[e];\n"
              "        }\n"

@@ -49,8 +49,10 @@ public:
         return true;
     }
     // A sound of the map, an import, or one of the game's (as the Windows program's pickSound, sound_files.inc).
-    bool pickSound(const draw::View& from, draw::Point at, const std::string& current, std::string& out) override {
-        std::vector<ListPickItem> items{{L"None", L"", ""}};
+    bool pickSound(const draw::View& from, draw::Point at, const std::string& current, std::string& out) override { return pickSound(from, at, current, out, true); }
+    bool pickSound(const draw::View& from, draw::Point at, const std::string& current, std::string& out, bool none) {
+        std::vector<ListPickItem> items;
+        if (none) items.push_back({L"None", L"", ""});
         for (const auto& w : mapSounds()) items.push_back({widen(w), gState.ed && gState.ed->archiveFile(w) ? L"Map" : L"Game", w});
         items.push_back({L"Add sounds\x2026", L"", "\x01"});
         items.push_back({L"Select game sound\x2026", L"", "\x02"});

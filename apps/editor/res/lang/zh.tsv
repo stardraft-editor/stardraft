@@ -11320,7 +11320,22 @@ Spiral	螺旋
 Trail	轨迹
 Plasma cross	等离子十字
 Blue spiral	蓝色螺旋
-Shockwave	冲击波
+Afterimages	残影
+Preview direction	预览方向
+Up	上
+Up right	右上
+Down right	右下
+Down	下
+Down left	左下
+Up left	左上
+Change sound…	更改声音…
+Delete sound	删除声音
+Show an effect in a direction	按方向显示特效
+show {effect} at {where} in direction {a}	在 {where} 按方向 {a} 显示 {effect}
+Shows the effect at the center of the location, turned to a direction. The direction is 0 to 255, as the game counts directions: 0 is up, 64 is right, 128 is down and 192 is left.	在区域中心显示特效，并转到指定方向。方向为 0 到 255，与游戏的计数相同：0 为上，64 为右，128 为下，192 为左。
+The preview shows the effect as it looks upward. Images of units turn with the effect; explosions only change their place.	预览显示特效朝上时的样子。单位的图像会随特效转动；爆炸只改变位置。
+show slash at Hero in direction dir: the slash goes the way that the hero looks, when dir is the hero's facing direction.	在 Hero 按方向 dir 显示 slash：当 dir 是英雄的朝向时，斩击朝英雄面对的方向打出。
+<1>: the map has no sound <2>	<1>：地图中没有声音 <2>
  copies	 个副本
 Delay	延迟
 Add copy	添加副本

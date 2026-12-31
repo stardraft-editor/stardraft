@@ -245,6 +245,7 @@ struct TriggerVariable {
     static constexpr const char* kTimerLength = "10";  // a new timer's length (seconds)
     // Effect: images of the game in layers, the first one lowest (trigger_effects.h).
     std::vector<EffectLayer> layers;
+    std::vector<EffectSound> effectSounds;
     bool effectRepeat = false;  // it starts again when it ends, until a trigger hides it
     static const char* kindLabel(Kind k);
 };
@@ -290,6 +291,7 @@ struct TriggerMapInfo {
     int playerForce[8] = {};             // force (0-3) of players 1-8
     bool playerActive[8] = {};           // human or computer
     std::function<int(int)> imageFrames;  // how many frames an image has (0: not known; empty: no game data)
+    std::function<bool(int)> imageTurns;  // whether the game turns an image (images.dat; empty: no game data)
     bool known = false;                  // false: no map to check names against
     std::vector<std::string> aiScripts;  // the IDs of the project's AI scripts (aiscripts.json)
     // The AI scripts that need Run an AI script at a location (a town script, ...): the game's by name, the project's by ID.
@@ -299,6 +301,11 @@ struct TriggerMapInfo {
 // A layer of an effect from its JSON form (triggers.json, the command line): a number out of range becomes the nearest one.
 struct Json;
 EffectLayer readEffectLayer(const Json& j);
+EffectSound readEffectSound(const Json& j);
+// Whether a trigger that is on shows an effect in a direction: its images that turn then need all directions.
+bool effectShowsInDirection(const std::vector<TriggerNode>& nodes, const std::string& effect);
+// The images that turn and their frames (trigger_effects.h).
+EffectTurns effectTurnsOf(const TriggerMapInfo& map);
 // The player (0 to 7) that the pictures of the effects belong to: their player colors are this one's.
 int triggerEffectPlayer(const TriggerMapInfo& map);
 

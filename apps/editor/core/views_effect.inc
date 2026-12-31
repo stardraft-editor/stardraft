@@ -20,7 +20,7 @@ constexpr double kFrameSeconds = 0.042;  // a game frame at Fastest
 
 // One image frame of a look onto `s`, its origin at s's origin plus (dx, dy) game pixels. `k`: s's pixels per game pixel
 // (kHdScale: the HD art, 1: SD). `s` has the ground already: a shadow and a cloak change what is under them.
-inline void drawLook(Sprite& s, int k, int image, int frame, EffectLook look, int owner, int dx, int dy) {
+inline void drawLook(Sprite& s, int k, int image, int frame, EffectLook look, int owner, int dx, int dy, bool flip = false) {
     UnitSprites& sp = dataSprites();
     const stardraft::EffectLookInfo& info = stardraft::effectLook(look);
     int own = sp.drawFunction(image);
@@ -34,10 +34,10 @@ inline void drawLook(Sprite& s, int k, int image, int frame, EffectLook look, in
         scratch.rgba.assign(s.rgba.size(), 0);
     };
     if (k > 1) {
-        if (!flat && !drawFunctionLooks(df)) return void(drawImageHd(s, image, frame, false, owner, dx, dy, df));
+        if (!flat && !drawFunctionLooks(df)) return void(drawImageHd(s, image, frame, flip, owner, dx, dy, df));
         blank();
-        if (!drawImageHd(scratch, image, frame, false, owner, dx, dy, own == 9 ? 9 : 0)) return;
-        if (!flat && df != 6) return compositeLookHd(s, scratch, df, lookLevel(df), k, hdFrameRect(image, frame, false, s, dx, dy));
+        if (!drawImageHd(scratch, image, frame, flip, owner, dx, dy, own == 9 ? 9 : 0)) return;
+        if (!flat && df != 6) return compositeLookHd(s, scratch, df, lookLevel(df), k, hdFrameRect(image, frame, flip, s, dx, dy));
         for (size_t i = 0; i < s.rgba.size(); i += 4) {
             const uint8_t* c = &scratch.rgba[i];
             if (!c[3]) continue;
@@ -47,10 +47,10 @@ inline void drawLook(Sprite& s, int k, int image, int frame, EffectLook look, in
         }
         return;
     }
-    if (!flat && !drawFunctionLooksSd(df) && df != 10) return sp.drawImage(s, image, frame, false, uint8_t(owner), ts, dx, dy, UnitSprites::Blend::Normal);
+    if (!flat && !drawFunctionLooksSd(df) && df != 10) return sp.drawImage(s, image, frame, flip, uint8_t(owner), ts, dx, dy, UnitSprites::Blend::Normal);
     blank();
-    sp.drawImage(scratch, image, frame, false, uint8_t(owner), ts, dx, dy, UnitSprites::Blend::Index);
-    if (!flat) return compositeLookSd(s, scratch, image, df, lookLevel(df), ts, sp, sdFrameRect(sp, image, frame, false, s, dx, dy));
+    sp.drawImage(scratch, image, frame, flip, uint8_t(owner), ts, dx, dy, UnitSprites::Blend::Index);
+    if (!flat) return compositeLookSd(s, scratch, image, df, lookLevel(df), ts, sp, sdFrameRect(sp, image, frame, flip, s, dx, dy));
     const std::vector<uint8_t>& glow = sp.tilesetTable(ts, "ofire");
     for (size_t i = 0; i < s.rgba.size(); i += 4) {
         const uint8_t* c = &scratch.rgba[i];
@@ -72,9 +72,22 @@ inline int framesOf(int image) {
     return g ? int(g->frames.size()) : 0;
 }
 
+// The images that turn, with their frames (stardraft::effectLayerTurns).
+inline int turnFrames(int image) { return shellState().ed && dataSprites().turns(image) ? framesOf(image) : 0; }
+// A layer's copies and a frame of it as they show in a direction (0 to 31; 0: up, as the effect is made).
+inline std::vector<EffectLayer> copiesTo(const EffectLayer& l, int direction) {
+    std::vector<EffectLayer> all = stardraft::effectCopies(l);
+    for (EffectLayer& copy : all) stardraft::effectTurn(direction, copy.x, copy.y), stardraft::effectTurn(direction, copy.moveX, copy.moveY);
+    return all;
+}
+inline stardraft::EffectFrame frameTo(const EffectLayer& l, int frame, int direction) {
+    if (!direction || !stardraft::effectLayerTurns(l, turnFrames)) return {frame, false};
+    return stardraft::effectFrameTurned(frame, direction);
+}
+
 // The effect at `time` on the map's terrain, w x h game pixels (at most 512) round its place. Returns the picture's pixels
 // per game pixel, 0 with no map.
-inline int picture(const std::vector<EffectLayer>& layers, int time, int owner, int w, int h, Sprite& out) {
+inline int picture(const std::vector<EffectLayer>& layers, int time, int owner, int w, int h, Sprite& out, int direction = 0) {
     if (!shellState().ed) return 0;
     const int k = widgetsHd() && stageGround(kHdScale).width ? kHdScale : 1;
     const Sprite& ground = stageGround(k);
@@ -88,7 +101,7 @@ inline int picture(const std::vector<EffectLayer>& layers, int time, int owner, 
     for (const EffectLayer& l : layers) {
         if (!l.visible) continue;
         std::vector<std::array<int, 3>> shown;  // y, x, frame: the copies are at one height, and the game draws the lower one on top
-        for (const EffectLayer& copy : stardraft::effectCopies(l)) {
+        for (const EffectLayer& copy : copiesTo(l, direction)) {
             const int frame = stardraft::effectFrameAt(copy, time);
             if (frame < 0 || frame >= framesOf(l.image)) continue;
             int x = 0, y = 0;
@@ -96,7 +109,10 @@ inline int picture(const std::vector<EffectLayer>& layers, int time, int owner, 
             shown.push_back({y, x, frame});
         }
         std::stable_sort(shown.begin(), shown.end(), [](const auto& a, const auto& b) { return a[0] < b[0]; });
-        for (const auto& [y, x, frame] : shown) drawLook(out, k, l.image, frame, l.look, owner, x, y);
+        for (const auto& [y, x, frame] : shown) {
+            const stardraft::EffectFrame f = frameTo(l, frame, direction);
+            drawLook(out, k, l.image, f.frame, l.look, owner, x, y, f.mirrored);
+        }
     }
     return k;
 }
@@ -197,6 +213,8 @@ public:
     // What the page asks of the program: a list to pick an image from (at a point of the view), a menu, the name's field.
     std::function<bool(std::vector<ListPickItem>, const std::string& current, draw::Point at, std::string& picked)> pickImage;  // (with effectpage::imagePicture)
     std::function<void(draw::Point at, std::vector<stardraft::kit::MenuItem>)> showMenu;
+    std::function<bool(const std::string& current, draw::Point at, std::string& picked)> pickSound;
+    std::function<void(const std::string& sound)> playSound;
 
     EffectPageView() {
         for (int i = 0; i < kFields; ++i) {
@@ -226,14 +244,14 @@ public:
     // The set or the selection changed: another effect plays from its start.
     void refresh() {
         TriggerNode* n = effect();
-        if (before_ && (!n || shownPath_ != gTE.sel || n->variable.layers != dragged_)) {  // (Undo in a drag: the drag ends as it is)
+        if (before_ && (!n || shownPath_ != gTE.sel || content(*n) != dragged_)) {  // (Undo in a drag: the drag ends as it is)
             before_.reset(), surface_.endGrab(), span_ = 0;
             if (host()) host()->capture(*this, false);
         }
         if (!n) return;
         if (shownPath_ != gTE.sel || shownProject_ != gTE.project) {
             shownPath_ = gTE.sel, shownProject_ = gTE.project;
-            layer_ = std::max(0, int(n->variable.layers.size()) - 1), time_ = 0, strip_ = 0, down_ = 0, zoom_ = 0, playing_ = true;
+            layer_ = std::max(0, int(n->variable.layers.size()) - 1), time_ = 0, strip_ = 0, down_ = 0, zoom_ = 0, facing_ = 0, playing_ = true, audible_ = false;
         }
         layer_ = std::clamp(layer_, 0, std::max(0, int(n->variable.layers.size()) - 1));
         if (shellState().ed) owner_ = effectpage::gOwner = stardraft::triggerEffectPlayer(stardraft::triggerMapInfo(*shellState().ed));
@@ -245,7 +263,7 @@ public:
     void hold(int time, int layer) {
         TriggerNode* n = effect();
         if (!n) return;
-        playing_ = false, time_ = time >= 0 ? time : stardraft::effectLength(n->variable.layers) / 2;
+        playing_ = false, time_ = time >= 0 ? time : end() / 2;
         if (layer >= 0) layer_ = std::min(layer, std::max(0, int(n->variable.layers.size()) - 1));
         layout(), invalidate();
     }
@@ -259,6 +277,8 @@ public:
                  std::to_string(l.length) + (l.visible ? "" : " hidden") +
                  (l.pattern == effectpage::EffectPattern::None ? "" : std::string(" ") + stardraft::effectPatterns()[size_t(l.pattern)].key + " of " + std::to_string(l.copies) + " size " +
                                                                           std::to_string(l.size) + " angle " + std::to_string(l.angle) + " delay " + std::to_string(l.delay));
+        for (const auto& x : n->variable.effectSounds) s += "\n  sound " + x.sound + " at " + std::to_string(x.start);
+        if (facing_) s += "\n  direction " + std::to_string(facing_);
         return s;
     }
 
@@ -271,7 +291,7 @@ public:
         const auto& layers = n->variable.layers;
         paintTitle(c, *n);
         if (layers.empty()) paintTemplates(c);
-        else paintStage(c, layers), paintStrip(c, layers[size_t(layer_)]), paintTimeline(c, n->variable);
+        else rows_.clear(), paintStage(c, layers), paintStrip(c, layers[size_t(layer_)]), paintTimeline(c, n->variable);
         paintSide(c, layers);
         surface_.paintFocus(c, *this);
     }
@@ -304,7 +324,7 @@ public:
         if (releasing_) return;
         surface_.endGrab(), span_ = 0;
         if (!before_) return invalidate();
-        if (TriggerNode* n = effect()) n->variable.layers = *before_, trigWriteLater();  // (the drag can be in the file by now)
+        if (TriggerNode* n = effect()) setContent(*n, *before_), trigWriteLater();  // (the drag can be in the file by now)
         before_.reset(), layout(), invalidate();
     }
     draw::Cursor cursor(draw::Point p) override { return surface_.cursor(p); }
@@ -343,6 +363,9 @@ public:
         case Key::Right: nudge(d, 0); return true;
         case Key::Up: nudge(0, -d); return true;
         case Key::Down: nudge(0, d); return true;
+        case Key('S'): addSound({(stage_.left + stage_.right) / 2, stage_.bottom}, time_); return true;
+        case Key::Comma: turnTo(facing_ - 4); return true;
+        case Key::Period: turnTo(facing_ + 4); return true;
         case Key::RightBracket: addCopies(1); return true;
         case Key::LeftBracket: addCopies(-1); return true;
         default: return false;
@@ -368,8 +391,20 @@ private:
     bool moved_ = false, releasing_ = false;
     int span_ = 0;       // the timeline's length while a bar is dragged
     int grabbed_ = 0;    // a frame of the filmstrip where a range starts
-    std::optional<std::vector<stardraft::EffectLayer>> before_;  // the layers as a drag found them
-    std::vector<stardraft::EffectLayer> dragged_;  // and as it left them: other ones are another effect, or an undo
+    struct Content {
+        std::vector<stardraft::EffectLayer> layers;
+        std::vector<stardraft::EffectSound> sounds;
+        bool operator==(const Content&) const = default;
+    };
+    static Content content(const TriggerNode& n) { return {n.variable.layers, n.variable.effectSounds}; }
+    static void setContent(TriggerNode& n, const Content& c) { n.variable.layers = c.layers, n.variable.effectSounds = c.sounds; }
+    std::optional<Content> before_;  // the layers and sounds as a drag found them
+    Content dragged_;                // and as it left them: other ones are another effect, or an undo
+    int facing_ = 0;                 // the direction that the stage shows, 0 to 31 (a preview: not in the project)
+    bool audible_ = false;           // the user pressed Play: the sounds play too
+    std::vector<std::pair<draw::Rect, int>> marks_;  // the sounds on the timeline
+    int timeLeft_ = 0;               // where its time 0 is, and the pixels of a game frame
+    float timeScale_ = 1;
 
     // --- Changes ----------------------------------------------------------------------------------------------------
     bool locked() {
@@ -392,30 +427,36 @@ private:
     }
     // A drag: the layer follows the mouse, and the release saves it. `fn` gets the layer as the drag found it.
     void dragLayer(draw::Point p, const std::function<void(stardraft::EffectLayer&, int dx, int dy)>& fn) {
+        drag(p, [&](TriggerVariable& v, int dx, int dy) {
+            if (size_t(layer_) < v.layers.size()) fn(v.layers[size_t(layer_)], dx, dy);
+        });
+    }
+    void drag(draw::Point p, const std::function<void(TriggerVariable&, int dx, int dy)>& fn) {
         TriggerNode* n = effect();
         if (!n) return;
         if (!moved_ && std::abs(p.x - press_.x) + std::abs(p.y - press_.y) <= scale(3)) return;
         if (!before_) {
             if (locked()) return;
-            before_ = n->variable.layers;
+            before_ = content(*n);
         }
         moved_ = true;
-        if (size_t(layer_) >= before_->size()) return;
-        n->variable.layers = *before_;
-        fn(n->variable.layers[size_t(layer_)], p.x - press_.x, p.y - press_.y);
-        dragged_ = n->variable.layers;
+        setContent(*n, *before_);
+        fn(n->variable, p.x - press_.x, p.y - press_.y);
+        dragged_ = content(*n);
         layout(), invalidate();
     }
     void drop() {
         span_ = 0;
         if (!before_) return;
         const TriggerNode* n = effect();
-        const bool changed = n && n->variable.layers != *before_;
+        const bool changed = n && content(*n) != *before_;
         before_.reset();
         if (changed) trigChanged();
         layout(), run(), invalidate();
     }
-    void nudge(int dx, int dy) {
+    void nudge(int sx, int sy) {
+        const auto [gx, gy] = made(sx, sy);
+        const int dx = int(std::lround(gx)), dy = int(std::lround(gy));
         changeLayer([&](stardraft::EffectLayer& l) { l.x = std::clamp(l.x + dx, -2048, 2048), l.y = std::clamp(l.y + dy, -2048, 2048); });
     }
     void select(int layer) {
@@ -441,6 +482,40 @@ private:
             l.copies = std::max(2, l.copies + d * (l.pattern == stardraft::EffectPattern::Cross ? 4 : 1));
             stardraft::fixEffectPattern(l);
         });
+    }
+    // The stage shows the effect turned: a place or a way as the effect is made, from one on the stage in game pixels.
+    std::pair<double, double> made(double x, double y) const {
+        const double a = facing_ * 3.14159265358979323846 / 16, s = std::sin(a), c = std::cos(a);
+        return {x * c + y * s, y * c - x * s};
+    }
+    // And a point of the effect on the stage.
+    draw::Point onStage(double x, double y) const {
+        const double a = facing_ * 3.14159265358979323846 / 16, s = std::sin(a), c = std::cos(a);
+        return {middle().x + int(std::lround((x * c - y * s) * zoom_)), middle().y + int(std::lround((x * s + y * c) * zoom_))};
+    }
+    void turnTo(int direction) { facing_ = direction & 31, invalidate(); }
+    void addSound(draw::Point at, int time) {
+        const TriggerNode* n = effect();
+        std::string picked;
+        if (!n || locked() || n->variable.effectSounds.size() >= size_t(stardraft::kEffectSounds) || !pickSound || !pickSound("", at, picked) || picked.empty()) return;
+        change([&](TriggerVariable& v) { v.effectSounds.push_back({picked, std::clamp(time, 0, stardraft::kEffectMaxFrames - 1)}); });
+    }
+    void changeSound(int i, draw::Point at) {
+        const TriggerNode* n = effect();
+        if (!n || locked() || size_t(i) >= n->variable.effectSounds.size() || !pickSound) return;
+        const std::string was = n->variable.effectSounds[size_t(i)].sound;
+        std::string picked;
+        if (!pickSound(was, at, picked) || picked.empty() || picked == was) return;
+        change([&](TriggerVariable& v) { if (size_t(i) < v.effectSounds.size()) v.effectSounds[size_t(i)].sound = picked; });
+    }
+    void hear(int i) {
+        const TriggerNode* n = effect();
+        if (n && size_t(i) < n->variable.effectSounds.size() && playSound) playSound(n->variable.effectSounds[size_t(i)].sound);
+    }
+    void hearAt(int time) {
+        const TriggerNode* n = effect();
+        for (int i = 0; n && audible_ && i < int(n->variable.effectSounds.size()); ++i)
+            if (n->variable.effectSounds[size_t(i)].start == time) hear(i);
     }
     void removeLayer(int k) {
         change([&](TriggerVariable& v) {
@@ -503,13 +578,15 @@ private:
 
     // --- Time ---------------------------------------------------------------------------------------------------------
     void play(bool on) {
-        playing_ = on;
+        playing_ = audible_ = on;
         if (on && time_ >= end()) time_ = 0;
+        if (on) hearAt(time_);
+        else if (playSound) playSound("");
         run(), invalidate();
     }
     int end() const {
         const TriggerNode* n = effect();
-        return n ? stardraft::effectLength(n->variable.layers) : 0;
+        return n ? stardraft::effectLength(n->variable.layers, n->variable.effectSounds) : 0;
     }
     // One timer runs while the page shows something that moves. An effect that does not repeat plays again after a pause.
     void run() {
@@ -520,12 +597,13 @@ private:
     void tick() {
         ticking_ = false;
         const TriggerNode* n = effect();
+        if (!shown() || !n) audible_ = false;  // (the user left the page: it opens again without sounds)
         if (!playing_ || !shown() || !host() || !n) return;
         const uint64_t now = dataTickMs();
         if (now - last_ > 500) last_ = now - 42;
         const uint64_t was = last_;
         const int length = n->variable.layers.empty() ? 1 << 20 : std::max(1, end()) + (n->variable.effectRepeat ? 0 : 14);
-        for (; now >= last_ + 42; last_ += 42) time_ = (time_ + 1) % length;
+        for (; now >= last_ + 42; last_ += 42) time_ = (time_ + 1) % length, hearAt(time_);
         if (last_ != was) invalidate();
         ticking_ = true;
         host()->timer(20, [this] { tick(); });
@@ -534,7 +612,7 @@ private:
     // --- Layout -------------------------------------------------------------------------------------------------------
     int barH() const {
         const TriggerNode* n = effect();
-        const int k = n ? int(n->variable.layers.size()) : 0;
+        const int k = n && !n->variable.layers.empty() ? int(n->variable.layers.size()) + !n->variable.effectSounds.empty() : 0;  // (the sounds: one row)
         return k ? std::clamp((height() / 3 - scale(40)) / k, scale(20), scale(26)) : 0;
     }
     static bool shows(const stardraft::EffectLayer& l, int field) {
@@ -558,7 +636,7 @@ private:
         downMost_ = k ? std::max(0, fieldsTop(k) + (fields + 1) / 2 * scale(32) + scale(4) - height()) : 0;
         down_ = std::clamp(down_, 0, downMost_), side_.top -= down_;
         const int left = pad, right = side_.left - scale(16);
-        const int timeH = k ? scale(40) + barH() * k + scale(8) : 0;
+        const int timeH = k ? scale(40) + barH() * (k + !n->variable.effectSounds.empty()) + scale(8) : 0;
         time0_ = {left, height() - timeH, right, height()};
         stripRect_ = {left + scale(64), time0_.top - scale(66), right, time0_.top - scale(8)};
         stage_ = {left, scale(56), right, k ? stripRect_.top - scale(10) : height() - scale(16)};
@@ -582,7 +660,7 @@ private:
 
     // --- The parts ----------------------------------------------------------------------------------------------------
     void paintTitle(draw::Canvas& c, const TriggerNode& n) {
-        const int sprites = stardraft::effectPieces(n.variable.layers);
+        const int sprites = stardraft::effectPieces(n.variable.layers, stardraft::effectShowsInDirection(gTE.set.roots, n.name) ? stardraft::EffectTurns(effectpage::turnFrames) : stardraft::EffectTurns{});
         std::wstring cost;
         if (sprites) cost = std::to_wstring(sprites) + tr(sprites == 1 ? L" sprite" : L" sprites");
         const int w = c.measure(cost);
@@ -638,19 +716,24 @@ private:
     draw::Rect layerRect(const stardraft::EffectLayer& l, bool& shows) const {
         shows = false;
         draw::Rect all{};
-        for (const stardraft::EffectLayer& copy : stardraft::effectCopies(l)) {  // (a pattern: round the copies that show)
+        for (const stardraft::EffectLayer& copy : effectpage::copiesTo(l, facing_)) {  // (a pattern: round the copies that show)
             const int frame = l.visible ? stardraft::effectFrameAt(copy, time_) : -1;
             if (frame < 0) continue;
             int x = 0, y = 0;
             stardraft::effectPlaceAt(copy, time_, x, y);
-            const draw::Rect r = frameRect(l.image, frame, x, y);
+            const stardraft::EffectFrame f = effectpage::frameTo(l, frame, facing_);
+            const draw::Rect r = frameRect(l.image, f.frame, x, y, f.mirrored);
             all = shows ? draw::Rect{std::min(all.left, r.left), std::min(all.top, r.top), std::max(all.right, r.right), std::max(all.bottom, r.bottom)} : r;
             shows = true;
         }
-        return shows ? all : frameRect(l.image, l.first, l.x, l.y);
+        if (shows) return all;
+        int x = l.x, y = l.y;
+        stardraft::effectTurn(facing_, x, y);
+        const stardraft::EffectFrame f = effectpage::frameTo(l, l.first, facing_);
+        return frameRect(l.image, f.frame, x, y, f.mirrored);
     }
-    draw::Rect frameRect(int image, int frame, int x, int y) const {
-        const LookRect r = sdFrameRect(dataSprites(), image, frame, false, Sprite{}, x, y);
+    draw::Rect frameRect(int image, int frame, int x, int y, bool flip) const {
+        const LookRect r = sdFrameRect(dataSprites(), image, frame, flip, Sprite{}, x, y);
         const auto at = [&](int gx, int gy) { return draw::Point{middle().x + int(std::lround(gx * zoom_)), middle().y + int(std::lround(gy * zoom_))}; };
         const draw::Point a = at(r.x, r.y), b = at(r.x + r.w, r.y + r.h);
         return {a.x, a.y, b.x, b.y};
@@ -670,16 +753,17 @@ private:
         const stardraft::EffectLayer& l = n->variable.layers[size_t(k)];
         const Grp* g = l.visible ? dataSprites().grp(l.image) : nullptr;
         if (!g) return false;
-        for (const stardraft::EffectLayer& copy : stardraft::effectCopies(l)) {
-            const int frame = stardraft::effectFrameAt(copy, time_);
-            if (frame < 0 || size_t(frame) >= g->frames.size()) continue;
+        for (const stardraft::EffectLayer& copy : effectpage::copiesTo(l, facing_)) {
+            const int plain = stardraft::effectFrameAt(copy, time_);
+            const auto [frame, flip] = effectpage::frameTo(l, plain, facing_);
+            if (plain < 0 || size_t(frame) >= g->frames.size()) continue;
             int gx = 0, gy = 0;
             stardraft::effectPlaceAt(copy, time_, gx, gy);
-            const draw::Rect r = frameRect(l.image, frame, gx, gy);
+            const draw::Rect r = frameRect(l.image, frame, gx, gy, flip);
             if (!r.contains(p)) continue;
             const Grp::Frame& f = g->frames[size_t(frame)];
-            const int x = int((p.x - r.left) / zoom_), y = int((p.y - r.top) / zoom_);
-            if (x < f.width && y < f.height && f.pixels[size_t(y) * f.width + size_t(x)]) return true;
+            const int left = int((p.x - r.left) / zoom_), x = flip ? f.width - 1 - left : left, y = int((p.y - r.top) / zoom_);
+            if (x >= 0 && x < f.width && y < f.height && f.pixels[size_t(y) * f.width + size_t(x)]) return true;
         }
         return false;
     }
@@ -698,7 +782,7 @@ private:
         zoom_ = std::max(zoom_, leastZoom());
         static Sprite s;
         const int gw = int(std::ceil(stage_.width() / zoom_)) + 2, gh = int(std::ceil(stage_.height() / zoom_)) + 2;
-        const int k = effectpage::picture(layers, time_, owner_, gw, gh, s);
+        const int k = effectpage::picture(layers, time_, owner_, gw, gh, s, facing_);
         c.pushClip(stage_);
         c.fill(stage_, kPanel);
         const draw::Point m = middle();
@@ -717,15 +801,16 @@ private:
                           if (!moved_ && !layerHas(layer_, press_))  // (the selected layer first, also under another one)
                               if (const int k = layerAt(press_); k >= 0) select(k);
                           dragLayer(p, [this](stardraft::EffectLayer& at, int dx, int dy) {
-                              at.x = std::clamp(at.x + int(std::lround(dx / zoom_)), -2048, 2048), at.y = std::clamp(at.y + int(std::lround(dy / zoom_)), -2048, 2048);
+                              const auto [gx, gy] = made(dx / zoom_, dy / zoom_);
+                              at.x = std::clamp(at.x + int(std::lround(gx)), -2048, 2048), at.y = std::clamp(at.y + int(std::lround(gy)), -2048, 2048);
                           });
                       },
                       [this] {
                           if (const int k = layerAt(press_); k >= 0) select(k);
                       }, L"", draw::Cursor::SizeAll, [this] { drop(); }, tr(L"Effect")});
-        const draw::Point from{m.x + int(std::lround(l.x * zoom_)), m.y + int(std::lround(l.y * zoom_))};
+        const draw::Point from = onStage(l.x, l.y);
         const bool moves = l.moveX || l.moveY;
-        const draw::Point to = moves ? draw::Point{m.x + int(std::lround((l.x + l.moveX) * zoom_)), m.y + int(std::lround((l.y + l.moveY) * zoom_))}
+        const draw::Point to = moves ? onStage(l.x + l.moveX, l.y + l.moveY)
                                      : draw::Point{r.right + scale(18), r.top - scale(4)};
         c.frame(r, kAccent, 1, shows ? draw::LineStyle::Solid : draw::LineStyle::Dash);
         if (moves) c.line(from.x, from.y, to.x, to.y, kAccent, std::max(1, scale(1)), draw::LineStyle::Dash);
@@ -735,14 +820,15 @@ private:
         c.icon({to.x - scale(6), to.y - scale(6), to.x + scale(6), to.y + scale(6)}, int(UiIcon::MoveAll), draw::rgb(0, 0, 0), scale(12));
         surface_.add({knob, [this](draw::Point p) {
                           dragLayer(p, [&](stardraft::EffectLayer& at, int, int) {
-                              at.moveX = std::clamp(int(std::lround((p.x - middle().x) / zoom_)) - at.x, -2048, 2048);
-                              at.moveY = std::clamp(int(std::lround((p.y - middle().y) / zoom_)) - at.y, -2048, 2048);
+                              const auto [gx, gy] = made((p.x - middle().x) / zoom_, (p.y - middle().y) / zoom_);
+                              at.moveX = std::clamp(int(std::lround(gx)) - at.x, -2048, 2048);
+                              at.moveY = std::clamp(int(std::lround(gy)) - at.y, -2048, 2048);
                           });
                       },
                       nullptr, tr(L"Drag to where the image moves"), draw::Cursor::SizeAll, [this] { drop(); }});
         if (l.pattern != stardraft::EffectPattern::None) {  // how far the pattern reaches, and its direction
             const double a = l.angle * 3.14159265358979323846 / 180;
-            const draw::Point end{from.x + int(std::lround(std::sin(a) * l.size * zoom_)), from.y - int(std::lround(std::cos(a) * l.size * zoom_))};
+            const draw::Point end = onStage(l.x + std::sin(a) * l.size, l.y - std::cos(a) * l.size);
             // Past the stage's edge the handle waits at the edge, and a drag goes on from the real size.
             const draw::Point tip{std::clamp(end.x, stage_.left + half, stage_.right - half), std::clamp(end.y, stage_.top + half, stage_.bottom - half)};
             c.line(from.x, from.y, end.x, end.y, kTrigAmber, std::max(1, scale(1)));
@@ -750,7 +836,8 @@ private:
             c.ellipse(grip, kTrigAmber, surface_.hot(grip) ? draw::rgb(255, 255, 255) : draw::rgb(0, 0, 0));
             surface_.add({grip, [this](draw::Point p) {
                               dragLayer(p, [&](stardraft::EffectLayer& at, int mx, int my) {
-                                  const double was = at.angle * 3.14159265358979323846 / 180, dx = std::sin(was) * at.size + mx / zoom_, dy = my / zoom_ - std::cos(was) * at.size;
+                                  const auto [gx, gy] = made(mx / zoom_, my / zoom_);
+                                  const double was = at.angle * 3.14159265358979323846 / 180, dx = std::sin(was) * at.size + gx, dy = gy - std::cos(was) * at.size;
                                   at.size = int(std::lround(std::hypot(dx, dy))), at.angle = int(std::lround(std::atan2(dx, -dy) * 180 / 3.14159265358979323846));
                                   if (const int straight = int(std::lround(at.angle / 45.0)) * 45; std::abs(at.angle - straight) <= 4) at.angle = straight;
                                   stardraft::fixEffectPattern(at);
@@ -815,7 +902,7 @@ private:
     void paintTimeline(draw::Canvas& c, const TriggerVariable& v) {
         const auto& layers = v.layers;
         c.fill({0, time0_.top - scale(1), side_.left - scale(16), time0_.top}, kBorder);
-        const int length = std::max(1, stardraft::effectLength(layers)), y = time0_.top + scale(6), h = scale(28);
+        const int length = std::max(1, end()), y = time0_.top + scale(6), h = scale(28);
         const draw::Rect pb{time0_.left, y, time0_.left + h, y + h};
         kitui::iconButton(c, surface_, pb, playing_ ? UiIcon::Pause : UiIcon::Play, [this] { play(!playing_); }, tr(kitpaint::playTip(playing_, true)), kitui::Icon::Bare);
         const std::wstring now = effectpage::seconds(std::min(time_, length)) + tr(L" of ") + effectpage::seconds(length) + tr(L" s");
@@ -826,6 +913,7 @@ private:
         // The ruler and the bars share a scale: the effect's length and some room after it.
         const int span = span_ ? span_ : std::max(24, length + length / 8), x0 = std::max(time0_.left + nameW, rx + scale(8)), x1 = time0_.right - scale(8);
         const float px = float(std::max(1, x1 - x0)) / span;
+        timeLeft_ = x0, timeScale_ = px;
         const auto xOf = [&](int t) { return x0 + int(std::lround(t * px)); };
         const int rowsTop = time0_.top + scale(40), rh = barH();
         const double unit = px * 1000 / 42 > scale(300) ? 0.1 : px * 1000 / 42 > scale(90) ? 0.5 : px * 1000 / 42 > scale(30) ? 1 : 5;
@@ -839,7 +927,6 @@ private:
                           playing_ = false, time_ = std::clamp(int(std::lround((p.x - x0) / px)), 0, length - 1), invalidate();
                       },
                       nullptr, now, draw::Cursor::Hand, nullptr});
-        rows_.clear();
         for (int d = 0; d < int(layers.size()); ++d) {  // the top layer first, as in the list
             const int k = int(layers.size()) - 1 - d, top = rowsTop + d * rh;
             const stardraft::EffectLayer& l = layers[size_t(k)];
@@ -871,9 +958,29 @@ private:
             const int edge = std::min(scale(7), std::max(1, b.width() / 3));
             bar(b, 0), bar({b.left - scale(3), b.top, b.left + edge, b.bottom}, -1), bar({b.right - edge, b.top, b.right + scale(3), b.bottom}, 1);
         }
+        marks_.clear();
+        if (!v.effectSounds.empty()) {  // the sounds, in a row of their own
+            const int top = rowsTop + int(layers.size()) * rh, size = std::min(rh, scale(20));
+            c.text({time0_.left, top, x0 - scale(10), top + rh}, tr(L"Sounds"), kText, draw::kMiddle | draw::kEllipsis);
+            for (int i = 0; i < int(v.effectSounds.size()); ++i) {
+                const auto& s = v.effectSounds[size_t(i)];
+                const int x = xOf(s.start), y = top + (rh - size) / 2;
+                const draw::Rect r{x - size / 2, y, x - size / 2 + size, y + size};
+                marks_.push_back({r, i});
+                c.icon(r, int(UiIcon::Sound), surface_.hot(r) ? kAccentBright : kAccent, size);
+                surface_.add({r, [this, i, px, span](draw::Point p) {
+                                  span_ = span;
+                                  drag(p, [&](TriggerVariable& at, int dx, int) {
+                                      if (size_t(i) < at.effectSounds.size())
+                                          at.effectSounds[size_t(i)].start = std::clamp(at.effectSounds[size_t(i)].start + int(std::lround(dx / px)), 0, stardraft::kEffectMaxFrames - 1);
+                                  });
+                              },
+                              [this, i] { hear(i); }, widen(s.sound), draw::Cursor::SizeWE, [this] { drop(); }, tr(L"Sound")});
+            }
+        }
         if (time_ < length) {
             const int x = xOf(time_);
-            c.fill({x, rowsTop - scale(8), x + std::max(1, scale(1)), rowsTop + rh * int(layers.size())}, kTrigAmber);
+            c.fill({x, rowsTop - scale(8), x + std::max(1, scale(1)), rowsTop + rh * (int(layers.size()) + !v.effectSounds.empty())}, kTrigAmber);
             const draw::Point tri[3] = {{x - scale(5), rowsTop - scale(14)}, {x + scale(6), rowsTop - scale(14)}, {x, rowsTop - scale(7)}};
             c.polygon(tri, 3, kTrigAmber);
         }
@@ -978,14 +1085,43 @@ private:
             if (r.contains(p)) k = i;
         if (stage_.contains(p)) k = layerAt(p);
         const TriggerNode* n = effect();
-        if (k < 0 || !n || size_t(k) >= n->variable.layers.size() || !showMenu) return;
-        select(k);
+        if (!n || n->variable.layers.empty() || !showMenu) return;
         std::vector<stardraft::kit::MenuItem> items;
         const auto item = [&](const wchar_t* label, UiIcon icon, std::function<void()> run, bool on = true, const wchar_t* key = L"") {
             stardraft::kit::MenuItem it;
             it.label = tr(label), it.icon = int(icon), it.run = std::move(run), it.enabled = on, it.shortcut = key;
             items.push_back(std::move(it));
         };
+        for (const auto& [r, i] : marks_)
+            if (r.contains(p)) {
+                item(L"Change sound\x2026", UiIcon::Sound, [this, i, p] { changeSound(i, p); });
+                item(L"Play sound", UiIcon::Play, [this, i] { hear(i); });
+                items.emplace_back().separator = true;
+                item(L"Delete sound", UiIcon::Delete, [this, i] {
+                    change([&](TriggerVariable& v) { if (size_t(i) < v.effectSounds.size()) v.effectSounds.erase(v.effectSounds.begin() + i); });
+                });
+                return showMenu(p, std::move(items));
+            }
+        // For the whole effect: also where there is no layer.
+        const int when = time0_.contains(p) && p.x >= timeLeft_ ? int(std::lround((p.x - timeLeft_) / timeScale_)) : time_;
+        const auto whole = [&] {
+            item(L"Add sound\x2026", UiIcon::Sound, [this, p, when] { addSound(p, when); }, n->variable.effectSounds.size() < size_t(stardraft::kEffectSounds), L"S");
+            static const wchar_t* const names[8] = {L"Up", L"Up right", L"Right", L"Down right", L"Down", L"Down left", L"Left", L"Up left"};
+            std::vector<stardraft::kit::MenuItem> sub;
+            for (int i = 0; i < 8; ++i) {
+                stardraft::kit::MenuItem it;
+                it.label = tr(names[i]), it.radio = true, it.checked = facing_ == i * 4, it.run = [this, i] { turnTo(i * 4); };
+                it.shortcut = i * 4 == ((facing_ + 4) & 31) ? L"." : i * 4 == ((facing_ - 4) & 31) ? L"," : L"";
+                sub.push_back(std::move(it));
+            }
+            item(L"Preview direction", UiIcon::Fit, nullptr);
+            items.back().sub = std::move(sub);
+        };
+        if (k < 0 || size_t(k) >= n->variable.layers.size()) {
+            if (stage_.contains(p) || time0_.contains(p)) whole(), showMenu(p, std::move(items));
+            return;
+        }
+        select(k);
         item(L"Change image\x2026", UiIcon::DatImages, [this, p] { changeImage(p); });
         item(L"Duplicate layer", UiIcon::Duplicate, [this, k] {
             change([&](TriggerVariable& v) {
@@ -1012,6 +1148,8 @@ private:
         }
         item(L"Pattern", UiIcon::Grid, nullptr);
         items.back().sub = std::move(sub);
+        items.emplace_back().separator = true;
+        whole();
         items.emplace_back().separator = true;
         item(L"Delete layer", UiIcon::Delete, [this, k] { removeLayer(k); }, true, L"Del");
         showMenu(p, std::move(items));

@@ -954,6 +954,16 @@ An effect is images of the game, blended in layers and shown at a place. What th
   keys: 0 for none, 1 to 5 for a pattern, ] and [ for more and fewer copies. With a pattern, the stage has a handle for its size
   and angle (it snaps to each 45 degrees, and waits at the stage's edge when the pattern reaches farther), and the fields Copies
   and Delay show. In a number field these keys type. When the right side is higher than the page, the wheel scrolls it.
+- TRG-266: Show an effect in a direction turns it: 0 is up (as the effect is made), 64 right, 128 down, 192 left, in 32 steps. The
+  places and the movement of every layer and copy turn. An image that the game turns (Gfx Turns in the project's images.dat, from 17
+  frames on) turns too, mirrored to the left; it then takes sprites for all 32 directions, in this effect only. Other images change
+  only their place. Show an effect shows it as it is made. The page can show another direction (the right-click menu, or the
+  keys , and .): this is a preview and is not in the project, and a drag on the turned stage changes the effect as it is made.
+- TRG-267: An effect can have up to 8 sounds, each with a game frame at which it plays, for all players, each time the effect
+  shows or repeats. An effect lasts at least until its last sound starts. Move and hide do not play or stop a sound. A sound that neither the map nor the
+  game has is a warning. The page shows nothing of sounds until the effect has one: Add sound is in the right-click menu (the
+  key S), at the playhead or where the timeline was clicked. With sounds, the timeline has a row for them: a drag changes the time,
+  a click plays the sound. The preview plays the sounds after the user pressed Play, not when the page opens.
 
 ## 3. Invariants
 
@@ -1092,7 +1102,7 @@ Other files of this area:
   code for each tier, checker samples (one for each check, T.5), picked units (T.10), cost and fixes (T.8), the line
   map (T.1), the debug build (T.5), container effects (T.11), templates (T.9), renames, the file round trip, older
   versions, unknown content, MSQC lines, the blocks' points, the uses of a location or a unit and the point's text
-  (TRG-137, TRG-139), the effects (TRG-256 to TRG-260, TRG-264). With an install and a map it builds with euddraft.
+  (TRG-137, TRG-139), the effects (TRG-256 to TRG-260, TRG-264, TRG-266, TRG-267). With an install and a map it builds with euddraft.
 - `tools/tests/classic_trigger_test.cpp`: every map of a corpus reads and writes back the same bytes, every entry has a
   sentence, list operations, batches (R23), the uses of a location (TRG-139), and the project migration (L.4).
 - `tools/tests/dynamic_triggers_test.cpp`: LangUMS's test programs (`tools/tests/data/langums`) with LangUMS's IR,

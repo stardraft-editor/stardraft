@@ -165,7 +165,13 @@ Json nodeJson(const TriggerNode& n, const std::vector<int>& path) {
                 x.add("pattern", stardraft::effectPatterns()[size_t(l.pattern)].key).add("copies", l.copies).add("size", l.size).add("angle", l.angle).add("delay", l.delay);
             layers.items.push_back(x.j);
         }
-        o.add("repeat", n.variable.effectRepeat).add("layers", layers);
+        Json sounds = jarr();
+        for (const stardraft::EffectSound& s : n.variable.effectSounds) {
+            Obj x;
+            x.add("sound", s.sound).add("start", s.start);
+            sounds.items.push_back(x.j);
+        }
+        o.add("repeat", n.variable.effectRepeat).add("layers", layers).add("sounds", sounds);
     }
     if (n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Unit) o.add("per", n.variable.unitEachPlayer ? "player" : "game");
     if (n.kind == TriggerNode::Kind::Trigger) {
@@ -204,6 +210,13 @@ void readTimer(TriggerNode& n, const Json& op) {
 void readEffect(TriggerNode& n, const Json& op) {
     if (n.kind != TriggerNode::Kind::Variable || n.variable.kind != TriggerVariable::Kind::Effect) return;
     n.variable.effectRepeat = op.boolean("repeat", n.variable.effectRepeat);
+    if (op.get("sounds")) {
+        std::vector<stardraft::EffectSound> sounds;
+        for (const Json& j : arrayOf(op, "sounds")) sounds.push_back(stardraft::readEffectSound(j));
+        if (sounds.size() > size_t(stardraft::kEffectSounds)) fail("an effect has at most " + std::to_string(stardraft::kEffectSounds) + " sounds");
+        if (std::any_of(sounds.begin(), sounds.end(), [](const auto& s) { return s.sound.empty(); })) fail("a sound of an effect needs \"sound\", its file");
+        n.variable.effectSounds = std::move(sounds);
+    }
     if (!op.get("layers")) return;
     std::vector<stardraft::EffectLayer> layers;
     for (const Json& j : arrayOf(op, "layers")) {

@@ -270,8 +270,11 @@ def eud_page(data, pdocs):
            '<li><strong>Timeline</strong>: drag a bar to change when the layer starts, and its ends to change how long it shows.</li>',
            '<li><strong>Pattern</strong>: right-click a layer to repeat it in a ring, a cross, a fan, a spiral or a trail. Drag the '
            'yellow handle in the preview to set its size and direction.</li>',
+           '<li><strong>Sound</strong>: right-click the preview or the timeline to add a sound. Drag it in the timeline to change when it plays.</li>',
            '<li><strong>Repeat</strong>: the effect plays until a trigger hides it.</li>',
            '</ul>',
+           '<p>Make an effect as it looks upward. <a href="#act-effectface">Show an effect in a direction</a> turns it, for example the way '
+           'that a hero looks. To see another direction in the preview, press the keys , and . (or right-click and select Preview direction).</p>',
            '<p>The actions <a href="#act-effectshow">Show an effect</a>, <a href="#act-effectmove">Move an effect</a> and '
            '<a href="#act-effecthide">Hide an effect</a> use it in the game.</p>',
            '<p><strong>Watch out:</strong> effects need EUD Turbo, on the Project page. Each frame of each layer, and of each copy in a pattern, takes one of the 2500 sprites '

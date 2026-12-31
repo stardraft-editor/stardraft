@@ -134,6 +134,15 @@ public:
             const draw::Point o = gSdlEffectPage.origin();
             return sdlTrigPickAt(L"Search images", std::move(items), current, {o.x + at.x, o.y + at.y}, out, effectpage::imagePicture);
         };
+        gSdlEffectPage.pickSound = [](const std::string& current, draw::Point at, std::string& out) {
+            return gSdlBriefingHost.pickSound(gSdlEffectPage, at, current, out, false);
+        };
+        gSdlEffectPage.playSound = [voices = std::deque<int>()](const std::string& sound) mutable {  // (sounds overlap, as in the game; none: silence)
+            while (!voices.empty() && (sound.empty() || voices.size() >= 16)) gSdlBriefingHost.stopSound(voices.front()), voices.pop_front();
+            if (sound.empty()) return;
+            ++gSoundAsks, gSoundAsked = sound;
+            if (const int voice = gSdlBriefingHost.startSound(sound, 0)) voices.push_back(voice);
+        };
         gSdlEffectPage.showMenu = [](draw::Point at, std::vector<kit::MenuItem> items) { sdlTrigPopup(gSdlEffectPage, at, items, L"the effect"); };
         add(gSdlTrigCode, {0, 0, 0, 0});
         gSdlTrigCode.setVisible(false);

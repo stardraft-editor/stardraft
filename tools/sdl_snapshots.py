@@ -6214,6 +6214,12 @@ def check_effect_field(output):
     return None if last and " at 50,-10 " in last[-1] and " ring of 12 " in last[-1] else f"the layer: {last[-1:]}"
 
 
+def check_effect_direction(output):
+    """A drag to the right on the stage, turned to the right, moves the layer up as the effect is made."""
+    last = re.findall(r"image 218 .*", output)
+    return None if last and re.search(r" at 0,-(?:[2-9]\d) ", last[-1]) and "direction 8" in output else f"the layer: {last[-1:]}"
+
+
 def check_effect_edit(output):
     """Each step changes the effect's layers, except the lost drag; Undo brings the first layers back each time."""
     states = [m.split("\n  ui:")[0] for m in re.findall(r"(?s)effect firePortal.*?\n  ui:", output)]
@@ -6663,6 +6669,10 @@ CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
                                              "--click", "1080,561", "--key", "Ctrl+A", "--key", "1", "--type", "1", "--key", "2", "--type", "2", "--key", "Enter", "{effects}"], "map"),
           ("effect-pattern-small", TIMERS + ["--size", "1000x640", "--trig", "0:0", "--click", "850,250", "--key", "2", "--wheel", "850,300,0,-5", "{effects}"], "map"),
           ("effect-pattern-menu", TIMERS + ["--trig", "0:0", "--rclick", "1200,250", "{effects}"], "map"),
+          # TRG-266, TRG-267: a preview turned to the right with a drag, its menu, and an effect with sounds.
+          ("effect-direction", TIMERS + ["--trig", "0:0", "--click", "1100,205", "--key", ".", "--key", ".", "--drag", "700,325-740,325", "{effects}"], "map"),
+          ("effect-sounds", TIMERS + ["--trig", "0:2", "--drag", "582,651-642,651", "{effects}"], "map"),
+          ("effect-sounds-menu", TIMERS + ["--trig", "0:2", "--rclick", "582,651", "{effects}"], "map"),
           ("effect-ready-made", TIMERS + ["--trig", "0:1", "--click", "480,230", "--key", "Del", "{effects}"], "map"),
           ("own-params-order", TIMERS + ["--trig", "0:0", "--script", "{script:trigparams}", "{ownorder}"], "map"),
           ("typed-blocks", TIMERS + ["--trig", "2:0", "{typed}"], "map"),
@@ -8473,6 +8483,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "own-params-order": check_own_params_order,
           "effect-edit": check_effect_edit,
           "effect-pattern-field": check_effect_field,
+          "effect-direction": check_effect_direction,
+          "effect-sounds": lambda output: None if [int(x) for x in re.findall(r"sound sound.*Buzz.wav at (\d+)", output)[-1:]] > [6] else "the sound did not move",
           "effect-ready-made": lambda output: None if re.findall(r"effect newEffect.*?\n((?:  image .*\n)*)", output)[-1].count("image") == 1 else "the ready-made effect and Del did not leave one layer",
           "data-triggers-find-uses": lambda o: None if "blocks: own:New action*" in o else "the use is not selected",
           "map-file-watch-tabs": lambda o: None if re.search(r'tab 0 \(open\) "Blood Bath"\s+filewatch: tab 1 "Bottleneck"\s+filewatch: tab 2 "Road War"', o) else "the tabs are not as they were",
@@ -10250,18 +10262,19 @@ def write_effects_project(folder, map_path):
     def layer(image, first, last, step, look, x, y, move_y, start, length):
         return {"image": image, "first": first, "last": last, "step": step, "look": look, "x": x, "y": y, "moveX": 0, "moveY": move_y, "start": start, "length": length}
 
-    def effect(name, repeat, layers):
-        return {"kind": "variable", "name": name, "type": "effect", "size": 1, "repeat": repeat, "layers": layers, "initial": ""}
+    def effect(name, repeat, layers, **more):
+        return {"kind": "variable", "name": name, "type": "effect", "size": 1, "repeat": repeat, "layers": layers, "initial": "", **more}
 
     def block(kind, **values):
         return {"type": kind, "args": values}
 
     trigger = {"kind": "trigger", "name": "Hero at the gate", "once": True, "conditions": [block("cond.always")],
                "actions": [block("act.effectshow", effect="firePortal", where="64"), block("act.effectmove", effect="firePortal", where="64"),
-                           block("act.effecthide", effect="firePortal"), block("act.effectshow", effect="", where="64")]}
+                           block("act.effecthide", effect="firePortal"), block("act.effectface", effect="slash", where="64", a="64"), block("act.effectshow", effect="", where="64")]}
     doc = {"format": "stardraft-triggers", "version": 10, "categories": [
         {"kind": "category", "id": "definitions", "name": "Definitions", "children": [
-            effect("firePortal", True, [layer(215, 0, 8, 3, "red", 0, 10, 0, 0, 48), layer(218, 3, 3, 2, "original", 0, -10, -40, 8, 40)]), effect("newEffect", False, [])]},
+            effect("firePortal", True, [layer(215, 0, 8, 3, "red", 0, 10, 0, 0, 48), layer(218, 3, 3, 2, "original", 0, -10, -40, 8, 40)]), effect("newEffect", False, []),
+            effect("slash", False, [layer(151, 0, 0, 2, "original", 0, -30, -60, 0, 30)], sounds=[{"sound": "sound\\Misc\\Buzz.wav", "start": 4}])]},
         {"kind": "category", "id": "map_start", "name": "On map start", "children": []},
         {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [trigger]}]}
     with open(os.path.join(folder, "triggers.json"), "w", encoding="utf-8") as f:
