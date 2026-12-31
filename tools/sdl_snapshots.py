@@ -749,7 +749,7 @@ CASES += [
     # Solid on a new Cosmonarchy map (Badlands): Asphalt (Grass), a mod terrain, puts its fill pieces.
     ("cmbw-solid-brush", ["--cmbw", "--solid", "--key", "Q", "--type", "asphalt (grass)", "--key", "Enter", "--key", "B",
                           "--click", "560,690", "--move", "560,690"], "cmbw"),
-    # MOD-139: the Isometric list's menu, Hide border variants (off: High Dirt (Dynamic) and each High Dirt; on: High Dirt alone), and
+    # MOD-141: the Isometric list's menu, Hide border variants (off: High Dirt (Dynamic) and each High Dirt; on: High Dirt alone), and
     # the pipette on High Dirt (Dirt), which takes the dynamic one in both.
     ("cmbw-dynamic-menu", ["--cmbw", "--mode", "terrain", "--rclick", "150,800"], "cmbw"),
     ("cmbw-dynamic-only", ["--cmbw", "--mode", "terrain", "--key", "Q", "--type", "high dirt (dirt)", "--key", "Enter", "--rclick", "150,800:2", "--rclick", "150,800:99"], "cmbw"),

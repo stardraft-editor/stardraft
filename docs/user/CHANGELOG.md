@@ -45,6 +45,9 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 ### Cosmonarchy maps
 
 - Data, in a mod: right-click an entry that you added and select Remove entry. Only the last entry of a list can go, and only when nothing in the mod uses it.
+- Isometric terrain list: terrains that differ only in the ground around them also have one entry for all of them, for example High Dirt (Dynamic). It takes the version for the ground beside it, so one cliff can go from Dirt into Jungle.
+- Isometric terrain list: right-click > Hide border variants leaves only the dynamic entry of each such terrain.
+- Alt+click on the map picks the dynamic terrain where there is one.
 - Isometric brush: the ground between two terrains now has complete edges, for example the Dirt between Asphalt and Snow. Before, the edges were cut off, black, or had pieces of another terrain's cliffs. Paint there again to correct a map that has them.
 - Trigger commands: change each part of a calculation on its own, for example `10%`, `*` and `[unit_max_health]`. The + button adds a number, a variable or a game value.
 - Trigger commands: a text that you type without quotes gets them.
