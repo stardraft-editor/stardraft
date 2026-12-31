@@ -3453,6 +3453,7 @@ constexpr UiText kRows[] = {
     {L"&Invert selection", L"Auswahl &umkehren"},
     {L"Unit warnings", L"Einheitenwarnungen"},
     {L"Unit &warnings", L"Einheiten&warnungen"},
+    {L"&Hide unit warnings", L"Einheitenwarnungen &ausblenden"},
     {L"The game does not create this unit: it is partly outside the map", L"Das Spiel erstellt diese Einheit nicht: Sie liegt teilweise au\u00DFerhalb der Karte"},
     {L"The game does not create this unit: it cannot stand on this ground", L"Das Spiel erstellt diese Einheit nicht: Sie kann auf diesem Boden nicht stehen"},
     {L"Showed warnings on units that the game does not create", L"Warnungen bei Einheiten eingeblendet, die das Spiel nicht erstellt"},

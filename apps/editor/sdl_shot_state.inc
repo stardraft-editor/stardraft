@@ -244,6 +244,7 @@ std::string shotMapState() {
         s += " stackcount=" + std::to_string(unitStackCount(app));
     }
     s += " unitwarnings=" + std::to_string(std::count(unitWarnings(ed).begin(), unitWarnings(ed).end(), char(1)));
+    s += " warningsshown=" + std::to_string(int(gLayers.unitWarnings));
     s += " paste=";
     if (app.pasting && ed.canPaste()) {
         int red = 0;

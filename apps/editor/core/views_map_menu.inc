@@ -272,13 +272,14 @@ void changeTerrainSelection(int how) {
 }
 
 int selectStackedUnits();  // (core/unit_warnings.inc)
+bool unitWarningShows(const Editor& ed, int i);
 // The map's right-click menu, for the active mode: what is under the mouse is selected first (when it is not
 // already), then Cut, Copy, Paste, Duplicate, Delete and Select all act on the mode's selection and its own copy
 // buffer. Units add Properties; a location adds its own menu (rename, elevations).
 enum { ID_MAPMENU_PROPS = 9001, ID_MAPMENU_SELECT, ID_MAPMENU_REPLACE, ID_MAPMENU_SAMETYPE, ID_MAPMENU_SAMETYPE_PLAYER, ID_MAPMENU_TOTERRAIN,
        ID_MAPMENU_FILLSEL, ID_MAPMENU_STACK, ID_MAPMENU_SAVESTAMP, ID_MAPMENU_COPYTILE, ID_MAPMENU_FEEDBACKSEL,
        ID_MAPMENU_PROTECT, ID_MAPMENU_UNPROTECT, ID_MAPMENU_ADDANCHOR, ID_MAPMENU_REMOVEANCHOR, ID_MAPMENU_CENTERANCHOR, ID_MAPMENU_CLEARMASK, ID_MAPMENU_COPYTEXT,
-       ID_MAPMENU_SELVIEW, ID_MAPMENU_SELPLAYER, ID_MAPMENU_SELINVERT, ID_MAPMENU_SELSTACKED, ID_MAPMENU_PING, ID_MAPMENU_COPYPOS, ID_MAPMENU_FINDUNIT, ID_MAPMENU_REMIXREF, ID_MAPMENU_MINERALS, ID_MAPMENU_REMIXSEL, ID_MAPMENU_DECORATE, ID_MAPMENU_SAMETILE, ID_MAPMENU_UNITLOCATION, ID_MAPMENU_FINDTYPE };
+       ID_MAPMENU_SELVIEW, ID_MAPMENU_SELPLAYER, ID_MAPMENU_SELINVERT, ID_MAPMENU_SELSTACKED, ID_MAPMENU_PING, ID_MAPMENU_COPYPOS, ID_MAPMENU_FINDUNIT, ID_MAPMENU_REMIXREF, ID_MAPMENU_MINERALS, ID_MAPMENU_REMIXSEL, ID_MAPMENU_DECORATE, ID_MAPMENU_SAMETILE, ID_MAPMENU_UNITLOCATION, ID_MAPMENU_FINDTYPE, ID_MAPMENU_HIDEWARNINGS };
 bool collabPing(int x, int y);  // (sdl_collab.inc: a ping at that map point; false: no session shows this map)
 bool collabPingable();
 // Drawing areas (sdl_collab.inc): only the host of a session has people to give an area; a member's protected tiles
@@ -694,6 +695,7 @@ MenuModel mapMenuModel(float wx, float wy) {
         if (gMapMenuUnit >= 0 && unitFindInTriggers()) item(ID_MAPMENU_FINDUNIT, L"&Find unit in triggers\x2026", L"", true);  // (OBJ-100)
         if (gMapMenuUnit >= 0) item(ID_MAPMENU_FINDTYPE, L"Find unit type in tri&ggers\x2026", L"", true);
         if (gMapMenuUnit >= 0) item(ID_MAPMENU_UNITLOCATION, L"Create loca&tion", L"", true);  // (OBJ-112)
+        if (gMapMenuUnit >= 0 && unitWarningShows(ed, gMapMenuUnit)) item(ID_MAPMENU_HIDEWARNINGS, L"&Hide unit warnings", L"", true);  // (OBJ-121)
         item(ID_MAPMENU_PROPS, L"P&roperties\x2026", L"", true);
     }
     if (gMapMenuLocation >= 0) {  // the location's own menu after these, Properties at the end
@@ -836,6 +838,7 @@ void mapMenuPick(int pick) {
     else if (pick == ID_MAPMENU_FEEDBACKSEL && app.ed) shellReportFeedback(L"the selected terrain", selectedTilesText(*app.ed));
     else if (pick == ID_MAPMENU_SAMETYPE || pick == ID_MAPMENU_SAMETYPE_PLAYER) selectSameType(pick == ID_MAPMENU_SAMETYPE_PLAYER);
     else if (pick == ID_MAPMENU_SELSTACKED) selectStackedUnits();
+    else if (pick == ID_MAPMENU_HIDEWARNINGS) toggleUnitWarnings();
     else if (pick == ID_MAPMENU_SELVIEW || pick == ID_MAPMENU_SELPLAYER || pick == ID_MAPMENU_SELINVERT) selectMoreUnits(pick);
     else if (pick == ID_MAPMENU_TOTERRAIN && app.ed) {
         // The selected doodads (the one under the mouse is selected by the menu): their tiles stay as plain terrain.

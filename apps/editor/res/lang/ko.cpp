@@ -3483,6 +3483,7 @@ constexpr UiText kRows[] = {
     {L"&Invert selection", L"\uC120\uD0DD \uBC18\uC804(&I)"},
     {L"Unit warnings", L"\uC720\uB2DB \uACBD\uACE0"},
     {L"Unit &warnings", L"\uC720\uB2DB \uACBD\uACE0(&W)"},
+    {L"&Hide unit warnings", L"\uC720\uB2DB \uACBD\uACE0 \uC228\uAE30\uAE30(&H)"},
     {L"The game does not create this unit: it is partly outside the map", L"\uAC8C\uC784\uC774 \uC774 \uC720\uB2DB\uC744 \uB9CC\uB4E4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4: \uC77C\uBD80\uAC00 \uB9F5 \uBC16\uC5D0 \uC788\uC2B5\uB2C8\uB2E4"},
     {L"The game does not create this unit: it cannot stand on this ground", L"\uAC8C\uC784\uC774 \uC774 \uC720\uB2DB\uC744 \uB9CC\uB4E4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4: \uC774 \uC9C0\uD615\uC5D0 \uC11C \uC788\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"},
     {L"Showed warnings on units that the game does not create", L"\uAC8C\uC784\uC774 \uB9CC\uB4E4\uC9C0 \uC54A\uB294 \uC720\uB2DB\uC5D0 \uACBD\uACE0\uB97C \uD45C\uC2DC\uD588\uC2B5\uB2C8\uB2E4"},

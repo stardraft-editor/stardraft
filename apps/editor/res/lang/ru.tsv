@@ -3454,6 +3454,7 @@ Select a base in the panel to play	Выберите базу на панели, 
 &Invert selection	&Инвертировать выделение
 Unit warnings	Предупреждения о юнитах
 Unit &warnings	&Предупреждения о юнитах
+&Hide unit warnings	&Скрыть предупреждения о юнитах
 The game does not create this unit: it is partly outside the map	Игра не создаёт этот юнит: он частично за пределами карты
 The game does not create this unit: it cannot stand on this ground	Игра не создаёт этот юнит: он не может стоять на этой поверхности
 Showed warnings on units that the game does not create	Показаны предупреждения у юнитов, которых игра не создаёт

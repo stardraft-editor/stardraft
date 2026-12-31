@@ -21,6 +21,13 @@ const std::vector<char>& unitWarnings(const Editor& ed) {
     return cache.on;
 }
 
+// Unit i has a warning triangle on the map now (its menu has Hide unit warnings).
+bool unitWarningShows(const Editor& ed, int i) {
+    if (!gLayers.unitWarnings || !gLayers.units) return false;
+    const std::vector<char>& on = unitWarnings(ed);
+    return i >= 0 && size_t(i) < on.size() && on[size_t(i)];
+}
+
 // Why the game leaves unit i out, for the status bar (empty: it does not).
 std::wstring unitWarningText(const Editor& ed, int i) {
     const std::vector<char>& on = unitWarnings(ed);

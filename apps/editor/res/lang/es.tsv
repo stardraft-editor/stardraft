@@ -3454,6 +3454,7 @@ Select a base in the panel to play	Seleccione una base en el panel para jugar
 &Invert selection	&Invertir selección
 Unit warnings	Avisos de unidades
 Unit &warnings	A&visos de unidades
+&Hide unit warnings	&Ocultar avisos de unidades
 The game does not create this unit: it is partly outside the map	El juego no crea esta unidad: está en parte fuera del mapa
 The game does not create this unit: it cannot stand on this ground	El juego no crea esta unidad: no puede estar en este terreno
 Showed warnings on units that the game does not create	Avisos mostrados en las unidades que el juego no crea

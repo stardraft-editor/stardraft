@@ -3453,6 +3453,7 @@ constexpr UiText kRows[] = {
     {L"&Invert selection", L"\u53CD\u9009(&I)"},
     {L"Unit warnings", L"\u5355\u4F4D\u8B66\u544A"},
     {L"Unit &warnings", L"\u5355\u4F4D\u8B66\u544A(&W)"},
+    {L"&Hide unit warnings", L"\u9690\u85CF\u5355\u4F4D\u8B66\u544A(&H)"},
     {L"The game does not create this unit: it is partly outside the map", L"\u6E38\u620F\u4E0D\u4F1A\u521B\u5EFA\u6B64\u5355\u4F4D\uFF1A\u5B83\u6709\u4E00\u90E8\u5206\u5728\u5730\u56FE\u5916"},
     {L"The game does not create this unit: it cannot stand on this ground", L"\u6E38\u620F\u4E0D\u4F1A\u521B\u5EFA\u6B64\u5355\u4F4D\uFF1A\u5B83\u4E0D\u80FD\u7AD9\u5728\u6B64\u5730\u5F62\u4E0A"},
     {L"Showed warnings on units that the game does not create", L"\u5DF2\u5728\u6E38\u620F\u4E0D\u4F1A\u521B\u5EFA\u7684\u5355\u4F4D\u4E0A\u663E\u793A\u8B66\u544A"},

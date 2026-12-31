@@ -339,6 +339,7 @@ except that layers are flattened into the sections.
   map, or a ground unit whose box touches ground that it cannot walk on (the last row of tiles and five tiles at each end of the
   row above count as such), unless it overlaps an earlier unit and its center is walkable. Buildings on any ground, units on units
   and air units have no warning. Traps and doors were not tested and have none, and Cosmonarchy BW maps have none.
+  The menu of a unit with a triangle has Hide unit warnings: it turns Unit warnings off for this map (VIEW-131).
 - OBJ-84: Stars in space (View > Graphics) is on by default and draws the game's parallax stars over tiles that are all space.
 - OBJ-85: The Measure tools are read only: their marked tiles are not in the map's undo (TER-121).
 

@@ -3484,6 +3484,7 @@ Select a base in the panel to play	재생하려면 패널에서 기지를 선택
 &Invert selection	선택 반전(&I)
 Unit warnings	유닛 경고
 Unit &warnings	유닛 경고(&W)
+&Hide unit warnings	유닛 경고 숨기기(&H)
 The game does not create this unit: it is partly outside the map	게임이 이 유닛을 만들지 않습니다: 일부가 맵 밖에 있습니다
 The game does not create this unit: it cannot stand on this ground	게임이 이 유닛을 만들지 않습니다: 이 지형에 서 있을 수 없습니다
 Showed warnings on units that the game does not create	게임이 만들지 않는 유닛에 경고를 표시했습니다
