@@ -178,6 +178,7 @@ Give each test a new, empty scratch folder.
 |---|---|---|
 | `sdl_snapshots.py` | `python -I tools/sdl_snapshots.py --exe <StarDraft 2.exe> --out <dir> --install <install> --map <map> [--project <project>] [--jobs 3]` | The real program, with no window: each workspace, mode and dialog, and the cases that drive it with the mouse and the keys (place, select, paste, undo, save, the Data form, the triggers) and check what its output says. Use `(2)Bottleneck.scm`. See "Snapshots" above. Before a push to master: `--install <install> --compare --jobs 4` uses the repository's own map and project and says only what fails now and did not before (about 5 minutes). CI runs `--no-game-files`. |
 | `trigger_test` | `trigger_test <dir> <install> <map.scx> [--update-lock]` (a Brood War map, e.g. `Maps\BroodWar\(2)Binary Burghs.scx`) | The block library, the checker, the generated epScript, and that euddraft builds a map with it. Linked .eps files (R5): saved relative, built with what they import, a missing one stops Build, an error names the file and line. |
+| `unit_looks_test` | `unit_looks_test [<install>]`, `unit_looks_test eps <file.eps>` | Units that show any frame in any color (`trigger_looks.h`): the recipes and the generated code. With an install: each row of `src/data/unit_looks.inc`, run on iscript.bin. `eps` writes the plugin of the check in the game (in-game-checks.md, "Unit looks"). |
 | `dat_test` | `dat_test <install> <map.scx> <dir>` | .dat editing, strings, requirements, buttons, unit display; euddraft builds a map with them. New graphics for preplaced units (R8): the plan, the code that makes the units, and the built map without them. |
 | `game_mod_test` | `game_mod_test <dir> [<install>]` | A StarCraft: Remastered mod's folder: each value of each .dat changed, saved and read back; the files that stay; the export. No game files needed; with `<install>`, also with the game's own .dat files. |
 | `mod_languages_test` | `mod_languages_test <new folder>` | The files of a mod that count in each language, and changes for one language and for all: lists of texts, story texts and maps. No game files needed. |
@@ -321,6 +322,7 @@ the tables by hand.
 | `src/data/dat_names.inc` | EUD Editor 2's name lists (entries, icons, iscript IDs) |
 | `src/data/dat_extras.inc` | EUD Editor 3's memory dumps |
 | `src/data/eud_names.inc` | eudplib's name tables (in euddraft) |
+| `src/data/unit_looks.inc` | iscript.bin: `python -I tools/gen_unit_looks.py <iscript.bin> src/data/unit_looks.inc` (this script is in the repository) |
 | `apps/editor/res/` (icons, UI icon atlases, `ui_icons.h`) | the icon tool (`python tools/import_icons.py`) |
 | `generated/help_pages.cpp` (in the build folder, not in the repository) | `website/help/*.html`, by `tools/help_build.py` at build time |
 | `shaders/gen/` (SPIR-V and MSL) | `shaders/*.hlsl`, by `python -I tools/gen_shaders.py --shadercross <program>` (its text says which SDL_shadercross). After a change to a shader, run it and commit the result: GitHub checks that `shaders/gen/sources.txt` matches the shaders. |

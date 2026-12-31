@@ -295,7 +295,7 @@ add_library(stardraft
     src/trigger_cards.cpp
     src/trigger_text_fx.cpp
     src/trigger_timers.cpp
-    src/trigger_effects.cpp
+    src/trigger_effects.cpp src/trigger_looks.cpp
     src/triggers.cpp src/triggers_gen.cpp src/triggers_uses.cpp
     src/editor.cpp src/editor_objects.cpp
     src/symmetry_copies.cpp
@@ -423,6 +423,8 @@ add_executable(media_test tools/tests/media_test.cpp)  # the project's music tra
 target_link_libraries(media_test PRIVATE stardraft)
 add_executable(effect_picture_test tools/tests/effect_picture_test.cpp)  # pictures made of effects (effect_picture.h)
 target_link_libraries(effect_picture_test PRIVATE stardraft)
+add_executable(unit_looks_test tools/tests/unit_looks_test.cpp)  # units that show any frame in any color (trigger_looks.h)
+target_link_libraries(unit_looks_test PRIVATE stardraft)
 target_compile_definitions(media_test PRIVATE STARDRAFT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
 add_executable(symmetry_copies_test tools/tests/symmetry_copies_test.cpp)

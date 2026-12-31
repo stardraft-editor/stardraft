@@ -19,17 +19,44 @@ people's maps: read them for ideas only, and copy nothing.
   wait block [71].
 - Order 174 makes the white warp flash of any Protoss unit with that image (order state 0, order signal 1) [64, 74].
 
+StarDraft's own way is in `src/trigger_looks.cpp` (`trigger_looks.h` tells how it is used). What we found for it, in
+Remastered where [in-game-checks.md](in-game-checks.md) ("Unit looks") has a row, else in the simulator:
+
+- **Play an animation.** In orders.dat, for order 185: Use Weapon Targeting (0x664B00) 0, Energy (0x664E00) 44, Animation
+  (0x664D40) the number. In the unit: order 185 (0x4D), its state, signal and timers 0 (0x4E, 0x4F, 0x54, 0x57, 0x85), the
+  target (0x58) its own place (0x28) with no unit (0x5C), movement flags 1 (0x20). It plays in the same game frame, and the
+  unit does not turn. The next one can come one frame later. 0x57 is the spell's cooldown: without it, the next one waits
+  about 10 frames. 0x85 is the timer of the order queue (not 0x86).
+- Keep the order's own Targeting weapon (0x665880). With 130 (none) and its own place as the target, Remastered waits for ever
+  in state 1. (The simulator does not.) Never set the unit's turn speed to 0: the game divides by it and stops.
+- **Any frame.** `playframtile N` shows frame N plus the tileset's number (0x57F1DC, two bytes, it wraps). With the number set
+  to the frame minus N for one game frame, any image shows any frame. Script 203 has it in Init (N = 0) and then waits.
+  Script 193 has it in animation 114 (N = 1280), with 115 as the wait block. Animation 27 also has it, but as a bullet.
+- **Order 174 dresses any living unit**, not only Protoss: it makes the unit's images again, from sprites.dat and images.dat as
+  they are in that game frame. "Use Full Iscript" must be 0 then (the order plays animation 21, which most scripts do not
+  have). The image keeps that 0, so no later order changes the look: the unit can move, but its attack has no animation. To
+  take the look off, the unit's images have to be made again with 1, and only a script with animation 21 survives that.
+- After the game frame the unit still has the order 174 or 185 (the simulator). Then its own order can go back. If the byte is
+  another one, a player's command came in between: leave it. After an animation, set the order's state to 0 too, or a unit that
+  moved stops there.
+- Units whose steps come from their script (infantry: flingy.dat's movement control 2) stand still while they wear a look.
+
 ## Colors (draw function 13)
 
-- Script 193 is the only one with `warpoverlay`. It counts the color number up, one for each tick: yellow, red, black.
-  Without it the image is green (E27). Animation 115 is a wait block in script 193: it holds the color [72, 74].
+- `warpoverlay` sets the color number. Script 193 counts it in Init, one for each game frame after the unit is made: yellow, red,
+  black (E2), then slate blue, black, and from 6 on gold or dark green. Without it the image is green (E27). Animation 115
+  only waits, and holds the color [72, 74].
 - It works only on units, one for each colored image, because sprites take no orders. Effect pictures use sprites.
 - Colors: green 249824, yellow BCB834, red 840404 [79]. We measured nearly the same.
-- Not tried yet: a one-pixel dot (image 953, frames 209 to 211) in red, yellow or black. Script 193 shows frame 0 plus the
-  direction. An animation past 27 that has `playframtile` or a frame set of 187 to 211 before its wait could show the dot
-  with the color that is there. Scripts 398 and 400 also reach a `warpoverlay 2` that way.
+- **One map pixel in yellow, red or black: yes, on a unit.** Image 953, frame 209, draw function 13, script 193: after 0, 1 or 2
+  game frames play animation 114 with the tileset's number 209 - 1280, then 115. The search shows that no script gets the
+  frames 209 to 211 with a color without the tileset's number. It costs one unit and one sprite for each dot, so it is no way
+  to make a picture.
 - `warpoverlay` also moves the cloak draw functions (2, 4, 5, 7). Calling Init each tick holds the first stage [74].
-- Draw function 17 fades in 48 ticks and then removes the image. With a script that has no Death animation it stays white [72].
+- Draw function 17 (white) fades in 48 ticks and then plays Death. With a script whose Death only waits, the topic says that it
+  stays white [72]; for us such an image ends invisible, and script 193's Death makes the unit explode. A script's
+  `warpoverlay` does not help: the image becomes invisible. What holds it: order 174 each 2 game frames, which makes the image
+  again before the first step of the fade. (With 3, each third frame is grey.)
 - Selection circles: a local table of colors, one value for each player (the address is in the EUD book, "Player
   Selection Circle Colors"). Local data, so it may differ for each player [27].
 
@@ -37,15 +64,23 @@ people's maps: read them for ideas only, and copy nothing.
 
 The topic's spreadsheet
 (https://docs.google.com/spreadsheets/d/1fsmUtcxkLdz85_7iXB84x5Dx2QXjA7Duw4RaN7XsxPI/; its download is
-`/export?format=xlsx`) has the numbers. Some of its cells turned into dates: 45707 is "2/19", so "2-19". We have not
-checked it. iscript.bin answers the same questions by a search of our own.
+`/export?format=xlsx`) has the numbers. Some of its cells turned into dates: 45707 is "2/19", so "2-19".
+
+`tools/gen_unit_looks.py` answers the same questions from iscript.bin: it follows all 256 animations of all 398 scripts.
+23,050 of them do not exist, 61,412 stop the game or do not end, 4,163 make sounds, bullets or other pictures, and 13,263 are
+harmless. `src/data/unit_looks.inc` has the cheapest safe ones: 70 frames, 46 loops and 19 scripts that count the color number.
+`--report` lists all of them.
 
 - Frame Calling: which script and animation show each set of 17 frames, and the wait block that holds it. Sets 0 to 9 come
   at once (scripts 223, 224, 70, 70, 78, 163, 199, 75, 20, 29). Set 11 is script 70 with animation 11, then 155 after 8
-  ticks. Set 12 (frames 204 to 220) is script 153 with animation 11, then 52 after 5 ticks.
+  ticks. Set 12 (frames 204 to 220) is script 153 with animation 11, then 52 after 5 ticks. Both are right, but they are walk
+  animations: the unit moves. With the tileset's number, no set needs its own script.
 - Colors: scripts 182 (animation 223), 183 (181), 185 (130), 188 (84), 190 (42) and 193 (0) count from 0 to 19, and all of
-  them have wait blocks. 248 (50) and 354 (234) count from 13 to 19 with a walk animation.
-- Orders that can play any animation: 113, 115, 119 to 122, 142 to 147, 180, 181, 185, 186.
+  them have wait blocks. 248 (50) and 354 (234) count from 13 to 19 with a walk animation. Right. Init of 182 to 190 also makes
+  a shadow, so only 193 can make a unit alone. More scripts count from 13: 65, 230, 233, 234, 235, 239, 242, 247, 249, 356 and
+  379. Not right: scripts 398 and 400 never get to a `warpoverlay`.
+- Orders that can play any animation: 113, 115, 119 to 122, 142 to 147, 180, 181, 185, 186. Right (all in the simulator, 185 in
+  Remastered).
 - Loops & Runs: for each range of frames and each speed, a script that repeats it or plays it once.
 - Unused frames, shadow offsets, image linking, and which opcodes crash a unit, a bullet or a sprite.
 
