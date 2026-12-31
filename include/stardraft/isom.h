@@ -499,6 +499,24 @@ private:
     // terrain near it has no place on that one ground (nothing changed).
     bool applyOnOneGround(const std::vector<CornerValue>& asked);
     std::vector<uint8_t> oneGround_;  // (per corner: changed or asked for by one since the last store(), which moves no terrain there)
+    // Where grounds of joined terrains meet at their cliff: the cliff's piece there is on one of them. Its tiles with only
+    // ground take those of the grounds' own border, so the edge goes on up to the cliff.
+    void putGroundEdges(Chk& chk, const std::vector<uint8_t>& rects);
+    void putGroundEdges(Chk& chk, uint16_t cliff, const std::vector<std::pair<int, int>>& at);  // (one dynamic terrain's)
+    // The dynamic terrain whose cliff is in a rect where two of its grounds meet (0: none). (Lava (*) on Dirt alone is none,
+    // and beside High Dirt (Lava) Lava is a ground.)
+    uint16_t edgeCliff(int rx, int ry) const;
+    // A rect's two diamonds with each terrain of the dynamic one `cliff` as the ground it stands on. False: no shape.
+    bool groundsUnder(int rx, int ry, uint16_t cliff, uint16_t& left, uint16_t& right) const;
+    const std::set<int>& groundMegatiles(uint16_t ground);  // (every picture of a ground's own tiles)
+    std::map<uint16_t, std::set<int>> groundMegatiles_;
+    // The ground edges beside a dynamic stroke's cliff: one that runs along the cliff goes a step away from it, as the
+    // cliff's pieces have one ground.
+    void easeGroundEdges(const std::vector<CornerValue>& changed);
+    int edgeCuts(int rx, int ry);  // (the halves of a rect where the cliff's ground ends in a straight cut)
+    std::pair<int, int> rectPictures(uint16_t left, uint16_t right, int parity) const;  // (its two megatiles, 0: not known)
+    std::map<uint64_t, int> edgeCuts_;  // (edgeCuts, by the rect's shapes)
+    bool underGround_ = false;  // (putGroundEdges makes the grounds' tiles now)
     bool joinNext_ = false;  // (joinNextApply)
     // Joined terrains may meet at these corners in this edit: each of them was of a joined plateau before it, or the stroke is a dynamic one. (A
     // terrain painted as itself, High Dirt (Mud), gets its own ground round it.)

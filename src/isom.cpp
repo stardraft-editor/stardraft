@@ -779,6 +779,7 @@ bool IsomGrid::load(const Chk& chk, std::string& error) {
         error = std::string("no ISOM terrain table for tileset ") + tilesetName(era_);
         return false;
     }
+    groundMegatiles_.clear(), edgeCuts_.clear();
     pieces_.clear(), detailed_.clear(), gameTile_.clear(), foreignTile_.clear(), pieceVariant_.clear(), foreign_.clear();
     if (table_->hasExtras() && tileset_)
         for (const auto& m : tileset_->modTerrains) {
@@ -1519,11 +1520,13 @@ bool IsomGrid::applyOnOneGround(const std::vector<CornerValue>& asked) {
     for (const auto& c : set)
         for (const auto& [dx, dy] : {std::pair{-1, 0}, {1, 0}, {0, -1}, {0, 1}})
             if (inGrid(c.x + dx, c.y + dy) && !table_->shapeFor(cornersOf(c.x + dx, c.y + dy))) return undo();
+    cornersBefore_ = corners;
+    easeGroundEdges(set);
     partner_.assign(corners_.size(), 0), stays_.clear();
     for (size_t i = 0; i < corners_.size(); ++i) partner_[i] = table_->isJoinedTerrain(corners_[i]);
-    cornersBefore_ = corners;
     if (oneGround_.size() != corners_.size()) oneGround_.assign(corners_.size(), 0);
-    for (const auto& c : set) oneGround_[idx(c.x, c.y)] = 1;
+    for (size_t i = 0; i < corners_.size(); ++i)
+        if (corners_[i] != corners[i]) oneGround_[i] = 1;
     for (const auto& [at, terrain] : kinds)
         if (isCorner(at.first, at.second)) oneGround_[idx(at.first, at.second)] = 1;
     return true;
@@ -2910,8 +2913,239 @@ bool IsomGrid::store(Chk& chk, std::string& error) {
         writeIsom(chk);
         putPieces(chk, work, touched);
         putForeign(chk, touched);
+        putGroundEdges(chk, touched);
     }
     return true;
+}
+
+std::pair<int, int> IsomGrid::rectPictures(uint16_t left, uint16_t right, int parity) const {
+    uint16_t gl = 0, gr = 0, tag = 0;
+    if (!table_->templateRect(left, right, gl, gr, tag)) return {0, 0};
+    const IsomTiles* tl = tiles_;
+    if (tag && foreignTag(tag)) {
+        const Tileset* ft = templateTileset_ ? templateTileset_(tileset_->modTerrains[tag - 1u].templateEra) : nullptr;
+        tl = ft ? IsomTiles::forTileset(*ft) : nullptr;
+    }
+    if (!tl) return {0, 0};
+    for (uint16_t g : tl->groups(parity, gl, gr)) {
+        if (!tag) return {tileset_->megatileFor(uint16_t(g << 4)), tileset_->megatileFor(uint16_t((g + 1) << 4))};
+        if (tag > pieces_.size()) break;
+        if (auto f = pieces_[tag - 1u].find(g); f != pieces_[tag - 1u].end())
+            for (const auto& [l, r] : f->second)
+                if (const int ml = tileset_->megatileFor(l), mr = tileset_->megatileFor(r); ml > 0 && mr > 0) return {ml, mr};
+    }
+    return {0, 0};
+}
+
+int IsomGrid::edgeCuts(int rx, int ry) {
+    if (rx < 0 || ry < 0 || 2 * rx + 1 >= mapWidth_ || ry >= mapHeight_) return 0;
+    const int par = (rx + ry) & 1;
+    const uint16_t cliff = edgeCliff(rx, ry);
+    if (!cliff) return 0;
+    const auto cl = cornersOf(rx, par ? ry + 1 : ry), cr = cornersOf(rx + 1, par ? ry : ry + 1);
+    const uint16_t left = table_->shapeFor(cl), right = table_->shapeFor(cr);
+    if (!left || !right) return 4;
+    auto [it, fresh] = edgeCuts_.try_emplace(uint64_t(left) << 17 | uint64_t(right) << 1 | uint64_t(par), 0);
+    if (!fresh) return it->second;
+    uint16_t ul = 0, ur = 0;
+    if (!groundsUnder(rx, ry, cliff, ul, ur)) return it->second = 4;
+    const auto [dl, dr] = table_->drawn(left, right);
+    if (!dl) return it->second = 4;
+    uint16_t member = 0, ground = 0;  // (of the cliff's piece)
+    for (uint16_t s : {dl, dr})
+        for (uint16_t t : table_->corners(s)) (table_->dynamicOf(t) == cliff ? member : ground) = t;
+    if (!member) return it->second = 0;
+    if (!ground) ground = table_->ownGround(member);
+    const auto [pl, pr] = rectPictures(left, right, par);
+    const auto [gl, gr] = rectPictures(ul, ur, par);
+    const std::set<int>&own = groundMegatiles(ground), &top = groundMegatiles(member);
+    bool onlyOwn = true;  // (the grounds there are all the piece's)
+    for (uint16_t s : {ul, ur})
+        for (uint16_t t : table_->corners(s)) onlyOwn = onlyOwn && t == ground;
+    int n = 0;
+    for (const auto& [piece, under] : {std::pair{pl, gl}, std::pair{pr, gr}}) {
+        if (!piece || top.count(piece) || (under ? own.count(under) != 0 : onlyOwn)) continue;
+        bool bare = false;
+        for (uint16_t s : {ul, ur})
+            for (uint16_t t : table_->corners(s)) bare = bare || groundMegatiles(t).count(piece) != 0;
+        n += !bare;
+    }
+    return it->second = n;
+}
+
+void IsomGrid::easeGroundEdges(const std::vector<CornerValue>& changed) {
+    if (!tileset_ || !tiles_ || changed.empty()) return;
+    const auto idx = [&](int x, int y) { return size_t(y + 1) * (rectCols_ + 3) + (x + 1); };
+    std::set<std::pair<int, int>> at;  // (y, x)
+    for (const auto& c : changed)
+        for (int y = c.y - 4; y <= c.y + 4; ++y)
+            for (int x = c.x - 4; x <= c.x + 4; ++x)
+                if (isCorner(x, y)) at.insert({y, x});
+    const auto cuts = [&](int x, int y) {
+        int n = 0;
+        for (int ry = y - 2; ry <= y + 1; ++ry)
+            for (int rx = x - 2; rx <= x + 1; ++rx) n += edgeCuts(rx, ry);
+        return n;
+    };
+    // (the map has a shape and tiles for each place round the corner with the terrain it has now)
+    const auto fits = [&](int x, int y) {
+        for (const auto& [dx, dy] : {std::pair{-1, 0}, {1, 0}, {0, -1}, {0, 1}})
+            if (inGrid(x + dx, y + dy) && !table_->shapeFor(cornersOf(x + dx, y + dy))) return false;
+        for (int ry = std::max(0, y - 2); ry <= std::min(mapHeight_ - 1, y + 1); ++ry)
+            for (int rx = std::max(0, x - 2); rx <= std::min(mapWidth_ / 2 - 1, x + 1); ++rx) {
+                const int par = (rx + ry) & 1;
+                uint16_t gl = 0, gr = 0, tag = 0;
+                if (!table_->templateRect(table_->shapeFor(cornersOf(rx, par ? ry + 1 : ry)), table_->shapeFor(cornersOf(rx + 1, par ? ry : ry + 1)), gl, gr, tag)) return false;
+            }
+        return true;
+    };
+    for (int pass = 0; pass < 4; ++pass) {
+        bool any = false;
+        for (const auto& [y, x] : at) {
+            const uint16_t was = corner(x, y);
+            if (locked_.size() == corners_.size() && locked_[idx(x, y)]) continue;
+            if (held_.size() == corners_.size() && held_[idx(x, y)]) continue;
+            const int now = cuts(x, y);
+            if (!now) continue;
+            // (the grounds of the cliff beside it: what is at a cliff's foot stays, the other ground goes away from it)
+            std::set<uint16_t> others;
+            for (const auto& [dx, dy] : {std::pair{1, 1}, {1, -1}, {-1, 1}, {-1, -1}, {2, 0}, {-2, 0}, {0, 2}, {0, -2}})
+                if (isCorner(x + dx, y + dy))
+                    if (const uint16_t t = corner(x + dx, y + dy), k = table_->dynamicOf(t); k && k != table_->dynamicOf(was)) {
+                        const auto& grounds = table_->dynamicGrounds(k);
+                        if (std::find(grounds.begin(), grounds.end(), was) != grounds.end()) others.insert(table_->ownGround(t));
+                    }
+            if (others.count(was)) continue;
+            int best = now;
+            uint16_t to = 0;
+            for (uint16_t t : others) {
+                corner(x, y) = t;
+                if (fits(x, y))
+                    if (const int n = cuts(x, y); n < best) best = n, to = t;
+            }
+            corner(x, y) = was;
+            if (!to) continue;
+            setCorner(x, y, to), any = true;
+            for (const auto& c : copies_) {  // (with symmetry: the same in the other places)
+                const auto [cx, cy] = c.at(x, y);
+                if (!isCorner(cx, cy) || corner(cx, cy) != was || (locked_.size() == corners_.size() && locked_[idx(cx, cy)])) continue;
+                corner(cx, cy) = to;
+                const bool valid = fits(cx, cy);
+                corner(cx, cy) = was;
+                if (valid) setCorner(cx, cy, to);
+            }
+        }
+        if (!any) break;
+    }
+}
+
+uint16_t IsomGrid::edgeCliff(int rx, int ry) const {
+    const int par = (rx + ry) & 1;
+    const auto l = cornersOf(rx, par ? ry + 1 : ry), r = cornersOf(rx + 1, par ? ry : ry + 1);
+    const auto has = [](const std::vector<uint16_t>& list, uint16_t t) { return std::find(list.begin(), list.end(), t) != list.end(); };
+    uint16_t found = 0;
+    for (const auto* c : {&l, &r})
+        for (uint16_t t : *c) {
+            const uint16_t k = table_->dynamicOf(t);
+            if (!k || k == found) continue;
+            // (a cliff found already stays, unless it is a ground of this one)
+            if (found && std::none_of(table_->dynamicGroup(found).begin(), table_->dynamicGroup(found).end(), [&](uint16_t m) { return has(table_->dynamicGrounds(k), m); })) continue;
+            std::set<uint16_t> grounds;
+            for (const auto* d : {&l, &r})
+                for (uint16_t u : *d) {
+                    if (table_->dynamicOf(u) == k) grounds.insert(table_->ownGround(u));
+                    else if (has(table_->dynamicGrounds(k), u)) grounds.insert(u);
+                }
+            if (grounds.size() > 1) found = k;
+        }
+    return found;
+}
+
+bool IsomGrid::groundsUnder(int rx, int ry, uint16_t cliff, uint16_t& left, uint16_t& right) const {
+    const int par = (rx + ry) & 1;
+    auto l = cornersOf(rx, par ? ry + 1 : ry), r = cornersOf(rx + 1, par ? ry : ry + 1);
+    for (auto* c : {&l, &r})
+        for (uint16_t& t : *c)
+            if (table_->dynamicOf(t) == cliff) t = table_->ownGround(t);
+    return (left = table_->shapeFor(l)) != 0 && (right = table_->shapeFor(r)) != 0;
+}
+
+const std::set<int>& IsomGrid::groundMegatiles(uint16_t ground) {
+    auto [it, fresh] = groundMegatiles_.try_emplace(ground);
+    if (!fresh) return it->second;
+    auto add = [&](uint16_t value) {
+        if (const int mg = tileset_->megatileFor(value); mg > 0) it->second.insert(mg);
+    };
+    if (uint16_t gt = 0, tag = 0; table_->modTerrain(ground, gt, tag)) {
+        if (!tag || tag > pieces_.size()) return it->second;
+        const IsomTiles* tl = tiles_;
+        if (foreignTag(tag)) {
+            const Tileset* ft = templateTileset_ ? templateTileset_(tileset_->modTerrains[tag - 1u].templateEra) : nullptr;
+            tl = ft ? IsomTiles::forTileset(*ft) : nullptr, gt = tileset_->modTerrains[tag - 1u].templateTerrain;
+        }
+        for (int par = 0; tl && par < 2; ++par)
+            for (uint16_t g : tl->groups(par, gt, gt))
+                if (auto f = pieces_[tag - 1u].find(g); f != pieces_[tag - 1u].end())
+                    for (const auto& [l, r] : f->second) add(l), add(r);
+    } else {
+        for (int par = 0; par < 2; ++par)
+            for (uint16_t g : tiles_->groups(par, ground, ground))
+                for (int half = 0; half < 2; ++half)
+                    for (int k = 0; k < 16; ++k) add(uint16_t((g + half) << 4 | k));
+    }
+    return it->second;
+}
+
+void IsomGrid::putGroundEdges(Chk& chk, const std::vector<uint8_t>& rects) {
+    if (underGround_ || !tileset_ || !tiles_ || !table_->hasJoined()) return;
+    std::map<uint16_t, std::vector<std::pair<int, int>>> all;  // (by the cliff: High Dirt is one, and a ground of High Jungle's)
+    for (int ry = 0; ry < mapHeight_; ++ry)
+        for (int rx = 0; 2 * rx + 1 < mapWidth_; ++rx) {
+            uint16_t l = 0, r = 0;
+            const uint16_t cliff = rects[size_t(ry) * rectCols_ + rx] ? edgeCliff(rx, ry) : uint16_t(0);
+            if (cliff && groundsUnder(rx, ry, cliff, l, r)) all[cliff].push_back({rx, ry});
+        }
+    for (const auto& [cliff, at] : all) putGroundEdges(chk, cliff, at);
+}
+
+void IsomGrid::putGroundEdges(Chk& chk, uint16_t cliff, const std::vector<std::pair<int, int>>& at) {
+    // (the map as if the joined terrains round there were their grounds, stored on a copy of the map)
+    const auto corners = corners_;
+    const auto shapes = shapes_;
+    const auto isom = isom_;
+    const auto lastTerrain = std::exchange(lastTerrain_, uint16_t(0));  // (0: store() moves no terrain)
+    underGround_ = true;
+    for (const auto& [rx, ry] : at)
+        for (int y = ry - 4; y <= ry + 5; ++y)
+            for (int x = rx - 4; x <= rx + 5; ++x)
+                if (isCorner(x, y) && table_->dynamicOf(corner(x, y)) == cliff) setCorner(x, y, table_->ownGround(corner(x, y)));
+    Chk under = chk;
+    std::string err;
+    const bool ok = store(under, err);
+    underGround_ = false;
+    corners_ = corners, shapes_ = shapes, isom_ = isom, lastTerrain_ = lastTerrain;
+    std::fill(diamondDirty_.begin(), diamondDirty_.end(), 0);
+    std::fill(dirtyRects_.begin(), dirtyRects_.end(), 0);
+    if (!ok) return;
+    TerrainLayer tile = readTerrain(chk, "TILE"), mtxm = readTerrain(chk, "MTXM");
+    const TerrainLayer ut = readTerrain(under, "TILE"), um = readTerrain(under, "MTXM");
+    const size_t n = size_t(mapWidth_) * mapHeight_;
+    if (tile.tiles.size() < n || mtxm.tiles.size() < n || ut.tiles.size() < n || um.tiles.size() < n) return;
+    for (const auto& [rx, ry] : at) {
+        std::set<uint16_t> grounds;
+        const int par = (rx + ry) & 1;
+        for (const auto& c : {cornersOf(rx, par ? ry + 1 : ry), cornersOf(rx + 1, par ? ry : ry + 1)})
+            for (uint16_t t : c) grounds.insert(table_->dynamicOf(t) == cliff ? table_->ownGround(t) : t);
+        for (size_t k = size_t(ry) * mapWidth_ + 2 * size_t(rx), half = 0; half < 2; ++half, ++k) {
+            const int mg = tileset_->megatileFor(tile.tiles[k]);
+            const bool bare = std::any_of(grounds.begin(), grounds.end(), [&](uint16_t g) { return groundMegatiles(g).count(mg) != 0; });
+            if (bare) tile.tiles[k] = ut.tiles[k], mtxm.tiles[k] = um.tiles[k];
+        }
+    }
+    Bytes t, m;
+    for (uint16_t v : tile.tiles) appendU16(t, v);
+    for (uint16_t v : mtxm.tiles) appendU16(m, v);
+    chk.set("TILE", std::move(t)), chk.set("MTXM", std::move(m));
 }
 
 bool IsomGrid::rectTemplate(int rx, int ry, uint16_t& gl, uint16_t& gr, uint16_t& tag, uint16_t* ground) const {
@@ -3555,6 +3789,23 @@ bool IsomGrid::tileFromIsom(const Chk& chk, const TerrainLayer& tile, int tx, in
     } else if (ground)
         for (uint16_t g : tiles_->groups(par, ground, ground))
             if ((v >> 4) == uint16_t(g + half)) return true;
+    // (where two grounds meet at a cliff: a tile of the grounds' own border, as putGroundEdges puts it there)
+    if (const uint16_t cliff = edgeCliff(rx, ty); cliff) {
+        uint16_t ul = 0, ur = 0, ugl = 0, ugr = 0, utag = 0;
+        if (groundsUnder(rx, ty, cliff, ul, ur) && table_->templateRect(ul, ur, ugl, ugr, utag)) {
+            if (!utag && groupFromCv5(*tiles_, v >> 4, -1, par, half, ugl, ugr)) return true;
+            for (uint16_t s : {ul, ur})
+                for (uint16_t t : table_->corners(s))
+                    if (uint16_t gt = 0, gtag = 0; table_->modTerrain(t, gt, gtag) && gtag && gtag <= pieces_.size()) {
+                        for (const auto& [g, list] : pieces_[gtag - 1u])
+                            for (const auto& [l, r] : list)
+                                if ((half ? r : l) == v) return true;
+                    } else {
+                        for (uint16_t g : tiles_->groups(par, t, t))
+                            if ((v >> 4) == uint16_t(g + half)) return true;
+                    }
+        }
+    }
     auto game = [&](uint16_t value) {  // (a piece as the game's tile it is for: only in a rect of the mod's terrain)
         const auto it = tag ? gameTile_.find(value) : gameTile_.end();
         return int((it == gameTile_.end() ? value : it->second) >> 4);
