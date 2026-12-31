@@ -106,6 +106,22 @@ void withoutGame() {
     const std::string code = effectPictureCode({{&e, "a", {0}}}, false, 7);
     check(code.find("CreateUnit(1, 47, 255, 7);") != std::string::npos && code.find("MoveUnit(1, 33, 7, 254, 255);") != std::string::npos && code.find("bread(ptr + 0x4C) == 7 ") != std::string::npos, "the units' player");
     check(code.find("bwrite(sd_pcCarrier + 0x4D, 23);") != std::string::npos, "no order after a move");
+    // Pictures beside each other: the one at the right or below is made first, so it lies over the black edge of the other.
+    EffectPicture box, small;
+    box.width = box.height = 100, box.dots = {{192, 1, 102, -1, false}}, box.frames = {{{0, 0, 0}}};
+    small = box, small.width = small.height = 40, small.dots[0].image = 210;
+    const auto use = [](const EffectPicture& p, bool pixels, std::vector<std::array<int, 2>> at) { return EffectPictureUse{&p, "p", {}, pixels, std::move(at)}; };
+    using Order = std::vector<size_t>;
+    const auto left = use(box, true, {{500, 500}}), right = use(small, true, {{600, 520}}), under = use(box, true, {{520, 640}});
+    check(effectPictureOrder({left, right, under}) == Order{1, 2, 0} && effectPictureOrder({right, under, left}) == Order{0, 1, 2}, "the picture at the right or below is made first");
+    check(effectPictureOrder({left, use(box, false, {{640, 500}})}) == Order{1, 0} && effectPictureOrder({use(box, false, {{500, 500}}), right}) == Order{0, 1}, "a painted picture has no edge");
+    check(effectPictureOrder({left, use(box, true, {{2000, 500}}), use(box, true, {})}) == Order{0, 1, 2}, "pictures far from each other, or shown nowhere, keep their order");
+    check(effectPictureOrder({left, use(box, true, {{597, 500}})}) == Order{1, 0} && effectPictureOrder({left, use(box, true, {{590, 480}})}) == Order{1, 0}, "pictures that lie a little over each other");
+    const auto round = use(box, true, {{500, 500}, {900, 500}}), between = use(box, true, {{700, 500}});
+    check(effectPictureOrder({round, between}) == Order{0, 1}, "no order fits: as they are");
+    check(effectPictureOrder({use(box, true, {{590, 500}}), between, use(box, true, {{600, 620}, {900, 500}})}).back() == 0, "a picture beside two that cover each other is made last");
+    const std::string two = effectPictureCode({left, right}, false, 7);
+    check(two.find("const sd_pcFirst = EUDArray(list(1, 0));") != std::string::npos, "each picture knows where its dots are");
 }
 
 // A picture of square pixels: what the game shows is the picture, pixel by pixel.

@@ -2,7 +2,8 @@
 // (docs/dev/in-game-checks.md, E21). A pixel is not a small image: it is the part of a rectangle that the rectangles made
 // after it leave free. So the picture is painted from one corner to the other. Each rectangle has its corner at the next
 // wrong pixel and covers only pixels that come later. The rectangles that reach past the picture's end get black ones over
-// them: the picture has a black edge there, which nobody sees on null tiles.
+// them: the picture has a black edge at the right and below, which nobody sees on null tiles. Another picture there is made
+// before it, so it lies over the edge (effectPictureOrder).
 
 #include <algorithm>
 #include <array>
@@ -245,17 +246,17 @@ bool convertPixels(const PictureKit::Impl& kit, const PictureFrames& f, int cycl
                 }
             grids.push_back(std::move(g));
         }
-        // The way with the fewest dots, one for all frames: the black edge stays at the same two sides.
+        // The way with the fewest dots, one for all frames. Both leave the black edge at the right and below.
         std::vector<std::vector<Paint>> frames;
         std::vector<EffectPictureDot> dots;
         bool fits = false;
-        for (int way = 0; way < 8; ++way) {
+        for (const int way : {0, 4}) {
             const size_t room = fits ? dots.size() - 1 : size_t(most);
             std::vector<std::vector<Paint>> in(grids.size());
             std::vector<EffectPictureDot> d;
             bool ok = true;
             for (size_t t = 0; t < grids.size() && ok; ++t) {
-                if (stopped(0.2f + 0.1f * (float(way) + float(t) / float(grids.size())))) return why.clear(), false;
+                if (stopped(0.2f + 0.1f * (float(way) + 4 * float(t) / float(grids.size())))) return why.clear(), false;
                 ok = painter.go(grids[t], way, room, in[t]);
                 if (ok && t) d = joined(d, in[t]);
                 else if (ok)

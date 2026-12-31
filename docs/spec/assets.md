@@ -163,12 +163,13 @@ The Assets workspace lets a user see these, listen to them, add and remove them,
   built map). With effects in the project, the player whose color the effects have keeps it. A map that uses all players has
   pictures without such colors.
 - AST-74: "Pixelated" makes the picture of square pixels, the same in HD and in SD. They are two images of the game that are full
-  rectangles, painted over each other, so what is not in the picture is black there, with a black edge at two sides: it is made for
-  null tiles or a dark ground. The colors are white, yellow, red, green, black, light cyan and the warp texture's blues and grays, darker or
+  rectangles, painted over each other, so what is not in the picture is black there, with a black edge of up to 384 px at the right and below: it is made for
+  null tiles or a dark ground. Build finds where the triggers show the pictures and makes a picture that is at the right or below first, so
+  it lies over the edge of its neighbor. A picture shown at several places, at a location that triggers move, or at a
+  location from a constant or a parameter, can still be covered. The colors are white, yellow, red, green, black, light cyan and the warp texture's blues and grays, darker or
   lighter in steps, or with a half see-through layer of the warp texture over them (purple, pink and teal). The pixels are as small as Dots
   allows (one map pixel in a picture that has no more pixels than Dots), and in an animation also so that a frame moves 300 dots at most in the mean. A file
   that is at most half as large as Size keeps its own pixels. "Best look in" does not show.
-  All frames are painted in the same direction, so the black edge stays at the same sides.
   The game does not show a rectangle whose middle is past the map's edge or in the fog of war. So less than 100 px from the
   map's edge, parts of the picture are missing or have a wrong color. Dots that do not show wait in the map's bottom left
   corner, where a player with sight there sees them above the minimap.

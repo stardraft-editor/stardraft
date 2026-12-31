@@ -117,7 +117,12 @@ struct EffectPictureUse {
     const EffectPicture* picture = nullptr;
     std::string name;
     std::vector<int> slots;  // for each of the picture's colors: the player who has it (0 to 7)
+    bool pixels = false;     // it has the black edge of the square pixels
+    std::vector<std::array<int, 2>> places;  // where the map shows it (its middle, map pixels), as far as Build knows
 };
+// The order to make the pictures in: the game draws what was made first over the others. A picture of square pixels has a
+// black edge at the right and below, so a picture that is there is made before it.
+std::vector<size_t> effectPictureOrder(const std::vector<EffectPictureUse>& pictures);
 // Gives colors to players: for each color its player. More colors than players: a color gets the player with the most
 // similar one. `used`: the colors that `players` get, in their order.
 std::vector<int> effectPictureColorSlots(const std::vector<uint32_t>& colors, const std::vector<int>& players, std::vector<uint32_t>& used);

@@ -347,10 +347,29 @@ bool writePictureCode(const EudProject& pr, const Editor& ed, const ProjectMedia
         return error = "The pictures have " + std::to_string(count) + " dots together and the map has " + std::to_string(ed.units().size()) + " units. The game has " + std::to_string(kEffectSprites) +
                        " sprites for all of them. Give the pictures fewer dots in the Assets workspace", false;
     const std::vector<int> slots = effectPictureColorSlots(all, players, given);
+    std::map<std::string, std::vector<std::array<int, 2>>> places;  // where the triggers show each picture
+    const std::function<void(const std::vector<TriggerCall>&)> shows = [&](const std::vector<TriggerCall>& list) {
+        for (const TriggerCall& c : list) {
+            if (c.enabled && c.def == "act.pictureshow" && c.args.size() > 1) {
+                const int at = std::atoi(c.args[1].c_str()) - 1;
+                if (at >= 0 && at < int(ed.locations().size())) {
+                    const Rect r = ed.locationRect(at);
+                    places[c.args[0]].push_back({(r.left + r.right) / 2, (r.top + r.bottom) / 2});
+                }
+            }
+            for (const auto& l : c.lists) shows(l);
+        }
+    };
+    const std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& n) {
+        if (!n.enabled) return;
+        shows(n.actions);
+        for (const TriggerNode& c : n.children) walk(c);
+    };
+    for (const TriggerNode& r : triggers.roots) walk(r);
     std::vector<EffectPictureUse> uses;
     size_t at = 0;
     for (size_t i = 0; i < dots.size(); ++i) {
-        uses.push_back({&dots[i], media.pictures[i].name, {slots.begin() + std::ptrdiff_t(at), slots.begin() + std::ptrdiff_t(at + dots[i].colors.size())}});
+        uses.push_back({&dots[i], media.pictures[i].name, {slots.begin() + std::ptrdiff_t(at), slots.begin() + std::ptrdiff_t(at + dots[i].colors.size())}, media.pictures[i].settings.pixels, places[media.pictures[i].name]});
         at += dots[i].colors.size();
     }
     const auto put = [&](const std::filesystem::path& f, const std::string& text) {
