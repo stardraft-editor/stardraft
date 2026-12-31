@@ -76,7 +76,7 @@ void trigRecheck() {
     gEffectSprites = gEffectsHas = -1;
     gTE.set.publishBlocks();  // (the own blocks: the pickers list them)
     gTE.set.fitCalls();       // (a block that is back, or a pasted use: its values by their names)
-    gTE.issues = gTE.set.check(trigMapInfo(), {.turbo = !gTE.project || gTE.project->turbo()});
+    gTE.issues = gTE.set.check(trigMapInfo(), {.turbo = !gTE.project || gTE.project->turbo(), .unlimiter = gTE.project && gTE.project->unlimiter()});
 }
 
 // A setting of the project's build changed (EUD Turbo): the triggers' problems can be others.

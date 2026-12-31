@@ -480,6 +480,9 @@ bool EudProject::writeGeneratedScript(const std::string& name, const std::string
 bool EudProject::turbo() const {
     return std::any_of(sections_.begin(), sections_.end(), [](const Section& s) { return s.name == "eudTurbo"; });
 }
+bool EudProject::unlimiter() const {
+    return std::any_of(sections_.begin(), sections_.end(), [](const Section& s) { return s.name == "unlimiter"; });
+}
 bool EudProject::freeze() const {
     const std::vector<std::string> lines = sectionLines("freeze");
     return std::none_of(lines.begin(), lines.end(), isFreezeLine);

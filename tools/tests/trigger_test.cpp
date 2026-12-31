@@ -2484,6 +2484,22 @@ int main(int argc, char** argv) {
               "Survive a deadly hit: also a unit that has the order Die, but not another unit in its slot");
         check(code.find("EUDLoopNewCUnit(100)") != std::string::npos, "For each new unit looks past the units that survive");
         check(found.empty(), "Survive a deadly hit has no problems with EUD Turbo");
+        {  // More units and sprites: eudplib's loop over all players' units passes over a unit with the order Die
+            const auto misses = [&](const char* owner, bool unlimiter) {
+                TriggerSet s;
+                TriggerNode t = TriggerSet::newTrigger("loop");
+                TriggerCall loop = block("act.foreachunit", {"0", owner});
+                loop.lists[0] = {block("act.unitsurvive", {"the unit", "5"})};
+                t.actions = {loop};
+                s.roots[2].children.push_back(t);
+                TriggerBuildOptions options;
+                options.unlimiter = unlimiter;
+                std::vector<TriggerIssue> is;
+                s.generate(map, is, options);
+                return hasIssue(is, "misses the hit");
+            };
+            check(misses("AllPlayers", true) && !misses("P1", true) && !misses("AllPlayers", false), "Survive in For each unit with More units and sprites: only for one player");
+        }
         unitCode(c, found, false);
         check(hasIssue(found, "Survive a deadly hit needs EUD Turbo"), "Survive a deadly hit without EUD Turbo is an error");
         code = unitCode(block("act.unitkill", {"hero"}), found);
@@ -2544,6 +2560,8 @@ int main(int argc, char** argv) {
         check(code.find("bwrite(0x581D6A + 7, 1);") != std::string::npos && found.empty(), "Selection circle color for all players");
         code = unitCode(block("act.circlecolor", {"P2", "0", "P1"}), found);
         check(code.find("if (IsUserCP()) { bwrite(0x581D6A + 1, 0); }") != std::string::npos && found.empty(), "Selection circle color on one player's computer");
+        code = unitCode(block("act.circlecolor", {"getcurpl()", "1", "P1"}), found);
+        check(code.find("if (IsUserCP()) { bwrite(0x581D6A + cpTo") != std::string::npos, "Selection circle color of the current player's units, for another player");
         TriggerCall local = make("act.local");
         local.lists[0] = {block("act.circlecolor", {"P8", "1", "all"})};
         unitCode(local, found);

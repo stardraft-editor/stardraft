@@ -855,7 +855,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     publishBlocks();
     Gen g{map, issues};
     g.vars = variables();
-    g.debug = options.debug, g.turbo = options.turbo;
+    g.debug = options.debug, g.turbo = options.turbo, g.unlimiter = options.unlimiter;
     // Unit types the map has or the triggers make: their deaths are not free to use as numbers.
     for (const auto& u : map.units) g.realUnitTypes.insert(u.type);
     std::function<void(const std::vector<TriggerCall>&)> made = [&](const std::vector<TriggerCall>& list) {

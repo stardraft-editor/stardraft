@@ -104,6 +104,7 @@ public:
     // EUD Turbo: euddraft's eudTurbo plugin ([eudTurbo]), which makes the triggers run every frame. On in new
     // projects. Call save() to keep a change.
     bool turbo() const;
+    bool unlimiter() const;  // More units and sprites ([unlimiter])
     // Freeze protection: euddraft's freeze, which protects the built map's file. euddraft turns it on unless [freeze] has
     // a "freeze" line ("freeze : 0"), so it is on in new projects. Call save() to keep a change.
     bool freeze() const;

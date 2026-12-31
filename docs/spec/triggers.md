@@ -418,6 +418,8 @@ Users:
   each new unit has an allowance of 100 known units when a project uses the block (2 without it). A hidden unit stays where it is:
   the game has it in another list. A unit that dies with hit points left (Kill this unit, Kill units, timed life) or with order
   state 1 is not saved. Only one unit can be first, so two such units can still kill each other at close range. An error without EUD Turbo.
+  With More units and sprites, eudplib's loop over all players' units passes over a unit with the order Die, so the block in it is
+  an error; a loop over one player is not.
 - TRG-341: Pass through other units keeps a list of units (address and generation), and `sd_passAll` goes through it in each cycle
   before the triggers. On the ground, a unit has the status flags 0x200000 (others do not collide with it) and 0x800000 (it does
   not collide with them). In the air, the push away from other units (0x14C, 0x14D) is up in one frame and down in the next, by the

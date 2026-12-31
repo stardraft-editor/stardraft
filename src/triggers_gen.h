@@ -250,6 +250,7 @@ struct Gen {
     bool inMapStart = false;  // the trigger is in On map start
     int whileDepth = 0;       // inside a While loop, or its conditions
     bool turbo = true;        // the project has EUD Turbo (TriggerBuildOptions)
+    bool unlimiter = false;   // the project has More units and sprites
     int localDepth = 0;   // inside Run local block, or an action only this computer sees (text, sound)
     std::set<uint32_t> pickedUnits;
     // The chat blocks: how a line is compared (0 the whole line, 1 its start, 2 its end, 3 anywhere, 4 any line) with a
@@ -1391,6 +1392,8 @@ struct Gen {
         // To the current player: it is already the current player. setcurpl(CurrentPlayer) would write 13 (no player).
         if (player == "CurrentPlayer" || player == "getcurpl()") return out;
         const std::string v = "cpTo" + std::to_string(++toPlayerBlocks);
+        if (d->id == "act.circlecolor")  // the owner "the current player" is the one before
+            for (size_t at = 0; (at = out.find("getcurpl()", at)) != std::string::npos; at += v.size()) out.replace(at, 10, v);
         return "{\n    const " + v + " = getcurpl();\n    setcurpl(" + player + ");\n" + indentLines(out, "    ") + "    setcurpl(" + v + ");\n}\n";
     }
     // A text with values, as eudplib's format text and its values (", a, b"). `before`: the lines that it needs first.
@@ -1556,6 +1559,8 @@ struct Gen {
             const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v), gen = unitGen(v);
             const std::string same = gen.empty() ? "" : u + " != 0 && " + u + ".uniquenessIdentifier == " + gen + " && ";
             if (!turbo) issue(TriggerIssue::Level::Error, &c, -1, "Survive a deadly hit needs EUD Turbo. Turn it on in the project settings");
+            if (unlimiter && v == "the unit" && !unitLoopOnePlayer.empty() && !unitLoopOnePlayer.back())  // (that loop passes over a unit with the order Die)
+                issue(TriggerIssue::Level::Error, &c, d->param("unit"), "With More units and sprites, For each unit misses the hit. Select one player in For each unit");
             return "if (" + same + "sd_survive(" + u + ", " + arg(c, *d, "n") + ") == 1) {" + tag + "\n" + body(c, 0) + "}\n";
         }
         if (id == "act.unitpass") {

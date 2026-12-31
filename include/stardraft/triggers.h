@@ -358,6 +358,7 @@ struct TriggerBuildOptions {
     bool turbo = true;
     // The button sets whose buttons Build puts in another order (ButtonSets::gameOrder), for Replace a button.
     std::map<int, std::vector<int>> buttonOrder;
+    bool unlimiter = false;   // the project has More units and sprites (eudplib's loops then pass over a unit with the order Die)
 };
 
 // The trigger (or variable) and block that made a line of the generated code. call is nullptr for a line that
