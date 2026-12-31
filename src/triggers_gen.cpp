@@ -238,6 +238,55 @@ std::string TriggerSet::helperLibrary() {
            "    sd_unitFirst(p);\n"
            "    return saved;\n"
            "}\n";
+    // Pass through other units: the units that do, with their generation. Each cycle (sd_passAll), because the game sets the push of
+    // flying units again in each frame, and orders such as Burrow change the flags of the others.
+    out += "const sd_passUnit = EUDArray(1700);\n"
+           "const sd_passGen = EUDArray(1700);\n"
+           "var sd_passCount = 0;\n"
+           "function sd_passKeep(p) {\n"
+           "    const f = dwread(p + 0xDC);\n"
+           "    if (f & 4) wwrite(p + 0x14C, 0x17 + (dwread(0x57F23C) & 1) * 0x8000);  // in the air: a push up, then one down\n"
+           "    else if ((f & 0xA00000) != 0xA00000) dwwrite(p + 0xDC, f | 0xA00000);  // others do not collide with it, it does not with them\n"
+           "}\n"
+           "function sd_passAll() {\n"
+           "    var i = 0;\n"
+           "    while (i < sd_passCount) {\n"
+           "        const p = sd_passUnit[i];\n"
+           "        var gone = 0;\n"
+           "        if (dwread(p + 0x0C) == 0 || bread(p + 0xA5) != sd_passGen[i]) gone = 1;\n"
+           "        else if (bread(p + 0x4D) == 0 && bread(p + 0x4E) != 0) gone = 1;  // (state 0: Survive a deadly hit can still save it)\n"
+           "        if (gone) {\n"
+           "            sd_passCount -= 1;\n"
+           "            sd_passUnit[i] = sd_passUnit[sd_passCount];\n"
+           "            sd_passGen[i] = sd_passGen[sd_passCount];\n"
+           "        } else {\n"
+           "            sd_passKeep(p);\n"
+           "            i += 1;\n"
+           "        }\n"
+           "    }\n"
+           "}\n"
+           "function sd_pass(u: CUnit, on) {\n"
+           "    const p = sd_unitPtr(u);\n"
+           "    var i = 0;\n"
+           "    while (i < sd_passCount) {\n"
+           "        if (sd_passUnit[i] == p) break;\n"
+           "        i += 1;\n"
+           "    }\n"
+           "    if (on) {\n"
+           "        if (i >= 1700) return;\n"
+           "        sd_passUnit[i] = p;\n"
+           "        sd_passGen[i] = bread(p + 0xA5);\n"
+           "        if (i == sd_passCount) sd_passCount += 1;\n"
+           "        sd_passKeep(p);\n"
+           "    } else if (i < sd_passCount) {\n"
+           "        sd_passCount -= 1;\n"
+           "        sd_passUnit[i] = sd_passUnit[sd_passCount];\n"
+           "        sd_passGen[i] = sd_passGen[sd_passCount];\n"
+           "        const f = dwread(p + 0xDC);\n"
+           "        if (f & 0x10) dwwrite(p + 0xDC, f & 0xFF7FFFFF);  // burrowed: nothing collides with it\n"
+           "        else dwwrite(p + 0xDC, f & 0xFF5FFFFF);\n"
+           "    }\n"
+           "}\n";
     // Center the camera for all players: CenterView as this computer's player, the last action of its own trigger (the
     // game can hold a trigger there), and the current player back in a trigger after it.
     out += "function sd_centerViewAll(where) {  // the view of this computer's player\n"
@@ -1271,6 +1320,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             {"cloak", "sd_cloak"},
             {"vital", "sd_vital"},
             {"giveunit", "sd_giveUnit"},
+            {"pass", "sd_pass sd_passAll"},
             {"survive", "sd_survive"},
             {"centerall", "sd_centerViewAll"},
             {"vision", "sd_sharesVision sd_shareVision"},
@@ -1417,6 +1467,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     if (mouse || !calls[3].empty())  // the mouse for MSQC, then Before the map's triggers
         out += std::string("function beforeTriggerExec() {\n") + (mouse ? "    msqc_measureMouse();\n" : "") + calls[3] + "}\n\n";
     out += "function afterTriggerExec() {\n" + std::string(mouse ? "    msqc_keepMouse();\n" : "") + chatCycle + g.perCycle +
+           (g.helpers.count("pass") ? "    sd_passAll();\n" : "") +
            (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + (g.pictures ? "    sd_pictures.sd_pictureCycle();\n" : "") + timer.cycle + calls[2] + (g.textFx ? textFxCycle() : "") + menuParts.cycle + cardParts.cycle + effect.cycle + "}\n";
     if (!g.copies.empty()) {
         mergeCopyIssues(g);

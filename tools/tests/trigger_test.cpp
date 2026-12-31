@@ -2489,6 +2489,18 @@ int main(int argc, char** argv) {
         code = unitCode(block("act.unitkill", {"hero"}), found);
         check(code.find("EUDLoopNewCUnit()") != std::string::npos, "For each new unit is as before without it");
     }
+    {  // Pass through other units (TRG-341)
+        std::vector<TriggerIssue> found;
+        const std::string code = unitCode(block("act.unitpass", {"hero", "1"}), found);
+        check(code.find("if (" + heroLives + ") sd_pass(v_hero, 1);") != std::string::npos && code.find("import .sdlib.f_sd_passAll;") != std::string::npos,
+              "Pass through other units: only a live unit");
+        const size_t each = code.find("    sd_passAll();"), triggers = code.find("one_unit();", code.find("function afterTriggerExec() {"));
+        check(each != std::string::npos && each > code.find("function afterTriggerExec() {") && (triggers == std::string::npos || each < triggers), "its units are kept in each cycle");
+        check(found.empty(), "Pass through other units has no problems with EUD Turbo");
+        unitCode(block("act.unitpass", {"hero", "1"}), found, false);
+        check(hasIssue(found, "They need EUD Turbo", TriggerIssue::Level::Warning), "flying units need EUD Turbo to pass through");
+        check(unitCode(block("act.unitpass", {"hero", "0"}), found, false).find("sd_pass(v_hero, 0);") != std::string::npos && found.empty(), "off: no EUD Turbo needed");
+    }
     {  // an order brings a unit that dies back, and an order on a unit that is gone crashes the game: both are checked first
         const std::string lib = TriggerSet::helperLibrary();
         TriggerSet s;

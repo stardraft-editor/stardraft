@@ -188,3 +188,5 @@ the game's memory.
 | U1 | Survive a deadly hit: a Zealot against 6 Zerglings, 2 Zealots and a Ghost | passed: 91 hits survived in 10 seconds, no deaths and no kills counted. With the block off, it dies |
 | U2 | A unit with the block in a Dropship; then Kill this unit | passed: nothing breaks in 11 seconds, and the kill works |
 | U3 | For each new unit with units at the front of the list | with 5 such units, eudplib's usual loop finds 6 of 46 units; with an allowance of 60 it finds all |
+| U4 | Pass through other units: a Marine in a ring of Zealots that stand | passed: it walks out; one without the block stays |
+| U5 | 8 Wraiths with the block fly to one point; then it is off, and a new Wraith comes | passed: they do not push each other, then they move apart. The new Wraith is not pushed. With zeros in the push values, a later Wraith was pushed 40 pixels |

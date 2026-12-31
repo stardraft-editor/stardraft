@@ -166,6 +166,7 @@ std::map<std::string, TriggerType> makeTypes() {
     add("CameraMove", "camera movement", TriggerPicker::Choice, {{"now", "immediately"}, {"smooth", "smoothly"}, {"soft", "very smoothly"}},
         "How the camera goes to its place: immediately, or gliding after it.");
     add("Invincible", "invincibility", TriggerPicker::Choice, {{"set_invincible()", "invincible"}, {"clear_invincible()", "not invincible"}});
+    add("PassUnits", "pass through units", TriggerPicker::Choice, {{"1", "pass through other units"}, {"0", "stop at other units"}});
     std::vector<TriggerChoice> ai;
     for (const char* n : kAIScripts) ai.push_back({n, n});
     add("AIScript", "AI script", TriggerPicker::Choice, ai, "A built-in computer AI.");

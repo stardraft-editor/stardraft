@@ -160,6 +160,10 @@
     "unit": "The unit to change.",
     "state": "Make the unit invincible or not invincible. Invincible units take no damage."
   },
+  "act.unitpass": {
+    "unit": "The unit to change.",
+    "state": "Let the unit pass through other units, or make them stop it again."
+  },
   "act.unitsurvive": {
     "unit": "The unit that survives.",
     "n": "The hit points that the unit has after the hit, as whole points."

@@ -17,6 +17,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - EUD triggers: Refresh the buttons works in StarCraft: Remastered. Before, it had no effect.
 - EUD triggers: texts with an effect. Show text with an effect makes a text fade in, fade in from the left or type itself letter by letter. The text can shine or pulse while it shows, and then it goes with an effect too. One block does all of it, for a title, a boss warning or a story. The selected block plays the effect. Hide text with an effect takes the text away earlier.
 - EUD triggers: new actions and a condition for one unit. Survive a deadly hit keeps a unit alive when a hit would kill it, and then runs your actions, for example for a hero who falls and gets up.
+- EUD triggers: Pass through other units lets a unit walk or fly through others, so units do not get stuck behind each other.
 - Briefing: a sound of Play sound or Transmission has a play button, as in triggers.
 - Briefing: the times below a long timeline no longer cover each other. A last text that stays for hours no longer makes the other blocks too small to see.
 - Triggers: the warning icon of a condition or an action no longer covers its text.

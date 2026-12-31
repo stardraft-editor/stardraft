@@ -1550,6 +1550,12 @@ struct Gen {
             if (!turbo) issue(TriggerIssue::Level::Error, &c, -1, "Survive a deadly hit needs EUD Turbo. Turn it on in the project settings");
             return "if (" + same + "sd_survive(" + u + ", " + arg(c, *d, "n") + ") == 1) {" + tag + "\n" + body(c, 0) + "}\n";
         }
+        if (id == "act.unitpass") {
+            helpers.insert("pass");
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v), state = raw(c, *d, "state");
+            if (!turbo && state != "0") issue(TriggerIssue::Level::Warning, &c, -1, "Flying units still push each other apart. They need EUD Turbo for this");
+            return "if (" + unitLives(u, v) + ") sd_pass(" + u + ", " + (state == "0" ? "0" : "1") + ");" + tag + "\n";
+        }
         if (id == "act.unitvital") {  // up to the unit's most; down to 0 (no hit points: the unit dies)
             helpers.insert("vital"), helpers.insert("upgrade");
             return "sd_vital(" + unitRef(c, d->param("unit"), raw(c, *d, "unit")) + ", " + raw(c, *d, "vital") + ", " + raw(c, *d, "mod") + ", " +

@@ -418,6 +418,11 @@ Users:
   each new unit has an allowance of 100 known units when a project uses the block (2 without it). A hidden unit stays where it is:
   the game has it in another list. A unit that dies with hit points left (Kill this unit, Kill units, timed life) or with order
   state 1 is not saved. Only one unit can be first, so two such units can still kill each other at close range. An error without EUD Turbo.
+- TRG-341: Pass through other units keeps a list of units (address and generation), and `sd_passAll` goes through it in each cycle
+  before the triggers. On the ground, a unit has the status flags 0x200000 (others do not collide with it) and 0x800000 (it does
+  not collide with them). In the air, the push away from other units (0x14C, 0x14D) is up in one frame and down in the next, by the
+  game's frame counter, so it adds up to nothing. Zeros there leave a crowd in the game's data, which pushes units that
+  come later. Off clears the two flags; a burrowed unit keeps 0x200000. A warning without EUD Turbo (flying units).
 - TRG-163: A camera block for all players (Center the camera, Center the camera on a unit, Pan, Shake) calls the helper
   `sd_centerViewAll`, not eudplib's `CenterViewAll`: it sets the current player to this computer's player, runs
   `CenterView` as the last action of its own trigger, then sets the current player back in a later trigger. The game
