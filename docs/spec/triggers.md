@@ -235,7 +235,7 @@ Users:
 - TRG-42: Unit types are saved by id (groups 229-232 are Any unit, Men, Buildings, Factories). Locations are saved by
   number (1-255, Anywhere 64). Names in older files are changed to ids when the file opens (`upgradeNames`).
 - TRG-43: `triggers.json` is the source of the triggers. `generated/triggers.eps` is output and is never read back.
-- TRG-44: A variable has one kind: Number, Flag, PerPlayer, Array, Unit, Constant, Text, UnitGroup or Timer (TRG-207). New
+- TRG-44: A variable has one kind: Number, Flag, PerPlayer, Array, Unit, Constant, Text, UnitGroup, Timer (TRG-207) or Menu (TRG-270). New
   kinds go at the end of the list.
 - TRG-45: A variable name has letters, digits and `_`, does not start with a digit, and is not `counter` or `current`.
   A rename changes every use of the variable in values and expressions.
@@ -921,7 +921,7 @@ An effect is images of the game, blended in layers and shown at a place. What th
 - TRG-256: An effect is a kind of variable: up to 8 layers from the lowest to the top one, and whether it repeats. A layer has an
   image, its frames (one, or a range that plays in a loop, each for the same number of game frames), a look, a place from the
   effect's place, how far it moves while it shows, when it starts and how long it shows, and whether it is visible. A value out
-  of range in a file loads as the nearest one, an unknown look as Original. A set with an effect saves as version 10.
+  of range in a file loads as the nearest one, an unknown look as Original. A set with an effect saves as version 11.
 - TRG-257: An effect lasts until its last visible layer ends, with all copies of its pattern (TRG-264). It takes one sprite for each
   frame of each visible layer, and of each copy, for the whole game. A frame that two layers show counts twice.
 - TRG-258: Show an effect starts it at the middle of a location, also when it shows already. Move an effect changes its place and not its
@@ -976,6 +976,56 @@ An effect is images of the game, blended in layers and shown at a place. What th
   definition in a block's menu, and a problem of an effect, show the effect on the tab. Rename also changes the blocks that name
   it. On the tab, Undo and Redo take the steps of the Triggers workspace. When a step changes only the effects or only the
   triggers, the workspace that has the change shows.
+
+### Text menus
+
+- TRG-270: A text menu is a kind of variable (`menu`) in Definitions with up to 11 lines, its children: the game's message lines, the first
+  one at the top. A line (`line` in the file) has a text as Display text has it (colors, values, a player's color), conditions and
+  actions. A file with a text menu, or with one of its blocks, has version 10. A line goes only into a text menu, and nothing else does.
+- TRG-271: A line with an action can be clicked while its conditions are true. A line with no action only shows its text. A line that
+  is off shows nothing, and so does an empty line. There is no other setting.
+- TRG-272: In the game the line under the mouse is green (white when its text is green), and a line whose conditions are false is
+  gray (05). In both the line has one color; its alignment and a player's name stay. The line that can be clicked is a whole row of the text, a little
+  wider than its letters, because the letters have other widths in HD and in SD (`menuSpan`).
+- TRG-273: A click is the left button going down on the line. That computer sends the menu's number and the line's (MSQC); then every
+  computer checks the conditions again and runs the actions, with the clicker as the current player. The mouse and the hover color are read only
+  on the player's own computer and change nothing else (TRG-I2).
+- TRG-280: A line works with the variables of the whole game and with those of each player, in its text, conditions and actions. A
+  number, flag, list or timer of the whole game is the same for all: a line that one player's click makes false goes gray for each player in the next
+  cycle. A player array, a timer or unit for each player, and a text variable are those of the player who sees the menu and clicks;
+  `gold[0]` is Player 1's. The clicks of one cycle run one after the other, each with its conditions checked, so two players cannot both buy the last one.
+- TRG-274: A player sees one text menu at a time. Show a text menu puts it in the place of the one before; showing the one that is
+  open does nothing. Hide the text menu clears the message lines. Each player has their own menu, and so their own page.
+- TRG-275: A text menu needs EUD Turbo (an error without it): the lines are written in each trigger cycle.
+- TRG-276: Warnings: no trigger that is on shows the menu; no line has an action; a line with an action has no text.
+- TRG-277: The page of a text menu has the lines over a piece of the map, where the game shows them. A click on a row puts the caret there, also under
+  the last line: typing makes the lines up to it. Enter makes a line of the text after the caret, a pasted text gives a line for each of
+  its lines, Up and Down go to the next row, and Backspace in an empty line with no blocks deletes it. The colors, the
+  alignment and Insert value are for the selected line, and show only while one is selected.
+- TRG-278: Under the lines are the selected line's conditions ("Can be clicked when") and actions ("When it is clicked"), as a trigger
+  has them. A name for the line does not exist: the tree, Find in triggers and the code use its text without the colors.
+- TRG-279: Typing goes into the set at once. It is saved, checked and made one step of the undo after 0.7 seconds without typing, and before
+  anything else saves, undoes or builds. Ctrl+Z in a line is the program's undo (a new line and a deleted one are its steps), and the
+  caret goes to the line that it changed.
+
+### Texts with an effect
+
+- TRG-290: Show text with an effect (`act.textfx`) runs once and plays by itself on one of the 11 message lines: the text comes, stays for its
+  time, and goes or stays on the screen. It comes by fading in, fading in from the left, letter by letter, or at once. It goes in the same ways, from the
+  right, in the same time as it came.
+- TRG-291: While it shows, the text can shine (a light of three letters runs over it) or pulse (its color goes darker and back, one time a second).
+  One choice of colors sets the letters that come or go, the shine and the pulse. The text keeps its own colors and its alignment, and a
+  centered text does not move while its letters come: code 0B hides letters and keeps their place.
+- TRG-292: The values in the text are those of the moment the block runs, with the current player's. Every computer calculates them; what
+  a line shows is on each player's own computer only and changes nothing in the game (TRG-I2).
+- TRG-293: The last text on a line has it. A Display text on the line, Clear the messages, or another text with an effect stops the one before. An
+  open text menu covers the lines that it writes. When chat moves the lines up, the text stays on its line.
+- TRG-294: Hide text with an effect (`act.textfxhide`) makes the text go now, with its own way and time. A text that was still coming goes from where it was. A line without such a text is cleared
+  at once.
+- TRG-295: The blocks need EUD Turbo (an error without it). A line has room for 196 bytes; a longer text ends at a whole letter. A file
+  with one of the blocks has version 10. A set with none has no code for them.
+- TRG-296: The selected block plays its text with the effect below its sentence, again and again, by the same steps as the game (`textFxFrame`). A value shows
+  as its name, and the text stays for at most 4 seconds.
 
 ## 3. Invariants
 
@@ -1049,6 +1099,9 @@ Classic triggers and settings:
 EUD blocks:
 - `include/stardraft/trigger_effects.h`, `src/trigger_effects.cpp`: the code of the effects, the looks and the ready-made effects.
 - `apps/editor/core/views_effect.inc`: the page of an effect (EffectPageView) and its pictures.
+- `include/stardraft/trigger_text_fx.h`, `src/trigger_text_fx.cpp`: the texts with an effect: the game's code and the preview's steps (TRG-290 to TRG-296);
+  cases `textfx-play`, `textfx-play-light`, `textfx-play-small`.
+- `include/stardraft/trigger_menus.h`, `src/trigger_menus.cpp`: the code of the text menus; `apps/editor/core/views_text_menu.inc`: their page.
 - `include/stardraft/trigger_timers.h`, `src/trigger_timers.cpp`: the code of the timer variables (tables, helper functions, the lines of each
   cycle); `tools/timer_check.py` runs that code against an exact model (Python 3.12 and eudplib, by hand)
 - `include/stardraft/triggers.h`, `src/triggers.cpp`: types, properties, block library access, model, file, expressions.
@@ -1138,7 +1191,7 @@ Other files of this area:
   `map-classictext-menu`, `map-classictext-plus`, `map-classictext-plain` (TRG-230),
   `map-classictrig-comment`, `map-classictrig-quickadd`, `map-classictrig-edits`, `map-classictrig-shot`,
   `project-trig-gametext`, `project-trig-icons`, `project-trigpop-text`, `project-trigpop-colors`,
-  `project-trigpop-number`, `project-trigpop-unit`, `project-varpop-kind`, `project-varpop-holds`, `timers-*` (TRG-207 to TRG-214),
+  `project-trigpop-number`, `project-trigpop-unit`, `project-varpop-kind`, `project-varpop-holds`, `timers-*` (TRG-207 to TRG-214), `menus-*` (TRG-270 to TRG-279),
   `project-varpop-player`, `project-rclick-code`, `data-triggers-edits`, `data-triggers-quickadd`,
   `data-triggers-check-help`, `data-triggers-not`, `data-triggers-undo-history`, `data-value-insert`,
   `data-tree-typeahead`, `map-briefing-add`, `map-briefing-text-shot`, `project-briefing`, `map-briefing-quit`,

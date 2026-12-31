@@ -255,9 +255,10 @@ public:
     int menuWidth() const { return menuW_; }
     int preferredWidth() const { return ctPageMinWidth(); }
     int preferredHeight() const {
-        return ctPageLayout(width(), height(), true, ctEditorHeight(m_, scale(stardraft::kit::kFormRowH), scale(8))).needH;
+        return ctPageLayout(width(), height(), true, ctEditorHeight(m_, scale(stardraft::kit::kFormRowH), scale(8), editorWidth())).needH;
     }
     unsigned mods() const { return host() ? host()->modifiers() : 0; }
+    int editorWidth() const { return ctPageLayout(width(), height(), true, 0).editor.width(); }  // (the height of its contents does not change it)
 
     void invalidateLists() {
         triggers_.invalidate();
@@ -321,7 +322,7 @@ public:
     }
     void place() {
         const int step = scale(stardraft::kit::kFormRowH), gap = scale(8);
-        const CtPageRects& L = parts_ = ctPageLayout(width(), height(), !note_.text().empty(), ctEditorHeight(m_, step, gap));
+        const CtPageRects& L = parts_ = ctPageLayout(width(), height(), !note_.text().empty(), ctEditorHeight(m_, step, gap, editorWidth()));
         side_.setFrame(L.side);
         playersField_.setFrame(L.players);
         triggersFrame_.setFrame(L.list);

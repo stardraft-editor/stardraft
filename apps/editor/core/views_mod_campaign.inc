@@ -1177,7 +1177,8 @@ private:
         if (shows_ == Intro || shows_ == Map) {  // (the choices and the settings are the same for all languages)
             const draw::Rect r{right - scale(200), y - scale(tabs.size() > 1 ? 2 : 0), right, y + scale(tabs.size() > 1 ? 24 : 28)};
             modLanguageFace(c, r, r.contains(mouse_));
-            hits_.push_back({r, [this](draw::Rect at) { if (commit()) modLanguageAsk(*this, at); }, tr(L"Language")});
+            hits_.push_back({r, [this](draw::Rect at) { if (commit()) modLanguageAsk(*this, at); }, tr(L"Language"),
+                             [this](int by) { if (commit()) modLanguageStep(*this, -by); }});
             if (tabs.size() == 1) y += scale(40);
         }
         if (tabs.size() > 1) y += scale(40);

@@ -94,7 +94,7 @@ bool writeTriggerCode(EudProject& pr, const Editor& ed, const ProjectMedia& medi
     for (const auto& i : issues)
         if (i.level == TriggerIssue::Level::Error) {
             ++errors;
-            report.triggerErrors.push_back("Trigger \"" + (i.node ? i.node->name : std::string("?")) + "\": " + i.message);
+            report.triggerErrors.push_back("Trigger \"" + set.nameOf(i.node) + "\": " + i.message);
         }
     if (errors) {
         err = std::to_string(errors) + " problem(s) in the triggers (see the log; they are marked red in the Triggers workspace)";

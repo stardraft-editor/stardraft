@@ -261,7 +261,7 @@ static Json cmdCheck(Session& s) {
         stardraft::applyProjectUnitFlags(info, s.data, pr.datFile("units"));
         for (const TriggerIssue& i : set.check(info, {.turbo = pr.turbo()})) {
             if (i.level == TriggerIssue::Level::Info) continue;
-            const Json item = Obj().add("kind", "triggers").add("trigger", i.node ? i.node->name : std::string()).add("problem", i.message);
+            const Json item = Obj().add("kind", "triggers").add("trigger", i.node ? set.nameOf(i.node) : std::string()).add("problem", i.message);
             (i.level == TriggerIssue::Level::Error ? problems : warnings).items.push_back(item);
         }
     }

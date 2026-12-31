@@ -159,6 +159,13 @@ void sdlEffectsInit() {
 
 // --- The workspace's view: the tree, the splitter, the pane (with its bar) and the info strip --------------------------
 
+TextMenuView gSdlTextMenu;  // a text menu's lines, over the pane (core/views_text_menu.inc)
+bool sdlTrigPopValueAt(const ValuePopSpec& spec, draw::Point at, std::string& out);
+std::vector<ListPickItem> sdlTrigGameTexts();
+void showTriggerCode();
+void sdlTrigLayoutMenu(draw::View& from, draw::Point at, bool details);
+void sdlUndoSteps(bool redo, size_t steps);
+
 class SdlTriggersWorkspace final : public draw::View {
 public:
     SdlTriggersWorkspace() : paneFrame_(gSdlTrigPane) {
@@ -167,6 +174,21 @@ public:
         add(gSdlTrigInfo, {0, 0, 0, 0});
         add(gSdlTrigCode, {0, 0, 0, 0});
         gSdlTrigCode.setVisible(false);
+        add(gSdlTextMenu, {0, 0, 0, 0});
+        gSdlTextMenu.setVisible(false);
+        const auto inWindow = [](draw::Point at) {
+            const draw::Point o = gSdlTextMenu.origin();
+            return draw::Point{o.x + at.x, o.y + at.y};
+        };
+        gSdlTextMenu.pick = [inWindow](const std::wstring& title, std::vector<ListPickItem> items, const std::string& current, draw::Point at) {
+            std::string out;
+            return sdlTrigPickAt(title, std::move(items), current, inWindow(at), out) ? out : std::string();
+        };
+        gSdlTextMenu.popValue = [inWindow](const ValuePopSpec& spec, draw::Point at, std::string& out) { return sdlTrigPopValueAt(spec, inWindow(at), out); };
+        gSdlTextMenu.gameTexts = [] { return sdlTrigGameTexts(); };
+        gSdlTextMenu.undo = [](bool redo) { sdlUndoSteps(redo, 1); };
+        gSdlTextMenu.toggleCode = [] { showTriggerCode(); };
+        gSdlTextMenu.codeMenu = [](draw::Point at) { sdlTrigLayoutMenu(gSdlTextMenu, at, false); };
     }
     // The Windows program's layoutTriggerEditor: the tree as wide as the Data list, a 5 px gap with the line in it,
     // the pane, the info strip under the pane while a block is selected, and the code pane at the right when it is
@@ -180,7 +202,11 @@ public:
         const int cw = code && !below ? triggerCodeWidth(w, tw) : 0, ch = below ? triggerBottomHeight(h - top, scale(200) + ih) : 0;
         const int pr = std::max(tw + gap + 1, w - cw), pb = h - ch;  // (pb: the bottom of the pane and its strip)
         gTrigTree.setFrame({0, top, tw, std::max(top + 1, h)});
-        paneFrame_.setFrame({tw + gap, top, pr, std::max(top + 1, pb - ih)});
+        const bool menu = TextMenuView::menu() != nullptr;
+        const int mh = menu ? std::min(gSdlTextMenu.heightFor(pr - tw - gap, h - top), std::max(1, pb - ih - top - scale(60))) : 0;
+        gSdlTextMenu.setVisible(menu);
+        if (menu) gSdlTextMenu.setRoom(h - top), gSdlTextMenu.setFrame({tw + gap, top, pr, top + mh});
+        paneFrame_.setFrame({tw + gap, top + mh, pr, std::max(top + mh + 1, pb - ih)});
         gSdlTrigInfo.setFrame({tw + gap, std::max(top, pb - ih), pr, pb});
         gSdlTrigInfo.setVisible(ih > 0);
         if (below) gSdlTrigCode.setFrame({tw + gap, pb + gap, std::max(tw + gap + 1, w), std::max(pb + gap + 1, h)});  // (a 5 px gap: its splitter)
@@ -202,6 +228,11 @@ public:
             c.text({scale(36), 0, width() - scale(12), top}, notice_, kDim, draw::kMiddle | draw::kEllipsis);
             c.fill({0, top - 1, width(), top}, kBorder);
         }
+    }
+    // The selection or the set changed: a text menu has its lines over the pane.
+    void menuChanged() {
+        if ((TextMenuView::menu() != nullptr) != gSdlTextMenu.visible()) place();
+        if (gSdlTextMenu.visible()) gSdlTextMenu.refresh();
     }
     // The session started or ended: the line shows or goes.
     void lockChanged() {
@@ -262,12 +293,13 @@ private:
 };
 SdlTriggersWorkspace gSdlTriggers;
 
+void TrigTreeProgram::treeEditLine() { gSdlTextMenu.focusLine(); }
 void sdlTriggersPlace() { gSdlTriggers.place(); }
 void sdlTriggersLockChanged() { gSdlTriggers.lockChanged(); }
 
 // --- What the core asks of this program (core/triggers_model.inc) ------------------------------------------------------
 
-void trigPaneRepaint() { gSdlTrigPane.invalidate(), gSdlEffects.refresh(), sdlClassicLayoutChanged(); }  // (also core/dock_prefs.inc: trigZoomReset)
+void trigPaneRepaint() { gSdlTrigPane.invalidate(), gSdlTriggers.menuChanged(), gSdlEffects.refresh(), sdlClassicLayoutChanged(); }  // (also core/dock_prefs.inc: trigZoomReset)
 void trigInfoRepaint() {
     gSdlTrigInfo.invalidate();
 }
@@ -371,17 +403,18 @@ std::vector<ListPickItem> sdlTrigGameTexts() {
     dataLoadForProject();
     return entryItems("strings", true);
 }
-bool trigPopValue(const ValuePopSpec& spec, draw::Point at, std::string& out) {
+bool trigPopValue(const ValuePopSpec& spec, draw::Point at, std::string& out) { return sdlTrigPopValueAt(spec, sdlTrigPanePoint(at), out); }
+bool sdlTrigPopValueAt(const ValuePopSpec& spec, draw::Point at, std::string& out) {
     if (gPopShot.wanted) {  // (a snapshot: the pop-out shows in the picture)
         auto v = std::make_unique<ValuePopView>(spec);
-        v->setPlace(sdlTrigPanePoint(at));
+        v->setPlace(at);
         v->gameTexts = sdlTrigGameTexts;
         const draw::Point size = v->outerSize();
-        popShotTake(std::move(v), sdlTrigPanePoint(at), {size.x - 2, size.y - 2});
+        popShotTake(std::move(v), at, {size.x - 2, size.y - 2});
         return false;
     }
     int advance = 0;
-    const bool ok = runValuePop(spec, sdlTrigPanePoint(at), out, &gSdlTrigValuePop, sdlTrigGameTexts, &advance);
+    const bool ok = runValuePop(spec, at, out, &gSdlTrigValuePop, sdlTrigGameTexts, &advance);
     if (advance) gSdlTrigAdvance = advance;
     return ok;
 }

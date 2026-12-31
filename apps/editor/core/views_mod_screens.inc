@@ -1631,7 +1631,7 @@ private:
         right -= scale(8);
         if (const draw::Rect r{right - scale(180), a.top + pad, right, a.top + pad + scale(28)}; r.left >= a.left + pad) {
             modLanguageFace(c, r, r.contains(mouse_));
-            hits_.push_back({r, [this, r] { modLanguageAsk(*this, r); }, tr(L"Language")});
+            hits_.push_back({r, [this, r] { modLanguageAsk(*this, r); }, tr(L"Language"), [this](int by) { modLanguageStep(*this, by); }});
             right = r.left - scale(8);
         }
         const bool own = there && (s.now->raw || ownTexts(*s.now));

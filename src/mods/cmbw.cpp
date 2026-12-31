@@ -911,6 +911,28 @@ std::optional<double> crigLiteral(std::string v) {
         return {};
     return std::atof(v.c_str()) / (percent ? 100 : 1);
 }
+// The problem of a whole number with a minus: the plugin skips the sign (trigger_parser.h: get_integer, skip_numeric_delimiters), but
+// not a variable's.
+std::string crigSignProblem(const std::string& v) {
+    if (v.size() < 2 || v[0] != '-' || !std::isdigit(static_cast<unsigned char>(v[1]))) return {};
+    return "the game reads " + v + " as " + v.substr(1) + " here: use a variable that is " + v;
+}
+// The value has a value of the game ("[player_minerals 1]", outside quotes), which the plugin reads only in a calculation.
+bool crigHasGetter(const std::string& v) {
+    bool quoted = false;
+    for (size_t i = 0; i < v.size(); ++i) {
+        if (v[i] == '"') quoted = !quoted;
+        if (quoted || v[i] != '[') continue;
+        size_t from = i + 1;
+        while (from < v.size() && (v[from] == ' ' || v[from] == '\t')) ++from;
+        std::string name;
+        for (; from < v.size() && crigWordChar(v[from]); ++from) name += char(std::tolower(static_cast<unsigned char>(v[from])));
+        for (const CrigCommand& g : crigGetters())
+            if (g.names.front() == name) return true;
+    }
+    return false;
+}
+const char* const kNoCalculation = "this value takes no calculation: set a variable to it first";
 // The value of var and bank_link_var as the plugin reads it (trigger_parser.cpp: get_var_expression, parse_expression): numbers,
 // quoted texts, variables, + - * / % and parentheses, or "random" and two numbers. What it gives, and the first problem.
 struct CrigExpression {
@@ -941,6 +963,8 @@ struct CrigExpression {
             const std::string rest = w[1] + " " + w[2];
             if (rest.find_first_of("\"[%") != std::string::npos) return fail("random needs two numbers, or variables");
             if (const std::string p = crigVariableProblem(rest, map, true); !p.empty()) return fail(p);
+            for (const std::string& number : {w[1], w[2]})
+                if (const std::string p = crigSignProblem(number); !p.empty()) return fail(p);
             return Type::Number;
         }
         return whole();
@@ -960,8 +984,11 @@ struct CrigExpression {
             if (!rank || rank < minimum) break;
             if (op == '%' && (!space(s[at - 1]) || !space(peek(1)))) return fail("% needs a space before it and after it");
             ++at;
+            skip();
+            const size_t from = at;
             const Type right = sum(rank + 1, depth + 1);
             if (!problem.empty()) break;
+            if ((op == '/' || op == '%') && crigLiteral(s.substr(from, s.find_last_not_of(" \t", at - 1) + 1 - from)) == 0.0) return fail(std::string("the game cannot calculate ") + op + " 0");
             if (op == '+' && left == Type::Text) continue;  // (a text takes texts and numbers)
             if (op == '+' && left == Type::Number && right == Type::Text) return fail("a number + a text: the text must be first");
             if (op != '+' && (left == Type::Text || right == Type::Text)) return fail(std::string("a text has no ") + op);
@@ -1014,6 +1041,8 @@ struct CrigExpression {
         const size_t first = whole.find_first_not_of("+-");
         const bool decimal = first != std::string::npos && whole.find_first_not_of("0123456789", first) == std::string::npos;
         if (!decimal && !(dot == std::string::npos && crigInteger(n[0] == '+' || n[0] == '-' ? n.substr(1) : n))) return fail("\"" + n + "\" is no number (a text has quotes, a variable has a $)");
+        const double size = decimal ? std::atof(n.c_str() + (n[0] == '+' || n[0] == '-')) : 0;
+        if (size > 2147483648.0 || (size == 2147483648.0 && n[0] != '-')) return fail(n + " is too large (at most 2147483647)");
         if (peek() == '%') ++at;  // (50%: 0.5)
         return Type::Number;
     }
@@ -1083,15 +1112,40 @@ std::string crigTimerProblem(const std::string& value, const CrigMapInfo& map) {
     return w.size() > 1 && std::string("+-*/%").find(w[1][0]) != std::string::npos ? "a timer takes no calculation: set a variable first" : std::string();
 }
 // The problem of a format's text and values (trigger_format.cpp: fmt's {} {0} {:.2f} {{ }}); empty: none.
+// (after the ":": a number has only f and .2f; a text has a fill, a side, a width and a precision, "*>10.3")
+bool crigFormatSpecOk(const std::string& spec, bool number) {
+    size_t at = 0;
+    const auto digits = [&] {
+        const size_t from = at;
+        while (at < spec.size() && std::isdigit(static_cast<unsigned char>(spec[at]))) ++at;
+        return at > from && at - from < 10;
+    };
+    if (number) {
+        if (at < spec.size() && spec[at] == '.' && (++at, !digits() || at >= spec.size())) return false;
+        if (at < spec.size() && spec[at] == 'f') ++at;
+        return at == spec.size();
+    }
+    const auto side = [&](size_t i) { return i < spec.size() && std::string("<>^").find(spec[i]) != std::string::npos; };
+    size_t fill = 1;  // (one letter, which can have more bytes)
+    while (fill < spec.size() && (static_cast<unsigned char>(spec[fill]) & 0xC0) == 0x80) ++fill;
+    if (side(fill)) at = fill + 1;
+    else if (side(0)) at = 1;
+    if (at < spec.size() && spec[at] != '0') digits();
+    if (at < spec.size() && spec[at] == '.' && (++at, !digits())) return false;
+    if (at < spec.size() && (spec[at] == 's' || spec[at] == '?')) ++at;
+    return at == spec.size();
+}
 std::string crigFormatProblem(const std::string& pattern, const std::string& values, const CrigMapInfo& map) {
     CrigExpression e{values, map};
-    size_t given = 0;
-    for (e.skip(); e.peek(); e.skip(), ++given) {
+    std::vector<CrigMapInfo::VariableType> types;
+    for (e.skip(); e.peek(); e.skip()) {
         const size_t from = e.at;
-        e.operand(0);
+        const auto type = e.operand(0);
         if (e.problem.empty() && e.peek() && !e.space(e.peek())) return "a space is missing between the values (a calculation has parentheses)";
         if (!e.problem.empty() || e.at == from) return e.problem;
+        types.push_back(type);
     }
+    const size_t given = types.size();
     if (pattern.size() < 2 || pattern.front() != '"') return {};  // (a variable's text: not known)
     size_t next = 0, needed = 0;
     bool counted = false, numbered = false;
@@ -1106,9 +1160,17 @@ std::string crigFormatProblem(const std::string& pattern, const std::string& val
         const size_t end = pattern.find('}', i);
         if (end == std::string::npos || end + 1 >= pattern.size()) return "a { needs a } after it ({{ writes one)";
         const std::string index = pattern.substr(i + 1, std::min(end, pattern.find(':', i)) - i - 1);
-        if (index.empty()) ++next, needed = std::max(needed, next), counted = true;
+        size_t which = 0;
+        if (index.empty()) which = next++, counted = true;
         else if (index.size() > 3 || index.find_first_not_of("0123456789") != std::string::npos) return "\"{" + index + "}\" is no value: {} or a number, {0}";
-        else needed = std::max(needed, size_t(std::stoi(index)) + 1), numbered = true;
+        else which = size_t(std::stoi(index)), numbered = true;
+        needed = std::max(needed, which + 1);
+        const std::string field = pattern.substr(i, end + 1 - i);
+        const size_t colon = field.find(':');
+        if (const std::string spec = colon == std::string::npos ? "" : field.substr(colon + 1, field.size() - colon - 2); !spec.empty() && which < given && types[which] != CrigMapInfo::Any) {
+            const bool number = types[which] == CrigMapInfo::Number;
+            if (!crigFormatSpecOk(spec, number)) return "\"" + field + "\" does not fit a " + (number ? "number: {} or {:.2f}" : "text: {} or a width, {:>10}");
+        }
         i = end;
     }
     if (counted && numbered) return "the text has {} and numbered values: use one of them";
@@ -1471,6 +1533,188 @@ bool crigNamesVariable(const CrigCommand& c, size_t k) {
     return n == "var" || n == "format" || n == "print_var" || ((n == "bank_link_var" || n == "campaign_link_var") && c.args[k].name == "var");
 }
 
+namespace {
+// Reads the parts of a calculation (crigParts). It reads only how it is written: what the values are is CrigExpression's.
+struct CrigPartReader {
+    const std::string& s;
+    std::vector<CrigPart>& out;
+    size_t at = 0;
+
+    char peek(size_t k = 0) const { return at + k < s.size() ? s[at + k] : char(0); }
+    void skip() {
+        while (peek() == ' ' || peek() == '\t') ++at;
+    }
+    void add(CrigPart::Kind kind, size_t from) { out.push_back({kind, from, at - from}); }
+    bool operand(int depth) {
+        skip();
+        const size_t from = at;
+        // (a sign is a part of its operand: "-$n", "-(")
+        while ((peek() == '+' || peek() == '-') && !std::isdigit(static_cast<unsigned char>(peek(1))) && peek(1) != '.') ++at, skip();
+        const char c = peek();
+        if (depth >= 64 || !c) return false;
+        if (c == '(') {
+            ++at;
+            add(CrigPart::Open, from);
+            if (!sum(depth + 1)) return false;
+            skip();
+            if (peek() != ')') return false;
+            ++at;
+            return add(CrigPart::Close, at - 1), true;
+        }
+        if (c == '[') {
+            int open = 0;
+            bool quoted = false;
+            do {
+                if (!peek()) return false;
+                if (peek() == '"') quoted = !quoted;
+                if (!quoted) open += peek() == '[' ? 1 : peek() == ']' ? -1 : 0;
+                ++at;
+            } while (open);
+        } else if (c == '"') {
+            const size_t end = s.find('"', at + 1);
+            if (end == std::string::npos) return false;
+            at = end + 1;
+        } else if (c == '$') {
+            ++at;
+            if (!crigWordChar(peek())) return false;
+            while (crigWordChar(peek())) ++at;
+        } else {
+            if (c == '+' || c == '-') ++at;
+            const size_t digits = at;
+            while (std::isalnum(static_cast<unsigned char>(peek())) || peek() == '.' || peek() == '_') ++at;
+            if (at == digits) return false;
+            if (peek() == '%') ++at;
+        }
+        return add(CrigPart::Value, from), true;
+    }
+    bool sum(int depth) {
+        if (!operand(depth)) return false;
+        for (skip(); peek() && std::string("+-*/%").find(peek()) != std::string::npos; skip()) {
+            ++at;
+            add(CrigPart::Operator, at - 1);
+            if (!operand(depth)) return false;
+        }
+        return true;
+    }
+};
+// Which part closes the parenthesis that part `i` opens.
+size_t crigCloseOf(const std::vector<CrigPart>& parts, size_t i) {
+    int depth = 0;
+    for (; i < parts.size(); ++i) {
+        depth += parts[i].kind == CrigPart::Open ? 1 : parts[i].kind == CrigPart::Close ? -1 : 0;
+        if (!depth) break;
+    }
+    return i;
+}
+}  // namespace
+
+std::vector<CrigPart> crigParts(const std::string& text, const std::string& kind) {
+    std::vector<CrigPart> out;
+    if (kind != "value" && kind != "values" && kind != "amount" && kind != "amountquota") return out;
+    CrigPartReader r{text, out};
+    r.skip();
+    if (kind == "amountquota") {
+        const size_t from = r.at;
+        while (r.peek() && std::string("<>=!").find(r.peek()) != std::string::npos) ++r.at;
+        r.add(CrigPart::Compare, from);
+    }
+    if (kind == "values") {
+        for (; r.peek(); r.skip()) {
+            if (!r.operand(0) || (r.peek() && r.peek() != ' ' && r.peek() != '\t')) return {};
+        }
+        return out;
+    }
+    if (kind == "value" && text.compare(r.at, 6, "random") == 0 && !crigWordChar(r.peek(6))) return {};
+    if (!r.sum(0)) return {};
+    r.skip();
+    if (r.peek()) return {};
+    return out;
+}
+
+std::string crigSetPart(const std::string& text, const std::string& kind, size_t i, const std::string& now) {
+    const std::vector<CrigPart> parts = crigParts(text, kind);
+    if (i >= parts.size()) return text;
+    const CrigPart& p = parts[i];
+    std::string before = text.substr(0, p.from), after = text.substr(p.from + p.size), value = now;
+    if (p.kind == CrigPart::Operator || p.kind == CrigPart::Compare) {  // (a space at each side: "%" needs them, and "$n*" is a name)
+        before.erase(before.find_last_not_of(" \t") + 1);
+        after.erase(0, std::min(after.find_first_not_of(" \t"), after.size()));
+        return (before.empty() ? "" : before + " ") + value + " " + after;
+    }
+    if (p.kind != CrigPart::Value) return text;
+    const bool alone = kind != "values" && (parts.size() == 1 || (parts.size() == 2 && parts[0].kind == CrigPart::Compare));
+    if (const auto own = crigParts(value, "value"); !alone && own.size() > 1 && crigCloseOf(own, 0) + 1 != own.size()) value = "(" + value + ")";
+    if (!after.empty() && after[0] != ' ' && after[0] != ')') after = " " + after;
+    return before + value + after;
+}
+
+// The parts that go with operand `i`: itself, and the parentheses that have only it.
+static std::pair<size_t, size_t> crigOwnParts(const std::vector<CrigPart>& parts, size_t i) {
+    size_t lo = i, hi = i;
+    while (lo && hi + 1 < parts.size() && parts[lo - 1].kind == CrigPart::Open && parts[hi + 1].kind == CrigPart::Close) --lo, ++hi;
+    return {lo, hi};
+}
+
+bool crigCanRemovePart(const std::string& text, const std::string& kind, size_t i) {
+    const std::vector<CrigPart> parts = crigParts(text, kind);
+    if (i >= parts.size() || parts[i].kind != CrigPart::Value) return false;
+    const auto [lo, hi] = crigOwnParts(parts, i);
+    return kind == "values" || (lo && parts[lo - 1].kind == CrigPart::Operator) || (hi + 1 < parts.size() && parts[hi + 1].kind == CrigPart::Operator);
+}
+
+std::string crigRemovePart(const std::string& text, const std::string& kind, size_t i) {
+    if (!crigCanRemovePart(text, kind, i)) return text;
+    const std::vector<CrigPart> parts = crigParts(text, kind);
+    const auto endOf = [&](size_t k) { return parts[k].from + parts[k].size; };
+    const auto [lo, hi] = crigOwnParts(parts, i);
+    std::string out;
+    if (lo && parts[lo - 1].kind == CrigPart::Operator) {
+        const std::string after = text.substr(endOf(hi));  // (a space before "*": "$n*" is a name)
+        out = text.substr(0, endOf(lo - 2)) + (after.empty() || after[0] == ' ' || after[0] == ')' ? "" : " ") + after;
+    } else if (hi + 1 < parts.size() && parts[hi + 1].kind == CrigPart::Operator) out = text.substr(0, parts[lo].from) + text.substr(parts[hi + 2].from);
+    else {  // (one of format's values)
+        out = text.substr(0, parts[lo].from);
+        std::string after = text.substr(endOf(hi));
+        after.erase(0, std::min(after.find_first_not_of(" \t"), after.size()));
+        out += after;
+        out.erase(out.find_last_not_of(" \t") + 1);
+        return out;
+    }
+    // (parentheses that have one operand left go: "(1) * 2" is "1 * 2")
+    const std::vector<CrigPart> left = crigParts(out, kind);
+    for (size_t k = 0; k + 2 < left.size(); ++k)
+        if (left[k].kind == CrigPart::Open && left[k].size == 1 && left[k + 1].kind == CrigPart::Value && left[k + 2].kind == CrigPart::Close) {
+            const std::string one = out.substr(left[k + 1].from, left[k + 1].size);
+            const std::string after = out.substr(left[k + 2].from + 1);
+            return out.substr(0, left[k].from) + one + (after.empty() || after[0] == ' ' || after[0] == ')' ? "" : " ") + after;
+        }
+    return out;
+}
+
+std::string crigAddPart(const std::string& text, const std::string& kind, const std::string& now) {
+    std::string out = text;
+    out.erase(out.find_last_not_of(" \t") + 1);
+    const auto own = crigParts(now, "value");
+    const std::string value = own.size() > 1 && crigCloseOf(own, 0) + 1 != own.size() ? "(" + now + ")" : now;
+    if (out.empty()) return value;
+    return out + (kind == "values" ? " " : " + ") + value;
+}
+
+std::string crigTypedValue(const std::string& kind, const std::string& typed) {
+    const size_t a = typed.find_first_not_of(" \t"), b = typed.find_last_not_of(" \t");
+    if (a == std::string::npos) return {};
+    const std::string t = typed.substr(a, b - a + 1);
+    if (kind == "text") return t.find('"') == std::string::npos && t[0] != '$' && t.find_first_of(" \t|&") != std::string::npos ? "\"" + t + "\"" : t;
+    if ((kind != "value" && kind != "values") || t.find_first_of("\"$[(+*/%=") != std::string::npos) return t;
+    const CrigMapInfo none;
+    CrigExpression e{t, none};
+    if (kind == "value") e.run();
+    else
+        for (e.skip(); e.peek() && e.problem.empty(); e.skip()) e.operand(0);
+    const bool letters = std::any_of(t.begin(), t.end(), [](char c) { return std::isalpha(static_cast<unsigned char>(c)) || static_cast<unsigned char>(c) >= 128; });
+    return !e.problem.empty() && letters && t.compare(0, 6, "random") != 0 ? "\"" + t + "\"" : t;
+}
+
 std::string crigVariableName(const std::string& typed) {
     const size_t a = typed.find_first_not_of(" \t$"), b = typed.find_last_not_of(" \t");
     std::string out;
@@ -1486,10 +1730,22 @@ std::string crigValueProblem(const CrigLine& l, size_t k, const CrigMapInfo& map
     // location, its middle), true and false as
     // numbers, values left out; the mod's 418 maps: only what none of them does is marked, but for
     // set_player_name's names with a space and no quotes (5 lines: the second word goes to ignore_human_name))
-    if (!l.command || k >= l.command->args.size() || k >= l.values.size() || l.values[k].empty()) return {};
+    if (!l.command || k >= l.command->args.size()) return {};
     const CrigArg& a = l.command->args[k];
+    if (k == l.values.size() && k && crigArgShown(l, k) && a.kind != "values" && (takesRest(a) || a.name == "operation" || a.name == "pattern"))
+        return "the value is missing";
+    if (k >= l.values.size() || l.values[k].empty()) return {};
     const std::string kind = crigArgKind(a);
     std::string v = l.values[k];
+    if (a.kind == "name" && !k && (l.command->names.front() == "var" || l.command->names.front() == "timer") && v.front() != '"') {  // ("x=5"; a name can have "!")
+        const size_t op = v.find_first_of("=<>"), end = op == std::string::npos ? op : v.find_first_not_of("=<>", op);
+        if (op && end != std::string::npos) return "the operator in \"" + v + "\" needs a space before it";
+    }
+    if (!takesRest(a) && a.kind != "name" && crigHasGetter(l.values[k])) return kNoCalculation;
+    static const std::set<std::string> numbers = {"number", "decimal", "time", "seconds", "bool", "quota", "timequota"};
+    if (numbers.count(a.kind) && k && (v == "+" || v == "-" || v == "/" || v == "%")) return kNoCalculation;
+    if (a.kind == "number")
+        if (const std::string p = crigSignProblem(v); !p.empty()) return p;
     if (v.size() >= 2 && v.front() == '"' && v.back() == '"') v = v.substr(1, v.size() - 2);
     std::string low = v;
     for (char& c : low) c = char(std::tolower(static_cast<unsigned char>(c)));
@@ -1603,6 +1859,14 @@ std::string crigValueProblem(const CrigLine& l, size_t k, const CrigMapInfo& map
 
 std::string crigRestProblem(const CrigLine& l, const CrigMapInfo& map) {
     if (!l.command || l.rest.empty()) return {};
+    // ("print \"Wins: \" + $wins", "wait $delay * 2": the game reads only what is before the operator)
+    if (!l.command->readsMore && !l.values.empty() && l.values.size() == l.command->args.size() && std::string("+-*/%").find(l.rest[0]) != std::string::npos) {
+        const std::string& last = l.values.back();
+        const size_t from = std::min(last.find_first_not_of("<>=! "), last.size());
+        const bool operand = from < last.size() && (std::isdigit(static_cast<unsigned char>(last[from])) || last[from] == '$' || last[from] == '"');
+        // (all of the rest is a calculation: "wait 5s - 2nd wave" has a note)
+        if (operand && crigParts(last.substr(from) + " " + l.rest.substr(0, l.rest.find(" #")), "value").size() > 2) return kNoCalculation;
+    }
     if (readsCondition(*l.command)) {
         const CrigLine c = parseCrigLine("condition " + l.rest);
         for (size_t k = 0; k < c.values.size(); ++k)

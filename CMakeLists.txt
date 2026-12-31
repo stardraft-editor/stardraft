@@ -291,6 +291,8 @@ add_library(stardraft
     src/dat_preview.cpp
     src/dat_extras.cpp
     src/wireframes.cpp src/mod_wires.cpp src/mod_interface.cpp
+    src/trigger_menus.cpp
+    src/trigger_text_fx.cpp
     src/trigger_timers.cpp
     src/trigger_effects.cpp
     src/triggers.cpp src/triggers_gen.cpp src/triggers_uses.cpp

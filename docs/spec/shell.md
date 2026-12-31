@@ -212,7 +212,11 @@ once; on a page that scrolls, when the pointer moved onto it (more than 6 px aft
 page that brings a control under the pointer changes nothing, also after a pause. A sideways scroll never steps a
 control. An open dropdown's list scrolls with the wheel. There is one rule for the program and no dropdown is left out:
 `draw::WheelGesture` and `Router::wheelLook` in `apps/common/view.h`; a view gives its controls with `wheelTarget` and says
-with `wheelScrolls` whether it can scroll. `kit_test` `wheel_gesture_test.cpp` checks it. Over a value of a Cosmonarchy
+with `wheelScrolls` whether it can scroll. `kit_test` `wheel_gesture_test.cpp` checks it. In a snapshot, each dropdown face
+that a view paints (`kitpaint::drawPickFace`, `drawChoiceFace`) must have its `wheelTarget`, else the snapshot fails
+(`kitpaint::dropdownWheelCheck`). The wheel steps only the choices of a list: not Custom, not a check mark. Not dropdowns
+here: a button that opens a menu (the selection bar's player, the collapsed modes), a list with several check marks, and
+a cell of the Data table, which scrolls. Over a value of a Cosmonarchy
 command (a CRIG) the wheel takes the next choice of its list, or changes its number by 1 and keeps the operator. Test:
 `cmbw-crig-wheel`.
 

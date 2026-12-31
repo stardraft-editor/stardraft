@@ -20,7 +20,9 @@
 #include "stardraft/msqc.h"
 #include "stardraft/project_build.h"
 #include "stardraft/units.h"
+#include "stardraft/trigger_menus.h"
 #include "stardraft/trigger_timers.h"
+#include "stardraft/trigger_text_fx.h"
 #include "stardraft/triggers.h"
 
 using namespace stardraft;
@@ -60,9 +62,9 @@ static std::set<std::string> schemaFacts() {
         }
     for (const auto& t : choiceTypes)
         for (const auto& c : triggerType(t)->choices) f.insert("choice " + t + " " + c.code);
-    for (const char* k : {"number", "flag", "perplayer", "array", "unit", "constant", "text", "unitgroup", "timer", "effect"}) f.insert(std::string("variable ") + k);
+    for (const char* k : {"number", "flag", "perplayer", "array", "unit", "constant", "text", "unitgroup", "timer", "menu", "effect"}) f.insert(std::string("variable ") + k);
     for (const char* c : {"definitions", "map_start", "trigger_cycle"}) f.insert(std::string("category ") + c);
-    for (int v : {4, 6, 7, 8, TriggerSet::kFormatVersion}) f.insert("format " + std::to_string(v));  // (4: a set without a timer)
+    for (int v : {4, 6, 7, 8, 9, 10, TriggerSet::kFormatVersion}) f.insert("format " + std::to_string(v));  // (4: a set without a timer)
     return f;
 }
 
@@ -287,6 +289,182 @@ static void writeTimerCase(const fs::path& file, const std::vector<TimerDecl>& t
     o << "]}\n" << c.declarations << "function onPluginStart() {\n" << c.starts << "}\nfunction afterTriggerExec() {\n" << c.cycle << "}\n";
 }
 
+
+// Show text with an effect (TRG-290 to TRG-296): what a line shows at each time, and the blocks' code.
+void textFxTests() {
+    using Fx = stardraft::TextFx;
+    const auto has = [](const std::string& in, const std::string& what) { return in.find(what) != std::string::npos; };
+    Fx fx;
+    fx.frames = 10, fx.stay = 20, fx.colors = stardraft::textFxColors("fire");
+    const std::string text = "\x13\x07Hello";
+    const auto at = [&](int frame) { return stardraft::textFxFrame(text, fx, frame); };
+    fx.in = Fx::Type, fx.out = Fx::Now;
+    check(at(0) == "\x13\x0BHello" && at(4) == "\x13\x07He\x0Bllo" && at(10) == "\x13\x07Hello", "letter by letter: the letters to come are hidden, in their places");
+    check(at(29) == "\x13\x07Hello" && at(30).empty(), "the text goes at once after its time");
+    fx.in = Fx::Fade, fx.out = Fx::Fade;
+    check(at(0) == "\x13\x08Hello" && at(5) == "\x13\x11Hello" && at(10) == "\x13\x07Hello", "fade in: the far color, the near color, its own");
+    check(at(30) == "\x13\x11Hello" && at(36) == "\x13\x08Hello" && at(40).empty(), "fade out: the other way");
+    fx.in = Fx::Sweep, fx.out = Fx::kStays;
+    check(at(5) == "\x13\x11He\x08ll\x0Bo", "from the left: the far color runs before the near one");
+    check(at(100000) == "\x13\x07Hello", "a text that stays does not go");
+    fx.hold = Fx::Shine;
+    check(at(11) == "\x13\x07H\x17\x65ll\x07o", "shine: three letters in the light");
+    fx.hold = Fx::Pulse;
+    check(at(10) == "\x13\x07Hello" && at(16) == "\x13\x11Hello" && at(22) == "\x13\x08Hello", "pulse: near, far and back");
+    fx.in = Fx::Type, fx.hold = Fx::Still;
+    check(stardraft::textFxFrame("\xEC\x95\x88\xEB\x85\x95", fx, 5) == "\x02\xEC\x95\x88\x0B\xEB\x85\x95", "a letter of three bytes is one letter");
+
+    TriggerSet s;
+    std::vector<TriggerIssue> is;
+    TriggerNode t = TriggerSet::newTrigger("T");
+    t.actions = {timerBlock("act.textfx", {"Gold: {1 + 1}", "line3", "current", "type", "500", "ice", "pulse", "2", "stays"}), timerBlock("act.textfxhide", {"line3", "all", "now", "840"}),
+                 timerBlock("act.showtext", {"Plain", "line3", "all"}), timerBlock("act.clearmessages", {"all"})};
+    TriggerCall each = make("act.foreachplayer");
+    each.lists[0] = {t.actions[0]};
+    t.actions[0] = each;
+    s.roots[2].children = {t};
+    TriggerBuildOptions turbo, slow;
+    slow.turbo = false;
+    const std::string code = s.generate({}, is, turbo);
+    check(is.empty(), "texts with an effect have no problems" + (is.empty() ? std::string() : ": " + is[0].message));
+    check(has(code, "sprintf(sd_fxNew, \"Gold: {}\", 2);") && has(code, "sd_fxShow(sd_fxHere(), 3, 2, 2, 4, 2035231, 12, 48);"), "the block's numbers in the code");
+    check(has(code, "sd_fxHide(1, 3, 3, 20);") && has(code, "sd_fxStop(1, 3);\n") && has(code, "sd_fxStopAll(1);\n"), "another text on the line stops the effect");
+    check(has(code, "    if (sd_fxCount != 0) sd_fxCycle();"), "the effects play after the triggers");
+    check(has(s.text(), "\"version\": 10"), "a set with a text effect saves as version 10");
+    is.clear(), s.generate({}, is, slow);
+    check(hasIssue(is, "needs EUD Turbo"), "a text with an effect needs EUD Turbo");
+    check(has(code, "sd_fxNew = Db(1200);"), "room for a short text");
+    {
+        TriggerSet v = s;
+        TriggerNode story = TriggerSet::newVariable("story", TriggerVariable::Kind::Text);
+        story.variable.size = 2000;
+        v.roots[0].children = {story};
+        v.roots[2].children[0].actions = {timerBlock("act.textfx", {"{story}", "line3", "all", "type", "500", "ice", "pulse", "2", "stays"})};
+        check(has(v.generate({}, is, turbo), "sd_fxNew = Db(8024);"), "room for the longest text variable");
+        TriggerCall off = make("act.ifthen");
+        off.lists[1] = v.roots[2].children[0].actions, off.enabled = false;
+        v.roots[2].children[0].actions = {off};
+        is.clear();
+        check(!has(v.generate({}, is, slow), "sd_fx") && !hasIssue(is, "needs EUD Turbo"), "a text with an effect in a block that is off");
+    }
+    s.roots[2].children[0].actions.erase(s.roots[2].children[0].actions.begin(), s.roots[2].children[0].actions.begin() + 2);
+    is.clear();
+    check(!has(s.generate({}, is, turbo), "sd_fx"), "a set with no text effect has no code for them");
+}
+
+// --- Text menus (TRG-270 to TRG-279) --------------------------------------------------------------------------------------
+static void menuTests(const fs::path& dir) {
+    using Kind = TriggerVariable::Kind;
+    const auto has = [](const std::string& code, const std::string& part) { return code.find(part) != std::string::npos; };
+    std::vector<TriggerIssue> is;
+    std::string err;
+    const auto line = [](const std::string& text, std::vector<TriggerCall> conditions, std::vector<TriggerCall> actions) {
+        TriggerNode n = TriggerSet::newMenuLine(text);
+        n.conditions = std::move(conditions), n.actions = std::move(actions);
+        return n;
+    };
+    TriggerSet s;
+    TriggerNode gold = TriggerSet::newVariable("gold", Kind::PerPlayer), shop = TriggerSet::newVariable("shop", Kind::Menu), talk = TriggerSet::newVariable("talk", Kind::Menu);
+    check(shop.isMenu() && shop.children.size() == 4 && shop.children[0].isLine() && shop.children[3].shownName() == "Close" && shop.children[3].actions.size() == 1 &&
+              shop.children[0].shownName() == "Menu",
+          "a new text menu: a title, a line and Close");
+    const TriggerNode close = shop.children[3];
+    shop.children = {line("\x03Shop: {gold}", {}, {}), line("", {}, {}), line("Marine", {timerBlock("cond.compare", {"gold", ">=", "50"})}, {timerBlock("act.setvar", {"Subtract", "50", "gold"})}),
+                     line("\x07Green", {}, {timerBlock("act.menushow", {"talk", "current"})}), close};
+    talk.children = {line("\x13Middle", {}, {close.actions[0]}), line("Off", {}, {close.actions[0]})};
+    talk.children[1].enabled = false;
+    TriggerNode open = TriggerSet::newTrigger("Open");
+    open.conditions = {timerBlock("cond.menuopen", {"shop", "P2"})};
+    open.actions = {timerBlock("act.menushow", {"shop", "all"})};
+    s.roots[0].children = {gold, shop, talk};
+    s.roots[2].children = {open};
+
+    const std::string text = s.text();
+    check(has(text, "\"version\": 10") && has(text, "\"type\": \"menu\"") && has(text, "\"kind\": \"line\""), "a set with a text menu saves as version 10");
+    check(s.save(dir / "menus.json", err), "a set with text menus saves");
+    TriggerSet back;
+    check(back.load(dir / "menus.json", err) && back.text() == text && back.roots[0].children[1].children[2].actions.size() == 1, "a set with text menus loads and saves the same");
+
+    TriggerBuildOptions turbo, slow;
+    slow.turbo = false;
+    std::string code = (is.clear(), s.generate({}, is, turbo));
+    check(is.empty(), "a text menu that a trigger shows has no problems" + (is.empty() ? std::string() : ": " + is[0].message));
+    check(has(code, "var can = 24;") && has(code, "if (v_gold[getcurpl()] >= 50) can += 4;"), "a line with conditions can be clicked only while they are true");
+    check(has(code, "if (click == 19 && (can & 4) != 0) {\n        menu_shop_Marine();"), "a click runs the line's actions, checked again on every computer");
+    check(has(code, "if (over == 3) printAt(2, \"\\u0007Marine\");\n    else if ((can & 4) == 0) printAt(2, \"\\u0005Marine\");\n    else printAt(2, \"Marine\");"),
+          "a line under the mouse is green, one that cannot be clicked is gray");
+    check(has(code, "if (over == 4) printAt(3, \"\\u0004Green\");"), "a green line under the mouse is white");
+    check(!has(code, "printAt(1,") && !has(code, "\"Off\""), "an empty line and a line that is off show nothing");
+    check(has(code, "(sd_menuOpen[1] == 1)") && has(code, "sd_menuShow(plMenu, 1);") && has(code, "sd_menuShow(getcurpl(), 0);"), "the blocks of a text menu");
+    check(msqcLinesFor(code) == std::vector<std::string>{"msqc_menu_send.Exactly(1); val, msqc_menu_local : msqc_menu_recv"}, "a click goes to every computer");
+    check(!has(code, "function t_Marine"), "a line is no block of the map's own");
+
+    is.clear(), s.generate({}, is, slow);
+    check(hasIssue(is, "shop needs EUD Turbo"), "a text menu needs EUD Turbo");
+    {
+        TriggerSet lone;
+        lone.roots[0].children = {TriggerSet::newVariable("m", Kind::Menu)};
+        lone.roots[0].children[0].children = {line("Text", {}, {}), line("", {}, {close.actions[0]})};
+        is.clear(), lone.generate({}, is, turbo);
+        check(hasIssue(is, "No trigger shows m", TriggerIssue::Level::Warning) && hasIssue(is, "The line has no text", TriggerIssue::Level::Warning), "a menu that nothing shows, a line with no text");
+        lone.roots[0].children[0].children.pop_back();
+        is.clear(), lone.generate({}, is, turbo);
+        check(hasIssue(is, "No line of m has an action", TriggerIssue::Level::Warning), "a menu with no action");
+        lone.roots[2].children = {TriggerSet::newTrigger("T")};
+        lone.roots[2].children[0].actions = {make("act.menushow"), timerBlock("act.setvar", {"SetTo", "m + 1", "m"})};
+        is.clear(), lone.generate({}, is, turbo);
+        check(hasIssue(is, "Select a text menu") && hasIssue(is, "m is a text menu, not a number"), "a block with no menu, and a menu as a number");
+    }
+
+    {  // variables of the whole game and of each player, in the text, the conditions and the actions (played with 2 players: M7)
+        TriggerSet v;
+        TriggerNode m = TriggerSet::newVariable("m", Kind::Menu);
+        TriggerCall loop = make("act.foreachplayer");
+        loop.lists[0] = {make("act.stop")};
+        m.children = {line("{stock} {gold} {gold[0]} {round:m} {mine:m}", {timerBlock("cond.compare", {"stock", ">=", "1"}), timerBlock("cond.compare", {"gold", ">=", "5"})},
+                           {timerBlock("act.setvar", {"Subtract", "1", "stock"}), timerBlock("act.setvar", {"Subtract", "5", "gold"}),
+                            timerBlock("act.timerdo", {"start", "mine", "", "s", "CurrentPlayer"}), loop, make("act.stop")})};
+        v.roots[0].children = {TriggerSet::newVariable("stock", Kind::Number), gold, timerNode("round", "9", false, false, true, false), timerNode("mine", "9", false, false, false, true), m};
+        v.roots[1].children = {open};
+        v.roots[1].children[0].conditions.clear(), v.roots[1].children[0].actions[0].args[0] = "m";
+        is.clear();
+        const std::string c = v.generate({}, is, turbo);
+        check(is.empty(), "global and player variables in a line have no problems" + (is.empty() ? std::string() : ": " + is[0].message));
+        check(has(c, "if (v_stock >= 1 && v_gold[getcurpl()] >= 5) can += 1;") && has(c, ", v_stock, v_gold[getcurpl()], v_gold[0], ") && has(c, "sd_timerClock(v_round)") &&
+                  has(c, "sd_timerClock(v_mine + getcurpl())") && has(c, "v_stock -= 1;") && has(c, "v_gold[getcurpl()] -= 5;"),
+              "a global variable is one for all, a player's is the clicker's own");
+        check(has(c, "setcurpl(cp2);  // (as it was") && !has(c, "cp1"), "Stop this trigger in a line gives back the current player of its own loop only");
+    }
+
+    {  // a file that somebody edited: 12 lines, a trigger in a menu, a line outside one
+        TriggerSet odd;
+        TriggerNode m = TriggerSet::newVariable("m", Kind::Menu);
+        m.children.assign(12, TriggerSet::newMenuLine("x"));
+        m.children.insert(m.children.begin(), TriggerSet::newTrigger("in"));
+        odd.roots[0].children = {m};
+        odd.roots[2].children = {TriggerSet::newMenuLine("out"), TriggerSet::newTrigger("T")};
+        check(odd.save(dir / "menus_odd.json", err) && odd.load(dir / "menus_odd.json", err) && odd.roots[0].children[0].children.size() == 11 &&
+                  odd.roots[0].children[0].children[0].isLine() && odd.roots[2].children.size() == 1,
+              "a menu loads with at most 11 lines and nothing else, and a line only in a menu");
+        check(odd.nameOf(&odd.roots[0].children[0].children[2]) == "m: x" && odd.nameOf(&odd.roots[2].children[0]) == "T", "a line's name in a message");
+    }
+    // Lines stay in text menus, at most 11 in one.
+    check(s.move({0, 1, 0}, {2}, 0).empty() && s.move({2, 0}, {0, 1}, 0).empty(), "a line stays in a menu, and nothing else goes into one");
+    check(s.move({0, 1, 0}, {0, 1}, 3) == std::vector<int>{0, 1, 2} && s.at({0, 1, 2})->shownName() == "Shop: {gold}", "a line moves in its menu");
+    check(s.moveAll({{0, 1, 3}, {0, 1, 4}}, {0, 2}, 0).size() == 2 && s.at({0, 2})->children.size() == 4, "two lines go to another menu");
+    while (s.at({0, 2})->children.size() < 11) s.at({0, 2})->children.push_back(TriggerSet::newMenuLine(""));
+    check(s.move({0, 1, 0}, {0, 2}, 0).empty() && s.moveAll({{0, 1, 0}}, {0, 2}, 0).empty() && !s.move({0, 2, 10}, {0, 2}, 0).empty(), "a menu has at most 11 lines");
+    s.renameVariable("gold", "money"), s.renameVariable("talk", "speech");
+    const auto& lines = s.at({0, 2})->children;
+    check(has(s.text(), "Shop: {money}") && std::any_of(lines.begin(), lines.end(), [](const TriggerNode& n) { return !n.actions.empty() && n.actions[0].args[0] == "speech"; }),
+          "a renamed variable and menu are renamed in the lines");
+    TriggerObjectRef o;
+    o.kind = TriggerObjectRef::Kind::Variable, o.name = "money";
+    check(triggerUsesOf(s, o).size() == 3, "the uses of a variable in a menu's lines: " + std::to_string(triggerUsesOf(s, o).size()));
+
+    const MenuSpan left = menuSpan("Close"), middle = menuSpan("\x13" "Close"), right = menuSpan("\x12" "Close");
+    check(left.left == 0 && left.right == 62 && middle.left == 288 && middle.right == 459 && right.left == 576 && right.right == 853, "where a line can be clicked");
+}
 static void timerTests(const fs::path& dir) {
     using Kind = TriggerVariable::Kind;
     const auto has = [](const std::string& code, const std::string& part) { return code.find(part) != std::string::npos; };
@@ -606,7 +784,7 @@ static void effectTests(const fs::path& dir) {
     std::string err;
     {  // TRG-256: the file
         const TriggerSet s = project({});
-        check(s.formatVersion() == TriggerSet::kFormatVersion && has(s.text(), "\"version\": 10"), "a set with an effect saves as version 10");
+        check(s.formatVersion() == TriggerSet::kFormatVersion && has(s.text(), "\"version\": 11"), "a set with an effect saves as version 11");
         TriggerSet back;
         const bool loads = s.save(dir / "effects.json", err) && back.load(dir / "effects.json", err);
         check(loads && back.text() == s.text() && back.roots[0].children[0].variable.layers == s.roots[0].children[0].variable.layers && back.roots[0].children[0].variable.effectRepeat,
@@ -3484,6 +3662,8 @@ H1: 00
         check(mapPointText(5, 6) == "5, 6", "a point's text is \"x, y\"");
     }
     timerTests(dir);
+    textFxTests();
+    menuTests(dir);
     effectTests(dir);
     std::printf("%d failures\n", failures);
     return failures ? 1 : 0;

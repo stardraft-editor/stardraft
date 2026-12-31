@@ -26,7 +26,7 @@ says which cases are new failures and which known ones pass now (take those out 
 To add a case: add a line to CASES. Pass only options that main_sdl.cpp reads (its argument loop in main()). In a
 case's options, {map}, {project}, {install} (the --install folder), {maps} (the game's maps folder in it), {root} (the repository), {out} (the --out folder),
 {newdir} (a new empty folder in --out), {kodir} (a new empty folder in --out with Korean letters and spaces in its
-name), {wav} (a short sound that the script writes in --out), {musicwav} and {dotpng} (a music track and a dot image for the Assets cases), {wirepng} (a picture for a wireframe), {photojpg} and {photopng} (a JPEG, and an opaque PNG like a photo), {e2s} (an EUD Editor 2 project of --map: IMPORT_E2S), {timers} (a project of --map with timers and no EUD Turbo: write_timer_project), {snapmap} (the map of --compare), {release} (GitHub's answer for the newest release, with a
+name), {wav} (a short sound that the script writes in --out), {musicwav} and {dotpng} (a music track and a dot image for the Assets cases), {wirepng} (a picture for a wireframe), {photojpg} and {photopng} (a JPEG, and an opaque PNG like a photo), {e2s} (an EUD Editor 2 project of --map: IMPORT_E2S), {timers} (a project of --map with timers and no EUD Turbo: write_timer_project), {buttons} (one with a trigger that replaces a button: write_button_project), {snapmap} (the map of --compare), {release} (GitHub's answer for the newest release, with a
 download for each system: RELEASE_JSON), {htmlpage} (the HTML view's test page HTML_PAGE, with its image), {oldsettings} (the settings file of an older release), {keyssettings} (saved keys, two of them fixed keys), {nosnapsettings} (a settings file with
 Options > Units > Snap buildings to tiles off), {setting:<name>=<number>,...} (a settings file with only those settings),
 {knownchoices:<type>=<codes, with commas>} (a settings file of a version whose list of that type has only these choices)
@@ -501,6 +501,8 @@ CASES += [("map-locations-paste", ["--mode", "locations", "--drag", "480,280-560
 # Options > Middle button hold: --midpan writes to the .txt whether Pan map moves the map toward the mouse while
 # the button is held and Drag map makes it follow the mouse ("(WRONG)" when not).
 CASES += [("map-midpan", ["--midpan"], "map")]
+# A drag at the edge of the map view scrolls the map (VIEW-132): --edgedrag writes to the .txt ("(WRONG)" when not).
+CASES += [("map-edge-drag", ["--edgedrag"], "map")]
 # The menu bar (a system menu is not in a picture): --check menus writes its items and keys to the .txt (lines
 # "menubar: File > Save [cmd+S]"). On macOS it is the system's menu bar (the application menu, the program's menus,
 # the Window menu; Cmd keys), and the window has no menu bar of its own (the picture); elsewhere the window's.
@@ -853,6 +855,11 @@ CASES += [
     ("cmbw-crig-getter", ["--cmbw", "--size", "1600x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
                           "--type", "var", "--key", "Down", "--key", "Enter", "--key", "Esc", "--click", "1270,334", "--type", "player gas", "--key", "Enter",
                           "--type", "player 2", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
+    # MOD-140: the value of a var row as a calculation: 10, then the add button's 5, its operator to multiply, the 5 in parentheses with 1.
+    ("cmbw-crig-parts", ["--cmbw", "--size", "1600x1000", "--workspace", "classictriggers", "--classictrig", "1:1:0", "--key", "Q",
+                         "--type", "var", "--key", "Down", "--key", "Enter", "--key", "Esc", "--click", "1270,334", "--type", "10", "--key", "Enter",
+                         "--click", "1302,334", "--type", "5", "--key", "Enter", "--click", "1297,334", "--type", "multiply", "--key", "Enter",
+                         "--click", "1322,334", "--type", "parentheses", "--key", "Enter", "--check", "classicrows", "{crigmap}"], "cmbw"),
     # SHL-142: the mouse wheel over the values of a command's row on a new map: Set race's player (one on) and race (two on),
     # Deaths' numbers (three on and one back, one on) with their operators and the unit of time.
     ("cmbw-crig-wheel", CRIGNEW + ["--type", "set race", "--key", "Enter", "--key", "Esc", "--wait", "300", "--wheel", "501,433,0,-1",
@@ -6657,6 +6664,70 @@ CASES += [("timers-form", TIMERS + ["--trig", "0:0", "--move", "560,230", "{time
           ("timers-blocks-german", TIMERS + ["--lang", "de", "--trig", "2:0", "{timers}"], "map"),
           ("timers-form-german", TIMERS + ["--lang", "de", "--trig", "0:1", "{timers}"], "map"),
           ("timers-start-length", TIMERS + ["--trig", "2:0", "--trigsel", "0", "--trigpop", "2", "{timers}"], "map")]
+# Text menus (TRG-270 to TRG-279): the page of a menu, of a line, a centered one, the light theme, a small window, a block
+# that shows it, Insert value, and typing in the lines (check_menu_typing).
+MENUS = ["--size", "1600x1000", "--workspace", "triggers"]
+CASES += [("menus-page", MENUS + ["--trig", "0:1", "{menus}"], "map"),
+          ("textfx-play", MENUS + ["--trig", "1:0", "--trigsel", "0", "--wait", "1300", "{menus}"], "map"),
+          ("textfx-play-light", MENUS + ["--theme", "light", "--trig", "1:0", "--trigsel", "0", "--wait", "1300", "{menus}"], "map"),
+          ("textfx-play-small", MENUS + ["--size", "900x600", "--trig", "1:0", "--trigsel", "0", "--wait", "1300", "{menus}"], "map"),
+          ("menus-line", MENUS + ["--trig", "0:1:2", "{menus}"], "map"),
+          ("menus-center", MENUS + ["--trig", "0:2:1", "{menus}"], "map"),
+          ("menus-line-light", MENUS + ["--theme", "light", "--trig", "0:1:2", "{menus}"], "map"),
+          ("menus-line-small", ["--size", "1000x640", "--workspace", "triggers", "--trig", "0:1:2", "{menus}"], "map"),
+          ("menus-medic", MENUS + ["--trig", "0:1:3", "{menus}"], "map"),
+          ("menus-insert", MENUS + ["--trig", "0:1:2", "--popclick", "1535,447", "{menus}"], "map"),
+          ("menus-blocks", MENUS + ["--trig", "2:0", "{menus}"], "map")]
+# Typing in the lines: at the end of one, Enter and a new one; a color for the text typed next; a row under the last line;
+# Backspace in the empty line; and Undo of the typing.
+SCRIPTS["menutype"] = """click 1000,222
+key End
+type  now
+wait 900
+key Enter
+type Firebat
+wait 900
+"""
+SCRIPTS["menubelow"] = """click 1000,334
+type Below
+wait 900
+"""
+SCRIPTS["menuback"] = """click 1000,222
+key End
+key Enter
+key Backspace
+wait 900
+"""
+SCRIPTS["menuundo"] = """click 1000,222
+key End
+type  now
+wait 900
+command edit.undo
+wait 300
+"""
+SCRIPTS["menuenterundo"] = """click 1000,222
+key End
+key Enter
+wait 900
+key Ctrl+Z
+wait 300
+"""
+SCRIPTS["menuundofocus"] = """click 1000,222
+key End
+type  now
+wait 900
+click 1000,267
+command edit.undo
+wait 300
+type X
+wait 900
+"""
+CASES += [("menus-enter-undo", MENUS + ["--script", "{script:menuenterundo}", "--trig", "0:1", "{menus}"], "map"),
+          ("menus-undo-focus", MENUS + ["--script", "{script:menuundofocus}", "--trig", "0:1", "{menus}"], "map")]
+CASES += [("menus-type", MENUS + ["--script", "{script:menutype}", "--trig", "0:1", "{menus}"], "map"),
+          ("menus-below", MENUS + ["--script", "{script:menubelow}", "--trig", "0:1", "{menus}"], "map"),
+          ("menus-back", MENUS + ["--script", "{script:menuback}", "--trig", "0:1", "{menus}"], "map"),
+          ("menus-undo", MENUS + ["--script", "{script:menuundo}", "--trig", "0:1", "{menus}"], "map")]
 # Typed and local variables (TRG-225 to TRG-228): a unit type's form, the kinds, a list's form and what it holds, a location's
 # default value, the blocks, a new value of a typed variable, a value in a block after New local variable, and which item a text shows.
 CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
@@ -8629,7 +8700,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "typed-code-closed": lambda o: check_code_pane_item(o, False), "map-classictrig-code-check": lambda o: check_code_pane_item(o, True),
           "map-dyntrig-code-check": lambda o: check_code_pane_item(o, False),
           "typed-code-lines-off": lambda o: None if re.search(r"^code pane: shown, \d+ lines, line numbers off", o, re.M) else "the code pane still has line numbers",
-          "typed-new-choice-now": lambda o: None if re.findall(r"picker: a dot at (.*)", o) == ["add"] else "the new choice has no dot, or another one has",
+          "typed-new-choice-now": lambda o: None if re.findall(r"picker: a dot at (\w+)", o) == ["add"] else "the new choice has no dot, or another one has",
           "typed-new-choice-taken": lambda o: None if "act.setvar(Add," in states(o)[-1][1] and "a dot at" in o and "a dot at" not in o[o.rindex("  picker: search"):]
           else "the choice was not taken, or it still has a dot",
           "typed-new-choice-none": lambda o: None if "  picker: search" in o and "a dot at" not in o else "a user with no such setting gets dots",
@@ -9128,6 +9199,26 @@ def check_custom_other_tileset(output):
 CASES.append(('symmetry-options-panel',['--dialog','symmetry-options','--check','symmetry-options'],'map'))
 def check_panel(s):
  return None if 'symmetry-options: 17 checks, 0 failed' in s else 'quick controls failed'
+def check_menu(row, *lines):  # the selected row, and the texts of the rows (the empty ones are left out)
+    def check(output):
+        got = re.findall(r"^  line (\d+): (.*)$", output[output.rfind("text menu row"):], re.M)
+        at = re.findall(r"text menu row (-?\d+)", output)
+        want = [(str(k), t) for k, t in lines]
+        return None if at and at[-1] == str(row) and [(k, t.strip()) for k, t in got] == want else f"row {at[-1:]}, lines {got}"
+    return check
+
+
+SHOP_LINES = [(0, "<03>Shop: <04>{gold}<03> gold"), (2, "Marine: 50 gold"), (3, "Medic: 75 gold  <05>{stock} left"), (4, "More"), (5, "Close")]
+CHECKS.update({
+    "menus-type": check_menu(3, SHOP_LINES[0], (2, "Marine: 50 gold now"), (3, "Firebat"), (4, "Medic: 75 gold  <05>{stock} left"), (5, "More"), (6, "Close")),
+    "menus-below": check_menu(7, *SHOP_LINES, (7, "Below")),
+    "menus-back": check_menu(2, *SHOP_LINES),
+    "menus-undo": check_menu(2, *SHOP_LINES),
+    "menus-enter-undo": check_menu(2, *SHOP_LINES),
+    "menus-undo-focus": lambda o: None if re.search(r"text menu row 2\b.*?line 2: Marine: 50 goldX", o, re.S) else "the caret did not go with Undo",
+})
+
+
 CHECKS.update(timeline_checks())
 CHECKS['symmetry-options-panel']=check_panel
 # The outlines' colors with symmetry: the brush white, its copies grey (Erase: red, a duller red); every copy has one.
@@ -10313,7 +10404,7 @@ def write_effects_project(folder, map_path):
     trigger = {"kind": "trigger", "name": "Hero at the gate", "once": True, "conditions": [block("cond.always")],
                "actions": [block("act.effectshow", effect="firePortal", where="64"), block("act.effectmove", effect="firePortal", where="64"),
                            block("act.effecthide", effect="firePortal"), block("act.effectface", effect="slash", where="64", a="64"), block("act.effectshow", effect="", where="64")]}
-    doc = {"format": "stardraft-triggers", "version": 10, "categories": [
+    doc = {"format": "stardraft-triggers", "version": 11, "categories": [
         {"kind": "category", "id": "definitions", "name": "Definitions", "children": [
             effect("firePortal", True, [layer(215, 0, 8, 3, "red", 0, 10, 0, 0, 48), layer(218, 3, 3, 2, "original", 0, -10, -40, 8, 40)]), effect("newEffect", False, []),
             effect("slash", False, [layer(151, 0, 0, 2, "original", 0, -30, -60, 0, 30)], sounds=[{"sound": "sound\\Misc\\Buzz.wav", "start": 4}])] +
@@ -10345,6 +10436,92 @@ def write_hero_project(folder, map_path):
             {"kind": "variable", "name": "boss", "type": "unit", "initial": "@0"}]},
         {"kind": "category", "id": "map_start", "name": "On map start", "children": []},
         {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [trigger]}]}
+    with open(os.path.join(folder, "triggers.json"), "w", encoding="utf-8") as f:
+        json.dump(doc, f, indent=1)
+
+
+def write_button_project(folder, map_path):
+    # A trigger with Replace a button: place 1, icon 0.
+    if os.path.exists(folder):
+        return
+    os.makedirs(folder)
+    shutil.copyfile(map_path, os.path.join(folder, "Buttons.scx"))
+    with open(os.path.join(folder, "project.stardraft"), "w", encoding="utf-8") as f:
+        f.write("[project]\nname: Buttons\nmap: Buttons.scx\noutput: Buttons_EUD.scx\n\n[generated/triggers.eps]\n")
+    trigger = {"kind": "trigger", "name": "Buttons", "conditions": [], "actions": [
+        {"type": "act.btnreplace", "args": {"set": "0", "index": "0", "button": "1,0,4359520,4359520,0,0,0,0"}}]}
+    doc = {"format": "stardraft-triggers", "version": 5, "categories": [
+        {"kind": "category", "id": "definitions", "name": "Definitions", "children": []},
+        {"kind": "category", "id": "map_start", "name": "On map start", "children": [trigger]}]}
+    with open(os.path.join(folder, "triggers.json"), "w", encoding="utf-8") as f:
+        json.dump(doc, f, indent=1)
+
+
+# SHL-142: the wheel over a dropdown that a page paints itself. The briefing's Music (Terran, Zerg, Terran) and the unit of a
+# block; the Display card's grid (32 pixels, then the size after it); Replace a button's Place and Icon, then OK. (That no page
+# leaves a dropdown out: each snapshot checks the ones it paints, kitpaint::dropdownWheelCheck.)
+SCRIPTS["wheelcard"] = """command view.grid
+click 434,78
+wait 200
+wheel 470,236,0,-1
+"""
+SCRIPTS["wheelbutton"] = """click 800,328
+wheel 1100,474,0,-2
+wheel 1100,502,0,-1
+click 1170,652
+"""
+CASES += [("map-wheel-briefing", ["--workspace", "briefing", "--size", "1600x1000", "--briefing", "demo:4", "--wheel", "1500,807,0,-1",
+                                  "--wheel", "1500,807,0,-1", "--wheel", "1500,807,0,1"], "map"),
+          ("map-wheel-display-card", ["--size", "1600x1000", "--script", "{script:wheelcard}"], "map"),
+          ("map-wheel-replace-button", ["--workspace", "triggers", "--size", "1600x1000", "--trig", "1:0", "--trigsel", "0", "--script", "{script:wheelbutton}", "{buttons}"], "map")]
+CHECKS.update({
+    "map-wheel-briefing": lambda o: None if o.rfind("; preview music 1") > o.rfind("; preview music 0") >= 0 else "the wheel did not step the preview's music",
+    "map-wheel-display-card": lambda o: None if re.search(r"overlays: stepped to \S", o) else "the wheel did not step the grid's size",
+    "map-wheel-replace-button": lambda o: None if "act.btnreplace(0,0,3,1," in o else "the wheel did not step the button's place and icon",
+})
+
+
+def write_menu_project(folder, map_path):
+    # A shop whose lines cost gold, a second page with a centered line, and a trigger that opens the shop.
+    if os.path.exists(folder):
+        return
+    os.makedirs(folder)
+    shutil.copyfile(map_path, os.path.join(folder, "Shop.scx"))
+    with open(os.path.join(folder, "project.stardraft"), "w", encoding="utf-8") as f:
+        f.write("[project]\nname: Shop\nmap: Shop.scx\noutput: Shop_EUD.scx\n\n[eudTurbo]\n\n[generated/triggers.eps]\n")
+
+    def block(kind, **values):
+        return {"type": kind, "args": values}
+
+    def line(text, conditions=(), actions=()):
+        return {"kind": "line", "text": [block("act.showtext", text=text, where="line0", to="current")], "conditions": list(conditions), "actions": list(actions)}
+
+    def buy(cost, unit):
+        return ([block("cond.compare", a="gold", cmp=">=", b=str(cost))],
+                [block("act.setvar", mod="Subtract", value=str(cost), var="gold"), block("act.createunit", n="1", unit=str(unit), loc="64", player="CurrentPlayer")])
+
+    def menu(name, lines):
+        return {"kind": "variable", "name": name, "type": "menu", "size": 8, "initial": "", "children": lines}
+
+    hide = block("act.menuhide", to="current")
+    medic = line("Medic: 75 gold  \x05{stock} left", *buy(75, 34))  # (a stock that all players share)
+    medic["conditions"].append(block("cond.compare", a="stock", cmp=">=", b="1"))
+    medic["actions"].append(block("act.setvar", mod="Subtract", value="1", var="stock"))
+    doc = {"format": "stardraft-triggers", "version": 10, "categories": [
+        {"kind": "category", "id": "definitions", "name": "Definitions", "children": [
+            {"kind": "variable", "name": "gold", "type": "perplayer", "size": 8, "initial": "0", "values": ["200"] * 8},
+            menu("shop", [line("\x03Shop: \x04{gold}\x03 gold"), line(""), line("Marine: 50 gold", *buy(50, 0)), medic,
+                          line("More", (), [block("act.menushow", menu="help", to="current")]), line("Close", (), [hide])]),
+            menu("help", [line("\x13\x03Help"), line("\x13Back to the shop", (), [block("act.menushow", menu="shop", to="current")]), line("\x12Close", (), [hide])]),
+            {"kind": "variable", "name": "stock", "type": "number", "size": 8, "initial": "3"}]},
+        {"kind": "category", "id": "map_start", "name": "On map start", "children": [
+            {"kind": "trigger", "name": "Title", "conditions": [block("cond.always")], "actions": [
+                block("act.textfx", **{"text": "\x13\x03Shop wars: \x04{stock} medics left", "where": "line3", "to": "all", "in": "sweep", "ms": "800", "colors": "fire",
+                                       "hold": "still", "s": "4", "out": "fade"}),
+                block("act.textfxhide", where="line3", to="all", out="fade", ms="800")]}]},
+        {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [
+            {"kind": "trigger", "name": "Open the shop with B", "conditions": [block("cond.keydown", player="P1", key="B"), block("cond.menuopen", menu="shop", player="P1")],
+             "actions": [block("act.menushow", menu="shop", to="P1")]}]}]}
     with open(os.path.join(folder, "triggers.json"), "w", encoding="utf-8") as f:
         json.dump(doc, f, indent=1)
 
@@ -10425,7 +10602,8 @@ def check_crig_row(row):
     return lambda output: None if re.search(r"^(?:condition|action) \d+ \(CRIG\): " + re.escape(row) + r"\s*$", output, re.M) else "no row " + row
 
 
-CHECKS.update({"cmbw-crig-wheel": check_crig_row("Set race: [Player 2], [protoss]"),
+CHECKS.update({"cmbw-crig-parts": check_crig_row("Var: [name], [=], [10 * (5 + 1)]"),
+               "cmbw-crig-wheel": check_crig_row("Set race: [Player 2], [protoss]"),
                "cmbw-crig-wheel-number": check_crig_row("Deaths: [Anywhere], [Player 1], [all units], [>= 4], [<= 2s]"),
                "cmbw-crig-operator-kept": check_crig_row("Deaths: [Anywhere], [Player 1], [all units], [<= 1], [<= 1s]")})
 CASES += [("map-select-touched", ["--rect"] + SELECT_EDGES, "map"),
@@ -10701,7 +10879,7 @@ def main():
         if os.path.exists(png):
             os.replace(png, png + ".old")  # (a PNG from an earlier run does not count; never deleted)
         cmd = [a.exe]
-        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{snapmap}", "{protectedmap}", "{koreanmap}", "{timers}", "{errproject}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{effects}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
+        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{snapmap}", "{protectedmap}", "{koreanmap}", "{timers}", "{effects}", "{menus}", "{buttons}", "{errproject}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
         # {newdir}: a new empty folder in --out for each run (a folder is never deleted)
         newdir = tempfile.mkdtemp(prefix=name + "-", dir=a.out) if any("{newdir}" in x for x in args) else ""
         # {kodir}: the same, its name in Korean with spaces (a path that is not ASCII: the save and the open)
@@ -10760,6 +10938,12 @@ def main():
         map2 = os.path.join(a.out, name + "-map2.scx")  # {map2}: a copy of the map with another name
         if any("{map2}" in x for x in args):
             shutil.copyfile(a.map, map2)
+        buttons = os.path.join(a.out, "buttons")
+        if any("{buttons}" in x for x in args):
+            write_once(buttons, lambda: write_button_project(buttons, a.map))
+        menus = os.path.join(a.out, "menus")
+        if any("{menus}" in x for x in args):
+            write_once(menus, lambda: write_menu_project(menus, a.map))
         if any("{timers}" in x for x in args):
             write_once(timers, lambda: write_timer_project(timers, a.map))
         typed = os.path.join(a.out, "typed")
@@ -10935,7 +11119,7 @@ def main():
         paths = dict(map2=map2, snapmap=os.path.join(ROOT, "tools", "tests", "data", "snapshots", "map.scx"), errproject=errproject, brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, xmlmod=xmlmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, protectedmap=protectedmap, koreanmap=koreanmap, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, sheetpng=sheetpng, dotpng=dotpng, wirepng=wirepng, photojpg=photojpg, photopng=photopng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, htmllong=htmllong, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
-                     timers=os.path.join(timers, "project.stardraft"), effects=os.path.join(effects, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), typededit=os.path.join(typededit, "project.stardraft"), typedlocs=os.path.join(typededit, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),
+                     timers=os.path.join(timers, "project.stardraft"), effects=os.path.join(effects, "project.stardraft"), menus=os.path.join(menus, "project.stardraft"), buttons=os.path.join(buttons, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), typededit=os.path.join(typededit, "project.stardraft"), typedlocs=os.path.join(typededit, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),
                      heroes=os.path.join(heroes, "project.stardraft"))
 
         def script(m):  # {script:<name>}: SCRIPTS[name] with the paths, as a file in --out

@@ -138,6 +138,8 @@
 #include "stardraft/game_time.h"
 #include "stardraft/passages.h"
 #include "stardraft/ramps.h"
+#include "stardraft/trigger_menus.h"    // (views_text_menu.inc: the message lines' places)
+#include "stardraft/trigger_text_fx.h"  // (views_triggers_pane.inc: a text with an effect)
 #include "stardraft/triggers.h"
 #include "stardraft/new_map.h"  // (core/map_layers.inc: the scratch map of the layers' terrain)
 

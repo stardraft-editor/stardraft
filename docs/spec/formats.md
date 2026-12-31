@@ -404,7 +404,7 @@ then a format may change in one commit, and the files of alpha builds may stop w
 | File | What it has | Its version | A file of a newer version |
 | --- | --- | --- | --- |
 | `project.stardraft` | the project (FMT-68) | `format` in `[project]`; none: 1 | does not open |
-| `triggers.json` | the EUD triggers | `version`, 9 | opens; edits are not saved (PRJ-128) |
+| `triggers.json` | the EUD triggers | `version`, 11 | opens; edits are not saved (PRJ-128) |
 | `dat/strings.json`, `requirements.json`, `buttons.json`, `unit_display.json` | the Data workspace's edits | `version`, 1 | is not read and not written |
 | `media.json` | music tracks and dot images | `version`, 1 | is not read and not written |
 | `aiscripts.json` (project, mod, Cosmonarchy map) | the blocks of the AI scripts | `version`, 1 | is not read and not written |

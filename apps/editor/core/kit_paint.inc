@@ -92,10 +92,31 @@ inline void drawNumberArrows(draw::Canvas& c, draw::Rect vb, bool hotBox, bool u
     drawGlyph(c, down, UiIcon::ChevronDown, downHot ? kText : kDim, 7);
 }
 
+// The dropdowns that the view that paints now has painted, for the check that the wheel steps each of them (SHL-142): in a
+// snapshot, a dropdown with no View::wheelTarget is an error in its output (dropdownWheelCheck). None is left out: a new
+// page that forgets the wheel fails its snapshot.
+inline std::vector<draw::Rect>& dropdownFaces() {
+    static std::vector<draw::Rect> faces;
+    return faces;
+}
+inline void noteDropdownFace(draw::Rect r) {
+    if (draw::View::painted) dropdownFaces().push_back(r);
+}
+inline void dropdownWheelCheck(draw::View& v) {
+    static std::set<std::string> said;  // (a line for each one, not for each paint)
+    for (const draw::Rect& r : std::exchange(dropdownFaces(), {})) {
+        const draw::Point mid{(r.left + r.right) / 2, (r.top + r.bottom) / 2};
+        if (r.empty() || !v.wheelTarget(mid).empty()) continue;
+        const std::string line = narrow(v.feedbackName(mid)) + " at " + std::to_string(mid.x) + "," + std::to_string(mid.y);
+        if (said.insert(line).second) std::printf("dropdown: the wheel does not step \"%s\" (WRONG)\n", line.c_str());
+    }
+}
+
 // A dropdown's face: icon, name, the number on the right, the chevron. Changed, read-only and hot take their own field
 // states. `number` < 0: none.
 inline void drawPickFace(draw::Canvas& c, draw::Rect r, const std::wstring& text, bool changed, bool over, draw::Image icon = {}, int number = -1,
                      bool enabled = true) {
+    if (enabled) noteDropdownFace(r);
     drawFieldBox(c, r, !enabled ? Field::ReadOnly : changed ? Field::Changed : over ? Field::Hot : Field::Normal);
     int tx = r.left + scale(8);
     if (icon) {
@@ -236,6 +257,7 @@ inline void drawBox(draw::Canvas& c, draw::Rect r, draw::Color fill, draw::Color
 // A dropdown's face whose text has a color of its own (dim: a value from somewhere else; red: a wrong one). `pic`: the
 // width that the caller's picture takes before the text.
 inline void drawChoiceFace(draw::Canvas& c, draw::Rect r, const std::wstring& text, draw::Color color, bool over, bool bad = false, int pic = 0) {
+    noteDropdownFace(r);
     drawFieldBox(c, r, over ? Field::Hot : Field::Normal);
     if (bad) drawBox(c, r, draw::kNone, kBad);
     c.text({r.left + scale(8) + pic, r.top, r.right - scale(22), r.bottom}, text, color, draw::kMiddle | draw::kEllipsis);

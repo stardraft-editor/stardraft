@@ -9,6 +9,8 @@
 #include "stardraft/game_time.h"
 #include "stardraft/media.h"
 #include "stardraft/msqc.h"
+#include "stardraft/trigger_menus.h"
+#include "stardraft/trigger_text_fx.h"
 #include "stardraft/trigger_timers.h"
 #include "triggers_parts.h"
 
@@ -113,6 +115,7 @@ struct Gen {
     int unitLoops = 0;    // For each unit depth
     bool effects = false; // the map has effects: the unit loops pass over the units that make and move them
     int playerLoops = 0;  // For each player depth
+    int playerBase = 0;   // the depth outside the loops: 1 in a text menu's line (the current player is the one who sees it)
     // Own blocks. In one, "the current player" is the player of the block that uses it: the use asks for For each player.
     bool inDefinition = false;
     std::set<const TriggerNode*> cpDefs;
@@ -252,6 +255,9 @@ struct Gen {
     // text, and the texts that a number is read after (and which number). Each one's number: msqc_Chat<n>, msqc_ChatNum<n>.
     std::map<std::pair<int, std::string>, int> chatTests;
     std::map<std::pair<std::string, std::string>, int> chatNumbers;
+    int fxRoom = 0;                            // the bytes of the longest text with an effect
+    bool textFx = false;                       // a text with an effect (trigger_text_fx.h): a text on a line stops it
+    bool menuBlocks = false;                   // a block of the text menus (trigger_menus.h)
     bool music = false;                        // Play music: the music's player in afterTriggerExec
     bool musicTracks = false;                  // Play music track and the others: generated/sdmusic.eps (media.h)
     bool dotImages = false;                    // Draw dot image: generated/sddots.eps
@@ -995,6 +1001,7 @@ struct Gen {
             return code;
         };
         if (type == "Flag" || type == "FlagTarget") return var.kind == TriggerVariable::Kind::Flag ? code : wrong("flag");
+        if (type == "MenuTarget") return var.kind == TriggerVariable::Kind::Menu ? code : wrong("text menu");
         if (type == "TimerTarget") return var.kind == TriggerVariable::Kind::Timer ? code : wrong("timer");
         if (type == "EffectTarget") return var.kind == TriggerVariable::Kind::Effect ? code : wrong("effect");
         if (type == "UnitTarget") {
@@ -1132,6 +1139,12 @@ struct Gen {
         if (d->own) {
             const std::string call = ownCall(c, *d);
             return call.empty() ? "Never()" : "(" + call + " != 0)";
+        }
+        if (d->id == "cond.menuopen") {
+            const int n = menuNumber(c, *d);
+            menuBlocks = true;
+            const std::string player = playerNumber(c, d->param("player"), raw(c, *d, "player"));
+            return n ? "(sd_menuOpen[" + player + "] == " + std::to_string(n) + ")" : "Never()";
         }
         if (d->id == "cond.timer") {
             const std::string place = timerPlace(c, *d), state = arg(c, *d, "state");
@@ -1358,6 +1371,52 @@ struct Gen {
         if (player == "CurrentPlayer" || player == "getcurpl()") return out;
         const std::string v = "cpTo" + std::to_string(++toPlayerBlocks);
         return "{\n    const " + v + " = getcurpl();\n    setcurpl(" + player + ");\n" + indentLines(out, "    ") + "    setcurpl(" + v + ");\n}\n";
+    }
+    // A text with values, as eudplib's format text and its values (", a, b"). `before`: the lines that it needs first.
+    void formatText(const TriggerCall& c, const TriggerDef& d, std::string& fmt, std::string& values, std::string& before) {
+        const auto* gameValues = c.textValues();
+        for (const auto& p : triggerTextParts(raw(c, d, "text"))) {
+            if (p.kind == TriggerTextPart::Kind::Words) {
+                for (char ch : p.text) fmt += ch == '{' ? "{{" : ch == '}' ? "}}" : std::string(1, ch);
+                continue;
+            }
+            // A text variable shows its text: {:t} with its place (the format typed with it does not matter).
+            const auto tv = p.kind == TriggerTextPart::Kind::Expression ? vars.find(p.text) : vars.end();
+            const bool textVar = tv != vars.end() && tv->second->variable.kind == TriggerVariable::Kind::Text;
+            if (p.format == "m") {  // a timer's time left as minutes and seconds: three numbers
+                const TriggerExprResult r = gx(p.text);
+                if (p.kind != TriggerTextPart::Kind::Expression || (r.ok && !triggerTimerAlone(p.text, vars)))
+                    issue(TriggerIssue::Level::Error, &c, d.param("text"), "Minutes and seconds works only with a timer");
+                else if (!r.ok) issue(TriggerIssue::Level::Error, &c, d.param("text"), "{" + p.text + "}: " + r.error);
+                else {
+                    const std::string kept = "tc" + std::to_string(++timerValues);
+                    before += "const " + kept + " = sd_timerClock" + r.code.substr(std::string("sd_timerLeft").size()) + ";\n";
+                    fmt += "{}:{}{}", values += ", " + kept + "[0], " + kept + "[1], " + kept + "[2]";
+                }
+                continue;
+            }
+            fmt += textVar ? "{:t}" : p.format.empty() ? "{}" : "{:" + p.format + "}";
+            if (p.kind == TriggerTextPart::Kind::Expression) {
+                const TriggerExprResult r = gx(p.text);
+                if (!r.ok) issue(TriggerIssue::Level::Error, &c, d.param("text"), "{" + p.text + "}: " + r.error);
+                values += ", " + (r.ok ? r.code : std::string("0"));
+            } else if (gameValues && p.value >= 0 && p.value < int(gameValues->size())) {
+                values += ", " + valueBlock((*gameValues)[size_t(p.value)]);
+            } else {
+                issue(TriggerIssue::Level::Error, &c, d.param("text"), "A value in the text is missing. Insert it again.");
+                values += ", 0";
+            }
+        }
+    }
+    // A text menu's number in the code (from 1, in the tree's order); 0 when the block has none (an error).
+    std::map<const TriggerNode*, int> menuNumbers;
+    int menuNumber(const TriggerCall& c, const TriggerDef& d) {
+        const std::string name = raw(c, d, "menu");
+        if (name.empty()) return issue(TriggerIssue::Level::Error, &c, d.param("menu"), "Select a text menu"), 0;
+        target(c, d.param("menu"), "MenuTarget", name);  // (its check)
+        const auto it = vars.find(name);
+        const auto n = it == vars.end() ? menuNumbers.end() : menuNumbers.find(it->second);
+        return n == menuNumbers.end() ? 0 : n->second;
     }
     std::string actionBody(const TriggerCall& c) {
         const TriggerDef* d = TriggerDef::find(c.def);
@@ -1614,46 +1673,52 @@ struct Gen {
             helpers.insert("refresh");
             return "sd_refreshButtons();" + tag + "\n";
         }
+        // On the computers of the players who see the text: 1.
+        const std::string fxHere = all ? "1" : "sd_fxHere()";
+        if (id == "act.textfx" || id == "act.textfxhide") {
+            const auto frames = [&](const char* name, int unit) {  // (a number: its frames; a variable or a calculation: in the game)
+                const std::string a = arg(c, *d, name);
+                if (!a.empty() && a.size() < 7 && a.find_first_not_of("0123456789") == std::string::npos) return std::to_string((std::atoi(a.c_str()) * unit + 21) / 42);
+                return "(" + a + ")" + (unit == 1 ? "" : " * " + std::to_string(unit)) + " / 42";
+            };
+            const auto choice = [&](const char* name, int n) {
+                if (n < 0) issue(TriggerIssue::Level::Error, &c, d->param(name), "Select one of the choices");
+                return std::to_string(std::max(0, n));
+            };
+            const std::string where = raw(c, *d, "where");
+            const bool line = where.rfind("line", 0) == 0 && where.size() > 4;
+            if (!line) issue(TriggerIssue::Level::Error, &c, d->param("where"), "Select one of the 11 message lines");
+            const std::string at = fxHere + ", " + (line ? where.substr(4) : "0") + ", ", out = choice("out", textFxOut(raw(c, *d, "out")));
+            if (id == "act.textfxhide") return "sd_fxHide(" + at + out + ", " + frames("ms", 1) + ");" + tag + "\n";
+            std::string fmt, values, before;
+            formatText(c, *d, fmt, values, before);
+            int room = 16;  // (eudplib writes each part in whole groups of 4 bytes; a text variable has 4 for each of its letters)
+            for (const auto& p : triggerTextParts(raw(c, *d, "text"))) {
+                const auto tv = p.kind == TriggerTextPart::Kind::Expression ? vars.find(p.text) : vars.end();
+                room += p.kind == TriggerTextPart::Kind::Words ? 2 * int(p.text.size()) + 8
+                        : tv != vars.end() && tv->second->variable.kind == TriggerVariable::Kind::Text ? 4 * std::clamp(tv->second->variable.size, 1, TriggerVariable::kTextRoomMax) + 8
+                        : p.format == "s" || p.format == "t" ? 1024 : 64;
+            }
+            fxRoom = std::max(fxRoom, room);
+            // (every computer makes the text: a value in it that changes the game, as a random number, does so on all of them)
+            return before + "sprintf(sd_fxNew, " + quote(fmt) + values + ");" + tag + "\nsd_fxShow(" + at + choice("in", textFxIn(raw(c, *d, "in"))) + ", " +
+                   choice("hold", textFxHold(raw(c, *d, "hold"))) + ", " + out + ", " + choice("colors", textFxColors(raw(c, *d, "colors"))) + ", " + frames("ms", 1) + ", " + frames("s", 1000) + ");\n";
+        }
+        if (id == "act.menushow" || id == "act.menuhide") {
+            const bool show = id == "act.menushow";
+            const int n = show ? menuNumber(c, *d) : 0;
+            if (show && !n) return "";
+            if (raw(c, *d, "to") == "current" && noCurrentPlayer())
+                issue(TriggerIssue::Level::Warning, &c, d->param("to"), "\"the current player\" has a value only in For each player");
+            menuBlocks = true;
+            const std::string call = "sd_menuShow(";
+            if (all) return "for (var plMenu = 0; plMenu < 8; plMenu++) " + call + "plMenu, " + std::to_string(n) + ");" + tag + "\n";
+            return call + "getcurpl(), " + std::to_string(n) + ");" + tag + "\n";
+        }
         if (id == "act.clearmessages") {  // a text that shows nothing on each of the 11 message lines (not the center line)
             helpers.insert("clearmsg");
-            return std::string(all ? "sd_clearMessagesAll();" : "sd_clearMessages();") + tag + "\n";
+            return (textFx ? "sd_fxStopAll(" + fxHere + ");\n" : std::string()) + std::string(all ? "sd_clearMessagesAll();" : "sd_clearMessages();") + tag + "\n";
         }
-        // A text with values, as eudplib's format text and its values (", a, b"). `before`: the lines that it needs first.
-        auto formatText = [&](std::string& fmt, std::string& values, std::string& before) {
-            const auto* gameValues = c.textValues();
-            for (const auto& p : triggerTextParts(raw(c, *d, "text"))) {
-                if (p.kind == TriggerTextPart::Kind::Words) {
-                    for (char ch : p.text) fmt += ch == '{' ? "{{" : ch == '}' ? "}}" : std::string(1, ch);
-                    continue;
-                }
-                // A text variable shows its text: {:t} with its place (the format typed with it does not matter).
-                const auto tv = p.kind == TriggerTextPart::Kind::Expression ? vars.find(p.text) : vars.end();
-                const bool textVar = tv != vars.end() && tv->second->variable.kind == TriggerVariable::Kind::Text;
-                if (p.format == "m") {  // a timer's time left as minutes and seconds: three numbers
-                    const TriggerExprResult r = gx(p.text);
-                    if (p.kind != TriggerTextPart::Kind::Expression || (r.ok && !triggerTimerAlone(p.text, vars)))
-                        issue(TriggerIssue::Level::Error, &c, d->param("text"), "Minutes and seconds works only with a timer");
-                    else if (!r.ok) issue(TriggerIssue::Level::Error, &c, d->param("text"), "{" + p.text + "}: " + r.error);
-                    else {
-                        const std::string kept = "tc" + std::to_string(++timerValues);
-                        before += "const " + kept + " = sd_timerClock" + r.code.substr(std::string("sd_timerLeft").size()) + ";\n";
-                        fmt += "{}:{}{}", values += ", " + kept + "[0], " + kept + "[1], " + kept + "[2]";
-                    }
-                    continue;
-                }
-                fmt += textVar ? "{:t}" : p.format.empty() ? "{}" : "{:" + p.format + "}";
-                if (p.kind == TriggerTextPart::Kind::Expression) {
-                    const TriggerExprResult r = gx(p.text);
-                    if (!r.ok) issue(TriggerIssue::Level::Error, &c, d->param("text"), "{" + p.text + "}: " + r.error);
-                    values += ", " + (r.ok ? r.code : std::string("0"));
-                } else if (gameValues && p.value >= 0 && p.value < int(gameValues->size())) {
-                    values += ", " + valueBlock((*gameValues)[size_t(p.value)]);
-                } else {
-                    issue(TriggerIssue::Level::Error, &c, d->param("text"), "A value in the text is missing. Insert it again.");
-                    values += ", 0";
-                }
-            }
-        };
         // A text variable that a block changes (each player has their own text: the block changes the current player's).
         auto textVar = [&](const char* param) -> std::string {
             const std::string name = raw(c, *d, param);
@@ -1668,7 +1733,7 @@ struct Gen {
             const std::string v = textVar("var");
             if (v.empty()) return "";
             std::string fmt, values, before;
-            formatText(fmt, values, before);
+            formatText(c, *d, fmt, values, before);
             // The letters that the block always writes (its words, and 1 for each number): more than the variable's
             // maximum length writes past its buffer in the game.
             size_t letters = 0;
@@ -1712,7 +1777,7 @@ struct Gen {
         }
         if (id == "act.settbl" || id == "act.unitname") {  // a text of the game (stat_txt.tbl) written again, on every computer or in one language
             std::string fmt, values, before;
-            formatText(fmt, values, before);
+            formatText(c, *d, fmt, values, before);
             // A unit type's name is the text with the unit type's number + 1.
             const std::string s = id == "act.unitname" ? arg(c, *d, "unit") + " + 1" : arg(c, *d, "string"), lang = raw(c, *d, "lang");
             if (id == "act.settbl" && isNumber(s) && std::atoi(s.c_str()) < 1) issue(TriggerIssue::Level::Error, &c, d->param("string"), "Select a text of the game");
@@ -1808,10 +1873,10 @@ struct Gen {
         }
         if (id == "act.showtext") {
             std::string fmt, values, before;
-            formatText(fmt, values, before);
+            formatText(c, *d, fmt, values, before);
             const std::string where = raw(c, *d, "where");
             if (where.rfind("line", 0) == 0)
-                return before + (all ? "printAllAt(" : "printAt(") + where.substr(4) + ", " + shown(quote(fmt)) + values + ");" + tag + "\n";
+                return before + (textFx ? "sd_fxStop(" + fxHere + ", " + where.substr(4) + ");\n" : std::string()) + (all ? "printAllAt(" : "printAt(") + where.substr(4) + ", " + shown(quote(fmt)) + values + ");" + tag + "\n";
             if (where == "middle") return before + (all ? "eprintAll(" : "eprintf(") + quote(fmt) + values + ");" + tag + "\n";
             if (all && values.empty()) {  // printAll with no values shows the text as it is (not as a format): braces are single
                 std::string plain;
@@ -2167,7 +2232,7 @@ struct Gen {
                                                                                                 : nullptr;
             if (wrong) return issue(TriggerIssue::Level::Error, &c, -1, wrong), std::string();
             const std::string result = id != "act.stop" ? " " + arg(c, *d, "value") : kind == TriggerNode::Own::Action ? "" : " 0";
-            const std::string back = playerLoops ? "setcurpl(cp1);  // (as it was before For each player)\n" : "";
+            const std::string back = playerLoops > playerBase ? "setcurpl(cp" + std::to_string(playerBase + 1) + ");  // (as it was before For each player)\n" : "";
             if (id != "act.return" || back.empty()) return back + "return" + result + ";" + tag + "\n";
             // (the value first: it can be about the player of the loop)
             return "{\n    var sd_result =" + result + ";\n    " + back + "    return sd_result;" + tag + "\n}\n";

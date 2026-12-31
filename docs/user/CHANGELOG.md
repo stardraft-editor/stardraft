@@ -7,6 +7,8 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 ### Triggers and briefings
 
 - Triggers: make your own effects from the images of the game. In Assets, open Effects and click New effect. Blend images in layers, give each one a color, a place and a movement, and see the result as it plays, in HD or SD. The new actions Show an effect, Move an effect and Hide an effect use it in the game. Effects need EUD Turbo. A layer can repeat in a pattern: a ring, a cross, a fan, a spiral or a trail (right-click the layer). An effect can have sounds, and Show an effect in a direction turns it, for example the way that the hero looks.
+- EUD triggers: text menus. In Definitions, make a menu of up to 11 lines, and type and color the lines on a picture of the game screen. Each line has its own actions, and they run when a player clicks the line with the mouse. A line can also have conditions: while they are false, the line is gray and a click does nothing. Lines can use variables that all players share, such as a stock, and each player's own, such as their gold. New blocks: Show a text menu, Hide the text menu, Text menu is open. The project needs EUD Turbo.
+- EUD triggers: texts with an effect. Show text with an effect makes a text fade in, fade in from the left or type itself letter by letter. The text can shine or pulse while it shows, and then it goes with an effect too. One block does all of it, for a title, a boss warning or a story. The selected block plays the effect. Hide text with an effect takes the text away earlier.
 - Briefing: a sound of Play sound or Transmission has a play button, as in triggers.
 - Briefing: the times below a long timeline no longer cover each other. A last text that stays for hours no longer makes the other blocks too small to see.
 - Triggers: the warning icon of a condition or an action no longer covers its text.
@@ -22,6 +24,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 - Water and lava move as in the game, in SD, HD2, HD and Carbot. View > Graphics > Animate water and lava turns this off. Exported pictures stay still.
 - HD graphics: buildings such as the Hatchery, Spire and Queen's Nest no longer jump up and down by a few pixels while they animate. Other animated units and effects are steadier too.
+- Drag a location, a unit or a selection box to the edge of the map view, and the map scrolls while you hold the mouse there.
 - A Refinery on the map shows as the finished building. Before, it looked half built.
 - Overlays are more see-through: the default transparency is now 80%, not 60%. If you set your own, it stays the same.
 - Overlay colors (Program options > Overlays) can be Clear. For example, show only the tiles where buildings cannot go.
@@ -44,6 +47,9 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 - Data, in a mod: right-click an entry that you added and select Remove entry. Only the last entry of a list can go, and only when nothing in the mod uses it.
 - Isometric brush: the ground between two terrains now has complete edges, for example the Dirt between Asphalt and Snow. Before, the edges were cut off, black, or had pieces of another terrain's cliffs. Paint there again to correct a map that has them.
+- Trigger commands: change each part of a calculation on its own, for example `10%`, `*` and `[unit_max_health]`. The + button adds a number, a variable or a game value.
+- Trigger commands: a text that you type without quotes gets them.
+- Trigger commands: more mistakes are marked, for example a calculation after `print` or `wait`, `{:.1f}` for a text, and a division by 0.
 - Mod terrain mapper: New terrain can use each template on each Border.
 - Mod terrain mapper: in Ash World, the High Dirt template has the 8 rects for a cliff beside Magma.
 
@@ -57,6 +63,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Korean text of older maps shows correctly in map titles, unit names, locations, triggers and briefings. Before, it showed as unreadable letters.
 - Code and names in text boxes show as they are when the program is not in English. Before, words such as "if" and "Subtract" in the code pane were translated.
 - More of the program is translated: Change selection, the Edges tool and several tooltips and messages were in English in the other languages.
+- The mouse wheel changes every dropdown that you rest the mouse on. Before, it did nothing on the Briefing page, in the Display card, in Replace a button, on a mod's Language and in New unit.
 - Help: how to install StarDraft 2 on Windows, macOS and Linux.
 
 ### Feedback

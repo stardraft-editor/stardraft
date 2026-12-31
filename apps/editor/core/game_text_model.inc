@@ -277,4 +277,5 @@ struct GameTextSpec {
     // A text with values (the trigger text pop-out, core/views_value_pop.inc): a value ({gold}, {#1}) is a chip, braces in
     // words are doubled ("{{"), a player's color ({P2:c}) colors what follows, and a swatch gives a player's color.
     bool values = false;
+    bool raw = true;  // Preview | Raw
 };

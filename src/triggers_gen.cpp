@@ -628,7 +628,41 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     std::vector<EffectDecl> effects;
     // Variables (Definitions), in tree order.
     std::string decls, constDecls;
-    std::vector<const TriggerNode*> timerNodes, effectNodes;
+    std::vector<const TriggerNode*> timerNodes, menuNodes, effectNodes;
+    const auto menuShown = [&](const std::string& name) {  // (epScript shows no menu: it has no name for one)
+        bool shown = false;
+        std::function<void(const TriggerNode&)> in = [&](const TriggerNode& n) {
+            if (!n.enabled) return;
+            for (const auto& ch : n.children) in(ch);
+            if (n.kind != TriggerNode::Kind::Trigger) return;
+            eachCall(const_cast<TriggerNode&>(n), [&](TriggerCall& c) {  // (only looked at)
+                shown |= c.enabled && c.def == "act.menushow" && Gen::raw(c, *TriggerDef::find(c.def), "menu") == name;
+            });
+        };
+        for (const auto& r : roots) in(r);
+        return shown;
+    };
+    const TriggerCall* firstFx = nullptr;
+    const TriggerNode* firstFxNode = nullptr;
+    {
+        std::function<void(const TriggerNode&)> in = [&](const TriggerNode& n) {
+            if (!n.enabled) return;
+            for (const auto& ch : n.children) in(ch);
+            if ((n.kind != TriggerNode::Kind::Trigger && !n.isLine()) || firstFx) return;
+            std::function<void(const std::vector<TriggerCall>&)> inList = [&](const std::vector<TriggerCall>& list) {  // (a block that is off has no code, nor what it holds)
+                for (const TriggerCall& c : list) {
+                    if (!c.enabled) continue;
+                    if (!firstFx && (c.def == "act.textfx" || c.def == "act.textfxhide")) firstFx = &c, firstFxNode = &n;
+                    for (const auto& l : c.lists) inList(l);
+                }
+            };
+            inList(n.actions);
+        };
+        for (const auto& r : roots) in(r);
+        g.textFx = firstFx != nullptr;
+        if (firstFx && !options.turbo)
+            issues.push_back({TriggerIssue::Level::Error, firstFxNode, firstFx, -1, "A text with an effect needs EUD Turbo. Turn it on in the project settings"});
+    }
     std::string textStarts;  // the text variables' default texts, set at the start for every player
     std::set<std::string> seen;
     std::function<void(const TriggerNode&)> declare = [&](const TriggerNode& n) {
@@ -649,6 +683,13 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                 if (!t.atStart && !timerStarted(n.name))
                     issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, "No trigger starts " + n.name + ". Add the action Start, or set Starts to at map start"});
                 timers.push_back(t), timerNodes.push_back(&n);
+                return;
+            }
+            if (n.isMenu()) {  // (its code: after the triggers' functions, which its lines can use)
+                g.menuNumbers[&n] = int(menuNodes.size()) + 1;
+                menuNodes.push_back(&n);
+                if (!options.turbo) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, n.name + " needs EUD Turbo. Turn it on in the project settings"});
+                if (!menuShown(n.name)) issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, "No trigger shows " + n.name + ". Add the action Show a text menu"});
                 return;
             }
             if (n.variable.kind == TriggerVariable::Kind::Effect) {  // (with the others: trigger_effects.h)
@@ -761,8 +802,9 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                 textStarts += "    " + code + ".insert(0, " + quote(n.variable.initial) + ");\n    " + code + ".append(\"\");\n";
                 break;
             }
-            case TriggerVariable::Kind::Effect:
-            case TriggerVariable::Kind::Timer: break;  // (above)
+            case TriggerVariable::Kind::Timer:
+            case TriggerVariable::Kind::Menu:
+            case TriggerVariable::Kind::Effect: break;  // (above)
             case TriggerVariable::Kind::UnitGroup: {  // how many, then each unit's address and its slot's generation
                 const int room = std::clamp(n.variable.size, 1, 1700);
                 decls += "const " + code + " = EUDArray(" + std::to_string(1 + 2 * room) + ");  // " + n.name + " (unit group, room for " + std::to_string(room) +
@@ -811,7 +853,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             if (n.enabled) g.fnOf[&n] = cat == 0 && Gen::hasFixed(n) ? "" : functionName(n.name, cat > 0 ? "t_" : ownPrefix(n));  // ("": copyOf names each copy)
             return;
         }
-        if (n.kind == TriggerNode::Kind::Folder && !n.enabled) return;
+        if ((n.kind == TriggerNode::Kind::Folder && !n.enabled) || n.kind == TriggerNode::Kind::Variable) return;
         for (const auto& c : n.children) name(c, cat);
     };
     for (size_t i = 0; i < roots.size() && i < 3; ++i) name(roots[i], int(i));
@@ -871,7 +913,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             if (cat > 0) calls[cat] += "    " + g.nodeMark(n) + fn + "();\n";  // Definitions' blocks run only where they are used
             return;
         }
-        if (n.kind == TriggerNode::Kind::Folder && !n.enabled) return;
+        if ((n.kind == TriggerNode::Kind::Folder && !n.enabled) || n.kind == TriggerNode::Kind::Variable) return;
         const std::string inner = n.kind == TriggerNode::Kind::Folder ? where + n.name + " / " : where;
         for (const auto& c : n.children) walk(c, cat, inner);
     };
@@ -881,7 +923,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     std::set<const TriggerNode*> done;
     std::function<void(const TriggerNode&, const std::string&)> places = [&](const TriggerNode& n, const std::string& where) {
         if (n.kind == TriggerNode::Kind::Trigger) whereOf[&n] = where;
-        else if (n.kind == TriggerNode::Kind::Category || n.enabled)
+        else if (n.kind == TriggerNode::Kind::Category || (n.kind == TriggerNode::Kind::Folder && n.enabled))
             for (const auto& c : n.children) places(c, n.kind == TriggerNode::Kind::Folder ? where + n.name + " / " : where);
     };
     if (!roots.empty()) places(roots[0], roots[0].name + " / ");
@@ -929,10 +971,50 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         if (!Gen::hasFixed(n)) define(n);
     });
     for (size_t i = 1; i < roots.size() && i < 3; ++i) defineUsed(roots[i]);
+    for (const TriggerNode* m : menuNodes) useOwn(*m);
     eachDefinition(*this, [&](const TriggerNode& n) {  // (one that no trigger uses: checked with its default values)
         if (Gen::hasFixed(n) && !g.copies.count(&n) && whereOf.count(&n)) define(copyOf(n, {}));
     });
     for (size_t i = 1; i < roots.size() && i < 3; ++i) walk(roots[i], int(i), roots[i].name + " / ");
+    // The text menus: each line's text, its conditions, and a function with its actions, for the player that sees it.
+    std::vector<MenuDecl> menus;
+    for (const TriggerNode* m : menuNodes) {
+        MenuDecl menu;
+        menu.name = m->name, menu.function = functionName(m->name, "menu_"), menu.comment = g.nodeMark(*m);
+        std::istringstream comment(m->comment);
+        for (std::string line; std::getline(comment, line);) menu.comment += "// " + line + "\n";
+        g.atMapStart = g.inMapStart = false;
+        bool clicks = false;
+        for (const TriggerNode& n : m->children) {
+            MenuLine l;
+            const TriggerDef* d = n.line.empty() ? nullptr : TriggerDef::find(n.line[0].def);
+            if (n.enabled && d) {
+                g.trigger = &n;
+                g.counters = g.unitLoops = 0;
+                g.paramList.clear(), g.paramNames.clear();  // (those of the own block before)
+                g.playerLoops = g.playerBase = 1;  // (the current player is the one that sees the menu)
+                g.formatText(n.line[0], *d, l.format, l.values, l.before);
+                l.span = menuSpan(n.lineText());
+                const std::string acts = g.actions(n.actions);
+                if (!acts.empty()) {
+                    clicks = true;
+                    std::string cond = g.conditions(n.conditions, "&&");
+                    if (!g.asPlayerFns.empty()) functions += "// Conditions checked as another player\n" + std::exchange(g.asPlayerFns, {}) + "\n";
+                    if (stripMarks(cond) != "Always()") l.condition = cond;
+                    l.action = functionName(n.shownName(), menu.function + "_");
+                    functions += g.nodeMark(n) + "// " + m->name + ": a click on " + n.shownName() + "\nfunction " + l.action + "() {\n" + indentLines(acts, "    ") + "}\n\n";
+                    if (l.format.empty()) issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, "The line has no text, so no player can click it"});
+                }
+                g.playerLoops = g.playerBase = 0;
+            }
+            menu.lines.push_back(std::move(l));
+        }
+        if (!clicks) issues.push_back({TriggerIssue::Level::Warning, m, nullptr, -1, "No line of " + m->name + " has an action. A click does nothing"});
+        menus.push_back(std::move(menu));
+    }
+    if (!menus.empty()) g.menuBlocks = true;
+    const MenuCode menuParts = g.menuBlocks ? menuCode(menus) : MenuCode{};
+    if (g.menuBlocks) g.helpers.insert("clearmsg");
     // An own block that uses itself (directly or through others) never ends. Unused own blocks.
     std::set<const TriggerNode*> runTargets;
     for (const auto& [from, to] : g.runs) runTargets.insert(to.begin(), to.end());
@@ -1038,9 +1120,11 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     if (!constDecls.empty()) out += "// Constants\n" + constDecls + "\n";
     if (!decls.empty()) out += "// Variables\n" + decls + "\n";
     if (!timer.declarations.empty()) out += timer.declarations + "\n";
+    if (g.textFx) out += textFxDeclarations(g.fxRoom) + "\n";
+    if (!menuParts.declarations.empty()) out += menuParts.declarations + "\n";
     if (!effect.declarations.empty()) out += effect.declarations + "\n";
     // Keys and mouse buttons the triggers read: euddraft's MSQC plugin fills these (Build writes its [MSQC] lines).
-    if (const std::string inputs = msqcDeclarations(stripMarks(functions + calls[1] + calls[2])); !inputs.empty())
+    if (const std::string inputs = msqcDeclarations(stripMarks(functions + menuParts.functions + calls[1] + calls[2])); !inputs.empty())
         out += "// Keyboard and mouse (sent to every player by euddraft's MSQC plugin; msqc_Here: this computer only)\n" + inputs + "\n";
     if (!pickedDecls.empty() || !g.globals.empty()) out += "// Units picked on the map, timers\n" + pickedDecls + g.globals + "\n";
     // The chat blocks. euddraft's chatEvent plugin gives the place of a new chat line of this computer's own player (each
@@ -1094,6 +1178,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         }
         out += "\n";
     }
+    functions += menuParts.functions;
     out += functions;
     out += "function onPluginStart() {\n";
     if (g.helpers.count("buttons")) {  // (a set that a variable names can be any: room for 32 of those)
@@ -1117,7 +1202,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     out += std::string(g.musicTracks ? "    sd_music.sd_musicLoad();\n" : "") + unitStarts + timer.starts + calls[1] + "}\n\n";
     const bool mouse = (functions + calls[1] + calls[2]).find("msqc_Mouse") != std::string::npos;
     out += "function afterTriggerExec() {\n" + std::string(mouse ? "    msqc_keepMouse();\n" : "") + chatCycle + g.perCycle +
-           (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + timer.cycle + calls[2] + effect.cycle + "}\n";
+           (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + timer.cycle + calls[2] + (g.textFx ? textFxCycle() : "") + menuParts.cycle + effect.cycle + "}\n";
     if (!g.copies.empty()) {
         mergeCopyIssues(g);
         for (auto& m : g.marks) {

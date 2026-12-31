@@ -140,6 +140,14 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   `==` and `!=`, a `format` whose text needs more values than it has, and a
   percent alone as hit points, shields or energy (`= 100%` is 1 point; it was a share of the maximum before).
   An operator that is picked for a quota (`>= 3`) stays when Esc closes the number after it. Test: `cmbw-crig-operator-kept`.
+- MOD-140: In a command's details, a calculation (the value of `var`, `bank_link_var` and `campaign_link_var`, the values of `format`, the final value of the unit commands
+  of MOD-126) is a chip for each operand, operator and comparison, with its parentheses as text (`crigParts`). An operand's list has the values of the game,
+  the variables, a typed value, "add in parentheses" (`($n + 1)`) and Remove (its operator goes too, and the parentheses that have only it); the button after the last chip adds an operand. An operand that is a
+  calculation itself gets parentheses. A long calculation takes more lines, as many as the width of the details needs (`crigPartLines`); the add button is always there. `random`, a time, and a value that is no calculation stay one chip. A typed text without quotes
+  gets them (`crigTypedValue`): in a calculation when the game cannot read it as a value, in a text when it has more than one word.
+  Marked too (from the code of the mod's 0.12.0-dev.1): a `{:...}` of a `format` that does not fit its value (a number has only `f` and `.2f`, a text a width, a side and a precision), a division by 0, a number of
+  2147483648 or more, a calculation or a value of the game in a value that takes none, also after it (`print "a" + $n`, `wait $n * 2`: the game reads only the first part), an operation with no value,
+  a variable or timer name with an operator and a value in it (`var x=5`), and a whole number with a minus (`random -5 5`: the game skips the sign, but not that of a variable). Test: `cmbw_test --crigs`, `cmbw-crig-parts`.
 - MOD-47: Before a save of a Cosmonarchy map, the lines that the game skips ask "Save anyway" or "Cancel". The value problems are not part of this question.
 
 ### Establishing shot and recolor
@@ -405,7 +413,7 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   borders of 0.9.10 and earlier, random edits, and saved cases. Run it after a change of the settle, the repair or the rules.
 - Snapshot cases (`tools/sdl_snapshots.py`, need `--cmbwmap`): `cmbw-players-askosi`, `cmbw-solid-brush`, `cmbw-rect-variants`,
   `cmbw-terrain-mapper-new`, `cmbw-terrain-mapper-detailed`, `cmbw-terrain-mapper-fill`, `cmbw-terrain-mapper-repeat-mixed`, `cmbw-terrain-mapper-repeat-mixed-new`, `cmbw-terrain-mapper-fill-clicks`, `cmbw-terrain-mapper-file`, `cmbw-terrain-mapper-copy`, `cmbw-terrain-mapper-copy-mod`, `cmbw-terrain-mapper-stand-in`, `cmbw-terrain-mapper-any-level`, `cmbw-terrain-mapper-ash-cliff`, `cmbw-options-plugins`, `cmbw-start-card`, `cmbw-file-menu`, `cmbw-reopen-starcraft`,
-  `cmbw-crig-words`, `cmbw-crig-quickadd`, `cmbw-crig-comment-condition`.
+  `cmbw-crig-words`, `cmbw-crig-quickadd`, `cmbw-crig-comment-condition`, `cmbw-crig-parts`.
 - The probes in `tools/plugins/cmbw/probes/` are research tools, not tests, except those that `docs/dev/cmbw-update.md` names for a mod update.
 
 ## Open questions

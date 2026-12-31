@@ -185,6 +185,8 @@ std::vector<std::string> msqcLinesFor(const std::string& code) {
         const std::string n = std::to_string(k);
         out.push_back("msqc_chatNumSend" + n + ".Exactly(1); val, msqc_chatNumSent" + n + " : msqc_ChatNum" + n);
     }
+    if (code.find("var msqc_menu_local") != std::string::npos)  // the text menus: the line that this computer's player clicked
+        out.push_back("msqc_menu_send.Exactly(1); val, msqc_menu_local : msqc_menu_recv");
     for (int k = 1; code.find("var msqc_share" + std::to_string(k) + "_local") != std::string::npos; ++k) {
         const std::string s = "msqc_share" + std::to_string(k);
         out.push_back(s + "_send.Exactly(1); xy, " + s + "_local : " + s + "_recv");

@@ -46,7 +46,13 @@ translates events and shows windows.
 
 ### Mouse
 
-- VIEW-11: The left button uses the tool. The left and the right button never move the map.
+- VIEW-11: The left button uses the tool. The right button never moves the map; the left one only at the view's edge
+  (VIEW-132).
+- VIEW-132: A drag at the edge of the view scrolls the map: a drag of units, doodads, sprites, locations or selected
+  terrain, a new location or a location's new size, and a selection box. In the 28 pixels (96-dpi) at an edge, or past
+  it, the map moves that way while the mouse is held there, also when it stands still: 15 times the distance into the
+  zone, in screen pixels a second, at most 1800. It stops at the map's edge. A press near an edge does not scroll until
+  the mouse was away from that edge. A paint or erase stroke never scrolls the map.
 - VIEW-12: While you place, paste or paint, a right click stops it and goes back to Select. In Terrain mode's Tile and
   Custom it also clears the picked tiles, as Esc does; V and the Select button keep them. In Select, a right click opens
   the map's menu; the thing under the mouse is selected first when it is not selected.
@@ -429,7 +435,7 @@ Other files of this area:
   `map-edited-graphics-remake` (`--check editedgraphics`: the marker, the kept unit's graphics, no reload after a hit
   point edit).
 - Snapshot cases (`tools/sdl_snapshots.py`): `map-wheel-zoom`, `map-wheel-smooth`, `map-trackpad-pan`,
-  `map-trackpad-ctrl-zoom`, `map-pinch`, `map-brush-pinch`, `map-smartzoom`, `map-midpan`, `map-key-esc`,
+  `map-trackpad-ctrl-zoom`, `map-pinch`, `map-brush-pinch`, `map-smartzoom`, `map-midpan`, `map-edge-drag` (VIEW-132), `map-key-esc`,
   `map-key-arrows`, `map-key-undo`, `map-undo-midstroke`, `map-undo-saved`, `map-undo-selection`, `map-undo-history`,
   `map-dialog-history`, `map-dialog-history-off`, `map-dialog-history-older`, `map-history`, `map-history-restore`,
   `map-history-restore-undo` (VIEW-89), `map-timeline`, `map-timeline-new`, `map-timeline-button`, `map-timeline-button-hide`, `map-timeline-forget`, `map-timeline-close`, `map-timeline-maponly`,

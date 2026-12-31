@@ -93,7 +93,7 @@ std::string trigVariableTopic() {
     if (!n || n->kind != TriggerNode::Kind::Variable) return "";
     const K k = n->variable.kind;
     const char* place = k == K::Number ? (n->variable.holds.empty() ? "number" : "type") : k == K::Flag ? "flag" : k == K::PerPlayer ? "player-array" : k == K::Array ? "list"
-                        : k == K::Unit ? "unit" : k == K::Constant ? "constant" : k == K::Text ? "text" : k == K::Timer ? "timer" : "trigger-variables";
+                        : k == K::Unit ? "unit" : k == K::Constant ? "constant" : k == K::Text ? "text" : k == K::Timer ? "timer" : k == K::Menu ? "text-menu" : "trigger-variables";
     return std::string("trigger-variables#") + place;
 }
 
@@ -449,7 +449,7 @@ bool trigShowBuildError(const std::string& logLine) {
     const TriggerNode* n = gTE.set.at(path);
     const TriggerCall* c = trigSelected() ? trigBlock(*trigSelected(), ref) : nullptr;
     const TriggerDef* d = c ? TriggerDef::find(c->def) : nullptr;
-    setMessage(tr(L"euddraft found an error in line ") + std::to_wstring(line) + tr(L" of the triggers' code: ") + widen(n->name) +
+    setMessage(tr(L"euddraft found an error in line ") + std::to_wstring(line) + tr(L" of the triggers' code: ") + widen(gTE.set.nameOf(n)) +
                (d ? L", " + tr(widen(d->title)) : L"") + tr(L" (see the log)"));
     return true;
 }

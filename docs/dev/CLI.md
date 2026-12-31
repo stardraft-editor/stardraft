@@ -232,11 +232,11 @@ triggers and variables. A trigger has its `conditions` and `actions`, each a blo
 gives one node. The block ids are in the block library (`src/data/trigger_blocks.inc`).
 
 `project-triggers-apply <p> <ops>`: `add_folder` and `add_trigger` (`parent`: a category name or number, or a node path;
-`name`), `add_variable` (`kind`: number, flag, per player, array, unit, constant, text, unit group, timer, effect; `holds`: what a
+`name`), `add_variable` (`kind`: number, flag, per player, array, unit, constant, text, unit group, timer, text menu, effect; `holds`: what a
 number, a constant, an array or a per player variable holds: Number, UnitType, Location, Player, Switch or Dat:weapons and the
-other .dat files; `initial`: the default value, as a block writes it; `per`: player for a unit variable with one unit for each player;
-`repeat` and `layers` for an effect: a list from the lowest to the top one, with the keys that `project-triggers` gives; a layer's `pattern`: none, ring, cross, fan, spiral, trail; `sounds` for an effect: a list of `sound`, its file, and `start`, the game frame), `set_node` (`path` and
-the fields to change), `delete_node`, `move_node` (`path`, `parent`, `index`), `add_block` (`path`, `list`: conditions or
+other .dat files; `initial`: the default value, as a block writes it; `per`: player for a unit variable with one unit for each player; `lines`: a text menu's lines, each a text or
+`{"text", "conditions", "actions"}`;
+`repeat` and `layers` for an effect: a list from the lowest to the top one, with the keys that `project-triggers` gives; a layer's `pattern`: none, ring, cross, fan, spiral, trail; `sounds` for an effect: a list of `sound`, its file, and `start`, the game frame), `set_node` (`path` and the fields to change; `text`: of a text menu's line), `delete_node`, `move_node` (`path`, `parent`, `index`), `add_block` (`path`, `list`: conditions or
 actions, `index`, `block`, `in`), `set_block` and `delete_block` (`path`, `list`, `index`, `in`). `in` gives the way into a
 container: `[[list, index], ...]`.
 

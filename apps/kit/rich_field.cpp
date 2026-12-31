@@ -196,6 +196,10 @@ void RichField::setPlain(bool on) {
     plain_ = on;
     invalidate();
 }
+void RichField::setRowHeight(int px) {
+    rowH_ = px;
+    invalidate();
+}
 
 size_t RichField::caretParagraph() const {
     const std::wstring& t = model_.text();
@@ -245,7 +249,7 @@ RichField::Attr RichField::attrOf(const Unit& u) const {
 
 void RichField::relayout(draw::Canvas& c) {
     const draw::Font prev = c.setFont(c.font(fontDesc_));
-    lineH_ = std::max(1, c.metrics().height);
+    lineH_ = rowH_ ? rowH_ : std::max(1, c.metrics().height);
     const std::wstring& t = model_.text();
     const size_t n = t.size();
     const bool comp = composing();
@@ -604,6 +608,7 @@ void RichField::paintLine(draw::Canvas& c, size_t L, const draw::Rect& in) {
         // Each character at its measured advance (the caret and the mouse use those widths): textAt moves no pairs.
         const draw::FontMetrics m = c.metrics();
         const int ty = top + (lineH_ - m.height) / 2;
+        if (shadow_ != draw::kNone && !a.selected) c.textAt({x0 + px(1), ty + px(1)}, s, shadow_);
         c.textAt({x0, ty}, s, a.color);
         if (L == caretLine()) textRight_ = std::max(textRight_, x0 + c.measureAt(s));
         const int base = ty + m.height - m.descent;  // the baseline
