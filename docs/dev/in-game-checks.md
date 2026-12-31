@@ -1,7 +1,8 @@
 # In-game checks for 1.0
 
 The checks that the 1.0 work needs in StarCraft itself (or on a system that this computer cannot build for). They are
-collected from the research documents; each row says where its steps are. None of them is run yet: each is **open**.
+collected from the research documents; each row says where its steps are. None of the checks in StarCraft is run yet: C1
+and C2 passed, and the rest are **open**.
 A run starts StarCraft and drives it with AutoHotkey, so it moves the mouse: the owner is told first (project rule).
 Write each result here (date, game version, result) and in the research document, then fix the spec rule if needed.
 
