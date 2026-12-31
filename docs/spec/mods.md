@@ -206,6 +206,11 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   the Border's level), the rects pair with the picked border's by their shapes: the variants, the Template tiles, Rectangle match and Match by
   offset show the picked border's tiles. A template of another tileset with no border of its shapes here gets a stand-in on the Border
   itself when the Border is a game terrain with borders on it, so that the canvas puts no other ground between the Border and the terrain.
+  When no border of the template's shapes is at the Border's level, the border of any level goes in: each of the game's templates can go on
+  each Border, and the brush paints its shapes the same way there.
+- MOD-139: Ash World's High Dirt on Dirt has the 8 rects for a cliff right beside Magma, as the other tilesets' High Dirt has them for Water. A
+  template can leave such rects NULL (the ones where a third terrain always meets the border): the brush then keeps the ground between the two,
+  and paints no black tile. In Ash World they do not count as missing rects.
 - MOD-72: The rects beside a terrain show the Border's own inside tiles, on the canvas and on a map. The template's ground and the
   stand-in's walls do not show there. This is also true when the Border is a terrain of the rules, when the template is another
   tileset's, and when the Border is at another level than the template's ground (Duplicate with offset: Asphalt (Dirt) on High Dirt).
@@ -410,7 +415,7 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
 - `tools/terrain_sim.py --exe <terrain_sim> --mod <install>`: the terrain fitting against the rules file (MOD-135, TER-I1): each terrain painted onto each other one, the heights at each border (MOD-137), places where three terrains meet (MOD-138), maps with the
   borders of 0.9.10 and earlier, random edits, and saved cases. Run it after a change of the settle, the repair or the rules.
 - Snapshot cases (`tools/sdl_snapshots.py`, need `--cmbwmap`): `cmbw-players-askosi`, `cmbw-solid-brush`, `cmbw-rect-variants`,
-  `cmbw-terrain-mapper-new`, `cmbw-terrain-mapper-detailed`, `cmbw-terrain-mapper-fill`, `cmbw-terrain-mapper-repeat-mixed`, `cmbw-terrain-mapper-repeat-mixed-new`, `cmbw-terrain-mapper-fill-clicks`, `cmbw-terrain-mapper-file`, `cmbw-terrain-mapper-copy`, `cmbw-terrain-mapper-copy-mod`, `cmbw-terrain-mapper-stand-in`, `cmbw-options-plugins`, `cmbw-start-card`, `cmbw-file-menu`, `cmbw-reopen-starcraft`,
+  `cmbw-terrain-mapper-new`, `cmbw-terrain-mapper-detailed`, `cmbw-terrain-mapper-fill`, `cmbw-terrain-mapper-repeat-mixed`, `cmbw-terrain-mapper-repeat-mixed-new`, `cmbw-terrain-mapper-fill-clicks`, `cmbw-terrain-mapper-file`, `cmbw-terrain-mapper-copy`, `cmbw-terrain-mapper-copy-mod`, `cmbw-terrain-mapper-stand-in`, `cmbw-terrain-mapper-any-level`, `cmbw-terrain-mapper-ash-cliff`, `cmbw-options-plugins`, `cmbw-start-card`, `cmbw-file-menu`, `cmbw-reopen-starcraft`,
   `cmbw-crig-words`, `cmbw-crig-quickadd`, `cmbw-crig-comment-condition`.
 - The probes in `tools/plugins/cmbw/probes/` are research tools, not tests, except those that `docs/dev/cmbw-update.md` names for a mod update.
 

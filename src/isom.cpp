@@ -790,6 +790,8 @@ bool IsomGrid::load(const Chk& chk, std::string& error) {
             auto& by = pieces_.emplace_back();
             for (size_t i = 0; i < m.pieces.size(); ++i) {
                 const auto& [g, l, r] = m.pieces[i];
+                // (no tile yet for a place where a third terrain meets the border: no such place, not a black one (MOD-139))
+                if (i + m.gapPieces >= m.pieces.size() && l <= 1 && r <= 1 && !m.foreign() && groupTerrainsAlways(*tileset_, g).size() > 2) continue;
                 by[g].push_back({l, r});
                 // (another tileset's template: its groups are not this tileset's, the map's own pass has none of its tiles)
                 if (i + m.gapPieces < m.pieces.size() && m.foreign()) {
@@ -3653,6 +3655,22 @@ bool solidRectTiles(const Tileset& tileset, uint16_t terrain, const TerrainLayer
     else if (common) sub = uint16_t(next() % uint32_t(common));
     left = uint16_t(g << 4 | sub), right = uint16_t((g + 1) << 4 | sub);
     return true;
+}
+
+std::vector<uint16_t> groupTerrainsAlways(const Tileset& tileset, uint16_t group) {
+    const IsomTiles* tiles = IsomTiles::forTileset(tileset);
+    const IsomTerrainTable* table = IsomTerrainTable::forEra(tileset.era);
+    std::vector<uint16_t> always;
+    if (!tiles || !table) return always;
+    bool first = true;
+    for (const IsomTiles::Rect& r : tiles->rectsOf(group)) {
+        const auto l = table->corners(r.left), rt = table->corners(r.right);
+        std::set<uint16_t> here(l.begin(), l.end());
+        here.insert(rt.begin(), rt.end()), here.erase(0);
+        if (first) always.assign(here.begin(), here.end()), first = false;
+        else std::erase_if(always, [&](uint16_t t) { return !here.count(t); });
+    }
+    return always;
 }
 
 std::vector<std::array<uint16_t, 2>> tileGroupTerrains(const Tileset& tileset) {
