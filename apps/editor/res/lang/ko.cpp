@@ -11262,6 +11262,7 @@ constexpr UiText kRows[] = {
     {L"Starts the wait time of the player, as the classic action Wait. In an EUD trigger, the actions after it do not wait for it.", L"\uD074\uB798\uC2DD \uC561\uC158 '\uB300\uAE30'\uCC98\uB7FC \uD50C\uB808\uC774\uC5B4\uC758 \uB300\uAE30 \uC2DC\uAC04\uC744 \uC2DC\uC791\uD569\uB2C8\uB2E4. EUD \uD2B8\uB9AC\uAC70\uC5D0\uC11C\uB294 \uADF8 \uB4A4\uC758 \uC561\uC158\uC774 \uAE30\uB2E4\uB9AC\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."},
     {L"For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.", L"\uC9C0\uC5F0\uC774 \uD544\uC694\uD558\uBA74 \uD0C0\uC774\uBA38\uB97C \uC0AC\uC6A9\uD558\uC138\uC694. \uC5EC\uAE30\uC11C \uD0C0\uC774\uBA38\uB97C \uC2DC\uC791\uD558\uACE0, \uB2E4\uC74C \uC561\uC158\uC740 \uD0C0\uC774\uBA38 \uC870\uAC74\uC774 \uC788\uB294 \uD2B8\uB9AC\uAC70\uC5D0 \uB123\uC2B5\uB2C8\uB2E4."},
     {L"wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.", L"1000\uBC00\uB9AC\uCD08 \uAE30\uB2E4\uB9AC\uAE30: \uB2E4\uB978 \uD3B8\uC9D1\uAE30\uC5D0\uC11C \uC628 \uD2B8\uB9AC\uAC70\uC5D0\uB9CC \uC0AC\uC6A9\uD569\uB2C8\uB2E4. \uB2E4\uC74C \uC561\uC158\uC740 \uBC14\uB85C \uC2E4\uD589\uB429\uB2C8\uB2E4."},
+    {L"On every trigger cycle", L"\uB9E4 \uD2B8\uB9AC\uAC70 \uC8FC\uAE30\uB9C8\uB2E4"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

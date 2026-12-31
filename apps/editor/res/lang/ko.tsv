@@ -11266,3 +11266,4 @@ Runs its actions once, in order, from when the trigger first reaches this block.
 Starts the wait time of the player, as the classic action Wait. In an EUD trigger, the actions after it do not wait for it.	클래식 액션 '대기'처럼 플레이어의 대기 시간을 시작합니다. EUD 트리거에서는 그 뒤의 액션이 기다리지 않습니다.
 For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.	지연이 필요하면 타이머를 사용하세요. 여기서 타이머를 시작하고, 다음 액션은 타이머 조건이 있는 트리거에 넣습니다.
 wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.	1000밀리초 기다리기: 다른 편집기에서 온 트리거에만 사용합니다. 다음 액션은 바로 실행됩니다.
+On every trigger cycle	매 트리거 주기마다

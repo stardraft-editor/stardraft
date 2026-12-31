@@ -275,7 +275,7 @@ void RichField::relayout(draw::Canvas& c) {
             u.kind = kComp;
             u.aux = j;
             u.x = x;
-            u.w = c.measure(std::wstring_view(comp_).substr(j, 1));
+            u.w = c.measureBox(std::wstring_view(comp_).substr(j, 1), 0, draw::kAsIs).x;
             x += u.w;
             units_.push_back(u);
         }
@@ -311,7 +311,7 @@ void RichField::relayout(draw::Canvas& c) {
             if (it != widths.end()) {
                 u.w = it->second;
             } else {
-                u.w = c.measure(std::wstring_view(t).substr(d, len));
+                u.w = c.measureBox(std::wstring_view(t).substr(d, len), 0, draw::kAsIs).x;
                 widths.emplace(key, u.w);
             }
         }

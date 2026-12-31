@@ -11262,6 +11262,7 @@ constexpr UiText kRows[] = {
     {L"Starts the wait time of the player, as the classic action Wait. In an EUD trigger, the actions after it do not wait for it.", L"\u5F00\u59CB\u73A9\u5BB6\u7684\u7B49\u5F85\u65F6\u95F4\uFF0C\u4E0E\u7ECF\u5178\u52A8\u4F5C\u201C\u7B49\u5F85\u201D\u76F8\u540C\u3002\u5728 EUD \u89E6\u53D1\u5668\u4E2D\uFF0C\u5176\u540E\u7684\u52A8\u4F5C\u4E0D\u4F1A\u7B49\u5F85\u3002"},
     {L"For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.", L"\u9700\u8981\u5EF6\u8FDF\u65F6\u8BF7\u4F7F\u7528\u8BA1\u65F6\u5668\uFF1A\u5728\u8FD9\u91CC\u542F\u52A8\u8BA1\u65F6\u5668\uFF0C\u5E76\u628A\u540E\u7EED\u52A8\u4F5C\u653E\u5165\u5E26\u6709\u201C\u8BA1\u65F6\u5668\u201D\u6761\u4EF6\u7684\u89E6\u53D1\u5668\u3002"},
     {L"wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.", L"\u7B49\u5F85 1000 \u6BEB\u79D2\uFF1A\u4EC5\u7528\u4E8E\u6765\u81EA\u5176\u4ED6\u7F16\u8F91\u5668\u7684\u89E6\u53D1\u5668\u3002\u4E0B\u4E00\u4E2A\u52A8\u4F5C\u4F1A\u7ACB\u5373\u8FD0\u884C\u3002"},
+    {L"On every trigger cycle", L"\u6BCF\u4E2A\u89E6\u53D1\u5468\u671F"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

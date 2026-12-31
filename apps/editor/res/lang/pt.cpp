@@ -11262,6 +11262,7 @@ constexpr UiText kRows[] = {
     {L"Starts the wait time of the player, as the classic action Wait. In an EUD trigger, the actions after it do not wait for it.", L"Inicia o tempo de espera do jogador, como a a\u00E7\u00E3o cl\u00E1ssica Esperar. Em um gatilho EUD, as a\u00E7\u00F5es seguintes n\u00E3o esperam por ele."},
     {L"For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.", L"Para um atraso, use um temporizador: inicie-o aqui e coloque as pr\u00F3ximas a\u00E7\u00F5es em um gatilho com a condi\u00E7\u00E3o Temporizador."},
     {L"wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.", L"esperar 1000 milissegundos: s\u00F3 para gatilhos de outros editores. A pr\u00F3xima a\u00E7\u00E3o \u00E9 executada imediatamente."},
+    {L"On every trigger cycle", L"A cada ciclo de gatilhos"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

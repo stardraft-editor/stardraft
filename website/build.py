@@ -15,20 +15,8 @@ The page is in English and Korean: a script in it swaps each text (data-i18n) fo
 KO_INTROS, KO_TAGS and KO_ROADMAP below, by the browser's language or the EN | KR switch. A roadmap item without Korean
 stays in English, and the build says which ones.
 
-The screenshots in assets/shots are datashots of the program (stardraft-testing.exe), all in a 2100 x 1300 window and cut to the same
-1890 x 1260 box (x 8 or 202, y 30), as WebP. The Data workspace needs this width: narrower, its pages go to one column.
-Program options > Language must be English for them (it is read even in test runs), except korean.webp. Set it
-back to the value it had before.
-assets/social.jpg (the preview in Discord and other sites) is map.webp at 1200 x 800, JPEG quality 85.
-    stardraft-testing.exe <map> --datashots <dir> rpgdemo:   (makes the AshenCrown project)
-    stardraft-testing.exe "(2)Crescent Dyne.scm" --datashots <dir> winsize:2100x1300 view:hd cam:1900:2600:0.7 ws:map
-        new:generate
-    stardraft-testing.exe "Cave Wars v012.scx" --datashots <dir> winsize:2100x1300 view:hd cam:3067:3058:0.7 ws:map
-        quick:units:protoss  (quick.webp: the picker pasted over the map, with a soft shadow)
-    stardraft-testing.exe <dir>/AshenCrown/AshenCrown.eds --datashots <dir> winsize:2100x1300 trig:2:2 ws:data units:20
-        weapons:0 buttons:51 images:239
-    stardraft-testing.exe "(1)Underdogs03.scx" --datashots <dir> winsize:2100x1300 brec:0:40000  (frame f00220.png)
-    In Korean: AshenCrown.eds ... trig:2:2 options:  (korean.webp: options_dark.png over the dimmed triggers page)
+website/shots.py takes the screenshots in assets/shots and assets/social.jpg (the preview in Discord and other sites)
+with the program as it is. Take them again when a page of the program that they show changes.
 """
 import argparse
 import html
@@ -80,7 +68,7 @@ EN = {
     "close": "Close", "of": "{k} of {n}",
     "cap1": "Map editing in HD, SD or Carbot graphics",
     "cap2": "Quick search: press Q to find any unit or tile",
-    "cap3": "Terrain generation from a tileset, amounts and shape",
+    "cap3": "Map generation: terrain, symmetry and bases",
     "cap4": "EUD triggers as blocks, with the epScript beside them",
     "cap5": "Unit editing with a live range preview",
     "cap6": "Weapon editing: damage for each size, upgrades and range",
@@ -90,7 +78,7 @@ EN = {
     "cap10": "Multi-language support",
     "alt1": "The Map workspace in HD graphics: the jungle map Crescent Dyne",
     "alt2": "The quick picker over the map Cave Wars: protoss typed, and the matching units",
-    "alt3": "The new map page: a generated jungle map with sliders for each terrain and the shape",
+    "alt3": "The new map page: a generated badlands map with its bases, and the settings for the terrain, the symmetry and the bases",
     "alt4": "The Triggers workspace: a hero power on the Q key as blocks, and its epScript",
     "alt5": "The Data workspace: Jim Raynor with changed hit points and armor, and his weapon ranges",
     "alt6": "A weapon in the Data workspace: its damage against each unit size and upgrade, and its range",
@@ -123,7 +111,7 @@ KO = {
     "of": "{n}장 중 {k}",
     "cap1": "HD·SD·Carbot 그래픽으로 맵 편집",
     "cap2": "빠른 검색: Q를 눌러 유닛이나 타일 찾기",
-    "cap3": "타일셋, 비율, 모양으로 지형 생성",
+    "cap3": "맵 생성: 지형, 대칭, 기지",
     "cap4": "블록으로 만드는 EUD 트리거와 바로 옆의 epScript",
     "cap5": "실시간 사거리 미리보기와 함께하는 유닛 편집",
     "cap6": "무기 편집: 크기별 피해, 업그레이드, 사거리",
@@ -133,7 +121,7 @@ KO = {
     "cap10": "다국어 지원",
     "alt1": "HD 그래픽의 맵 작업 공간: 정글 맵 Crescent Dyne",
     "alt2": "Cave Wars 맵 위의 빠른 검색: protoss를 입력하고 일치하는 유닛이 표시됨",
-    "alt3": "새 맵 페이지: 생성된 정글 맵과 지형별 비율, 모양 슬라이더",
+    "alt3": "새 맵 페이지: 기지가 있는 생성된 Badlands 맵과 지형, 대칭, 기지 설정",
     "alt4": "트리거 작업 공간: Q 키로 쓰는 영웅 능력 블록과 그 epScript",
     "alt5": "데이터 작업 공간: 체력과 방어력을 바꾼 짐 레이너와 무기 사거리",
     "alt6": "데이터 작업 공간의 무기: 유닛 크기와 업그레이드별 피해, 사거리",

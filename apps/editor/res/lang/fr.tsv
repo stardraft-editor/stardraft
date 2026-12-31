@@ -11265,3 +11265,4 @@ Runs its actions once, in order, from when the trigger first reaches this block.
 Starts the wait time of the player, as the classic action Wait. In an EUD trigger, the actions after it do not wait for it.	Lance le temps d'attente du joueur, comme l'action classique Attendre. Dans un déclencheur EUD, les actions suivantes ne l'attendent pas.
 For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.	Pour un délai, utilisez un minuteur : lancez-le ici et mettez les actions suivantes dans un déclencheur avec la condition Minuteur.
 wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.	attendre 1000 millisecondes : seulement pour les déclencheurs d'autres éditeurs. L'action suivante s'exécute immédiatement.
+On every trigger cycle	À chaque cycle de déclencheurs

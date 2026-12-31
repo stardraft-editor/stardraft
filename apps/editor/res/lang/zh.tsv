@@ -11266,3 +11266,4 @@ Runs its actions once, in order, from when the trigger first reaches this block.
 Starts the wait time of the player, as the classic action Wait. In an EUD trigger, the actions after it do not wait for it.	开始玩家的等待时间，与经典动作“等待”相同。在 EUD 触发器中，其后的动作不会等待。
 For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.	需要延迟时请使用计时器：在这里启动计时器，并把后续动作放入带有“计时器”条件的触发器。
 wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.	等待 1000 毫秒：仅用于来自其他编辑器的触发器。下一个动作会立即运行。
+On every trigger cycle	每个触发周期

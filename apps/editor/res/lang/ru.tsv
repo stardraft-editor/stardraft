@@ -11266,3 +11266,4 @@ Runs its actions once, in order, from when the trigger first reaches this block.
 Starts the wait time of the player, as the classic action Wait. In an EUD trigger, the actions after it do not wait for it.	Запускает время ожидания игрока, как классическое действие «Ждать». В EUD-триггере следующие действия его не ждут.
 For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.	Для задержки используйте таймер: запустите его здесь, а следующие действия поместите в триггер с условием «Таймер».
 wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.	ждать 1000 миллисекунд: только для триггеров из других редакторов. Следующее действие выполняется сразу.
+On every trigger cycle	В каждом цикле триггеров

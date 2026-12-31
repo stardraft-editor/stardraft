@@ -11266,3 +11266,4 @@ Runs its actions once, in order, from when the trigger first reaches this block.
 Starts the wait time of the player, as the classic action Wait. In an EUD trigger, the actions after it do not wait for it.	Inicia o tempo de espera do jogador, como a ação clássica Esperar. Em um gatilho EUD, as ações seguintes não esperam por ele.
 For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.	Para um atraso, use um temporizador: inicie-o aqui e coloque as próximas ações em um gatilho com a condição Temporizador.
 wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.	esperar 1000 milissegundos: só para gatilhos de outros editores. A próxima ação é executada imediatamente.
+On every trigger cycle	A cada ciclo de gatilhos
