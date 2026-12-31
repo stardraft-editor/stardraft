@@ -118,16 +118,13 @@ void takeUnitCopy(Editor& ed) {
     if (gUnitCopy.any) ed.setClipboard(gUnitCopy.units);
 }
 
-// A name for a pasted location: its name without a " copy<n>" ending, then " copy" and the lowest number that no
-// location has yet, so that each pasted location has its own name (Discord #dev feedback #152).
-std::string pastedLocationName(const Editor& ed, std::string name) {
-    if (const size_t at = name.rfind(" copy"); at != std::string::npos && name.find_first_not_of("0123456789", at + 5) == std::string::npos)
-        name.resize(at);
+// A pasted location's name, so that each location has its own (Discord #dev feedback #152). The copy keeps the original name:
+// another map may not have it (GitHub feedback #401).
+std::string pastedLocationName(const Editor& ed, const std::string& name) {
     std::set<std::string> used;
     for (int i = 0; i < ed.locationCount(); ++i)
         if (ed.locationUsed(i)) used.insert(ed.locationName(i));
-    for (int n = 1;; ++n)
-        if (std::string s = name + " copy" + std::to_string(n); !used.count(s)) return s;
+    return stardraft::pastedLocationName(name, used);
 }
 
 // Pasting locations: a click puts the copied locations with the copy's middle at the mouse. Each whole location (its

@@ -23,6 +23,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Overlay colors (Program options > Overlays) can be Clear. For example, show only the tiles where buildings cannot go.
 - Overlay colors: each color has its own transparency.
 - Display card: a Transparency slider, and a button that opens the overlay options.
+- A copied location keeps its name when you paste it into a map that has no location with that name. Before, it always got "copy1" behind its name.
 - Overlays work while a simulation runs: the eye in the tool bar opens the Display card. Unit collision boxes follow the moving units.
 - Two overlays have shorter names: Blocked town hall areas and Blocked resource areas.
 

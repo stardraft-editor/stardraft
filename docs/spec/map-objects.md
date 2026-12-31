@@ -235,8 +235,8 @@ except that layers are flattened into the sections.
   selected one resizes.
 - OBJ-68: Renaming a location changes its name string; in a Cosmonarchy map it also changes the old name in trigger
   comments, in the same undo step. Delete empties the name string and clears the slot.
-- OBJ-69: A pasted location is whole (size, inversion, elevations). Its name is the old name with " copy" and the lowest
-  number no location has. The pasted locations are selected; the paste is one undo step.
+- OBJ-69: A pasted location is whole (size, inversion, elevations). It keeps its name when no location
+  of the map has it, else the name gets " copy" and the lowest number no location has (`pastedLocationName`). The pasted locations are selected; the paste is one undo step.
 - OBJ-100: The location's menu has Find in triggers. A unit's menu has Find unit type in triggers, and in an EUD project
   also Find unit in triggers (this one placed unit: a classic trigger cannot name one). Each opens Find in triggers on the
   map's trigger page (the Classic triggers page in a classic map, the Triggers workspace in a project) with only the
