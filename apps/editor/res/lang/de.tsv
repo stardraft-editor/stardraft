@@ -6029,6 +6029,11 @@ Could not save the mod	Mod konnte nicht gespeichert werden
 &Duplicate as new entry	Als neuen Eintrag &duplizieren
 Added entry 	Eintrag hinzugefügt: 
 Could not add the entry	Eintrag konnte nicht hinzugefügt werden
+Re&move entry	Eintrag entfer&nen
+Could not remove the entry	Eintrag konnte nicht entfernt werden
+Only the last entry of the list can be removed, because the other entries must keep their numbers.	Nur der letzte Eintrag der Liste kann entfernt werden, weil die anderen Einträge ihre Nummern behalten müssen.
+The mod still uses this entry. Select another entry in:	Die Mod verwendet diesen Eintrag noch. Wähle einen anderen Eintrag in:
+Removed entry 	Eintrag entfernt: 
 Extra entry	Zusätzlicher Eintrag
 Reserved	Reserviert
 Samase starts and packs mods. Samase is a separate program by Neive.\r\n\r\nDownload samase64.exe (about 3 MB) from 	Samase startet und packt Mods. Das Programm ist von Neive und gehört nicht zu StarDraft 2.\r\n\r\nsamase64.exe (etwa 3 MB) herunterladen von 

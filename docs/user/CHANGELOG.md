@@ -38,6 +38,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### Cosmonarchy maps
 
+- Data, in a mod: right-click an entry that you added and select Remove entry. Only the last entry of a list can go, and only when nothing in the mod uses it.
 - Isometric brush: the ground between two terrains now has complete edges, for example the Dirt between Asphalt and Snow. Before, the edges were cut off, black, or had pieces of another terrain's cliffs. Paint there again to correct a map that has them.
 
 ### Fixes

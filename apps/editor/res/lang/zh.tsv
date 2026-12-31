@@ -6029,6 +6029,11 @@ Could not save the mod	无法保存模组
 &Duplicate as new entry	复制为新条目(&D)
 Added entry 	已添加条目 
 Could not add the entry	无法添加条目
+Re&move entry	移除条目(&M)
+Could not remove the entry	无法移除条目
+Only the last entry of the list can be removed, because the other entries must keep their numbers.	只能移除列表的最后一个条目，因为其他条目的编号必须保持不变。
+The mod still uses this entry. Select another entry in:	模组仍在使用此条目。请在以下位置选择其他条目：
+Removed entry 	已移除条目 
 Extra entry	额外条目
 Reserved	保留
 Samase starts and packs mods. Samase is a separate program by Neive.\r\n\r\nDownload samase64.exe (about 3 MB) from 	Samase 用于启动和打包模组。它是 Neive 开发的程序，不属于 StarDraft 2。\r\n\r\n是否下载 samase64.exe（约 3 MB）？来源：

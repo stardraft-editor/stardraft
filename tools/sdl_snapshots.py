@@ -1789,6 +1789,12 @@ CASES += [
     ("mod-group", ["--gamemod", "{newdir}", "--data", "units:0", "--pick", "{maps}/(2)Bottleneck.scm", "--pick", "{maps}/(2)Challenger.scm", "--click", "58,78", "--click", "30,190",
                    "--click", "58,78", "--click", "30,190", "--click", "60,43", "--click", "620,259", "--key", "Ctrl+A", "--type", "55", "--key", "Enter", "--key", "Ctrl+Tab", "--key", "Ctrl+Tab"], "data"),
     # The group's chevron hides the maps but the active one; the menu of the group.
+    # An added entry of a mod: Remove entry takes it out again; an entry that a later one follows stays (a box says why).
+    ("data-entry-added", ["--gamemod", "{newdir}", "--data", "images:0", "--box", "0", "--click", "200,188:Menu4", "--rclick", "200,941"], "data"),
+    ("data-entry-removed", ["--gamemod", "{newdir}", "--data", "images:0", "--box", "0", "--click", "200,188:Menu4", "--click", "200,941:Menu5"], "data"),
+    ("data-entry-remove-not-last", ["--gamemod", "{newdir}", "--data", "images:0", "--box", "0", "--click", "200,188:Menu4", "--click", "200,941:Menu4", "--click", "200,915:Menu5"], "data"),
+    # (New unit gives the unit weapons of its own: the last weapon is in use.)
+    ("data-entry-remove-used", ["--gamemod", "{newdir}", "--size", "1600x1000", "--box", "0", "--script", "{script:modunitnew}", "--click", "160,115", "--wheel", "200,600,0,-99", "--wait", "300", "--click", "200,941:Menu5"], "data"),
     ("mod-group-fold", ["--gamemod", "{newdir}", "--pick", "{maps}/(2)Bottleneck.scm", "--pick", "{maps}/(2)Challenger.scm", "--click", "58,78", "--click", "58,78", "--click", "12,43", "--rclick", "60,43"], "data"),
     # The New map page over a mod's tab (as File > Mod > New map opens it): with the mod as its format, then Create.
     ("mod-newmap", ["--gamemod", "{newdir}", "--size", "1300x800", "--newpage", "classic", "--click", "1144,722"], "data"),
@@ -8352,6 +8358,9 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-campaign-briefing": lambda o: None if re.search(r"state: briefing: \d+ briefings", o) else "no Briefing workspace",
           "mod-campaign-list": check_campaign_list, "mod-new": check_mod_new,
           "mod-scripts": check_iscript("| wait 7 | playfram 9 | wait 2 | playfram 0xDF", 2),
+          "data-entry-removed": check_last_state("data: images 998: no changed values; 2 undo steps"),
+          "data-entry-remove-not-last": check_last_state("data: images 999: no changed values; 2 undo steps"),
+          "data-entry-remove-used": check_last_state("data: weapons 131: no changed values; 4 undo steps"),
           "mod-fields-unit": check_last_state("units 261: Other Rank Text=1 (stock 0) Cloak Energy Change=65522 (stock 0); 5 undo steps"),
           "mod-fields-image": check_last_state('selected "unit\\terran\\marine.grp" (game,'),
           "mod-scripts-wheel": check_iscript("| setfldirect 1 | playfram 0xDD | wait 13 | playfram 0xDE", 3),

@@ -137,6 +137,9 @@ public:
     // A copy of entry `from` as the last entry, in an extended table.
     bool canAddEntry(std::string& why) const;
     bool addEntry(int from, std::string& error);
+    // Takes the last entry out: only one that the game does not have, and none of the reserved ones. The others keep their numbers.
+    bool canRemoveLast() const;
+    bool removeLast(std::string& error);
     // The values in the classic layout: the game's entries only, each value cut to its classic width.
     Bytes classicBytes() const;
     // The entries of the other tables (DatSchema::badValue).
