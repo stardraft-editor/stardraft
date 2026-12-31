@@ -103,7 +103,7 @@ constexpr int kPalPin = 0xDF00;  // the View menu's Pin / Unpin item
 constexpr int kPalPinUp = 0xDF01, kPalPinDown = 0xDF02;  // ... a pinned doodad's Move up and Move down
 constexpr int kPalMask = 0xDF03;  // ... a terrain's Add to the mask / Remove from the mask (as Alt+click)
 
-constexpr int kPalDynamic = 0xDF04;  // ... Dynamic borders only (gDynamicBordersOnly)
+constexpr int kPalDynamic = 0xDF04;  // ... Hide border variants (gHideBorderVariants)
 
 // The orders of the palette in `mode` (the Sort button's menu, and in the View menu): `sort` checked; `tiers`: the units
 // have tech tiers (a mod's), so Sort by tier is there. Locations have no categories: by number is their first order.
@@ -178,7 +178,7 @@ MenuModel paletteMenuModel(Mode mode, const PaletteView& v, int pin, PaletteSort
         m.push_back(menuSeparator());
     }
     if (dynamic) {
-        m.push_back(menuItem(kPalDynamic, tr(L"Dynamic &borders only"), {}, false, gDynamicBordersOnly));
+        m.push_back(menuItem(kPalDynamic, tr(L"Hide &border variants"), {}, false, gHideBorderVariants));
         m.push_back(menuSeparator());
     }
     if (pin >= 0) {
@@ -438,7 +438,7 @@ bool paletteShiftPick(AppState& app, const std::vector<PaletteRow>& rows, int ro
     return true;
 }
 
-// The Isometric list has dynamic terrains: its menu has Dynamic borders only.
+// The Isometric list has dynamic terrains: its menu has Hide border variants.
 bool paletteHasDynamic(Mode mode, bool rect) {
     const AppState& app = appState();
     return mode == Mode::Terrain && !rect && app.ed && app.ed->isOpen() && app.ed->isomTable() && app.ed->isomTable()->hasJoined();

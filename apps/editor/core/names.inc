@@ -55,14 +55,14 @@ std::wstring unitSearchNames(int u) {
     return all;
 }
 
-extern bool gDynamicBordersOnly;  // (core/panel_state.inc)
+extern bool gHideBorderVariants;  // (core/panel_state.inc)
 // The name of value `v` of a palette of `mode` (a floating or second palette can be of another mode than the map's).
 std::wstring paletteItemNameOf(Mode mode, int v) {
     AppState& app = shellState();
     if (!app.ed || v < 0) return L"";
     if (mode == Mode::Terrain) {
         std::wstring name = widen(app.ed->terrainName(uint16_t(v)));
-        if (gDynamicBordersOnly && IsomTerrainTable::isDynamic(uint16_t(v))) name = name.substr(0, name.rfind(L" (*)"));  // (the list has no other High Dirt)
+        if (gHideBorderVariants && IsomTerrainTable::isDynamic(uint16_t(v))) name = name.substr(0, name.rfind(L" (Dynamic)"));  // (the list has no other High Dirt)
         return name;
     }
 

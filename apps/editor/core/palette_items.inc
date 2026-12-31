@@ -161,7 +161,7 @@ std::vector<PaletteUnit> paletteItems(AppState& app) {
         std::function<void(int, const std::wstring&)> add = [&](int value, const std::wstring& label) {
             for (size_t k = 0; groups && k < groups->size(); ++k)
                 if (const uint16_t dynamic = uint16_t(IsomTerrainTable::kDynamicTerrain + k); int((*groups)[k].front()) == value) add(dynamic, paletteItemNameOf(Mode::Terrain, dynamic));
-            if (gDynamicBordersOnly && groups && ed.isomTable()->isJoinedTerrain(uint16_t(value))) return;
+            if (gHideBorderVariants && groups && ed.isomTable()->isJoinedTerrain(uint16_t(value))) return;
             PaletteUnit u;
             u.value = value, u.order = int(out.size()), u.label = label;
             u.section = std::wstring(tr(kTilesetNames[ed.era() & 7])) + L" terrain";

@@ -2603,7 +2603,7 @@ void Editor::clearMasks() {
 void Editor::setTerrainMask(std::vector<uint16_t> terrains) {
     terrainMask_ = std::move(terrains);
     terrainMaskIds_ = terrainMask_;
-    if (const IsomTerrainTable* table = isomTable())  // (High Dirt (*): each High Dirt)
+    if (const IsomTerrainTable* table = isomTable())  // (High Dirt (Dynamic): each High Dirt)
         for (uint16_t t : terrainMask_)
             if (const size_t k = size_t(t) - IsomTerrainTable::kDynamicTerrain; IsomTerrainTable::isDynamic(t) && k < table->joinedGroups().size())
                 terrainMaskIds_.insert(terrainMaskIds_.end(), table->joinedGroups()[k].begin(), table->joinedGroups()[k].end());

@@ -303,7 +303,7 @@ void paletteMenuSdl(PaletteGridView& pal, draw::View& from, draw::Point at, int 
             return invalidateMapView();
         }
         if (id == kPalDynamic) {
-            setDynamicBordersOnly(!gDynamicBordersOnly);
+            setHideBorderVariants(!gHideBorderVariants);
             palettePanelsTerrainPicks();
             shellPaletteRebuilt();
             shellSettingsChanged();

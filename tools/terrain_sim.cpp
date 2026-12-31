@@ -122,7 +122,7 @@ struct Sim {
         }
         return true;
     }
-    std::vector<uint16_t> dynamic;  // ("High Dirt (*)": of the brush only)
+    std::vector<uint16_t> dynamic;  // ("High Dirt (Dynamic)": of the brush only)
     // The terrains that painting `t` can give: those of a dynamic one's group, or itself.
     std::vector<uint16_t> givenBy(uint16_t t) const {
         return IsomTerrainTable::isDynamic(t) ? work->isomTable()->joinedGroups()[size_t(t - IsomTerrainTable::kDynamicTerrain)] : std::vector<uint16_t>{t};

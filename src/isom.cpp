@@ -333,7 +333,7 @@ std::string IsomTerrainTable::dynamicName(uint16_t t) const {
     const auto level = [](const std::string& s) { return s.rfind("Highest ", 0) == 0 ? 8 : s.rfind("Higher ", 0) == 0 ? 7 : s.rfind("High ", 0) == 0 ? 5 : 0; };
     for (uint16_t m : of)
         if (const std::string ground = terrainName(ownGround(m)); !level(name) && level(ground)) name = ground.substr(0, size_t(level(ground))) + name;
-    return name + " (*)";
+    return name + " (Dynamic)";
 }
 
 uint16_t IsomTerrainTable::joinedOn(uint16_t dynamic, uint16_t ground) const {
