@@ -940,6 +940,9 @@ An effect is images of the game, blended in layers and shown at a place. What th
 - TRG-261: An effect shows its own page in place of the trigger pane. The stage shows it on the map's terrain, in the map view's
   graphics (SD, HD2, HD or Carbot), as it plays; an effect that does not repeat plays again after a short pause. A click selects the top
   layer there, a drag moves the selected layer (or, when it is not under the mouse, the top layer there), and the handle sets where it moves. A drag is one undo step, and Esc cancels it. Other keys do nothing during a drag.
+  The page is compact, so that the stage gets the room: a layer is one line (its tooltip has the color, the frames and the copies;
+  a small drawing shows that it has a pattern), all colors are in one row, and Add image is the + in the heading of the layers (a
+  button with its name while the effect has no layer).
 - TRG-262: A new layer of an image that does not turn plays its frames (at most 24). Another one is a still picture. A flat color
   limits the frames to 0 to 16, on the page too. An effect with no layer shows the ready-made effects.
 - TRG-263: A flat color keeps how see-through a glowing image is. The preview draws an image as the .dat files say, with the project's
