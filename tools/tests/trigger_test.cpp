@@ -466,7 +466,7 @@ static void menuTests(const fs::path& dir) {
     check(left.left == 0 && left.right == 62 && middle.left == 288 && middle.right == 459 && right.left == 576 && right.right == 853, "where a line can be clicked");
 }
 
-// --- Command cards (TRG-300 to TRG-311) -----------------------------------------------------------------------------------
+// --- Command cards (TRG-300 to TRG-317) -----------------------------------------------------------------------------------
 static void cardTests(const fs::path& dir) {
     using Kind = TriggerVariable::Kind;
     using N = TriggerNode;
@@ -523,6 +523,26 @@ static void cardTests(const fs::path& dir) {
         check(hasIssue(is, "cannot show a command card"), "a unit type of the clicks cannot get a card");
         TriggerSet moved = s;
         check(moved.moveAll({{0, 2, 2}}, {0, 3}, 0).empty() && moved.text() == s.text(), "a button does not go to a place that is taken");
+    }
+
+    {  // costs and targets
+        TriggerSet t = s;
+        TriggerNode& c = t.roots[0].children[2];
+        check(!has(code, "sd_cardAimed") && !has(code, "sd_cardPay(5"), "a card with no costs and no targets has no code for them in its cycle");
+        c.children[0].line[0].args[N::ButtonMinerals] = "50", c.children[0].line[0].args[N::ButtonGas] = "gold", c.children[0].line[0].args[N::ButtonEnergy] = "25";
+        c.children[1].line[0].args[N::ButtonTarget] = "unit";
+        c.children[1].actions = {timerBlock("act.cardshow", {"more", "current"}), timerBlock("act.unitkill", {"the unit"}), timerBlock("act.loctarget", {"1", "getcurpl()"})};
+        const std::string made = (is.clear(), t.generate({}, is, turbo));
+        check(is.empty(), "costs and a target have no problems" + (is.empty() ? std::string() : ": " + is[0].message));
+        check(has(made, "if (sd_cardPay(50, v_gold[getcurpl()], 25) != 0)"), "a click is paid for before its actions run");
+        check(has(made, "sd_cardCost(0, 50, v_gold[getcurpl()]);") && has(made, "Energy: 25"), "the tooltip has the costs");
+        check(has(made, "const cu1 = CUnit(sd_cardTargetUnit[getcurpl()]);") && has(made, "cu1.die()") && has(made, "sd_cardTargetLoc(1, getcurpl())"), "the unit is the target");
+        check(has(made, "const sd_cardAims = EUDArray(list(0, 2148532240, 0));"), "the button at place 5 needs a unit");
+        check(t.save(dir / "cards_costs.json", err) && back.load(dir / "cards_costs.json", err) && back.text() == t.text() && back.roots[0].children[2].children[1].buttonValue(N::ButtonTarget) == "unit",
+              "costs and targets load and save the same");
+        c.children[1].line[0].args[N::ButtonTarget] = "place";
+        is.clear(), t.generate({}, is, turbo);
+        check(hasIssue(is, "\"the unit\" has a value only in"), "a button whose target is a place has no unit");
     }
 
     const auto problems = [&](const std::function<void(TriggerNode& card, TriggerSet& set)>& change) {
@@ -1557,9 +1577,9 @@ int main(int argc, char** argv) {
     TriggerCall hereLocal = make("act.local");
     TriggerCall ifHere = make("act.if");
     ifHere.lists[0] = {block("cond.herekey", {"TAB"}), block("cond.heremouse", {"L"}), block("cond.herekey", {"NUMPAD_ADD"})};
-    TriggerCall where = block("act.showtext", {"Mouse {#1} {#2}", "middle", "all"});
+    TriggerCall where = block("act.showtext", {"Mouse {#1} {#2}", "line3", "all"});
     *where.textValues(true) = {valueOf("val.heremousex", {}), valueOf("val.heremousey", {})};
-    TriggerCall screen = block("act.showtext", {"Screen {#1} {#2}", "middle", "all"});
+    TriggerCall screen = block("act.showtext", {"Screen {#1} {#2}", "line4", "all"});
     *screen.textValues(true) = {valueOf("val.screenx", {}), valueOf("val.screeny", {})};
     ifHere.lists[1] = {where, screen, block("act.scrolllock", {"Toggle", "all"})};
     hereLocal.lists[0] = {ifHere};
@@ -2875,6 +2895,13 @@ int main(int argc, char** argv) {
                  t.actions = {l};
              },
              "Run local block: ", TriggerIssue::Level::Error},
+            {"a message in the middle in Run local block",
+             [&](TriggerNode& t) {
+                 TriggerCall l = make("act.local");
+                 l.lists[0] = {block("act.showtext", {"No", "middle", "current"})};
+                 t.actions = {l};
+             },
+             "Run local block: a message in the middle", TriggerIssue::Level::Error},
             {"Leave the loop outside a loop", [&](TriggerNode& t) { t.actions = {make("act.break")}; }, "Put Leave the loop in a loop", TriggerIssue::Level::Error},
             {"changing a constant", [&](TriggerNode& t) { t.actions = {block("act.setvar", {"SetTo", "1", "MAX_WAVES"})}; }, "is a constant. You cannot change it",
              TriggerIssue::Level::Error},

@@ -348,6 +348,12 @@
     "unit": "The unit type whose kills are counted.",
     "player": "The player whose kills are counted. The current player is the default."
   },
+  "val.targetx": {
+    "player": "The player who selected the target. The value is 0 until the player selects one."
+  },
+  "val.targety": {
+    "player": "The player who selected the target. The value is 0 until the player selects one."
+  },
   "val.mousex": {
     "player": "The player whose mouse position is read. The value is 0 until the player moves the mouse."
   },

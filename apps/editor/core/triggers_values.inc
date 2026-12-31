@@ -532,7 +532,7 @@ void trigEditParam(TrigParamHit h) {
     }
     case TriggerPicker::UnitRef: {
         std::vector<ListPickItem> items;
-        if (trigInUnitLoop(*t, h.ref.list)) items.push_back({L"the unit", L"For each unit", "the unit"});
+        if (trigInUnitLoop(*t, h.ref.list)) items.push_back({L"the unit", trigOnTarget(*t, h.ref.list) ? L"Target" : L"For each unit", "the unit"});
         items.push_back({L"the next created unit", L"Created", "the next created unit"});
         for (const auto& item : trigVariableItems("UnitRef")) items.push_back({trigValueText("UnitRef", item.value), item.section == L"Variables" ? L"Unit variables" : item.section, item.value});
         if (held) items.push_back({tr(L"no unit"), L"", ""});

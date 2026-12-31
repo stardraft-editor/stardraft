@@ -286,8 +286,9 @@ struct TriggerNode {
     static constexpr const char* kCardButton = "act.cardbutton";
     bool isButton() const { return isLine() && line[0].def == kCardButton; }
     // A button's place (1-9), icon (a number of the icons), hotkey ("q", "esc" or empty) and one of the game's own buttons, as Replace
-    // a button has it (empty: the map's own button, whose click runs the actions).
-    enum ButtonValue { ButtonText, ButtonPlace, ButtonIcon, ButtonKey, ButtonOff, ButtonGame };
+    // a button has it (empty: the map's own button, whose click runs the actions). The map's own: what a click costs the player,
+    // and the target that the player selects before the actions run ("place", "unit" or empty).
+    enum ButtonValue { ButtonText, ButtonPlace, ButtonIcon, ButtonKey, ButtonOff, ButtonGame, ButtonMinerals, ButtonGas, ButtonEnergy, ButtonTarget };
     std::string buttonValue(ButtonValue v) const { return isButton() && size_t(v) < line[0].args.size() ? line[0].args[size_t(v)] : std::string(); }
     int buttonPlace() const;
     const TriggerNode* buttonAt(int place) const;  // a card's button there, or null

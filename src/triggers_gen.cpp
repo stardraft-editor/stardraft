@@ -1123,12 +1123,30 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             g.playerLoops = g.playerBase = 1;  // (the current player is the one that sees the card)
             g.formatText(n.line[0], *d, b.format, b.values, b.before);
             if (!b.values.empty()) cardRoom = std::max(cardRoom, g.textRoom(n.lineText()));
+            if (!b.game) {
+                const auto cost = [&](TriggerNode::ButtonValue v) {
+                    const std::string code = g.value(n.line[0], *d, int(v));
+                    return code == "0" ? std::string() : code;
+                };
+                b.minerals = cost(TriggerNode::ButtonMinerals), b.gas = cost(TriggerNode::ButtonGas), b.energy = cost(TriggerNode::ButtonEnergy);
+                if (!b.energy.empty()) {  // (the game shows energy only for its own technologies: a line of the text)
+                    const bool number = b.energy.find_first_not_of("0123456789") == std::string::npos;
+                    b.format += std::string(b.format.empty() ? "" : "\n") + "Energy: " + (number ? b.energy : "{}");
+                    if (!number) b.values += ", " + b.energy, cardRoom = std::max(cardRoom, g.textRoom(n.lineText()) + 32);
+                }
+                const std::string target = n.buttonValue(TriggerNode::ButtonTarget);
+                b.target = target == "place" ? CardButton::Target::Place : target == "unit" ? CardButton::Target::Unit : CardButton::Target::None;
+            }
             if (b.values.empty() && b.format.size() > size_t(kCardTextRoom))
                 issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "The tooltip is too long. Use " + std::to_string(kCardTextRoom) + " letters or fewer"});
             std::string cond = g.conditions(n.conditions, "&&");
             if (!g.asPlayerFns.empty()) functions += "// Conditions checked as another player\n" + std::exchange(g.asPlayerFns, {}) + "\n";
             if (stripMarks(cond) != "Always()") b.condition = cond;
-            const std::string acts = b.game ? std::string() : g.actions(n.actions);
+            const bool onUnit = b.target == CardButton::Target::Unit;  // ("the unit" in the actions: the target)
+            g.unitLoops = onUnit;
+            std::string acts = b.game ? std::string() : g.actions(n.actions);
+            g.unitLoops = 0;
+            if (onUnit && !acts.empty()) acts = "const cu1 = CUnit(sd_cardTargetUnit[getcurpl()]);  // the unit: the target\n" + acts;
             if (!acts.empty()) {
                 b.action = functionName(n.shownName(), card.function + "_");
                 functions += g.nodeMark(n) + "// " + m->name + ": a click on " + n.shownName() + "\nfunction " + b.action + "() {\n" + indentLines(acts, "    ") + "}\n\n";
@@ -1142,6 +1160,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         if (card.buttons.empty()) issues.push_back({TriggerIssue::Level::Warning, m, nullptr, -1, m->name + " has no buttons"});
         cards.push_back(std::move(card));
     }
+    g.cardBlocks |= functions.find("sd_cardTarget") != std::string::npos;
     const CardCode cardParts = g.cardBlocks || !cards.empty() ? cardCode(cards, cardRoom) : CardCode{};
     if (!cards.empty()) g.helpers.insert("refresh");
     if (g.cardBlocks || !cards.empty()) g.helpers.insert("cardsets");

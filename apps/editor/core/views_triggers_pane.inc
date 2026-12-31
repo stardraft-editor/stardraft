@@ -232,6 +232,10 @@ TrigListRef trigInside(const TrigBlockRef& b, int n) {
     return r;
 }
 bool trigSameBlock(const TrigBlockRef& a, const TrigBlockRef& b) { return a.index >= 0 && a.index == b.index && a.list == b.list; }
+// Is a list in the actions of a command card's button whose target is a unit? There "the unit" is the target.
+bool trigOnTarget(const TriggerNode& t, const TrigListRef& r) {
+    return (r.via.empty() ? r.list : r.via[0].first) == 1 && t.buttonValue(TriggerNode::ButtonTarget) == "unit";
+}
 // Is a list inside a block with an effect (from the block library: theunit, counter, curplayer)?
 bool trigInsideEffect(TriggerNode& t, const TrigListRef& r, const char* effect) {
     TrigListRef walk;
@@ -243,6 +247,7 @@ bool trigInsideEffect(TriggerNode& t, const TrigListRef& r, const char* effect) 
         walk.via.push_back(r.via[i]);
         walk.list = i + 1 < r.via.size() ? r.via[i + 1].first : r.list;
     }
+    if (trigOnTarget(t, r) && !std::strcmp(effect, "theunit")) return true;
     return t.isLine() && !std::strcmp(effect, "curplayer");  // (a menu line or a card's button: the player who sees it)
 }
 bool trigInUnitLoop(TriggerNode& t, const TrigListRef& r) { return trigInsideEffect(t, r, "theunit"); }

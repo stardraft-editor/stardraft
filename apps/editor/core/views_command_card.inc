@@ -233,12 +233,18 @@ public:
         for (const std::string& u : m->variable.playerValues) s += " " + u;
         for (const TriggerNode& b : m->children) {
             s += "\n  place " + std::to_string(b.buttonPlace()) + (&b == button() ? "*" : "") + ": icon " + std::to_string(iconOf(b)) + " key \"" + b.buttonValue(TriggerNode::ButtonKey) + "\" " +
-                 b.buttonValue(TriggerNode::ButtonOff) + (b.buttonValue(TriggerNode::ButtonGame).empty() ? "" : " game " + b.buttonValue(TriggerNode::ButtonGame)) + ": " + narrow(gameTextToRaw(b.lineText(), true));
+                 b.buttonValue(TriggerNode::ButtonOff) + (b.buttonValue(TriggerNode::ButtonGame).empty() ? "" : " game " + b.buttonValue(TriggerNode::ButtonGame)) + costState(b) + ": " + narrow(gameTextToRaw(b.lineText(), true));
         }
         return s;
     }
 
 private:
+    static std::string costState(const TriggerNode& b) {
+        std::string s;
+        for (const auto& [name, v] : {std::pair{" minerals ", TriggerNode::ButtonMinerals}, {" gas ", TriggerNode::ButtonGas}, {" energy ", TriggerNode::ButtonEnergy}, {" target ", TriggerNode::ButtonTarget}})
+            if (const std::string x = b.buttonValue(v); !x.empty() && x != "0") s += name + x;
+        return s;
+    }
     static constexpr int kTop = 50, kUnitsH = 38, kCell = 58, kGap = 4, kRowH = 28, kTextH = 104, kNewIcon = 241;
 
     static int cardSize() { return scale(3 * kCell + 4 * kGap); }
@@ -248,8 +254,9 @@ private:
     static bool twoColumns(int w) { return formWidth(w) >= scale(480); }
     static int fieldRows(int w) {
         const TriggerNode* b = button();
-        const int n = !b ? 0 : 2 + hasKey(*b) + !b->conditions.empty();
-        return twoColumns(w) ? (n + 1) / 2 : n;
+        const bool own = b && !isGame(*b);
+        const int n = !b ? 0 : 2 + hasKey(*b) + own + !b->conditions.empty();
+        return (twoColumns(w) ? (n + 1) / 2 : n) + own;  // (the map's own button: its costs in a row of their own)
     }
     // One of the game's buttons as a card's button has it, with the others that its set has in the same place (Burrow and
     // Unburrow: the game shows one of them). The place in the text has no meaning: 1.
@@ -389,8 +396,27 @@ private:
         if (hasKey(b)) field(L"Hotkey", choiceName("CardKey", key), [this](draw::Point at) { choose(tr(L"Hotkey"), choices("CardKey"), TriggerNode::ButtonKey, at); });
         if (!b.conditions.empty())
             field(L"Else", choiceName("CardOff", b.buttonValue(TriggerNode::ButtonOff)), [this](draw::Point at) { choose(tr(L"When it cannot be clicked"), choices("CardOff"), TriggerNode::ButtonOff, at); });
+        if (!game) {
+            field(L"Target", choiceName("CardAim", b.buttonValue(TriggerNode::ButtonTarget)), [this](draw::Point at) { choose(tr(L"Target"), choices("CardAim"), TriggerNode::ButtonTarget, at); });
+            paintCost(c, b, formY_ + (n + columns - 1) / columns * scale(kRowH));
+        }
         const draw::Rect f = insert_.frame();
         kitpaint::drawFieldLabel(c, {formX_, f.top, f.left - scale(8), f.bottom}, L"Tooltip", false);
+    }
+    // What a click costs: minerals, gas and energy, each a number or a variable. One that is not in use shows its name only.
+    void paintCost(draw::Canvas& c, const TriggerNode& b, int y) {
+        const int x = formX_ + scale(80), gap = scale(6), w = (width() - scale(20) - x - 2 * gap) / 3;
+        kitpaint::drawFieldLabel(c, {formX_, y, x, y + scale(kRowH)}, L"Cost", false);
+        int i = 0;
+        for (const auto& [name, unit, v] : {std::tuple{tr(L"Minerals"), tr(L"minerals"), TriggerNode::ButtonMinerals}, {tr(L"Gas"), tr(L"gas"), TriggerNode::ButtonGas}, {tr(L"Energy"), tr(L"energy"), TriggerNode::ButtonEnergy}}) {
+            const std::string value = b.buttonValue(v);
+            const bool on = !value.empty() && value != "0";
+            const draw::Rect r{x + i * (w + gap), y + scale(2), x + i * (w + gap) + w, y + scale(kRowH) - scale(2)};
+            ++i;
+            kitpaint::drawFieldBox(c, r, hot(r) ? kitpaint::Field::Hot : kitpaint::Field::Normal);
+            c.text({r.left + scale(8), r.top, r.right - scale(6), r.bottom}, on ? widen(value) + L" " + std::wstring(unit) : std::wstring(name), on ? kText : kFaint, draw::kMiddle | draw::kEllipsis);
+            hit(r, [this, r, title = std::wstring(name), v] { typeCost(title, v, {r.left, r.bottom + scale(2)}); });
+        }
     }
     static std::vector<ListPickItem> choices(const char* type) {
         std::vector<ListPickItem> items;
@@ -450,6 +476,18 @@ private:
         if (out.empty() || (out == "none" ? "" : out) == now || !button()) return;
         change([&](TriggerNode&) { button()->line[0].args[size_t(v)] = out == "none" ? "" : out; });
     }
+    void typeCost(const std::wstring& title, TriggerNode::ButtonValue v, draw::Point at) {
+        const TriggerNode* b = button();
+        if (!b) return;
+        ValuePopSpec spec = loops_;
+        spec.title = title, spec.type = "Number", spec.min = 0, spec.max = v == TriggerNode::ButtonEnergy ? 255 : 65535;
+        const std::string now = b->buttonValue(v);
+        spec.initial = now.empty() ? "0" : now;
+        std::string out;
+        if (!popValue(spec, at, out) || !button()) return;
+        if (out.empty()) out = "0";
+        if (out != spec.initial) change([&](TriggerNode&) { button()->line[0].args[size_t(v)] = out; });
+    }
     void pickUnit(draw::Point at, int index) {
         const TriggerNode* m = card();
         if (!m) return;
@@ -495,6 +533,8 @@ private:
             if (!buttonFromText(firstGame(out), x)) return void(args[TriggerNode::ButtonGame].clear());
             if (args[TriggerNode::ButtonGame].empty()) args[TriggerNode::ButtonText].clear(), args[TriggerNode::ButtonKey].clear();  // (it has the game's text)
             args[TriggerNode::ButtonGame] = out, args[TriggerNode::ButtonIcon] = std::to_string(x.icon);
+            args[TriggerNode::ButtonTarget].clear();
+            for (const auto v : {TriggerNode::ButtonMinerals, TriggerNode::ButtonGas, TriggerNode::ButtonEnergy}) args[size_t(v)] = "0";
             button()->line[0].normalizeText();
         });
     }
