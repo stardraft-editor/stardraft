@@ -88,6 +88,7 @@ std::string shotDataState() {
 std::string shotTriggersState() {
     const TriggerNode* n = trigSelectedNode();
     if (!n) return "triggers: nothing selected";
+    if (n->isMenu()) return "triggers: menu \"" + n->name + "\"; " + gSdlTextMenu.state();
     std::string s = "triggers: \"" + n->name + "\"";
     if (n->kind != TriggerNode::Kind::Trigger) return s + " (" + std::to_string(n->children.size()) + " in it)";
     auto list = [&](const char* what, const std::vector<TriggerCall>& blocks) {
@@ -96,6 +97,7 @@ std::string shotTriggersState() {
     };
     list("conditions", n->conditions);
     list("actions", n->actions);
+    if (n->isLine()) return s + "; " + gSdlTextMenu.state();
     if (gTE.sel.size() > 1 && gTE.sel[0] == 0) {  // an own block: its kind and its parameters
         s += n->own == TriggerNode::Own::Condition ? "; own condition" : n->own == TriggerNode::Own::Value ? "; own value" : "; own action";
         for (const TriggerNode& p : n->params) s += " " + p.name + ":" + TriggerSet::paramType(p) + "=" + p.variable.initial;
@@ -178,6 +180,7 @@ std::string shotBriefingState() {
         for (const BriefingAction& a : t.actions) s += " " + std::to_string(int(a.type));
     }
     if (gSoundAsks) s += "; " + std::to_string(gSoundAsks) + " plays, last \"" + gSoundAsked + "\"";
+    if (gSdlBriefing.music != -1) s += "; preview music " + std::to_string(gSdlBriefing.music);  // (changed from the player's race's)
     return s;
 }
 

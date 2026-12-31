@@ -1,5 +1,5 @@
 #pragma once
-// EXPLORATION (not for master): a skin for the whole UI. A folder with skin.txt and atlas.png gives the color tokens and
+// A skin for the whole UI (the themes Dominion, Templar and Swarm: tools/themes, docs/spec/shell.md SHL-154). A folder with skin.txt and atlas.png gives the color tokens and
 // a picture for each role: a nine-patch (the corners keep their size, the edges repeat a whole number of times) or a
 // texture that repeats over a surface. The canvas finds the role from the token's color that it is asked to paint.
 #include <string>

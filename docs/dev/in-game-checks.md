@@ -1,7 +1,8 @@
 # In-game checks for 1.0
 
 The checks that the 1.0 work needs in StarCraft itself (or on a system that this computer cannot build for). They are
-collected from the research documents; each row says where its steps are. None of them is run yet: each is **open**.
+collected from the research documents; each row says where its steps are. None of the checks in StarCraft is run yet: C1
+and C2 passed, and the rest are **open**.
 A run starts StarCraft and drives it with AutoHotkey, so it moves the mouse: the owner is told first (project rule).
 Write each result here (date, game version, result) and in the research document, then fix the spec rule if needed.
 
@@ -37,6 +38,33 @@ small map, and gave the right result, with the fixes of that day. These parts ha
 | T7 | EUD: 2 players on a LAN with local blocks, texts and sounds: no desync for 10 minutes | open |
 | T8 | EUD: the tile values in Remastered (R58) | open |
 | T9 | Dynamic: a program with variables, a While and a timer gives the same results as in the simulator | open |
+
+## Text menus
+
+The text menus of Definitions (`include/stardraft/trigger_menus.h`, TRG-270 to TRG-279), in Remastered 1.23.10 with test maps,
+2026-12-31.
+
+| Check | What it answers | Status |
+| --- | --- | --- |
+| M1 | The message lines: line 1 from y 111, 16 pixels each, 11 lines; left texts from x 10; centered and right texts by the real width (853 in HD on a wide screen, 640 in SD) | passed 2026-12-31 |
+| M2 | The mouse is at `0x6CDDC4` (x) and `0x6CDDC8` (y) in game pixels, in HD and SD; `0x6CDDC0` has 2 while the left button is down | passed 2026-12-31 |
+| M3 | A click runs the line's actions once; a gray line does nothing; pages; HD and SD | passed 2026-12-31 |
+| M4 | 2 players on local UDP: each has their own menu, 10 of 10 quick clicks arrive for each, both computers have the same result, no desync | passed 2026-12-31 (about 30 seconds) |
+| M7 | 2 players: number, flag, list and timer of the whole game are the same on both screens; player array, player timer and text variable are each player's own; a line that one player's click makes false is gray for the other | passed 2026-12-31 |
+| M5 | 2 players over Battle.net for 10 minutes | open |
+| M6 | A click on a line also selects or orders units under the text, as any click on the map | open |
+
+## Texts with an effect
+
+Show text with an effect (`include/stardraft/trigger_text_fx.h`, TRG-290 to TRG-296), in Remastered 1.23.10 with test maps, 2026-12-31.
+
+| Check | What it answers | Status |
+| --- | --- | --- |
+| X1 | Codes 0B and 14 hide the rest of a line and a color after them does not end it; the hidden letters keep their place in a centered text (within 3 pixels). Code 05 (gray) also holds to the end of the line, but 0B after it hides | passed 2026-12-31 (HD and SD) |
+| X2 | Each way to come and to go, shine and pulse; centered, right and Korean texts; a value; a text for one player | passed 2026-12-31 |
+| X3 | A plain text takes the line; Hide; a new message moves the lines and leaves no copy | passed 2026-12-31 |
+| X4 | 2 players on local UDP: each sees their own value and their own texts, no desync | passed 2026-12-31 (about 15 seconds) |
+| X5 | 2 players over Battle.net for 10 minutes | open |
 
 ## Pathing problems overlay
 
@@ -78,7 +106,7 @@ Steps: `docs/dev/research-collaborative-editing.md` and the merge notes of `dev/
 | Check | What it answers | Status |
 | --- | --- | --- |
 | C1 | CI's Linux job compiles the new WebSocket client and passes both WebSocket steps | passed 2026-12-30 (run 52844286571, also the secure connection to collab.stardraft.app) |
-| C2 | On a Linux desktop: host and join through collab.stardraft.app | open: passed 2026-12-30 with three editors through a local copy of the worker (`wrangler dev`), not yet through collab.stardraft.app |
+| C2 | On a Linux desktop: host and join through collab.stardraft.app | passed 2026-12-30: three editors with the default server, on Linux with a virtual display; the machine reached the server through a local tunnel to its proxy |
 | C3 | After the relay deploy (`npx wrangler deploy` in `tools/collab-relay/worker/`): a quiet session stays open past 100 s; an idle room ends after 30 minutes | open (needs the owner's deploy) |
 
 ## Keyboard shortcuts (macOS, not in the game)

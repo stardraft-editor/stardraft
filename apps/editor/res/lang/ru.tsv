@@ -4761,6 +4761,8 @@ Turned on keep doodads when painting	Сохранение декораций п�
 Turned off keep doodads when painting	Сохранение декораций при рисовании выключено
 Turned on sprite animations	Анимация спрайтов включена
 Turned off sprite animations	Анимация спрайтов выключена
+Turned on water and lava animations	Анимация воды и лавы включена
+Turned off water and lava animations	Анимация воды и лавы выключена
 Click to put the unit back in the picture	Щёлкните, чтобы вернуть юнит в кадр
 Include units	Включить юниты
 Player 12 (neutral)	Игрок 12 (нейтральный)
@@ -4776,6 +4778,7 @@ Cu&t	Выре&зать
 Select &all	Выделить &всё
 Re&name location	Переименовать &локацию
 Animate s&prites	Анимировать с&прайты
+Animate &water and lava	Анимировать &воду и лаву
 T&riggers	Т&риггеры
 A&llow extra start locations	Р&азрешить доп. стартовые позиции
 Finding mirrored tile artwork. Escape cancels.	Поиск отражённого изображения тайла. Esc — отмена.
@@ -6029,6 +6032,11 @@ Could not save the mod	Не удалось сохранить мод
 &Duplicate as new entry	&Дублировать как новую запись
 Added entry 	Добавлена запись 
 Could not add the entry	Не удалось добавить запись
+Re&move entry	&Удалить запись
+Could not remove the entry	Не удалось удалить запись
+Only the last entry of the list can be removed, because the other entries must keep their numbers.	Удалить можно только последнюю запись списка, потому что номера остальных записей должны сохраниться.
+The mod still uses this entry. Select another entry in:	Мод ещё использует эту запись. Выберите другую запись в:
+Removed entry 	Удалена запись 
 Extra entry	Дополнительная запись
 Reserved	Зарезервировано
 Samase starts and packs mods. Samase is a separate program by Neive.\r\n\r\nDownload samase64.exe (about 3 MB) from 	Samase запускает и упаковывает моды. Это программа Neive, она не является частью StarDraft 2.\r\n\r\nСкачать samase64.exe (около 3 МБ) с 
@@ -8027,7 +8035,7 @@ Writes a 4-byte value into StarCraft's memory.	Записывает 4-байто
 If Remastered does not permit an address, the game ends. A wrong value can crash the game. If a block has a name for the value, use that block.	Если Remastered не разрешает адрес, игра завершается. Неверное значение может привести к сбою игры. По возможности используйте готовые блоки.
 Code in epScript. Use it when no block does what you need.	Код на epScript. Используйте его, когда ни один блок не подходит.
 Changes one property of one unit in the game. Examples are hit points, shields, energy, owner, timers such as stim or lockdown, and states such as burrowed or invincible. The Advanced section of the list has the raw properties. Values are the values that players see. For example, 40 hit points is 40.	Меняет одно свойство одного юнита в игре. Примеры: здоровье, щиты, энергия, владелец, таймеры вроде стимулятора или блокировки и состояния вроде закопан или неуязвим. В разделе «Дополнительно» списка — исходные свойства. Значения такие, какими их видят игроки. Например, 40 очков здоровья — это 40.
-Some properties apply only to some units. For example, resources left applies to mineral fields and geysers, and hangar applies to carriers and reavers. If you set the owner, type or position of a unit directly, StarCraft does not do its usual bookkeeping. Use Give units and Move units.	Некоторые свойства относятся только к некоторым юнитам. Например, оставшиеся ресурсы — к месторождениям и гейзерам, ангар — к авианосцам и риверам. Если задать владельца, тип или позицию юнита напрямую, StarCraft не выполнит обычный учёт. Используйте «Передать юниты» и «Переместить юниты».
+Some properties apply only to some units. For example, resources left applies to mineral fields and geysers, and spider mines applies to vultures. To fill a hangar, use Add to hangars. If you set the owner, type or position of a unit directly, StarCraft does not do its usual bookkeeping. Use Give units and Move units.	Некоторые свойства относятся только к некоторым юнитам. Например, оставшиеся ресурсы — к месторождениям и гейзерам, мины-пауки — к вультурам. Чтобы заполнить ангар, используйте «Добавить в ангары». Если задать владельца, тип или позицию юнита напрямую, StarCraft не выполнит обычный учёт. Используйте «Передать юниты» и «Переместить юниты».
 Compares one property of one unit in the game. Examples are hit points, shields, energy, owner, timers such as stim or lockdown, and states such as burrowed or invincible. The Advanced section of the list has the raw properties. Values are the values that players see. For example, 40 hit points is 40.	Сравнивает одно свойство одного юнита в игре. Примеры: здоровье, щиты, энергия, владелец, таймеры вроде стимулятора или блокировки и состояния вроде закопан или неуязвим. В разделе «Дополнительно» списка — исходные свойства. Значения такие, какими их видят игроки. Например, 40 очков здоровья — это 40.
 Changes the values of a unit type from units.dat while the game runs. These are the same values that the Data workspace edits. Examples are hit points, armor, weapons, costs, sight, and flags such as Hero or Detector.	Меняет значения типа юнита из units.dat во время игры. Это те же значения, что правит рабочая область «Данные». Примеры: здоровье, броня, оружие, цена, обзор и флаги вроде «Герой» или «Детектор».
 The change applies to all players for the rest of the game. See Change a unit type's stats.	Изменение действует для всех игроков до конца игры. См. «Изменить характеристики типа юнита».
@@ -9825,6 +9833,7 @@ The default value of <1> is a unit on the map. That unit is not on the map now	�
 There is no parameter with the name <1> that says which property	Нет параметра с именем <1>, который указывает свойство
 Compares <t1> as a number	Сравнивает <1> как число
 The building has at most <1> hit points. With more, the game can stop when it is hit	У здания не больше <1> здоровья. Если больше, игра может остановиться при попадании
+Setting the units in or out of a hangar crashes the game when the Carrier or Reaver dies. The built map skips this block. Use Add to hangars instead	Если задать число юнитов в ангаре или вне его, игра аварийно завершится, когда Carrier или Reaver погибнет. Собранная карта пропускает этот блок. Используйте «Добавить в ангары»
 <t1> is not a number. Use set to	<1> — не число. Используйте присвоение значения
 The game does not create this unit type with a trigger: the block makes no unit	Игра не создаёт этот тип юнитов триггером: блок не создаст юнит
 <t1> moves one step each time its trigger runs: in On map start, with Run once or in a Sequence it runs once. Put it in a trigger in On every trigger cycle without Run once	<1> делает один шаг при каждом запуске триггера: в начале карты, с однократным запуском или в последовательности — только один раз. Поместите его в триггер каждого цикла без однократного запуска
@@ -11237,3 +11246,28 @@ the side bar	боковой панели
 the menu bar	строке меню
 a block of My blocks	блоке из «Мои блоки»
 Section	Раздел
+&Edges only	Только &края
+&Without edges	&Без краёв
+&Invert	&Инвертировать
+&Grow	&Расширить
+&Shrink	&Сузить
+C&hange selection	Изменить в&ыделение
+Edges: click terrain to select its edges and cliffs. Shift+click adds, Ctrl+click removes.	Края: щелкните местность, чтобы выбрать её края и обрывы. Shift+клик добавляет, Ctrl+клик убирает.
+Select terrain first	Сначала выделите местность
+No edges in the selection	В выделении нет краёв
+The selection has only edges	В выделении только края
+The whole map is selected	Выделена вся карта
+The selection is too small to shrink	Выделение слишком мало, чтобы его сузить
+without edges	без краёв
+Gap	Промежуток
+Use value	Использовать значение
+Search or type new name	Найти или ввести новое имя
+a variable of the map, or a new name	переменная карты или новое имя
+The map's strings did not fit. The saved map does not have the unused ones.	Строки карты не поместились. В сохранённой карте нет неиспользуемых строк.
+Change the name that the game shows. An empty name gives the unit its old name back.	Изменить имя, которое показывает игра. Пустое имя возвращает юниту прежнее.
+Runs its actions once, after the given time from when the trigger first reaches this block. Other triggers continue to run.	Выполняет действия один раз, через заданное время после того, как триггер впервые дошёл до этого блока. Другие триггеры продолжают работать.
+Runs its actions once, in order, from when the trigger first reaches this block. A Pause between actions delays the actions after it. Other triggers continue to run.	Выполняет действия один раз по порядку, с момента, когда триггер впервые доходит до этого блока. Пауза между действиями задерживает следующие. Другие триггеры продолжают работать.
+Starts the wait time of the player, as the classic action Wait. In an EUD trigger, the actions after it do not wait for it.	Запускает время ожидания игрока, как классическое действие «Ждать». В EUD-триггере следующие действия его не ждут.
+For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.	Для задержки используйте таймер: запустите его здесь, а следующие действия поместите в триггер с условием «Таймер».
+wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.	ждать 1000 миллисекунд: только для триггеров из других редакторов. Следующее действие выполняется сразу.
+On every trigger cycle	В каждом цикле триггеров

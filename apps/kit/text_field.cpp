@@ -20,6 +20,9 @@ size_t nextIndex(const std::wstring& s, size_t e, size_t end) {
     return ne;
 }
 
+// The width of the field's own text as it is drawn (kAsIs): never of a translation of it.
+int widthAsIs(draw::Canvas& c, std::wstring_view t) { return c.measureBox(t, 0, draw::kAsIs).x; }
+
 }  // namespace
 
 TextField::TextField() : alive_(std::make_shared<bool>(true)) {
@@ -225,7 +228,7 @@ void TextField::relayout(draw::Canvas& c) {
                 if (fixed[k] < 0) fixed[k] = c.measure(std::wstring_view(zeros).substr(0, k));
                 w = std::max(0, pieceX + fixed[k] - x);
             } else {
-                w = std::max(0, pieceX + c.measure(std::wstring_view(shown_).substr(pieceStart, k)) - x);
+                w = std::max(0, pieceX + widthAsIs(c, std::wstring_view(shown_).substr(pieceStart, k)) - x);
             }
         }
         px_[d] = x;
@@ -532,8 +535,8 @@ void TextField::paint(draw::Canvas& c) {
                         while (b < run.to && !piece_[b]) ++b;
                         const int xa = lineX + (px_[a] - px_[L.start]);
                         const std::wstring_view s = std::wstring_view(shown_).substr(a, b - a);
-                        c.text(draw::Rect{xa, top, xa + (px_[b] - px_[a]) + lineH_, top + lineH_}, s, run.attr.color, draw::kLeft | draw::kMiddle);
-                        if (li == caretLine()) textRight_ = std::max(textRight_, xa + c.measure(s));
+                        c.text(draw::Rect{xa, top, xa + (px_[b] - px_[a]) + lineH_, top + lineH_}, s, run.attr.color, draw::kLeft | draw::kMiddle | draw::kAsIs);
+                        if (li == caretLine()) textRight_ = std::max(textRight_, xa + widthAsIs(c, s));
                         a = b;
                     }
             }

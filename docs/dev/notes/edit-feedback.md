@@ -1,4 +1,4 @@
-# Edit feedback (a spike; "fun mode" in the code)
+# Edit feedback (Immersive mode; "fun mode" in the code)
 
 Off by default: Program options > Appearance > Immersive mode. The settings are FunMode (the mode) and ImmersiveLevel (its
 strength, 1 to 4; only 4 shakes the view). In Immersive mode,

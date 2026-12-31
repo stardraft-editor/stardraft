@@ -1358,7 +1358,11 @@ std::vector<std::pair<int, int>> rampBrushStroke(const std::vector<std::pair<int
 
 bool rampsAvailable(const Editor& ed) {
     const std::lock_guard<std::recursive_mutex> lock(rampsMutex());  // (the caches: the Generate map page plans ramps on a worker thread)
-    return !fitsOn(ed).empty() || !rampDoodads(ed).empty();
+    // (the toolbar asks at each layout, so at each step of a brush stroke: the first kit on the tileset is enough, with no Fit
+    // made; nothing is kept, so another tileset, a mod or new passages count at once)
+    for (const int k : rampKitsOf(ed.era() & 7))
+        if (kitOnTileset(ed, k)) return true;
+    return !rampDoodads(ed).empty();
 }
 
 std::vector<uint16_t> rampDoodads(const Editor& ed) {

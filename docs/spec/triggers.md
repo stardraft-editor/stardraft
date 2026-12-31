@@ -235,7 +235,7 @@ Users:
 - TRG-42: Unit types are saved by id (groups 229-232 are Any unit, Men, Buildings, Factories). Locations are saved by
   number (1-255, Anywhere 64). Names in older files are changed to ids when the file opens (`upgradeNames`).
 - TRG-43: `triggers.json` is the source of the triggers. `generated/triggers.eps` is output and is never read back.
-- TRG-44: A variable has one kind: Number, Flag, PerPlayer, Array, Unit, Constant, Text, UnitGroup or Timer (TRG-207). New
+- TRG-44: A variable has one kind: Number, Flag, PerPlayer, Array, Unit, Constant, Text, UnitGroup, Timer (TRG-207) or Menu (TRG-270). New
   kinds go at the end of the list.
 - TRG-45: A variable name has letters, digits and `_`, does not start with a digit, and is not `counter` or `current`.
   A rename changes every use of the variable in values and expressions.
@@ -415,6 +415,9 @@ Users:
 - TRG-186: The generated code reads a unit's address only with the helper `sd_unitPtr`, never with `.ptr`. eudplib keeps
   one address for each unit variable, but each place that reads `.ptr` checks for itself if the unit changed. With two
   places, the address can be the address of another unit. An order on a unit that is gone crashes the game.
+- TRG-255: Change a unit's property does not set the units in or out of a hangar: only the number would change, not the
+  units, and the game then crashes when the Carrier or Reaver dies. The list of properties leaves them out. A block that
+  already has one stays as it is, gets a warning, and makes no code. Conditions and values read them. Unit test: `trigger_test`.
 - TRG-164: Create units, Create units with properties and Create a unit and set a unit variable give a warning for a
   unit type that the game does not create with a trigger: a type without "Unit Listing & Palette" in the Staredit
   Availability Flags of the units.dat that the map runs with: the game's or the mod's, with the project's edits
@@ -910,6 +913,56 @@ Users:
   condition in a While loop; Ends in On map start; and without EUD Turbo a length below 31 frames, or frames passed. EUD Turbo changes
   the problems only, never the code. In Run local block a timer action has the warning of the variables (TRG-97).
 
+### Text menus
+
+- TRG-270: A text menu is a kind of variable (`menu`) in Definitions with up to 11 lines, its children: the game's message lines, the first
+  one at the top. A line (`line` in the file) has a text as Display text has it (colors, values, a player's color), conditions and
+  actions. A file with a text menu, or with one of its blocks, has version 10. A line goes only into a text menu, and nothing else does.
+- TRG-271: A line with an action can be clicked while its conditions are true. A line with no action only shows its text. A line that
+  is off shows nothing, and so does an empty line. There is no other setting.
+- TRG-272: In the game the line under the mouse is green (white when its text is green), and a line whose conditions are false is
+  gray (05). In both the line has one color; its alignment and a player's name stay. The line that can be clicked is a whole row of the text, a little
+  wider than its letters, because the letters have other widths in HD and in SD (`menuSpan`).
+- TRG-273: A click is the left button going down on the line. That computer sends the menu's number and the line's (MSQC); then every
+  computer checks the conditions again and runs the actions, with the clicker as the current player. The mouse and the hover color are read only
+  on the player's own computer and change nothing else (TRG-I2).
+- TRG-280: A line works with the variables of the whole game and with those of each player, in its text, conditions and actions. A
+  number, flag, list or timer of the whole game is the same for all: a line that one player's click makes false goes gray for each player in the next
+  cycle. A player array, a timer or unit for each player, and a text variable are those of the player who sees the menu and clicks;
+  `gold[0]` is Player 1's. The clicks of one cycle run one after the other, each with its conditions checked, so two players cannot both buy the last one.
+- TRG-274: A player sees one text menu at a time. Show a text menu puts it in the place of the one before; showing the one that is
+  open does nothing. Hide the text menu clears the message lines. Each player has their own menu, and so their own page.
+- TRG-275: A text menu needs EUD Turbo (an error without it): the lines are written in each trigger cycle.
+- TRG-276: Warnings: no trigger that is on shows the menu; no line has an action; a line with an action has no text.
+- TRG-277: The page of a text menu has the lines over a piece of the map, where the game shows them. A click on a row puts the caret there, also under
+  the last line: typing makes the lines up to it. Enter makes a line of the text after the caret, a pasted text gives a line for each of
+  its lines, Up and Down go to the next row, and Backspace in an empty line with no blocks deletes it. The colors, the
+  alignment and Insert value are for the selected line, and show only while one is selected.
+- TRG-278: Under the lines are the selected line's conditions ("Can be clicked when") and actions ("When it is clicked"), as a trigger
+  has them. A name for the line does not exist: the tree, Find in triggers and the code use its text without the colors.
+- TRG-279: Typing goes into the set at once. It is saved, checked and made one step of the undo after 0.7 seconds without typing, and before
+  anything else saves, undoes or builds. Ctrl+Z in a line is the program's undo (a new line and a deleted one are its steps), and the
+  caret goes to the line that it changed.
+
+### Texts with an effect
+
+- TRG-290: Show text with an effect (`act.textfx`) runs once and plays by itself on one of the 11 message lines: the text comes, stays for its
+  time, and goes or stays on the screen. It comes by fading in, fading in from the left, letter by letter, or at once. It goes in the same ways, from the
+  right, in the same time as it came.
+- TRG-291: While it shows, the text can shine (a light of three letters runs over it) or pulse (its color goes darker and back, one time a second).
+  One choice of colors sets the letters that come or go, the shine and the pulse. The text keeps its own colors and its alignment, and a
+  centered text does not move while its letters come: code 0B hides letters and keeps their place.
+- TRG-292: The values in the text are those of the moment the block runs, with the current player's. Every computer calculates them; what
+  a line shows is on each player's own computer only and changes nothing in the game (TRG-I2).
+- TRG-293: The last text on a line has it. A Display text on the line, Clear the messages, or another text with an effect stops the one before. An
+  open text menu covers the lines that it writes. When chat moves the lines up, the text stays on its line.
+- TRG-294: Hide text with an effect (`act.textfxhide`) makes the text go now, with its own way and time. A text that was still coming goes from where it was. A line without such a text is cleared
+  at once.
+- TRG-295: The blocks need EUD Turbo (an error without it). A line has room for 196 bytes; a longer text ends at a whole letter. A file
+  with one of the blocks has version 10. A set with none has no code for them.
+- TRG-296: The selected block plays its text with the effect below its sentence, again and again, by the same steps as the game (`textFxFrame`). A value shows
+  as its name, and the text stays for at most 4 seconds.
+
 ## 3. Invariants
 
 - TRG-I1: The same triggers always generate byte-identical epScript.
@@ -980,15 +1033,19 @@ Classic triggers and settings:
 - `apps/editor/core/views_crigs.inc`: Cosmonarchy command rows (see `mods.md`).
 
 EUD blocks:
+- `include/stardraft/trigger_text_fx.h`, `src/trigger_text_fx.cpp`: the texts with an effect: the game's code and the preview's steps (TRG-290 to TRG-296);
+  cases `textfx-play`, `textfx-play-light`, `textfx-play-small`.
+- `include/stardraft/trigger_menus.h`, `src/trigger_menus.cpp`: the code of the text menus; `apps/editor/core/views_text_menu.inc`: their page.
 - `include/stardraft/trigger_timers.h`, `src/trigger_timers.cpp`: the code of the timer variables (tables, helper functions, the lines of each
   cycle); `tools/timer_check.py` runs that code against an exact model (Python 3.12 and eudplib, by hand)
-- `include/stardraft/triggers.h`, `src/triggers.cpp`: types, properties, block library access, model, file, expressions,
-  checker, generator, cost and cost fixes, helper library, templates.
+- `include/stardraft/triggers.h`, `src/triggers.cpp`: types, properties, block library access, model, file, expressions.
+  `src/triggers_gen.cpp`, `src/triggers_gen.h`: checker, generator (each block's code), cost, helper library.
+  `src/triggers_uses.cpp`: the uses of a map object, cost fixes, templates. `src/triggers_parts.h`: what these share.
 - `src/data/trigger_blocks.inc`: the block library (generated by `research/gen_trigger_blocks.py`: do not edit).
 - `apps/editor/core/triggers_model.inc`: load, save, undo, tree commands, clipboard, values selected on the map
   (`trigStartUnitPick`, `trigStartLocationPick`, `trigStartPointPick`).
 - `apps/editor/core/map_pick.inc`, `apps/editor/sdl_map_pick.inc`: Select on map (the pick, its card, what comes
-  back after it); `triggerUsesOf`, `parseMapPoint` (`src/triggers.cpp`), `classicUsesOfLocation`
+  back after it); `triggerUsesOf`, `parseMapPoint` (`src/triggers_uses.cpp`), `classicUsesOfLocation`
   (`src/classic_triggers.cpp`) and `cmbw::crigLineUsesLocation` (`src/mods/cmbw.cpp`): the uses of a map object.
 - `apps/editor/core/triggers_values.inc`, `views_value_pop.inc`: value pickers and the value pop-out.
 - `apps/editor/core/views_triggers_pane.inc`, `views_block_rows.inc` (the look of a block, also for a mod's choices and the steps of its animation scripts), `views_triggers_tree.inc`, `views_triggers_pick.inc`,
@@ -1068,7 +1125,7 @@ Other files of this area:
   `map-classictext-menu`, `map-classictext-plus`, `map-classictext-plain` (TRG-230),
   `map-classictrig-comment`, `map-classictrig-quickadd`, `map-classictrig-edits`, `map-classictrig-shot`,
   `project-trig-gametext`, `project-trig-icons`, `project-trigpop-text`, `project-trigpop-colors`,
-  `project-trigpop-number`, `project-trigpop-unit`, `project-varpop-kind`, `project-varpop-holds`, `timers-*` (TRG-207 to TRG-214),
+  `project-trigpop-number`, `project-trigpop-unit`, `project-varpop-kind`, `project-varpop-holds`, `timers-*` (TRG-207 to TRG-214), `menus-*` (TRG-270 to TRG-279),
   `project-varpop-player`, `project-rclick-code`, `data-triggers-edits`, `data-triggers-quickadd`,
   `data-triggers-check-help`, `data-triggers-not`, `data-triggers-undo-history`, `data-value-insert`,
   `data-tree-typeahead`, `map-briefing-add`, `map-briefing-text-shot`, `project-briefing`, `map-briefing-quit`,
@@ -1099,7 +1156,7 @@ Other files of this area:
   picker that lists the project's AI scripts first, the check "The project has no AI script with the ID", and the
   `aiscripts.json` read in `writeTriggerCode` (TRG-76). The format of this part may change.
 - The chat condition allows 78 letters and the starts-with and contains conditions 74 (TRG-84, checked in
-  `src/triggers.cpp`). The code does not say why the limits differ.
+  `src/triggers_gen.h`). The code does not say why the limits differ.
 - `TriggerSet::kHeavy` (500) and the cost numbers: are they measured, or a rough guess? The code does not say.
 - The schema lock (`research/data/`) is ignored by git, and `trigger_test` skips the lock check when the file is
   missing, so CI does not enforce TRG-I4. Is that on purpose?

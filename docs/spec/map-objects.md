@@ -235,8 +235,8 @@ except that layers are flattened into the sections.
   selected one resizes.
 - OBJ-68: Renaming a location changes its name string; in a Cosmonarchy map it also changes the old name in trigger
   comments, in the same undo step. Delete empties the name string and clears the slot.
-- OBJ-69: A pasted location is whole (size, inversion, elevations). Its name is the old name with " copy" and the lowest
-  number no location has. The pasted locations are selected; the paste is one undo step.
+- OBJ-69: A pasted location is whole (size, inversion, elevations). It keeps its name when no location
+  of the map has it, else the name gets " copy" and the lowest number no location has (`pastedLocationName`). The pasted locations are selected; the paste is one undo step.
 - OBJ-100: The location's menu has Find in triggers. A unit's menu has Find unit type in triggers, and in an EUD project
   also Find unit in triggers (this one placed unit: a classic trigger cannot name one). Each opens Find in triggers on the
   map's trigger page (the Classic triggers page in a classic map, the Triggers workspace in a project) with only the
@@ -472,12 +472,12 @@ except that layers are flattened into the sections.
 
 ## Code map
 
-- Units: `include/stardraft/units.h`, `src/units.cpp` (types, defaults, placement checks), `src/editor.cpp` (placeUnit,
+- Units: `include/stardraft/units.h`, `src/units.cpp` (types, defaults, placement checks), `src/editor_near.h`, `src/editor_objects.cpp` (placeUnit,
   findValidPosition, replaceUnits, setSelectionOwner, updateUnits, sprayUnits, placeMapRevealers, linkUnits,
   moveUnits), `src/editor_selection.cpp` (selection, move, snap, arrange, copy, paste).
 - Unit UI: `apps/editor/core/views_unit_props.inc`, `units_list.inc`, `unit_hitboxes.inc`, `unit_warnings.inc`, `views_revealers_dialog.inc`,
   `map_edit.inc`.
-- Doodads: `include/stardraft/doodads.h`, `src/doodads.cpp`, `src/editor.cpp` (placeDoodad, moveDoodads, pruneDoodads).
+- Doodads: `include/stardraft/doodads.h`, `src/doodads.cpp`, `src/editor_objects.cpp` (placeDoodad, sprayDoodads), `src/editor.cpp` (moveDoodads, pruneDoodads).
 - Hidden locations (OBJ-114): `apps/editor/core/hidden_locations.inc`.
 - Import from map (OBJ-110): `apps/editor/core/views_import_settings.inc`, `Editor::importSettings` in `src/editor.cpp`.
 - Decorate's card (OBJ-105, OBJ-106): `apps/editor/core/views_decorate.inc`, `apps/editor/sdl_decorate_card.inc`.

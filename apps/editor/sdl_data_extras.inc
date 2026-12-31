@@ -421,6 +421,7 @@ void sdlStringsCommit() {
 
 void modLanguageFace(draw::Canvas& c, draw::Rect r, bool over);  // (core/views_mod_language.inc)
 void modLanguageAsk(const draw::View& from, draw::Rect r);
+void modLanguageStep(const draw::View& from, int by);
 // The language of a mod's texts: always on the tabs Strings and SFX data, on the others while one is selected (their names are in it).
 void sdlPaintLanguageRow(draw::Canvas& c, int& y) {
     if (!dataState().mod || !dataExtras().strings.mod()) return;
@@ -429,6 +430,7 @@ void sdlPaintLanguageRow(draw::Canvas& c, int& y) {
     sdlx::fieldLabel(c, l, y, L"Language", false);
     modLanguageFace(c, r, sdlFormHot(r));
     sdlFormArea(r, [r] { modLanguageAsk(gSdlDataForm, r), sdlDataRebuildList(), sdlDataRepaint(); }, L"", true);
+    sdlFormStep([](int by, int) { modLanguageStep(gSdlDataForm, by), sdlDataRebuildList(), sdlDataRepaint(); });
     y += l.rowH + scale(8);
 }
 

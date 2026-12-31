@@ -454,6 +454,28 @@ bool DatTable::addEntry(int from, std::string& error) {
     return setFormat(made, error);
 }
 
+bool DatTable::canRemoveLast() const {
+    std::string why;
+    if (!own_ || !canAddEntry(why)) return false;  // (the same files: a value for each entry in each field)
+    const int last = schema_->entries - 1;
+    const auto [none, count] = reservedOf(schema_->name);
+    return last >= classic_->entries && last >= none + count;
+}
+
+bool DatTable::removeLast(std::string& error) {
+    if (!canRemoveLast()) return error = "the last entry of " + schema_->name + ".dat cannot be removed", false;
+    FileHead h;
+    if (!readHead(data_, h, error)) return false;
+    std::vector<std::pair<FileField, Bytes>> fields;
+    for (const FileField& f : h.fields) {
+        Bytes b(data_.begin() + f.offset, data_.begin() + f.offset + f.length);
+        if (const int n = entryBytes(*classic_, f); n > 0) b.resize(b.size() - size_t(n));
+        fields.push_back({f, std::move(b)});
+    }
+    const Bytes made = writeFile(get(data_, 6, 2), h.entries - 1, std::move(fields));
+    return setFormat(made, error);
+}
+
 Bytes DatTable::classicBytes() const {
     if (!own_) return data_;
     Bytes out = classicStock_;

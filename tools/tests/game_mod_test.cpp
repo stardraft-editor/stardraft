@@ -459,8 +459,12 @@ static void extendedTrip(const fs::path& scratch, const DatSchema& s, const Byte
         for (size_t k = 0; k < per; ++k) a.values.push_back(a.values[per + k]);
     }
     check(t.bytes() == extendedFile(entries + 1, 7, want), s.name + " extended: the file is as the format says, with its version");
+    // The new entry removed: the file as it was. The game's entries and the reserved ones stay.
+    check(t.canRemoveLast() && t.removeLast(err) && t.bytes() == file && t.schema().entries == s.entries + extra, s.name + " extended: the new entry removed", err);
+    while (t.canRemoveLast() && t.removeLast(err)) {}
+    check(t.schema().entries == std::max(s.entries, t.reserved().first + t.reserved().second) && !t.removeLast(why), s.name + " extended: the game's and the reserved entries stay", why);
     t.setBytes(file);
-    check(t.bytes() == file && t.schema().entries == s.entries + extra, s.name + " extended: the new entry undone");
+    check(t.bytes() == file && t.schema().entries == s.entries + extra, s.name + " extended: the removed entries undone");
 
     // A file with no more entries than the game's: a new one never takes the place of a reserved one.
     DatTable few = table(s, stock);

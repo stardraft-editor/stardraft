@@ -274,6 +274,74 @@ bool loadHdTiles(const GameData& data, uint16_t era, GraphicsQuality quality, Hd
     return true;
 }
 
+// A .dds.grp of BC1 pictures of one size (u32 file size, u16 frames, u16 version, then each frame: u32, u16 width, u16
+// height, u32 size, a DDS file): each frame's blocks.
+static bool readBc1Frames(const Bytes& d, int& size, std::vector<Bytes>& frames) {
+    frames.clear();
+    if (d.size() < 8) return false;
+    const uint16_t count = readU16(d, 4);
+    for (size_t i = 0, p = 8; i < count; ++i) {
+        const size_t bytes = p + 12 <= d.size() ? readU32(d, p + 8) : 0;
+        DdsTexture t;
+        if (!bytes || bytes > d.size() - p - 12 || !t.parse(std::span(d).subspan(p + 12, bytes)) || t.format != DdsTexture::BC1 ||
+            t.width != t.height || t.width % 4 || (i && t.width != size) || t.data.size() < size_t(t.width / 4) * size_t(t.width / 4) * 8)
+            return false;
+        size = t.width;
+        frames.push_back(std::move(t.data));
+        p += 12 + bytes;
+    }
+    return !frames.empty();
+}
+
+bool loadTerrainEffect(const GameData& data, uint16_t era, GraphicsQuality quality, TerrainEffect& out, std::string& error, bool carbot,
+                       bool offThread) {
+    out = TerrainEffect{};
+    if (quality == GraphicsQuality::SD || Era(era & 7) == Era::Platform || Era(era & 7) == Era::Install) return false;
+    // Desert: its files have masks for the tar, but in the game the tar stands still in HD (seen in the game).
+    if (Era(era & 7) == Era::Desert) return false;
+    const std::string hd2 = quality == GraphicsQuality::HD2 ? "HD2\\" : "";
+    Bytes d;
+    std::string name;
+    const auto read = [&](const std::string& n) {
+        name = n;
+        return offThread ? data.readFileOffThread(n, d, error) : data.readFile(n, d, error);
+    };
+    const auto bad = [&] { return out = TerrainEffect{}, error = name + ": not as expected", false; };
+    std::string base = hd2 + "Carbot\\TileSet\\" + tilesetName(era);
+    if (!carbot || !read(base + ".tmsk")) {
+        base = hd2 + "TileSet\\" + tilesetName(era);
+        if (!read(base + ".tmsk")) return false;
+    }
+    // "KSMT", u16 version (1), u16 count, then each: u16 megatile, u16 mask.
+    if (d.size() < 8 || std::memcmp(d.data(), "KSMT", 4) != 0 || d.size() < 8 + size_t(readU16(d, 6)) * 4) return bad();
+    std::vector<uint16_t> maskOf;
+    for (size_t i = 0, n = readU16(d, 6); i < n; ++i) {
+        const uint16_t mega = readU16(d, 8 + i * 4);
+        if (mega >= maskOf.size()) maskOf.resize(size_t(mega) + 1, TerrainEffect::kNoMask);
+        maskOf[mega] = readU16(d, 10 + i * 4);
+    }
+    if (!read(base + "_mask.dds.grp")) return false;
+    if (!readBc1Frames(d, out.maskSize, out.masks)) return bad();
+    for (uint16_t& m : maskOf)
+        if (m >= out.masks.size()) m = TerrainEffect::kNoMask;
+    if (Era(era & 7) == Era::Ashworld) {
+        if (!read(hd2 + "effect\\noise.DDS") && !read("effect\\noise.DDS")) return out = TerrainEffect{}, false;
+        // (an uncompressed DDS, 32 bits a pixel, red first)
+        const size_t side = d.size() >= 128 ? readU32(d, 16) : 0;
+        if (!side || side > 4096 || readU32(d, 12) != side || readU32(d, 88) != 32 || d.size() < 128 + side * side * 4) return bad();
+        out.noiseSize = int(side), out.noise.assign(d.begin() + 128, d.begin() + std::ptrdiff_t(128 + side * side * 4));
+        out.kind = TerrainEffect::Heat;
+    } else {
+        if (!read(hd2 + "effect\\water_normal_2.dds.grp")) return out = TerrainEffect{}, false;
+        if (!readBc1Frames(d, out.large.size, out.large.frames)) return bad();
+        if (!read(hd2 + "effect\\water_normal_1.dds.grp")) return out = TerrainEffect{}, false;
+        if (!readBc1Frames(d, out.fine.size, out.fine.frames)) return bad();
+        out.kind = TerrainEffect::Water;
+    }
+    out.maskOf = std::move(maskOf);
+    return true;
+}
+
 bool readStarField(const GameData& data, GraphicsQuality quality, bool carbot, StarField& out, std::string& error, bool offThread) {
     out = StarField{};
     const std::string q = quality == GraphicsQuality::SD ? "SD\\" : quality == GraphicsQuality::HD2 ? "HD2\\" : "";
@@ -326,6 +394,7 @@ bool loadStarImage(const GameData& data, int layer, GraphicsQuality quality, boo
     out.texScale = float(f.pxPerMap) / 4.0f;
     out.teamColor = {};
     out.frames.clear();
+    const int step = std::max(1, int(full));
     int box = 1;
     for (const auto& r : f.layers[size_t(layer)].rects) box = std::max({box, int(r[2] * full), int(r[3] * full)});
     out.boxWidth = out.boxHeight = box, out.boxGuessed = false;
@@ -333,7 +402,8 @@ bool loadStarImage(const GameData& data, int layer, GraphicsQuality quality, boo
         AnimImage::Frame fr;
         fr.x = uint16_t(r[0] * full), fr.y = uint16_t(r[1] * full);
         fr.width = uint16_t(r[2] * full), fr.height = uint16_t(r[3] * full);
-        fr.xOff = int16_t((box - fr.width) / 2), fr.yOff = int16_t((box - fr.height) / 2);  // (its middle: the star's place)
+        // (its middle: the star's place, on a whole pixel of the file, so that each star's pixels are drawn whole)
+        fr.xOff = int16_t((box - fr.width) / 2 / step * step), fr.yOff = int16_t((box - fr.height) / 2 / step * step);
         out.frames.push_back(fr);
     }
     return true;

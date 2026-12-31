@@ -165,21 +165,30 @@ public:
         paintRight(c);
     }
 
+    draw::Rect wheelTarget(draw::Point pt) override {  // (a dropdown or a value: draw::WheelGesture)
+        for (auto it = wheels_.rbegin(); it != wheels_.rend(); ++it)
+            if (it->first.contains(pt)) return it->first;
+        return {};
+    }
+    int wheelScrolls(draw::Point) override { return listScroll > 0 || !allShown_; }  // (the wheel anywhere on the page scrolls the actions)
     bool mouse(const draw::MouseEvent& e) override {
         mouse_ = e.pt;
         if (e.kind == draw::MouseKind::Wheel) {
-            // Over a value of a list: the item before or after. (Not while the wheel scrolls the list: a chip that the
-            // scroll brings under the still mouse is not changed; the mouse moves first.)
-            for (auto it = wheels_.rbegin(); it != wheels_.rend() && !listWheeling_; ++it)
-                if (it->first.contains(e.pt)) {
-                    const int steps = e.exact ? draw::exactSteps(e, float(scale(26)), valueWheelCarry_) : int(e.wheel);
-                    if (steps) it->second(steps > 0 ? -1 : 1);
+            // Over a dropdown or a value of a list: the item before or after (draw::WheelGesture: not one that a scroll of the
+            // list brings under the still mouse).
+            for (auto it = wheels_.rbegin(); it != wheels_.rend(); ++it)
+                if (it->first.contains(e.pt) && draw::wheelStep(e)) {
+                    int steps = 0;
+                    if (e.exact) steps = draw::exactSteps(e, float(scale(26)), valueWheelCarry_);
+                    else valueWheelCarry_ += e.wheel, steps = int(valueWheelCarry_), valueWheelCarry_ -= float(steps);  // (a part of a notch waits)
+                    const auto step = it->second;  // (a copy: the step can paint)
+                    if (steps) step(steps > 0 ? -1 : 1), invalidate();
                     return true;
                 }
+            valueWheelCarry_ = 0;
             const int rows = e.exact ? draw::exactSteps(e, float(scale(26)), wheelCarry_) : int(e.wheel) * 2;  // (exact: macOS's trackpad)
             if (rows < 0 && allShown_) return true;
             listScroll = std::max(0, listScroll - rows);
-            if (rows) listWheeling_ = true, wheelAt_ = e.pt;
             invalidate();
             return true;
         }
@@ -189,7 +198,6 @@ public:
             return true;
         }
         if (e.kind == draw::MouseKind::Move) {
-            if (listWheeling_ && (e.pt.x != wheelAt_.x || e.pt.y != wheelAt_.y)) listWheeling_ = false;
             if (grab_.down && grab_.drag) return grab_.drag(e.pt), true;
             if (rowDrag_.armed()) {
                 if (rowDrag_.move(*this, e.pt)) dragOver(e.pt);
@@ -590,9 +598,11 @@ private:
         c.text({b.right + scale(8), r.top, r.right, r.bottom}, label, on || over ? kText : kDim, draw::kMiddle | draw::kEllipsis);
         hit(r, std::move(click), tip);
     }
-    void pickBox(draw::Canvas& c, draw::Rect r, const std::wstring& text, std::function<void(draw::Rect)> click, const std::wstring& tip) {
+    // A dropdown: a click opens its list, the wheel takes the next item (`step`: 1) or the one before (-1).
+    void pickBox(draw::Canvas& c, draw::Rect r, const std::wstring& text, std::function<void(draw::Rect)> click, std::function<void(int)> step, const std::wstring& tip) {
         kitpaint::drawPickFace(c, r, text, false, hot(r));
         hit(r, [r, click] { click(r); }, tip);
+        wheels_.push_back({r, std::move(step)});
     }
     // A square button with an icon glyph (boxed: a fill when on or under the mouse).
     void glyphButton(draw::Canvas& c, draw::Rect r, kitpaint::Ico g, bool on, std::function<void()> click, const std::wstring& tip, bool enabled = true) {
@@ -642,6 +652,17 @@ private:
                     if (items.empty() || !pick(L"Briefing", items, "", below(r), got)) return;
                     commitText();
                     setWho(list[size_t(std::stoi(got))]);
+                    play(false);
+                },
+                [this](int by) {
+                    const auto list = briefList();
+                    if (list.empty()) return;
+                    const auto now = std::find(list.begin(), list.end(), who);
+                    const int at = int(now - list.begin()), last = int(list.size()) - 1;
+                    const int to = now == list.end() ? (by > 0 ? 0 : last) : std::clamp(at + by, 0, last);
+                    if (to == at) return;
+                    commitText();
+                    setWho(list[size_t(to)]);
                     play(false);
                 },
                 n ? std::to_wstring(n) + tr(L" actions") : tr(L"None"));
@@ -1011,6 +1032,11 @@ private:
                         std::string got;
                         if (pick(L"Preview as", items, std::to_string(player), below(r), got)) player = std::stoi(got), seek(0);
                     },
+                    [this, players](int by) {
+                        const int at = int(std::find(players.begin(), players.end(), player) - players.begin());
+                        const int to = std::clamp(at + by, 0, int(players.size()) - 1);
+                        if (to != at) player = players[size_t(to)], seek(0);
+                    },
                     L"The player to preview. The preview plays the briefings for that player, for its force and for all players.");
             top += rowH + scale(6);
         }
@@ -1033,6 +1059,12 @@ private:
                     items.push_back({L"None", L"", "3"});
                     std::string got;
                     if (pick(L"Music", items, std::to_string(music), below(r), got)) music = std::stoi(got), syncSounds(true), invalidate();
+                },
+                [this](int by) {
+                    static constexpr int kMusicOrder[] = {-1, 1, 0, 2, 3};  // (the list's order)
+                    const int at = int(std::find(std::begin(kMusicOrder), std::end(kMusicOrder), music) - std::begin(kMusicOrder));
+                    const int to = kMusicOrder[std::clamp(at + by, 0, int(std::size(kMusicOrder)) - 1)];
+                    if (to != music) music = to, syncSounds(true), invalidate();
                 },
                 L"The music of the preview. The game plays the briefing music of the player's race.");
         ty += bs + scale(8);
@@ -1125,11 +1157,15 @@ private:
 
     // The timeline: a row per kind of action, a block per action (its length), the playhead; click or drag to seek.
     void paintTimeline(draw::Canvas& c, draw::Rect r) {
-        const uint32_t span = std::max<uint32_t>(total_, 1000);
+        // (a last action that stays much longer than all before it, as a text of 9,999,999 ms: the track ends soon after it
+        // starts, so that the other blocks keep a width)
+        uint32_t lastStart = 0;
+        for (const BriefingEvent& e : timeline_) lastStart = std::max(lastStart, e.at);
+        const uint32_t span = std::max<uint32_t>(total_ > 60000 && total_ / 2 > lastStart ? std::max<uint32_t>(60000, lastStart + lastStart / 8) : total_, 1000);
         c.fill(r, draw::rgb(14, 14, 16));
         c.roundBox(r, draw::kNone, kBorder, float(scale(4)));
         const int x0 = r.left + scale(8), x1 = r.right - scale(8);
-        auto xAt = [&](uint32_t ms) { return x0 + int(int64_t(ms) * (x1 - x0) / span); };
+        auto xAt = [&](uint32_t ms) { return x0 + int(int64_t(std::min(ms, span)) * (x1 - x0) / span); };
         const int laneH = scale(10), ly = r.top + scale(8);
         for (const BriefingEvent& e : timeline_) {
             const int lane = briefLane(e.a->type);
@@ -1143,7 +1179,7 @@ private:
         // Seconds.
         const int ty = ly + 3 * (laneH + scale(3)) + scale(2);
         uint32_t step = span > 120000 ? 30000 : span > 40000 ? 10000 : span > 10000 ? 5000 : 1000;
-        while (span / step > 60) step *= 2;  // (a very long briefing: at most about 60 marks)
+        while (int64_t(span / step) * scale(60) > x1 - x0) step *= 2;  // (a long briefing: the times do not cover each other)
         for (uint64_t at = 0; at <= span; at += step) {
             const uint32_t ms = uint32_t(at);
             const int x = xAt(ms), w = scale(60);
@@ -1177,11 +1213,9 @@ private:
     uint32_t musicFrom_ = 0;   // where in the track it started (ms)
     uint64_t musicSince_ = 0;  // when it started (nowMs)
     std::vector<Hit> hits_;
-    // The values the wheel steps through (a chip of a list's values): its place, and the step (-1 the item before).
+    // The values the wheel steps through (a dropdown, a chip of a list's values): its place, and the step (-1 the item before).
     std::vector<std::pair<draw::Rect, std::function<void(int)>>> wheels_;
     float valueWheelCarry_ = 0;
-    bool listWheeling_ = false;  // the wheel scrolled the list and the mouse has not moved since (at wheelAt_)
-    draw::Point wheelAt_{};
     struct {
         std::function<void(draw::Point)> drag;
         std::function<void()> click;

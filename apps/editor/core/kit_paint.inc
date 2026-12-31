@@ -92,10 +92,31 @@ inline void drawNumberArrows(draw::Canvas& c, draw::Rect vb, bool hotBox, bool u
     drawGlyph(c, down, UiIcon::ChevronDown, downHot ? kText : kDim, 7);
 }
 
+// The dropdowns that the view that paints now has painted, for the check that the wheel steps each of them (SHL-142): in a
+// snapshot, a dropdown with no View::wheelTarget is an error in its output (dropdownWheelCheck). None is left out: a new
+// page that forgets the wheel fails its snapshot.
+inline std::vector<draw::Rect>& dropdownFaces() {
+    static std::vector<draw::Rect> faces;
+    return faces;
+}
+inline void noteDropdownFace(draw::Rect r) {
+    if (draw::View::painted) dropdownFaces().push_back(r);
+}
+inline void dropdownWheelCheck(draw::View& v) {
+    static std::set<std::string> said;  // (a line for each one, not for each paint)
+    for (const draw::Rect& r : std::exchange(dropdownFaces(), {})) {
+        const draw::Point mid{(r.left + r.right) / 2, (r.top + r.bottom) / 2};
+        if (r.empty() || !v.wheelTarget(mid).empty()) continue;
+        const std::string line = narrow(v.feedbackName(mid)) + " at " + std::to_string(mid.x) + "," + std::to_string(mid.y);
+        if (said.insert(line).second) std::printf("dropdown: the wheel does not step \"%s\" (WRONG)\n", line.c_str());
+    }
+}
+
 // A dropdown's face: icon, name, the number on the right, the chevron. Changed, read-only and hot take their own field
 // states. `number` < 0: none.
 inline void drawPickFace(draw::Canvas& c, draw::Rect r, const std::wstring& text, bool changed, bool over, draw::Image icon = {}, int number = -1,
                      bool enabled = true) {
+    if (enabled) noteDropdownFace(r);
     drawFieldBox(c, r, !enabled ? Field::ReadOnly : changed ? Field::Changed : over ? Field::Hot : Field::Normal);
     int tx = r.left + scale(8);
     if (icon) {
@@ -236,6 +257,7 @@ inline void drawBox(draw::Canvas& c, draw::Rect r, draw::Color fill, draw::Color
 // A dropdown's face whose text has a color of its own (dim: a value from somewhere else; red: a wrong one). `pic`: the
 // width that the caller's picture takes before the text.
 inline void drawChoiceFace(draw::Canvas& c, draw::Rect r, const std::wstring& text, draw::Color color, bool over, bool bad = false, int pic = 0) {
+    noteDropdownFace(r);
     drawFieldBox(c, r, over ? Field::Hot : Field::Normal);
     if (bad) drawBox(c, r, draw::kNone, kBad);
     c.text({r.left + scale(8) + pic, r.top, r.right - scale(22), r.bottom}, text, color, draw::kMiddle | draw::kEllipsis);
@@ -559,8 +581,13 @@ inline int dropIndex(const std::vector<draw::Rect>& rows, int y) {
 // A slider: the track from x0 to x1 at cy, lit to `frac` (0..1), and its knob (ui_kit.inc's sliderFace).
 inline void drawSliderFace(draw::Canvas& c, int x0, int x1, int cy, float frac, bool over, bool enabled = true) {
     const draw::Rect track{x0, cy - scale(2), x1, cy + scale(2)};
-    c.roundBox(track, kCtl, kBorder, float(scale(2)));
     const int kx = x0 + int(std::lround(std::clamp(frac, 0.0f, 1.0f) * float(x1 - x0)));
+    if (c.skin("track", {x0 - scale(3), cy - scale(4), x1 + scale(3), cy + scale(4)})) {  // (as the kit's slider, slider.cpp)
+        if (enabled && kx > x0) c.skin("trackFill", {x0 - scale(3), cy - scale(4), kx + scale(3), cy + scale(4)});
+        c.skin(enabled && over ? "knobHot" : "knob", {kx - scale(7), cy - scale(8), kx + scale(7), cy + scale(8)});
+        return;
+    }
+    c.roundBox(track, kCtl, kBorder, float(scale(2)));
     c.fill({x0, cy - scale(2), kx, cy + scale(2)}, enabled ? kAccent : kFaint);
     c.smoothRoundOutline({kx - scale(7), cy - scale(7), kx + scale(7), cy + scale(7)}, float(scale(7)), !enabled ? kFaint : over ? kAccentBright : kAccent,
                          2.0f);

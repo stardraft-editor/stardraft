@@ -18,7 +18,7 @@ its id on `<dat>-dat.html` (F1 opens it). `help/index.html` links to each page. 
 - `build.py` also makes `privacy.html`, the privacy policy (`PRIVACY` in `build.py`, English only). Its facts come from
   the program: what feedback, crash reports, the update check and the euddraft download send. When the program changes
   that, change the page and `PRIVACY_DATE`.
-- `assets/shots/` are screenshots of the program; `build.py` says how they are made. `assets/icons/` are copies of the
+- `assets/shots/` are screenshots of the program; `shots.py` takes them. `assets/icons/` are copies of the
   program's UI icons. `assets/social.jpg` is the link preview (Discord and other sites).
 - The output is not committed: `index.html` and `privacy.html` are made in the build.
 

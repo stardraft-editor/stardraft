@@ -1221,5 +1221,44 @@ int dataAddEntry(int u) {
     return t->schema().entries - 1;
 }
 
+std::wstring modMissionName(int mission);  // (views_mod_lens.inc)
+// Whether a mod's entry `u` can go: only one that the game does not have (Duplicate as new entry, New unit).
+bool dataExtraEntry(int u) {
+    const DatTable* t = dataState().mod ? curTable() : nullptr;
+    return t && t->extended() && t->schema().name != "portdata" && u >= DatSchema::find(t->schema().name)->entries && !datReserved(t->schema().name, u);
+}
+// Removes a mod's entry `u`, as one undo step. Values point at the entries by number, so only the last one goes, and only
+// when nothing in the mod points at it: a box says what stops it.
+bool dataRemoveEntry(int u) {
+    DataModel& d = dataState();
+    DatTable* t = curTable();
+    if (!dataExtraEntry(u)) return false;
+    const std::wstring title = tr(L"Could not remove the entry");
+    if (u != t->schema().entries - 1)
+        return shellErrorBox(tr(L"Only the last entry of the list can be removed, because the other entries must keep their numbers."), title), false;
+    std::wstring users;
+    int more = 0;
+    const std::vector<DataRef>& refs = dataRefs(t->schema().name, u);
+    const auto isMission = [](const DataRef& r) { return r.dat.starts_with("mission:"); };
+    const bool onlyMissions = std::all_of(refs.begin(), refs.end(), isMission);
+    for (const DataRef& r : refs) {
+        if (isMission(r) && !onlyMissions) continue;  // (a mission uses it through these entries: a weapon of a unit that its Barracks make)
+        if (std::count(users.begin(), users.end(), L'\n') >= 8) { ++more; continue; }
+        const bool mission = isMission(r);
+        const std::wstring name = mission ? modMissionName(r.entry) : tabEntryName(datTabOf(r.dat), r.entry);
+        users += L"\n" + (mission ? tr(widen(r.dat.substr(8))) : tabTitle(datTabOf(r.dat))) + L": " + (mission ? name : (name.empty() ? L"" : name + L" ") + L"#" + std::to_wstring(r.entry));
+    }
+    if (more) users += L"\n+ " + std::to_wstring(more);
+    if (!users.empty()) return shellErrorBox(tr(L"The mod still uses this entry. Select another entry in:") + users, title), false;
+    std::string err;
+    if (!t->removeLast(err)) return shellErrorBox(trMessage(err), title), false;
+    const int last = t->schema().entries - 1;
+    d.entry = std::min(d.entry, last), std::erase_if(d.picked, [last](int e) { return e > last; }), d.pickAnchor = std::min(d.pickAnchor, last);
+    while (d.entry > 0 && datReserved(t->schema().name, d.entry)) --d.entry;
+    dataRefCountsChanged();
+    modRequirementsRead();
+    return dataSaveChange();
+}
+
 // Whether Edit > Undo (or Redo) has a step of the Data workspace's edits (the menus gray it when not).
 bool dataCanUndo(bool redo) { return dataState().history.canUndo(redo) || dataMapCanUndo(redo); }

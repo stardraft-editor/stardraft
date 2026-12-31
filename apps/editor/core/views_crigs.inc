@@ -81,15 +81,71 @@ inline void crigStartMapPick(bool position, const std::string& current, const st
     mapPickStart(std::move(r));
 }
 
+// One operand of a calculation that crigEditValue changes (CrigView's parts of a value), and what was picked for it.
+struct CrigOperand {
+    std::string text;        // ("": a new one)
+    bool canRemove = false;  // (its list has Remove)
+    enum { Set, Group, Remove } act = Set;  // (Group: "(text + 1)")
+};
+
+// The lines that the parts of a value take in the editor (the line of each part, from 0): a new line starts at an operator, or at
+// one of format's values. From the letters, not from the font: the page needs the height before it paints.
+// `viewW`: the width of the editor (all sizes in pixels).
+inline int crigViewW(int viewW) { return std::min(viewW, scale(560)); }  // (the width of the editor in its pane)
+inline int crigLabelW(int viewW) { return std::min(scale(150), viewW / 3); }
+inline std::vector<int> crigPartLines(const std::string& text, const std::vector<stardraft::cmbw::CrigPart>& parts, int viewW) {
+    using Part = stardraft::cmbw::CrigPart;
+    const int lineW = viewW - crigLabelW(viewW) - scale(stardraft::kit::kFieldH + 4);  // (the add button has its place)
+    std::vector<int> lines(parts.size());
+    int x = 0, line = 0, depth = 0;
+    for (size_t i = 0; i < parts.size();) {
+        size_t end = i;
+        int w = 0;
+        do {
+            depth += parts[end].kind == Part::Open ? 1 : parts[end].kind == Part::Close ? -1 : 0;
+            w += parts[end].kind == Part::Open || parts[end].kind == Part::Close ? scale(10) : std::min(scale(int(parts[end].size) * 7 + 18), scale(266));
+            ++end;
+        } while (end < parts.size() && parts[end].kind != Part::Operator && (depth || parts[end - 1].kind == Part::Compare || parts[end].kind == Part::Close));
+        if (x && x + w > lineW) ++line, x = 0;
+        x += w;
+        for (; i < end; ++i) lines[i] = line;
+    }
+    return lines;
+}
+
+// How many rows a command's line takes in its editor: its name, a row for each value (more for a long calculation), one for the rest.
+inline int crigRowCount(const std::string& line, int viewW) {
+    const auto l = stardraft::cmbw::parseCrigLine(line);
+    if (!l.command) return 1;
+    int rows = 1 + (!l.rest.empty() || l.command->readsMore);
+    for (size_t k = 0; k < l.command->args.size(); ++k) {
+        if (!stardraft::cmbw::crigArgShown(l, k)) continue;
+        ++rows;
+        if (k >= l.values.size()) continue;
+        const auto parts = stardraft::cmbw::crigParts(l.values[k], l.command->args[k].kind);
+        if (!parts.empty()) rows += crigPartLines(l.values[k], parts, viewW).back();
+    }
+    return rows;
+}
+
+inline std::vector<ListPickItem> crigCompareItems() {
+    std::vector<ListPickItem> ops;
+    for (auto [o, n] : std::initializer_list<std::pair<const char*, const wchar_t*>>{
+             {">=", L"at least"}, {"<=", L"at most"}, {"==", L"exactly"}, {"!=", L"not"}, {">", L"more than"}, {"<", L"fewer than"}})
+        ops.push_back({widen(o) + L"   " + tr(n), L"", o});
+    return ops;
+}
+
 // Argument k of a command's line, from its list (units, players, locations, the mod's words) or typed; a bool toggles.
 // The pickers open at `at` under `from`. False when nothing was picked. `mapSet` (an area or a position): its list has
-// Select on the map..., and the value selected there goes to `mapSet` later (this returns false).
+// Select on the map..., and the value selected there goes to `mapSet` later (this returns false). `operand`: only this operand of the
+// argument's calculation, not the argument (`l` stays).
 inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at, stardraft::cmbw::CrigLine& l, int k,
-                          std::function<void(const std::string&)> mapSet = {}, int step = 0) {
+                          std::function<void(const std::string&)> mapSet = {}, int step = 0, CrigOperand* operand = nullptr) {
     if (!l.command || k < 0 || k >= int(l.command->args.size())) return false;
     const auto& arg = l.command->args[size_t(k)];
     while (int(l.values.size()) <= k) l.values.push_back(stardraft::cmbw::crigFirstValue(*l.command, l.command->args[l.values.size()]));
-    std::string& v = l.values[size_t(k)];
+    std::string& v = operand ? operand->text : l.values[size_t(k)];
     const std::wstring title = crigArgLabel(*l.command, size_t(k));
     const Editor* ed = appState().ed.get();
     // (typed: the value pop-out's plain text, not the game text's dialog: the mod reads the line's bytes as they are)
@@ -121,6 +177,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
             v.erase(v.find_last_not_of(" \t") + 1);
             std::replace(v.begin(), v.end(), ' ', '_');
         }
+        v = stardraft::cmbw::crigTypedValue(arg.kind, v);  // (a text without its quotes gets them)
         return true;
     };
     // A choice from a list, with Type a value... first (its value: "\x01").
@@ -141,14 +198,18 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
     // value that is there is the first row when the list does not have it, so Enter keeps it. `before`: what the typed value goes after.
     auto pick = [&](std::vector<ListPickItem> items, bool number = false, const std::string& before = "") {
         if (step && number) return typed();
-        const bool own = (!v.empty() || kind == "values") && std::none_of(items.begin(), items.end(), [&](const ListPickItem& it) { return it.value == v; });
+        const bool own = (!v.empty() || (kind == "values" && !operand)) && std::none_of(items.begin(), items.end(), [&](const ListPickItem& it) { return it.value == v; });
         items.insert(items.begin(), {tr(L"Type value\x2026"), L"", "\x01"});
         items[0].searchLabel = tr(L"Use value"), items[0].typedNumber = number;
-        items[0].fromSearch = [before](const std::string& t) {
+        if (operand) {
+            if (operand->canRemove) items.insert(items.begin() + 1, {tr(L"Remove"), L"", "\x01remove"});
+            if (!v.empty() && v.front() != '"') items.insert(items.begin() + 1, {L"( )   " + std::wstring(tr(L"add in parentheses")), L"", "\x01group"});
+        }
+        items[0].fromSearch = [before, kind](const std::string& t) {
             const size_t a = t.find_first_not_of(" \t"), b = t.find_last_not_of(" \t");
             if (a == std::string::npos) return std::string();
             const bool op = std::string("<>=!").find(t[a]) != std::string::npos;  // (an operator typed with the time takes the place of the one there)
-            return (op ? std::string() : before) + t.substr(a, b - a + 1);
+            return (op ? std::string() : before) + stardraft::cmbw::crigTypedValue(kind, t.substr(a, b - a + 1));
         };
         if (own) items.insert(items.begin(), {v.empty() ? std::wstring(tr(L"None")) : widen(v), L"", v});
         if (onMap) items.insert(items.begin() + 1 + own, {tr(L"Select on map\x2026"), L"", "\x01map"});  // (TRG-138)
@@ -160,6 +221,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
             crigStartMapPick(arg.kind == "position", v, what + L": " + widen(stardraft::cmbw::crigTitle(*l.command)), mapSet);
             return false;
         }
+        if (operand && (got == "\x01remove" || got == "\x01group")) return operand->act = got == "\x01remove" ? CrigOperand::Remove : CrigOperand::Group, true;
         if (got == "\x01") return typed();
         if (own && got == v) return true;
         if (!getterPlayer(got)) return false;
@@ -189,6 +251,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         }
         return items;
     };
+    if (operand) return pick(variables(), true);
     // The name of the variable that the command sets or shows: one of the map's, or a new one.
     if (stardraft::cmbw::crigNamesVariable(*l.command, size_t(k)) && ed) {
         // (a name that the map does not have: typed in the search, it is a row that adds it. print_var makes no variable.)
@@ -276,15 +339,11 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
     if (arg.kind == "quota" || arg.kind == "amountquota") {  // (the operator from a list, then the number typed or a variable: ">= 3", ">= $needed")
         const size_t sp = v == "*" ? std::string::npos : v.find_first_not_of("<>=! ");  // (a text too: == "Ready")
         const std::string op = sp == std::string::npos ? v : v.substr(0, sp), old = v;
-        std::vector<ListPickItem> ops;
-        for (auto [o, n] : std::initializer_list<std::pair<const char*, const wchar_t*>>{
-                 {">=", L"at least"}, {"<=", L"at most"}, {"==", L"exactly"}, {"!=", L"not"}, {">", L"more than"}, {"<", L"fewer than"}})
-            ops.push_back({widen(o) + L"   " + tr(n), L"", o});
         if (step && stepNumber()) return true;  // (the number; with a variable: the operator)
         std::string got;
         std::string cur = op;
         while (!cur.empty() && cur.back() == ' ') cur.pop_back();
-        if (!pickOne(title, std::move(ops), cur, from, at, got)) return false;
+        if (!pickOne(title, crigCompareItems(), cur, from, at, got)) return false;
         v = sp == std::string::npos ? "1" : old.substr(sp);
         std::vector<ListPickItem> vars = variables();
         // (the operator is picked already: Esc or a click outside keeps it, with the number that was there)
@@ -432,16 +491,8 @@ public:
     // The rows' height (a heading, a row per line, Add a command).
     static int heightFor(int lines) { return scale(stardraft::kit::kFormRowH) * (lines + 2) + scale(8); }
     // A command row's height: the heading, the command's name, a row for each of its values (and one for more).
-    int rowHeight() const {
-        int rows = 1;
-        if (!lines_.empty()) {
-            const auto l = stardraft::cmbw::parseCrigLine(lines_[0]);
-            if (l.command) {
-                for (size_t k = 0; k < l.command->args.size(); ++k) rows += stardraft::cmbw::crigArgShown(l, k);
-                rows += !l.rest.empty() || l.command->readsMore;
-            }
-        }
-        return scale(stardraft::kit::kFormRowH) * (rows + 1) + scale(8);
+    int rowHeight(int viewW) const {
+        return scale(stardraft::kit::kFormRowH) * ((lines_.empty() ? 1 : crigRowCount(lines_[0], viewW)) + 1) + scale(8);
     }
     int lineCount() const { return int(lines_.size()); }
 
@@ -472,7 +523,7 @@ public:
             const std::wstring name = (l.condition ? L"condition " : L"") + widen(l.command->names.front());
             if (single_) {  // (a row: its name, then each value in a row of its own, as the editor's values)
                 c.text({0, y, right, y + rowH}, name, kAccent, draw::kMiddle | draw::kEllipsis);
-                const int labelW = std::min(scale(150), width() / 3);
+                const int labelW = crigLabelW(width());
                 auto row = [&](const std::wstring& label, const std::wstring& value, std::function<void()> run, const std::wstring& bad = L"") {
                     y += step;
                     c.text({0, y, labelW - scale(6), y + rowH}, label, bad.empty() ? kDim : kBad, draw::kMiddle | draw::kEllipsis);
@@ -482,6 +533,12 @@ public:
                     const auto& arg = l.command->args[k];
                     const bool given = k < l.values.size();
                     if (!stardraft::cmbw::crigArgShown(l, k)) continue;
+                    if (const auto parts = given ? stardraft::cmbw::crigParts(l.values[k], arg.kind) : std::vector<stardraft::cmbw::CrigPart>{}; !parts.empty()) {
+                        const std::wstring bad = problem(k);
+                        c.text({0, y + step, labelW - scale(6), y + step + rowH}, crigArgLabel(*l.command, k), bad.empty() ? kDim : kBad, draw::kMiddle | draw::kEllipsis);
+                        y = paintParts(c, labelW, y + step, int(i), int(k), l.values[k], parts, bad);
+                        continue;
+                    }
                     row(crigArgLabel(*l.command, k), given ? valueText(stardraft::cmbw::crigArgKind(arg), l.values[k]) : arg.optional ? L"\x2026" : L"?", [this, i, k] { editArg(int(i), int(k)); }, problem(k));
                 }
                 if (!l.rest.empty() || l.command->readsMore)
@@ -539,6 +596,69 @@ private:
         if (!problem.empty()) c.fill({r.left, r.bottom, r.right, r.bottom + scale(2)}, kBad);  // (a mark under it: its tip says why)
         surface_.add({r, nullptr, [this, r, run] { lastChip_ = r, run(); }, problem.empty() ? name : problem});
         return r.right + scale(10);
+    }
+
+    // A calculation's parts (crigParts), a chip for each operand and operator, then a button that adds one. Returns the last line's y.
+    int paintParts(draw::Canvas& c, int left, int y, int i, int k, const std::string& text, const std::vector<stardraft::cmbw::CrigPart>& parts, const std::wstring& bad) {
+        using Part = stardraft::cmbw::CrigPart;
+        const int rowH = scale(stardraft::kit::kFieldH), step = scale(stardraft::kit::kFormRowH), gap = scale(4);
+        const std::vector<int> lines = crigPartLines(text, parts, width());
+        const int right = width() - rowH - gap;  // (the add button is always there)
+        int x = left, line = 0;
+        for (size_t p = 0; p < parts.size(); ++p) {
+            if (lines[p] != line) line = lines[p], x = left, y += step;
+            const std::string part = text.substr(parts[p].from, parts[p].size);
+            if (parts[p].kind == Part::Open || parts[p].kind == Part::Close) {
+                const std::wstring s = widen(part);
+                const int w = c.measure(s);
+                if (x + w <= right) c.text({x, y, x + w, y + rowH}, s, kText, draw::kMiddle);
+                x += w + gap;
+                continue;
+            }
+            x = chip(c, x, y, right, L"", part.empty() ? std::wstring(L">=") : widen(part), [this, i, k, p] { editPart(i, k, int(p)); }, bad) - scale(10) + gap;
+        }
+        const int addX = std::min(x, width() - rowH);
+        const draw::Rect add{addX, y, addX + rowH, y + rowH};
+        const bool values = stardraft::cmbw::parseCrigLine(lines_[size_t(i)]).command->args[size_t(k)].kind == "values";
+        kitpaint::drawIconFace(c, add, UiIcon::Add, kitpaint::Tone::Normal, false, surface_.hot(add));
+        surface_.add({add, nullptr, [this, add, i, k] { lastChip_ = add, editPart(i, k, -1); }, values ? tr(L"Add value") : tr(L"Add to calculation")});
+        return y;
+    }
+    // Part `p` of the calculation that is value `k` of line `i`, from its list; -1: one more operand at its end.
+    void editPart(int i, int k, int p) {
+        namespace cm = stardraft::cmbw;
+        if (!host_) return;
+        auto l = cm::parseCrigLine(lines_[size_t(i)]);
+        if (!l.command || k >= int(l.values.size())) return;
+        std::string& text = l.values[size_t(k)];
+        const std::string kind = l.command->args[size_t(k)].kind;
+        const auto parts = cm::crigParts(text, kind);
+        const draw::Point at{lastChip_.left, lastChip_.bottom + scale(2)};
+        const std::wstring title = crigArgLabel(*l.command, size_t(k));
+        if (p >= int(parts.size())) return;
+        const std::string was = p < 0 ? std::string() : text.substr(parts[size_t(p)].from, parts[size_t(p)].size);
+        if (p >= 0 && parts[size_t(p)].kind != cm::CrigPart::Value) {
+            std::vector<ListPickItem> items = crigCompareItems();
+            if (parts[size_t(p)].kind == cm::CrigPart::Operator) {
+                items.clear();
+                for (auto [o, n] : std::initializer_list<std::pair<const char*, const wchar_t*>>{
+                         {"+", L"add"}, {"-", L"subtract"}, {"*", L"multiply"}, {"/", L"divide"}, {"%", L"remainder"}})
+                    items.push_back({widen(o) + L"   " + tr(n), L"", o});
+            }
+            std::string got;
+            if (!host_->pickOne(title, std::move(items), was.empty() ? ">=" : was, *this, at, got)) return;
+            text = cm::crigSetPart(text, kind, size_t(p), got);
+        } else {
+            CrigOperand o;
+            o.text = was, o.canRemove = p >= 0 && cm::crigCanRemovePart(text, kind, size_t(p));
+            if (!crigEditValue(*host_, *this, at, l, k, {}, 0, &o)) return;
+            if (o.act == CrigOperand::Remove) text = cm::crigRemovePart(text, kind, size_t(p));
+            else if (o.text.empty()) return;
+            else if (p < 0) text = cm::crigAddPart(text, kind, o.text);
+            else text = cm::crigSetPart(text, kind, size_t(p), o.act == CrigOperand::Group ? "(" + o.text + " + 1)" : o.text);
+        }
+        lines_[size_t(i)] = cm::crigLineText(l);
+        store();
     }
 
     // A value as the chip shows it: a unit's or a player's name, the rest as written.

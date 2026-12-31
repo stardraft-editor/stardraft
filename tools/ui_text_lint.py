@@ -24,8 +24,10 @@ if hasattr(sys.stdout, "reconfigure"):
 # Not read: the theme's names; the mod tools (Terrain Builder, the ramp and bridge mapper), which use short technical
 # labels and not these rules; the kit's gallery (a page for developers).
 SKIP_FILES = {"apps/editor/theme.inc", "apps/editor/core/views_isom_rules.inc", "apps/editor/core/views_isom_rules_parts.inc",
-              "apps/editor/core/views_isom_rules_paint.inc", "apps/editor/core/views_isom_rules_match.inc", "apps/editor/core/views_isom_rules_input.inc", "apps/editor/core/views_passages.inc",
+              "apps/editor/core/views_isom_rules_paint.inc", "apps/editor/core/views_isom_rules_match.inc", "apps/editor/core/views_isom_rules_build.inc", "apps/editor/core/views_isom_rules_input.inc", "apps/editor/core/views_passages.inc",
               "apps/editor/core/views_kit_gallery.inc"}
+# The triggers' model and its checks: only the messages of the checker (issue) are texts that users see.
+CHECKER_FILES = ["src/triggers.cpp", "src/triggers_gen.cpp", "src/triggers_gen.h", "src/triggers_uses.cpp"]
 # Parts of a file that users do not see (test drivers), between two lines: {file: (first line, line after)}.
 SKIP_MARKERS = {}
 LOG_CALLS = {"logLine", "log", "buildLogAppend", "OutputDebugStringW", "OutputDebugStringA", "printf", "fprintf",
@@ -246,7 +248,7 @@ def extract(repo):
         for d, pats in (("apps/editor", ("*.inc",)), ("apps/editor/core", ("*.inc",)), ("apps/kit", ("*.h", "*.cpp")),
                         ("apps/common", ("*.h", "*.cpp", "*.inc")))
         for pat in pats for p in (repo / d).glob(pat))
-    sources.append("src/triggers.cpp")
+    sources += CHECKER_FILES
     for rel in sources:
         p = repo / rel
         if rel in SKIP_FILES or not p.exists():
@@ -262,9 +264,9 @@ def extract(repo):
             if skip and skip[0] <= r["line"] < skip[1]:
                 continue
             in_issue = r["callee"] == "issue" or any(s["name"] == "issue" for s in r["stack"])
-            if rel.endswith("triggers.cpp") and not in_issue:
+            if rel in CHECKER_FILES and not in_issue:
                 continue
-            if not rel.endswith("triggers.cpp") and not r["wide"]:
+            if rel not in CHECKER_FILES and not r["wide"]:
                 continue
             if "<<" in r["src"] and "log" in r["src"].lower():
                 continue

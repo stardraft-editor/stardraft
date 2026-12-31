@@ -2,6 +2,7 @@
 """Builds the help pages (website/help/*.html) for the program and for the web, and checks them.
 
 usage: python3 -I tools/help_build.py [--check] [--cpp <file>] [--site <folder>]
+       python3 -I tools/help_build.py --since-1.0 with each of these: the pages with the parts about the features of 1.0
        python3 -I tools/help_build.py --convert <page.md>...
 
   --check          only the checks (the default when no output is given)
@@ -28,7 +29,9 @@ A page (website/help/<page>.html) is the body of an HTML page: no <html>, <head>
 shows these elements: <h1>, <h2> and <h3> (each with an id), <p>, <ul>/<ol> with <li>, <table> with <tr>, <th> and
 <td>, <pre><code>, <blockquote>, <hr>, and in a line <code>, <strong>, <em> and <a href="page.html#id">. The first <h1>
 is the page's title. The text of a section (for the search) is the text from its heading to the next heading.
-<!-- comments --> are left out.
+<!-- comments --> are left out. <!-- since 1.0: ... --> is a part about a feature that comes with 1.0 (docs/spec/shell.md
+SHL-150): --since-1.0 puts it in, else it is left out. The build of a program that has these features gives the option, and
+the website from the release of 1.0 (.github/workflows/website.yml). The checks are done with these parts and without them.
 
 The translations are in website/help/lang/<page>.tsv: a first line with the languages' codes (en, ko, es, ru, zh, fr,
 pt, de), then a line for each text of the page (what is in an <h1>-<h4>, <p>, <li>, <td> or <th>, as the page has it,
@@ -239,10 +242,13 @@ HTML_HEADING = re.compile(r"<h([1-3])\b([^>]*)>(.*?)</h\1\s*>", re.S | re.I)
 HTML_ID = re.compile(r"""\bid\s*=\s*["']([^"']*)["']""", re.I)
 HTML_HREF = re.compile(r"""<a\b[^>]*?\bhref\s*=\s*["']([^"']*)["']""", re.I)
 HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
+SINCE_10 = re.compile(r"<!-- since 1\.0:\s*(.*?)\s*-->", re.S)
 
 
-def read_html(page, text, problems):
+def read_html(page, text, problems, since10):
     """A page in HTML: its ids, links, sections (heading, level and the text up to the next heading) and title."""
+    if since10:
+        text = SINCE_10.sub(lambda m: m.group(1), text)
     text = HTML_COMMENT.sub("", text)
 
     def line(pos):
@@ -279,7 +285,7 @@ def read_html(page, text, problems):
     page.html = text.strip("\n") + "\n"
 
 
-def read_pages(problems):
+def read_pages(problems, since10):
     pages = {}
     files = [(HELP, f) for f in sorted(os.listdir(HELP)) if f.endswith(".html")]
     if os.path.isdir(OLD_HELP):
@@ -297,7 +303,7 @@ def read_pages(problems):
         p = Page(name, os.path.join(folder, f))
         with open(p.path, encoding="utf-8") as fh:
             if f.endswith(".html"):
-                read_html(p, fh.read(), problems)
+                read_html(p, fh.read(), problems, since10)
             else:  # (a Markdown page not yet made HTML)
                 convert(p, fh.read().splitlines(), problems)
         if not p.title:
@@ -369,7 +375,7 @@ def translated(pages, table, problems):
     out = {}
     for name, p in pages.items():
         t = Page(name, p.path)
-        read_html(t, TEXT.sub(text, p.html), problems)
+        read_html(t, TEXT.sub(text, p.html), problems, False)  # (p.html: the parts of 1.0 are in it already, or out)
         out[name] = t
     return out
 
@@ -826,16 +832,19 @@ def main():
     ap.add_argument("--cpp", help="the C++ source for the program")
     ap.add_argument("--todo", metavar="PAGE", help="the texts of a page that have no translation")
     ap.add_argument("--site", help="the folder for the web pages")
+    ap.add_argument("--since-1.0", dest="since10", action="store_true", help="with the parts about the features of 1.0")
     a = ap.parse_args()
     if a.convert and convert_files(a.convert):
         return 1
     problems = []
-    pages = read_pages(problems)
+    check(read_pages(problems, not a.since10), problems)  # (the other pages: with the parts about 1.0, or without them)
+    pages = read_pages(problems, a.since10)
     order = check(pages, problems)
     for p in pages.values():  # (the note under each page's title: in the program and on the web)
         p.html = p.html.replace("</h1>\n", "</h1>\n" + WIP_NOTE, 1)
     tables = read_translations(problems)
     if problems:
+        problems = list(dict.fromkeys(problems))
         for p in problems:
             print("help: " + p, file=sys.stderr)
         print("help: %d problems" % len(problems), file=sys.stderr)

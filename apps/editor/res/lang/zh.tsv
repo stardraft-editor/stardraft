@@ -4761,6 +4761,8 @@ Turned on keep doodads when painting	已开启绘制时保留装饰物
 Turned off keep doodads when painting	已关闭绘制时保留装饰物
 Turned on sprite animations	已开启精灵动画
 Turned off sprite animations	已关闭精灵动画
+Turned on water and lava animations	已开启水和熔岩动画
+Turned off water and lava animations	已关闭水和熔岩动画
 Click to put the unit back in the picture	点击以将单位放回画面中
 Include units	包括单位
 Player 12 (neutral)	玩家 12（中立）
@@ -4776,6 +4778,7 @@ Cu&t	剪切(&T)
 Select &all	全选(&A)
 Re&name location	重命名位置(&N)
 Animate s&prites	播放精灵动画(&P)
+Animate &water and lava	播放水和熔岩动画(&W)
 T&riggers	触发器(&R)
 A&llow extra start locations	允许额外起始位置(&L)
 Finding mirrored tile artwork. Escape cancels.	正在查找镜像图块图像。按 Esc 取消。
@@ -6029,6 +6032,11 @@ Could not save the mod	无法保存模组
 &Duplicate as new entry	复制为新条目(&D)
 Added entry 	已添加条目 
 Could not add the entry	无法添加条目
+Re&move entry	移除条目(&M)
+Could not remove the entry	无法移除条目
+Only the last entry of the list can be removed, because the other entries must keep their numbers.	只能移除列表的最后一个条目，因为其他条目的编号必须保持不变。
+The mod still uses this entry. Select another entry in:	模组仍在使用此条目。请在以下位置选择其他条目：
+Removed entry 	已移除条目 
 Extra entry	额外条目
 Reserved	保留
 Samase starts and packs mods. Samase is a separate program by Neive.\r\n\r\nDownload samase64.exe (about 3 MB) from 	Samase 用于启动和打包模组。它是 Neive 开发的程序，不属于 StarDraft 2。\r\n\r\n是否下载 samase64.exe（约 3 MB）？来源：
@@ -8027,7 +8035,7 @@ Writes a 4-byte value into StarCraft's memory.	将一个 4 字节值写入 StarC
 If Remastered does not permit an address, the game ends. A wrong value can crash the game. If a block has a name for the value, use that block.	如果重制版不允许某个地址，游戏会结束。错误的值可能使游戏崩溃。请尽可能使用专用的块。
 Code in epScript. Use it when no block does what you need.	epScript 代码。没有合适的块时使用。
 Changes one property of one unit in the game. Examples are hit points, shields, energy, owner, timers such as stim or lockdown, and states such as burrowed or invincible. The Advanced section of the list has the raw properties. Values are the values that players see. For example, 40 hit points is 40.	更改游戏中一个单位的一项属性。例如生命值、护盾、能量、所有者、兴奋剂或锁定等计时器，以及潜地或无敌等状态。列表的“高级”部分包含原始属性。值为玩家看到的数值。例如 40 点生命值就是 40。
-Some properties apply only to some units. For example, resources left applies to mineral fields and geysers, and hangar applies to carriers and reavers. If you set the owner, type or position of a unit directly, StarCraft does not do its usual bookkeeping. Use Give units and Move units.	某些属性只适用于某些单位。例如剩余资源适用于矿区和气矿，机库适用于航母和掠夺者。如果直接设置单位的所有者、类型或位置，StarCraft 不会进行通常的内部记录。请使用“转让单位”和“移动单位”。
+Some properties apply only to some units. For example, resources left applies to mineral fields and geysers, and spider mines applies to vultures. To fill a hangar, use Add to hangars. If you set the owner, type or position of a unit directly, StarCraft does not do its usual bookkeeping. Use Give units and Move units.	某些属性只适用于某些单位。例如剩余资源适用于矿区和气矿，蜘蛛雷适用于秃鹫车。要填充机库，请使用“添加到机库”。如果直接设置单位的所有者、类型或位置，StarCraft 不会进行通常的内部记录。请使用“转让单位”和“移动单位”。
 Compares one property of one unit in the game. Examples are hit points, shields, energy, owner, timers such as stim or lockdown, and states such as burrowed or invincible. The Advanced section of the list has the raw properties. Values are the values that players see. For example, 40 hit points is 40.	比较游戏中一个单位的一项属性。例如生命值、护盾、能量、所有者、兴奋剂或锁定等计时器，以及潜地或无敌等状态。列表的“高级”部分包含原始属性。值为玩家看到的数值。例如 40 点生命值就是 40。
 Changes the values of a unit type from units.dat while the game runs. These are the same values that the Data workspace edits. Examples are hit points, armor, weapons, costs, sight, and flags such as Hero or Detector.	在游戏运行时更改 units.dat 中某单位类型的值。这些值与“数据”工作区编辑的相同。例如生命值、护甲、武器、费用、视野，以及英雄或探测器等标志。
 The change applies to all players for the rest of the game. See Change a unit type's stats.	此更改在游戏剩余时间内适用于所有玩家。参阅“更改单位类型的数值”。
@@ -9825,6 +9833,7 @@ The default value of <1> is a unit on the map. That unit is not on the map now	<
 There is no parameter with the name <1> that says which property	没有名为 <1> 且指定属性的参数
 Compares <t1> as a number	将 <1> 作为数字比较
 The building has at most <1> hit points. With more, the game can stop when it is hit	该建筑最多有 <1> 点生命值。超过时，受到攻击可能使游戏停止
+Setting the units in or out of a hangar crashes the game when the Carrier or Reaver dies. The built map skips this block. Use Add to hangars instead	设置机库内或机库外的单位数量，会在 Carrier 或 Reaver 死亡时使游戏崩溃。构建的地图会跳过此方块。请改用“添加到机库”
 <t1> is not a number. Use set to	<1> 不是数字。请使用设为
 The game does not create this unit type with a trigger: the block makes no unit	游戏不会用触发器创建此单位类型：该块不会创建单位
 <t1> moves one step each time its trigger runs: in On map start, with Run once or in a Sequence it runs once. Put it in a trigger in On every trigger cycle without Run once	<1> 在其触发器每次运行时移动一步：在地图开始时、只运行一次或序列中，它只运行一次。请放入每个触发周期运行且未设为只运行一次的触发器
@@ -11237,3 +11246,28 @@ the side bar	侧边栏
 the menu bar	菜单栏
 a block of My blocks	“我的块”中的块
 Section	分区
+&Edges only	仅边缘(&E)
+&Without edges	不含边缘(&W)
+&Invert	反转(&I)
+&Grow	扩大(&G)
+&Shrink	缩小(&S)
+C&hange selection	更改选区(&H)
+Edges: click terrain to select its edges and cliffs. Shift+click adds, Ctrl+click removes.	边缘：单击地形可选择其边缘和悬崖。Shift+单击添加，Ctrl+单击移除。
+Select terrain first	请先选择地形
+No edges in the selection	选区中没有边缘
+The selection has only edges	选区中只有边缘
+The whole map is selected	已选择整个地图
+The selection is too small to shrink	选区太小，无法缩小
+without edges	不含边缘
+Gap	间距
+Use value	使用值
+Search or type new name	搜索或输入新名称
+a variable of the map, or a new name	地图的变量或新名称
+The map's strings did not fit. The saved map does not have the unused ones.	地图的字符串放不下。保存的地图不含未使用的字符串。
+Change the name that the game shows. An empty name gives the unit its old name back.	更改游戏显示的名称。留空则恢复单位原来的名称。
+Runs its actions once, after the given time from when the trigger first reaches this block. Other triggers continue to run.	从触发器首次到达此块起，经过指定时间后运行一次动作。其他触发器继续运行。
+Runs its actions once, in order, from when the trigger first reaches this block. A Pause between actions delays the actions after it. Other triggers continue to run.	从触发器首次到达此块起，按顺序运行一次动作。动作之间的“暂停”会推迟其后的动作。其他触发器继续运行。
+Starts the wait time of the player, as the classic action Wait. In an EUD trigger, the actions after it do not wait for it.	开始玩家的等待时间，与经典动作“等待”相同。在 EUD 触发器中，其后的动作不会等待。
+For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.	需要延迟时请使用计时器：在这里启动计时器，并把后续动作放入带有“计时器”条件的触发器。
+wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.	等待 1000 毫秒：仅用于来自其他编辑器的触发器。下一个动作会立即运行。
+On every trigger cycle	每个触发周期

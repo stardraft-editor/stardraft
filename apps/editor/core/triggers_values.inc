@@ -89,6 +89,7 @@ std::vector<ListPickItem> trigVariableItems(const std::string& type) {
         if (type == "Flag" || type == "FlagTarget") fits = k == TriggerVariable::Kind::Flag;
         else if (type == "UnitTarget" || type == "UnitRef") fits = k == TriggerVariable::Kind::Unit;
         else if (type == "TimerTarget") fits = k == TriggerVariable::Kind::Timer;
+        else if (type == "MenuTarget") fits = k == TriggerVariable::Kind::Menu;
         else if (type == "UnitGroupTarget") fits = k == TriggerVariable::Kind::UnitGroup;
         else if (type == "TextTarget") fits = k == TriggerVariable::Kind::Text;
         else if (k == TriggerVariable::Kind::UnitGroup) fits = false;
@@ -312,11 +313,13 @@ void trigEditParam(TrigParamHit h) {
         // Grouped as the properties are (Health, State, ... or the .dat's sections), Advanced last; each says its type.
         std::vector<ListPickItem> items, advanced;
         std::vector<std::string> groups;
+        // (Change a unit's property: not the properties that a block only reads, except the one that it has: TRG-255)
+        const auto offered = [&](const TriggerProperty& pr) { return d->id != "act.unitprop" || triggerPropertyWritable(pr) || pr.code == value; };
         for (const auto& pr : triggerProperties(type->of))
             if (!pr.advanced && std::find(groups.begin(), groups.end(), pr.group) == groups.end()) groups.push_back(pr.group);
         for (const auto& g : groups)
             for (const auto& pr : triggerProperties(type->of))
-                if (!pr.advanced && pr.group == g) {
+                if (!pr.advanced && pr.group == g && offered(pr)) {
                     const TriggerType* vt = triggerType(pr.type);
                     items.push_back({trigLabelText(pr.label) + L"   \x2192 " + (vt ? trigLabelText(vt->label) : widen(pr.type)), tr(widen(g)), pr.code});
                 }
@@ -477,7 +480,7 @@ void trigEditParam(TrigParamHit h) {
     case TriggerPicker::Variable: {
         auto items = trigVariableItems(typeName);
         if (items.empty()) {
-            setMessage(typeName == "TimerTarget" ? L"There is no timer. Add one in Definitions." : L"There is no variable of this kind. Right-click Definitions, then New variable.");
+            setMessage(typeName == "TimerTarget" ? L"There is no timer. Add one in Definitions." : typeName == "MenuTarget" ? L"There is no text menu. Add one in Definitions." : L"There is no variable of this kind. Right-click Definitions, then New variable.");
             return;
         }
         got = trigPopList(L"Search variables", items, value, at, picked);
@@ -959,6 +962,8 @@ void trigEditVariableField(TrigVarHit h) {
             const TriggerVariable before = v->variable;
             const bool wasText = v->variable.kind == TriggerVariable::Kind::Text, wasTimer = v->variable.kind == TriggerVariable::Kind::Timer;
             v->variable.kind = TriggerVariable::Kind(pick - 1);
+            v->children.clear();  // (a text menu's lines)
+            if (v->isMenu()) v->children = TriggerSet::newVariable("", TriggerVariable::Kind::Menu).children;
             if (v->variable.kind == TriggerVariable::Kind::Text && !wasText)  // a text: its default length, and no number as its text
                 v->variable.size = TriggerVariable::kTextRoom, v->variable.initial.clear();
             else if (wasText && v->variable.kind != TriggerVariable::Kind::Text) v->variable.size = 8, v->variable.initial = "0";
@@ -968,7 +973,7 @@ void trigEditVariableField(TrigVarHit h) {
             v->variable.holds = holds;
             if (v->variable.kind != before.kind || holds != before.holds) v->variable.playerValues.clear();  // (a player's or an item's values)
             if (v->variable.kind != TriggerVariable::Kind::Unit) v->variable.unitEachPlayer = false;
-            if (v->variable.kind == TriggerVariable::Kind::Unit) v->variable.initial.clear();
+            if (v->variable.kind == TriggerVariable::Kind::Unit || v->isMenu()) v->variable.initial.clear();
             else if (!v->variable.initial.empty() && v->variable.initial[0] == '@') v->variable.initial = "0";
             if (const bool timer = v->variable.kind == TriggerVariable::Kind::Timer; timer != wasTimer) {  // (its length is no default value)
                 const TriggerVariable fresh;

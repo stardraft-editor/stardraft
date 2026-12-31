@@ -69,6 +69,7 @@ struct TextDraw {
 
 struct Scene {
     Camera camera;
+    double terrainTime = -1;  // seconds: water and lava as they are then (below 0: they stand still, as in a picture)
     std::vector<SpriteDraw> sprites;
     std::vector<RectDraw> rects;  // drawn after sprites, in order
     std::vector<RectDraw> underRects;  // fills drawn on the terrain, under every sprite (the color past a larger grid's terrain)

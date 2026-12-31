@@ -116,6 +116,40 @@ bool middlePanStep(AppState& app, float dx, float dy, float dt) {
     return true;
 }
 
+// A drag at the edge of the view scrolls the map: with an object, or an area, the left button takes it to a place that
+// the view does not show. The mouse in the `zone` pixels at an edge, or past it, moves the camera that way, faster the
+// farther it is in; it stops at the map's edge. An axis scrolls only after the mouse was away from its edges in this
+// drag (`armedX`, `armedY`): a press on an object near an edge does not move the map.
+struct EdgeDrag {
+    bool armedX = false, armedY = false;
+};
+bool edgeDragScrolls(const AppState& app) {
+    if (!app.dragMoved || !app.ed || !app.ed->isOpen()) return false;
+    switch (app.drag) {
+    case Drag::MoveUnits: case Drag::MoveDoodad: case Drag::MoveSprite: case Drag::LocMove: case Drag::LocCreate: case Drag::LocResize:
+    case Drag::BoxSelect: case Drag::TerrainSelect: case Drag::TerrainMove: return true;
+    default: return false;
+    }
+}
+// One step of `dt` seconds (at most 0.1 count). True: the camera moved (the caller sends the drag's move again).
+bool edgeDragStep(AppState& app, EdgeDrag& e, int viewW, int viewH, int zone, float dt) {
+    if (!edgeDragScrolls(app) || app.zoom <= 0 || viewW <= 0 || viewH <= 0) return e = {}, false;
+    dt = std::clamp(dt, 0.001f, 0.1f);
+    auto axis = [&](int at, int view, float& cam, float map, bool& armed) {
+        const int z = std::min(zone, view / 4), over = at < z ? at - z : at >= view - z ? at - (view - z) + 1 : 0;
+        if (!over) return armed = true, false;
+        if (!armed) return false;
+        const float d = std::clamp(over * 15.0f, -1800.0f, 1800.0f) * dt / app.zoom, was = cam;  // (screen pixels per second)
+        // (never past the map's edge; a view that is past it already stays)
+        cam = d < 0 ? std::max(cam + d, std::min(cam, 0.0f)) : std::min(cam + d, std::max(cam, map - view / app.zoom));
+        return cam != was;
+    };
+    const bool x = axis(app.mouseX, viewW, app.camX, app.ed->width() * 32.0f, e.armedX);
+    const bool y = axis(app.mouseY, viewH, app.camY, app.ed->height() * 32.0f, e.armedY);
+    if (x || y) app.dirty = true;
+    return x || y;
+}
+
 // A fit asked for while the map view had no size yet (a map opened before the window exists): the host fits the map
 // when the view has its size.
 bool gFitPending = false;

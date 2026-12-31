@@ -215,6 +215,7 @@ MenuModel buildMenuModel() {
         graphics.push_back(menuSeparator());
         graphics.push_back(menuItem(ID_OPT_ANIMATE, L"A&nimate units"));         // (the units' idle animations on the map)
         graphics.push_back(menuItem(ID_OPT_ANIMATESPRITES, L"Animate s&prites"));  // (the map's sprites play their iscript)
+        graphics.push_back(menuItem(ID_OPT_ANIMATEWATER, L"Animate &water and lava"));
         if (activeProject()) menuCommands(graphics, "View/Edited graphics");  // (an EUD project's .dat edits on the map: core/map_scene.inc)
         if (tabLighting()) menuCommand(graphics, "view.modLight");  // (the open map's mod has a light: core/mod_maps.inc)
         view.push_back(menuPopup(L"Grap&hics", graphics));

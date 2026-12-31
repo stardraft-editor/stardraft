@@ -25,11 +25,12 @@ constexpr bool kCollab = false;
 #else
 constexpr bool kCollab = true;
 #endif
-// The features that the public builds (a release, a daily alpha: stardraft::publicBuild, build_stamp.h) do not have yet
-// (docs/spec/shell.md SHL-150): Immersive mode and the themes Dominion, Templar and Swarm. Nothing turns them on there. --public (a test): any build is as a public one.
+// The features that come with 1.0 (docs/spec/shell.md SHL-150): Immersive mode and the themes Dominion, Templar and Swarm.
+// The public builds (a release, a daily alpha) of an earlier version do not have them, and nothing turns them on there
+// (cmake/features.cmake, build_stamp.h). --public (a test): any build is as a public one before 1.0.
 inline bool gAsPublic = false;  // (--public)
-inline bool devFeatures() { return !stardraft::publicBuild() && !gAsPublic; }
-inline bool immersiveMode() { return kImmersiveMode && devFeatures(); }  // (Immersive mode: not in the public builds yet either)
+inline bool features10() { return stardraft::buildHasFeatures10() && !gAsPublic; }
+inline bool immersiveMode() { return kImmersiveMode && features10(); }
 constexpr bool kGameMods = true;
 inline bool gameMods() { return kGameMods; }  // (File > Mod and maps with a mod: game-mods.md; in every build. False hides them.)
 inline bool gMapOnly = false;  // View > Map only (F11): the map in the whole window; Esc (or F11) shows the rest again
@@ -194,6 +195,7 @@ enum : int {
     ID_TERRAIN_FLAGS_COVER = 1602, ID_TERRAIN_FLAGS_DOODADS = 1603,  // View > Display > Provides cover, Doodad tiles
     ID_VIEW_HITBOXES = 1604,  // View > Display > Unit collision boxes (core/unit_hitboxes.inc)
     ID_OPT_ANIMATESPRITES = 1605,  // View > Graphics > Animate sprites (core/map_scene.inc)
+    ID_OPT_ANIMATEWATER = 1616,  // View > Graphics > Animate water and lava (core/map_scene.inc)
     ID_LAYER_STARTS = 1607,  // Display > Start locations (the start location units: drawn and picked, or not)
     ID_VIEW_EDITED_GRAPHICS = 1606,  // View > Graphics > Edited graphics: a project's .dat edits on the map (core/map_scene.inc)
     ID_MAP_HISTORY = 1610,  // Edit > Map history (core/views_map_history.inc)

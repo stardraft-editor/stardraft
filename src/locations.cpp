@@ -35,4 +35,12 @@ void writeLocations(Chk& chk, const std::vector<Location>& locations) {
     chk.set("MRGN", std::move(d));
 }
 
+std::string pastedLocationName(const std::string& name, const std::set<std::string>& used) {
+    if (!name.empty() && !used.count(name)) return name;
+    std::string base = name;
+    if (const size_t at = base.rfind(" copy"); at != std::string::npos && base.find_first_not_of("0123456789", at + 5) == std::string::npos) base.resize(at);
+    for (int n = 1;; ++n)
+        if (std::string s = base + " copy" + std::to_string(n); !used.count(s)) return s;
+}
+
 }  // namespace stardraft

@@ -179,6 +179,7 @@ class OverlaysPanel final : public draw::View {
     // (a card taller than the map's area: the rows scroll, by the wheel or the bar at the right)
     stardraft::kit::ScrollBar bar_;
     int scroll_ = 0;
+    float wheelAcc_ = 0;  // a part of a wheel notch over a drop-down
     int hover_ = -1;  // the row under the mouse (-1: none; rows_.size(): Turn off all)
     // A preview: the row under the mouse shows its overlay on the map while the mouse is on it; the overlays as they
     // were come back when it leaves. A click keeps the preview's state (the overlay stays on).
@@ -190,6 +191,18 @@ class OverlaysPanel final : public draw::View {
     static int headerH() { return scale(32); }
     static int headerH(const OverlayGroup& g) { return *g.name ? headerH() : scale(6); }  // (a group with no heading: a small gap)
     static int rowH() { return scale(30); }
+    // The choice `by` places after the one in use in a drop-down's menu. Only its choices: Custom... and the check marks are not.
+    static void stepDetail(const OverlayRow& row, int by) {
+        std::vector<kit::MenuItem> all = row.detailMenu();
+        std::erase_if(all, [](const kit::MenuItem& m) { return !m.radio || !m.run; });
+        if (all.empty()) return;
+        const auto now = std::find_if(all.begin(), all.end(), [](const kit::MenuItem& m) { return m.checked; });
+        const int last = int(all.size()) - 1, at = int(now - all.begin());
+        const int to = now == all.end() ? (by > 0 ? 0 : last) : std::clamp(at + by, 0, last);  // (a custom grid: the first or the last size)
+        if (to == at) return;
+        all[size_t(to)].run();
+        if (gNoBoxes) std::printf("overlays: stepped to %s\n", narrow(row.detail()).c_str());
+    }
     std::vector<std::wstring> detailTexts() const {
         std::vector<std::wstring> v;
         for (const OverlayRow* r : rows_) v.push_back(r->detail && r->on() ? r->detail() : std::wstring());
@@ -262,6 +275,13 @@ public:
         hover_ = -1;
     }
     bool mouse(const draw::MouseEvent& e) override;
+    // A row's drop-down (draw::WheelGesture): the wheel takes the next choice of its menu.
+    draw::Rect wheelTarget(draw::Point pt) override {
+        for (const draw::Rect& d : details_)
+            if (d.contains(pt)) return d;
+        return {};
+    }
+    int wheelScrolls(draw::Point) override { return currentSize().y > height(); }
     draw::Cursor cursor(draw::Point pt) override { return rowAt(pt) >= 0 ? draw::Cursor::Hand : draw::Cursor::Arrow; }
     void paint(draw::Canvas& c) override {
         const int W = width(), H = height();
@@ -334,6 +354,15 @@ FloatingCard gOverlaysCard{L"Display", gOverlays, [] {
 
 bool OverlaysPanel::mouse(const draw::MouseEvent& e) {
     if (e.kind == draw::MouseKind::Wheel && !e.horizontal) {
+        for (size_t i = 0; i < details_.size(); ++i)
+            if (details_[i].contains(e.pt) && draw::wheelStep(e)) {  // (away from the user: the choice before; a part of a notch waits)
+                wheelAcc_ += e.wheel;
+                const int by = -int(wheelAcc_);
+                wheelAcc_ += float(by);
+                if (by) stepDetail(*rows_[i], by), refresh();
+                return true;
+            }
+        wheelAcc_ = 0;
         const int before = scroll_;
         scroll_ = std::clamp(scroll_ - int(std::lround(draw::wheelDistance(e, float(rowH() * 3)))), 0, std::max(0, currentSize().y - height()));
         if (scroll_ != before) hover_ = -1, endPreview(), invalidate();

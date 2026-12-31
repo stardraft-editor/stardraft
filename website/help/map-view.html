@@ -53,6 +53,7 @@
 <li>Hold the middle mouse button and move the mouse. Program options &gt; Middle button hold sets what the middle button does: the map follows the mouse (Drag map), or the map moves toward the mouse, faster when the mouse is farther from where you pressed (Pan map). It moves the Tiles list in the same way.</li>
 <li>On a trackpad, move two fingers.</li>
 <li>When nothing is selected, the arrow keys move the map.</li>
+<li>Drag an object, a location or a selection box to the edge of the map view. The map scrolls while you hold the mouse there.</li>
 </ul>
 <h3 id="pipette">Pipette</h3>
 <p>Alt+click on the map makes the item under the mouse your pick: the terrain or tile, the kind of unit and its player, the doodad or the sprite. In Locations mode, it makes a copy of the location to paste. On two or more units, it opens a list of the units at that place.</p>
@@ -80,11 +81,12 @@
 <ul>
 <li>Follow edits moves and zooms the view to each change. If you move the view, it stays there until the next Play.</li>
 <li>Export video (Windows) saves the playback as an MP4 file, at the playback speed that you selected.</li>
-</ul>
-<!-- Not in the public builds yet (docs/spec/shell.md SHL-150), two rows of the list above; and the video has sound with Immersive mode on:
+<!-- since 1.0:
 <li>Immersive mode shows the terrain tile by tile, with the sounds and effects of the edits. It is on when Immersive mode is on in Program options, and you can change it for the playback only.</li>
 <li>Natural isometric edges gives an isometric stroke its cliffs and shores while it plays. It works with Immersive mode on.</li>
+<li>With Immersive mode on, the video has the sounds too.</li>
 -->
+</ul>
 <h2 id="zoom-and-camera">Zoom and camera</h2>
 <h3 id="zoom">Zoom</h3>
 <ul>
@@ -113,7 +115,7 @@
 <ul>
 <li>View &gt; Graphics selects the pictures of the map: High definition (2x, the default), High definition (4x), Standard definition or Carbot (cartooned). These need the game's files.</li>
 <li>Stars in space draws the game's stars over space tiles (on by default).</li>
-<li>Animate units plays the units' idle animations. Animate sprites plays the animations of the map's sprites.</li>
+<li>Animate units plays the units' idle animations. Animate sprites plays the animations of the map's sprites. Animate water and lava moves the water and lava as in the game.</li>
 <li>Edited graphics shows only in an EUD project. It shows the units with the project's .dat changes (image, subunit, direction, draw function, remapping, script, selection circle). It does not change where you can place a unit: placement uses the game's units.dat. See <a href="eud-projects.html#edited-graphics">EUD project</a>.</li>
 </ul>
 <h2 id="sources-and-credits">Sources and credits</h2>

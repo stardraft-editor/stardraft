@@ -280,7 +280,7 @@ void sdlShowMapHistory(int at) {
     newMap ? sdlSnapshotAsNewMap(n) : sdlRestoreSnapshot(n);
 }
 
-// --check devfeatures: what this run has of the features that a public build does not have (ids.inc devFeatures).
+// --check devfeatures: what this run has of the features of 1.0 (ids.inc features10).
 void sdlDevFeaturesCheck() {
     const auto count = [](const auto& self, const MenuModel& m) -> int {
         int n = 0;
@@ -288,7 +288,7 @@ void sdlDevFeaturesCheck() {
         return n;
     };
     const Editor* ed = gState.ed.get();
-    std::printf("development features: %s; %d mod commands in the menus, %d enabled, timeline %s, history %s, immersive mode %s, %d options tabs, %d themed looks, theme %s\n", devFeatures() ? "on" : "off",
+    std::printf("features of 1.0: %s; %d mod commands in the menus, %d enabled, timeline %s, history %s, immersive mode %s, %d options tabs, %d themed looks, theme %s\n", features10() ? "on" : "off",
                 count(count, buildMenuModel()), commandEnabled(ID_MAP_HISTORY) + commandEnabled(ID_VIEW_TIMELINE), timelineShown() ? "shown" : "not shown",
                 ed && ed->keepsHistory() ? "kept" : "not kept", !immersiveMode() ? "not there" : gState.funMode ? "on" : "off", optionsview::tabCount(),
                 int(std::count_if(std::begin(kSkinNames), std::end(kSkinNames), [](const char* const& n) { return sdlEnabled(ID_THEME_SKIN + int(&n - kSkinNames)); })),

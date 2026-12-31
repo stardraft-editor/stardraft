@@ -174,6 +174,8 @@
 #include "stardraft/png_writer.h"  // File > Export map image (core/map_image.inc, sdl_map_image.inc)
 #include "stardraft/portraits.h"  // the portraits' clips (core/data_pictures.inc)
 #include "stardraft/previews.h"  // the terrain and doodad pictures (sdl_pictures.inc)
+#include "stardraft/trigger_text_fx.h"  // a text's effect as it plays (core/views_triggers_pane.inc)
+#include "stardraft/trigger_menus.h"  // the message lines' places (core/views_text_menu.inc)
 #include "stardraft/sprites.h"  // the image player (core/data_pictures.inc)
 #include "stardraft/bullet_sim.h"  // ... and its bullets
 #include "stardraft/renderer.h"
@@ -723,6 +725,14 @@ int sdlFrameClockOwn() {
         gRoot->map.invalidate();
         return int(kTickMs);
     }
+    // (moving water or lava in the view: in SD only when its colors move on, in HD at the units' speed; not in a window
+    // in the background)
+    if (mapShown && gRoot->map.shown() && gRoot->map.width() > 0 && gRoot->map.height() > 0 && gState.animateWater && gRenderer && gRenderer->stats().terrainMoves && SDL_GetKeyboardFocus()) {
+        const double step = gRenderer->stats().terrainStep > 0 ? gRenderer->stats().terrainStep * 1000 : double(kTickMs);  // (ms)
+        const uint64_t now = animNowMs(), at = uint64_t(double(now) / step);
+        if (at != uint64_t(double(gTerrainPainted) / step)) gRoot->map.invalidate();
+        return std::max(1, int(std::ceil(double(at + 1) * step - double(now))));
+    }
     return -1;
 }
 
@@ -774,6 +784,7 @@ int main(int argc, char** argv) {
     std::uint32_t restartPid = 0;  // --restart <pid> (Program options > Language): the old program, which ends first
     bool cmbwArg = false;  // --cmbw: a new Cosmonarchy BW map first (core/cmbw.inc; a map argument then opens in its data), for a snapshot
     bool untitledArg = false;  // --untitled: a new unsaved project (as the Win32 program's screenshot run starts with), for a snapshot
+    bool edgeDragArg = false;  // --edgedrag: a drag at the map view's edge scrolls the map, as text after the snapshot
     bool midPanArg = false;  // --midpan: Options > Middle mouse click and hold (Pan map, Drag map), as text after the snapshot
     bool cursorsArg = false;  // --cursors: the cursors at some points, as text after the snapshot (sdl_cursor_check.inc)
     bool settingsArg = false;  // --settings <file>: a snapshot reads the settings in it (gSettingsFileArg, shell_sdl.inc)
@@ -809,8 +820,8 @@ int main(int argc, char** argv) {
         else if (a == "--size") std::sscanf(next().c_str(), "%dx%d", &width, &height), sizeArg = true;
         else if (a == "--scale") scaleArg = float(std::atof(next().c_str()));
         else if (a == "--install") installArg = next();
-        else if (a == "--public") gAsPublic = true;  // (a test: as a public build, ids.inc devFeatures)
-        else if (a == "--dev-features") devArg = true;  // (a test of the features that a public build does not have)
+        else if (a == "--public") gAsPublic = true;  // (a test: as a public build before 1.0, ids.inc features10)
+        else if (a == "--dev-features") devArg = true;  // (a test of the features of 1.0)
         else if (a == "--mcp-session") gMcpSession = fs::u8path(next());
         else if (a == "--clipboard") {  // a file: the clipboard's text in a test (shell_sdl.inc shellClipboardText); a Copy writes it
             gClipboardFile = next();
@@ -896,6 +907,7 @@ int main(int argc, char** argv) {
         else if (a == "--cmbw") cmbwArg = gCmbwForced = true;  // a new Cosmonarchy BW map (the start page's button) before the map argument opens, for a snapshot
         else if (a == "--collablock") gCollabShotLocked = true;  // the open map's triggers are locked as in a collaborative session, for a snapshot
         else if (a == "--untitled") untitledArg = true;  // a new project that is not saved yet (core/documents.inc), for a snapshot
+        else if (a == "--edgedrag") edgeDragArg = true;
         else if (a == "--midpan") midPanArg = true;  // the middle button's pan and drag of the map as text, after the snapshot
         else if (a == "--cursors") cursorsArg = true;  // the map view's and a text field's cursors as text, after the snapshot
         else if (a == "--check") checkArgs.push_back(next());  // a check's name (checkArgs): its lines after the snapshot
@@ -940,12 +952,13 @@ int main(int argc, char** argv) {
             break;
         }
     if (!snapshot.empty()) gSilent = true, gNoBoxes = true, gShotDialogs = true, gTimelineByWait = true;  // (a snapshot shows no file dialog: --pick answers)
+    if (!snapshot.empty()) draw::View::painted = kitpaint::dropdownWheelCheck;  // (the wheel steps every dropdown that shows: SHL-142)
     if (!gShotBoxes.empty()) msgbox::hostBox() = sdlShotBox;
     if (gNoBoxes || gNoActivate || gKpi) gMapMotion = false;  // (a snapshot or a test: the zoom is at its goal at once)
     if (gNoActivate) gSilent = true, gNoBoxes = true;  // (a test: no sound, the default settings, no question waits)
     // A test run (a snapshot, --silent) asks nothing, sends nothing and leaves the user's file types; with no settings file
     // of its own (--settings) it has the default settings: set before anything reads them (core/prefs.inc).
-    if (devArg && !devFeatures()) return std::printf("development features: not in this build\n"), 0;  // (tools/sdl_snapshots.py skips the case)
+    if (devArg && !features10()) return std::printf("features of 1.0: not in this build\n"), 0;  // (tools/sdl_snapshots.py skips the case)
     if (!immersiveMode()) gState.funMode = false;  // (--immersive)
     const bool testRun = gSilent;
     gSettingsOff = gSilent && !settingsArg;
@@ -1765,6 +1778,7 @@ int main(int argc, char** argv) {
                 if (hasCheck("shortcuts")) gOptionsView.shortcuts().printParts(gOptionsView.shortcuts().frame().left, gOptionsView.shortcuts().frame().top);
             }
             if (hasCheck("dock")) sdlDockCheck("dock");
+            if (edgeDragArg) sdlEdgeDragCheck();  // (after the picture: it moves the camera and makes a location)
             if (midPanArg) sdlMidPanCheck();  // (after the picture: it moves the camera)
             if (hasCheck("window")) sdlWindowCheck(mapArg.empty() ? snapshot : mapArg);  // (no map: the picture is the file)
             if (cursorsArg) sdlCursorChecks();  // (after the picture: it changes the mode and the camera)
@@ -1822,7 +1836,7 @@ int main(int argc, char** argv) {
             if (hasCheck("screenshot") && gShotPaint)  // (Report feedback's screenshot dialog: the strokes that stay, the marked pixels)
                 std::printf("screenshot: strokes %zu, marked pixels %zu, undo %s\n", gShotPaint->strokes(), gShotPaint->markedPixels(),
                             gShotPaint->strokes() ? "on" : "off");
-            if (hasCheck("devfeatures")) sdlDevFeaturesCheck();  // (what a public build does not have)
+            if (hasCheck("devfeatures")) sdlDevFeaturesCheck();  // (the features of 1.0)
             if (hasCheck("maphistory")) sdlMapHistoryCheck();  // (Edit > Map history: the entries of the map)
             if (hasCheck("timeline")) sdlTimelineCheck();      // (View > Panels > Timeline: the state that shows)
             if (hasCheck("timelineway")) sdlTimelineWayCheck();  // (its first way back over a long history)

@@ -196,14 +196,17 @@ endif()
 # The help pages (website/help/*.html, and old Markdown pages in docs/help until they are made HTML) in the program:
 # tools/help_build.py makes generated/help_pages.cpp from them (and checks their links: a broken link stops the build).
 # With no Python the program has no pages (Help > Documentation then opens the web pages).
+# The parts of the pages about the features of 1.0 (<!-- since 1.0: ... -->) are in the builds that have these features.
+include(cmake/features.cmake)
+stardraft_features_1_0("${STARDRAFT_VERSION_NAME}" features10)  # (here: STARDRAFT_VERSION_NAME is still what CI gave)
 find_package(Python3 COMPONENTS Interpreter)
 file(GLOB STARDRAFT_HELP_PAGES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/website/help/*.html ${CMAKE_SOURCE_DIR}/docs/help/*.md)
 set(STARDRAFT_HELP_CPP ${CMAKE_BINARY_DIR}/generated/help_pages.cpp)
 if(Python3_Interpreter_FOUND)
     add_custom_command(OUTPUT ${STARDRAFT_HELP_CPP}
-                       COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tools/help_build.py --cpp ${STARDRAFT_HELP_CPP}
+                       COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tools/help_build.py --cpp ${STARDRAFT_HELP_CPP} $<$<BOOL:${features10}>:--since-1.0>
                        DEPENDS ${STARDRAFT_HELP_PAGES} ${CMAKE_SOURCE_DIR}/tools/help_build.py ${CMAKE_SOURCE_DIR}/src/data/dat_schema.inc
-                       COMMENT "Building the help pages" VERBATIM)
+                       COMMENT "Building the help pages" VERBATIM COMMAND_EXPAND_LISTS)
 else()
     message(WARNING "No Python 3: the program is built with no help pages")
     file(WRITE ${STARDRAFT_HELP_CPP} "#include \"stardraft/help.h\"\nnamespace stardraft::help_data {\nconst Page kPages[1] = {};\nconst int kPageCount = 0;\nconst long long kPagesStamp = 0;\n}\n")
@@ -288,9 +291,11 @@ add_library(stardraft
     src/dat_preview.cpp
     src/dat_extras.cpp
     src/wireframes.cpp src/mod_wires.cpp src/mod_interface.cpp
+    src/trigger_menus.cpp
+    src/trigger_text_fx.cpp
     src/trigger_timers.cpp
-    src/triggers.cpp
-    src/editor.cpp
+    src/triggers.cpp src/triggers_gen.cpp src/triggers_uses.cpp
+    src/editor.cpp src/editor_objects.cpp
     src/symmetry_copies.cpp
     src/editor_history.cpp
     src/editor_map_history.cpp
@@ -298,7 +303,7 @@ add_library(stardraft
     src/isom_lay.cpp
     src/video_writer.cpp
     src/map_history.cpp
-    src/collab.cpp
+    src/collab.cpp src/collab_links.cpp
     src/editor_selection.cpp
     src/editor_settings.cpp
     src/editor_triggers.cpp
@@ -633,7 +638,7 @@ if(STARDRAFT_RENDERER)
             message(FATAL_ERROR "dxc (DirectX shader compiler) not found; install the Windows SDK")
         endif()
         set(STARDRAFT_SHADER_OUT ${CMAKE_BINARY_DIR}/generated/shaders)
-        foreach(name terrain sprite solid downsample recolor)  # (recolor: Direct3D 12 only, not in tools/gen_shaders.py)
+        foreach(name terrain sprite solid downsample palette recolor)  # (recolor: Direct3D 12 only, not in tools/gen_shaders.py)
             foreach(stage vs ps)
                 if(stage STREQUAL "vs")
                     set(profile vs_6_0)
@@ -835,14 +840,17 @@ endif()
 # the test and pre-release builds) says so: the newest release tag on GitHub, its branch and "ci" (0.9.2-master-ci);
 # CI's shallow checkout has no tags, so they come from GitHub (git ls-remote).
 # A public build: a release's (CI gives its version name, -DSTARDRAFT_VERSION_NAME); the others are not (built here,
-# master's builds, the hidden test build). The features that wait for a test are only in the others (core/ids.inc
-# devFeatures).
+# master's builds, the hidden test build). The features of 1.0 (features10 above, core/ids.inc features10) are in a public
+# build from version 1.0, and in each build that is not public.
 if(STARDRAFT_VERSION_NAME)
     set(publicBuild 1)
-    set(editorThemes "")
 else()
     set(publicBuild 0)
-    set(editorThemes dominion templar swarm)  # (the themed looks, tools/themes: their files are not in a public build)
+endif()
+if(features10)
+    set(editorThemes dominion templar swarm)  # (the themed looks, tools/themes: a build without them does not have their files)
+else()
+    set(editorThemes "")
 endif()
 # Collaborative editing (File > Collaborative editing, sdl_collab.inc): two feature flags, so a release can ship it
 # before it is offered. STARDRAFT_COLLAB (on): the feature is in the program: stardraft:// invite links are registered
@@ -924,10 +932,10 @@ function(stardraft_cli_file source name array)
 endfunction()
 stardraft_cli_file(SKILL.md cli_skill.inc kCliSkill)
 stardraft_cli_file(mcp_tools.json cli_mcp_tools.inc kMcpTools)
-# (the version and publicBuild: only for build_stamp.cpp, so that an alpha's or a release's build takes the big files of
+# (the version, publicBuild and features10: only for build_stamp.cpp, so that an alpha's or a release's build takes the big files of
 # the same commit's build from the compiler cache)
 set_source_files_properties(apps/common/build_stamp.cpp PROPERTIES COMPILE_DEFINITIONS
-                            "STARDRAFT_VERSION_NAME=\"${STARDRAFT_VERSION_NAME}\";STARDRAFT_PUBLIC_BUILD=${publicBuild}")
+                            "STARDRAFT_VERSION_NAME=\"${STARDRAFT_VERSION_NAME}\";STARDRAFT_PUBLIC_BUILD=${publicBuild};STARDRAFT_FEATURES_1_0=${features10}")
 target_compile_definitions(stardraft_cli PRIVATE STARDRAFT_ISSUES_TOKEN="${STARDRAFT_ISSUES_TOKEN}")
 target_include_directories(stardraft_cli PRIVATE ${CMAKE_BINARY_DIR}/generated)
 add_dependencies(stardraft_cli stardraft_build_info)

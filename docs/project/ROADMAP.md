@@ -12,6 +12,9 @@ and other notes. A push of this file updates the website (the Website workflow).
 1.0 is the next large release (2026-12-30). The Now section is what 1.0 needs. Everything in Next and Later comes after
 1.0. A web version is out of scope, with no date (TRADEOFFS.md, TRD-1).
 
+Not planned, by the owner's decision (2026-12-31): custom terrain export and import as files, a comparison or merge of
+two versions of a map, a signed Windows program, and map templates.
+
 1.0 is ready when each item of the Now section is done and these are true:
 
 - No open crash, lost work or map that the game refuses, where we can reproduce it (FEEDBACK.md, order 1 and 2).
@@ -31,6 +34,11 @@ What 1.0 needs: a stable program, and no work lost.
   the reporters), Vulkan flicker on an AMD card (#240), a crash on Qualcomm Adreno (#308), clicks beside the cursor
   after a game (#507; not reproduced, a safeguard is on master), Korean text that shows wrong (#357; a change is on
   master and waits for the reporter), and EUD Freeze on macOS and Linux (#99, in euddraft).
+
+  Done (2026-12-31): each push makes the program open, edit, save and reopen a map and build an EUD project, on Windows,
+  macOS and Linux (`tools/ci/open_save_build.py`). The help, the README and the website's pictures (`website/shots.py`)
+  show the program as it is now. The KPI targets for the code are met; the speed is measured on a Windows PC with the
+  game just before 1.0 (`tools/kpi.py record 1.0`, then `gate 1.0`).
 - [ ] **R74 Triggers you can trust.** *Tag:* EUD, UMS.
   Each condition, action and value does in the game what its text says, in EUD, Classic and Dynamic triggers.
 
@@ -42,14 +50,17 @@ What 1.0 needs: a stable program, and no work lost.
   Done (2026-12-30): each EUD, Classic and Dynamic block ran in the simulator, and the wrong ones are fixed: orders to a
   dead unit, Cloak, Wait and Transmission in EUD triggers, and calculations, comparisons and loops in Dynamic triggers.
   Open: the parts that only StarCraft shows (T1 to T9 in `docs/dev/in-game-checks.md`).
-- [ ] **R75 Reliable Cosmonarchy maps.** *Tag:* Mods, Terrain.
+
+  Done (2026-12-31): Change a unit's property does not set the units in or out of a hangar, which stopped the game when
+  the Carrier or Reaver died (TRG-255).
+- [x] **R75 Reliable Cosmonarchy maps.** *Tag:* Mods, Terrain.
   Cosmonarchy opens every map that StarDraft 2 saves, and the mod's terrain gets the correct blends.
 
   Done: each save and export of a Cosmonarchy map has the version and the strings that the mod reads (#300, FMT-25). The
   mod's 425 maps, each edited and saved, and a new map of each tileset have every section that the mod's own maps have.
   The ground between a mod's terrain and a third terrain has complete edges (#174, #187, #200, MOD-138): of 7,588 edits that
   paint each terrain onto each other one, 2 still fail.
-  Open: the templates of the Mod terrain mapper (#303).
+  In the Mod terrain mapper, each of the 7,568 pairs of a template and a game border paints its own tiles (#303, MOD-71, MOD-139).
 - [ ] **R71 Ramp fixes.** *Tag:* Terrain.
   The ramps that StarDraft 2 makes (the Ramp brush, Terrain > Custom ramps, map generation and symmetry) have the
   correct tiles on each tileset, are walkable from the low ground to the high ground, and have no places where units get
@@ -72,21 +83,24 @@ What 1.0 needs: a stable program, and no work lost.
 
   Status (2026-12-30): in every build since 0.9.5, as experimental. Invited people edit the map only, not the triggers of
   an EUD project (that is for after 1.0). A session of 15 minutes with five people passed, and check C1 (docs/dev/in-game-checks.md).
-  Left for 1.0: C2 through collab.stardraft.app, C3 (the relay's deploy), then take the word experimental away.
-- [ ] **R76 Projects that keep working.** *Tag:* Capability.
+  C2 passed through collab.stardraft.app. Left for 1.0: C3 (the relay's deploy), then take the word experimental away.
+- [x] **R76 Projects that keep working.** *Tag:* Capability.
   Projects, triggers and settings that you make with 1.0 open in every later version.
 
   Until 1.0, StarDraft's own files change with no migration (TRADEOFFS.md, TRD-5). From 1.0, a change to a format reads
   the old files too. Keep a sample of each file from 1.0 as a test, and open it in each build.
-- [ ] **R77 New themes.** *Tag:* UI.
+
+  Done (2026-12-30): the list of the files and the rules (formats.md, FMT-87 and FMT-99 to FMT-104), a sample of each file
+  (`tools/tests/data/formats/1.0`), and `formats_test` in each build. Layers, a mod's name and its screens that a newer
+  version made are no longer written over. A step of the release: write the samples again just before the release (FMT-104).
+- [x] **R77 New themes.** *Tag:* UI.
   Dominion, Templar and Swarm: three themes that give StarDraft 2 the look of the Terran, the Protoss and the Zerg.
 
   The themes and Immersive mode are in the development builds only (SHL-150). Both are part of 1.0 (the owner,
   2026-12-30). A public build shows them only when its version is 1.0 or higher, so that master can ship at any time.
 
-  Done (2026-12-30): the list of the files and the rules (formats.md, FMT-87 and FMT-99 to FMT-104), a sample of each file
-  (`tools/tests/data/formats/1.0`), and `formats_test` in each build. Layers, a mod's name and its screens that a newer
-  version made are no longer written over. Left for 1.0: write the samples again just before the release (FMT-104).
+  Done (2026-12-30): the version flag (`cmake/features.cmake`), the help texts and a check of each workspace. The changelog
+  of 1.0 must name them: the earlier ones do not.
 
 ## Next
 
@@ -112,13 +126,6 @@ After 1.0: make StarDraft 2 a more powerful creation suite.
 
   Done (2026-12-29): Each tab keeps its display, and the map's file on this computer (map_prefs.inc) keeps it for the next time. A map
   that has none yet starts with the display used last (VIEW-131).
-- [ ] **R66 Custom terrain export and import.** *Tag:* Terrain.
-  Export custom terrain as .scterrain files to share it, and import the files of other mappers. Import finds the
-  duplicates, by the tiles and by the name, and offers to skip, rename or replace them.
-
-  Custom terrain is in the user's folder, one file for each item (TER-60). To share it, mappers must find the files and
-  copy them by hand. A second copy of the same tiles, or different tiles with a name that is already used, gives
-  duplicates.
 - [x] **R68 Middle button in the Tiles list.** *Tag:* UI.
   Hold the middle button to move the Tiles list, as in the map: the tiles follow the mouse (Drag map) or move toward
   it (Pan map), as Program options > Middle button hold says.
@@ -177,25 +184,29 @@ After 1.0: make StarDraft 2 a more powerful creation suite.
   Some terrain looks different in StarDraft 2 and in the game. Not all tilesets are compared in HD, SD and Carbot.
   Compare each tileset with the game, and fix what differs.
 
-  Status (2026-10-14): the automatic checks pass (terrain_check, terrain_render_test), but no check compares with the
-  game. Open questions:
-  - Water and lava do not move: the game animates them with palette cycling, and StarDraft 2 has none.
-  - In Carbot, Twilight shows a large magenta area where SD and HD2 show a black void.
-  - Ashworld has no seam test, and terrain_render_test uses 2 maps only.
+  Status (2026-12-31): the automatic checks compare each tile of the 8 tilesets in HD, HD2 and Carbot with the game's files,
+  and look for seams in SD and HD2 (terrain_check, terrain_render_test). The large
+  magenta area of Twilight in Carbot is Carbot's own water: each HD2 tile is the same as in the game's files. Open:
+  - Water and lava move in SD, HD2, HD and Carbot, with the speeds measured in the game (docs/dev/notes/moving-water.md).
+    Carbot's water is not compared with the running game.
+  - The still terrain of Jungle, Ashworld and Desert is compared with the running game in SD and HD. The other tilesets,
+    and Carbot, are not.
 - [ ] **R50 More EUD trigger blocks.** *Tag:* EUD.
-  Blocks for common mapping tasks: center the screen, queue buildings, play animations, place sprites, and sprite
-  effects.
+  Blocks for common mapping tasks: play animations, place sprites, and sprite effects.
 
   Mappers must write epScript for these tasks, because no block does them yet.
 
-  Open question (2026-10-14): "center the screen" exists (act.centerview), and R53 Camera controls covers the camera.
-  Take it out of this item? The other tasks have no block yet (2026-10-18).
+  Done: the camera (R53), and Order one unit to build, Train a unit type and Clear a unit's build queue. No block plays an
+  animation, places a sprite or changes one sprite on the map (checked 2026-12-31).
 - [ ] **R72 Set the hangar count.** *Tag:* EUD.
-  A trigger block sets how many Scarabs, Interceptors or Spider Mines a unit has, to any number.
+  A trigger block sets how many Scarabs or Interceptors a unit has, to any number.
 
   Mappers can only fill a Reaver or a Carrier, which uses many of the map's units, or write epScript. The Scarabs and
   Interceptors are units inside the Reaver or the Carrier, so the block must add or remove them safely, and at a low cost
   in the game.
+
+  Status (2026-12-31): Change a unit's property sets a Vulture's spider mines. Add to hangars adds real Scarabs and
+  Interceptors, up to the unit's limit (tried in the simulator). Not made: an exact number, and fewer than the unit has.
 - [x] **R65 Map history and versions.** *Tag:* Capability.
   Map properties has a Backup option that keeps each change of the map in the map file. Go back to any time, as in a
   time machine, and keep named versions that you can export one at a time or all together.
@@ -224,12 +235,8 @@ After 1.0: make StarDraft 2 a more powerful creation suite.
   and play, export as a video, together with Immersive mode).
 
   Done (0.9.9): Map properties > Keep history keeps the edits in the map file. Edit > History > Map history goes back to
-  any of them or saves one as a new map, and the Timeline plays them and exports a video. Not made: names for versions,
-  and a tree of branches. They go with R47.
-- [ ] **R47 Version history.** *Tag:* Capability.
-  Compare two versions of a map or project, and merge the changes.
-
-  Mappers cannot see what changed between two versions of a map.
+  any of them or saves one as a new map, and the Timeline plays them and exports a video. Not made, and not planned:
+  a tree of branches.
 - [x] **R55 Stacked units.** *Tag:* Capability.
   Place units on top of each other, as in SCMDraft 2, and see a list of all the units under the cursor.
 
@@ -429,11 +436,6 @@ After 1.0: make StarDraft 2 a more powerful creation suite.
 
 Exploring how to enable the next evolution of StarCraft creations.
 
-- [ ] **R56 Signed program.** *Tag:* Platform.
-  StarDraft 2 has a code-signing certificate, so that Windows and antivirus programs trust it.
-
-  Windows shows a warning when users start StarDraft 2 for the first time, and some antivirus programs stop it. Users
-  cannot see that the program comes from the StarDraft 2 team.
 - [ ] **R31 Replay preview.** *Tag:* Capability.
   Make a replay of the map with computer players, and watch it in StarCraft.
 
@@ -445,11 +447,11 @@ Exploring how to enable the next evolution of StarCraft creations.
 
   Done (0.9.2): File > Import from SCMSCX.
 - [ ] **R63 More EUD blocks.** *Tag:* EUD.
-  Blocks for drawing, queues and deques (with their methods and loops), and byte readers and writers.
+  Blocks for queues and deques (with their methods and loops), and byte readers and writers.
 
-  These need epScript today: EUDQueue and EUDDeque with their methods and loops, EUDByteReader and EUDByteWriter, and
-  drawing. What drawing should draw (shapes of units or sprites, as Korean EUD maps make them, or text on the screen)
-  is being looked into.
+  These need epScript today: EUDQueue and EUDDeque with their methods and loops, EUDByteReader and EUDByteWriter.
+
+  Done (0.9.0): drawing. Assets has dot images, and Draw dot image draws one with units.
 - [x] **R57 Custom keyboard shortcuts.** *Tag:* UI.
   A menu where users change the keyboard shortcuts of StarDraft 2.
 
@@ -480,6 +482,9 @@ Exploring how to enable the next evolution of StarCraft creations.
 
   The first simulation (R41) plays set situations only: melee mining, and a fight of the selected units. Mappers
   cannot try their own plan, and they see the result only at the end.
+
+  Status (2026-12-31): mining, combat and rush distance each have a report, and mining has a timeline that goes to any
+  time. Not made: orders by hand, the numbers over time, and the log.
 - [ ] **R45 Map publishing.** *Tag:* Capability.
   Upload a map to [scmscx.com](https://scmscx.com) from StarDraft 2.
 
@@ -494,10 +499,6 @@ Exploring how to enable the next evolution of StarCraft creations.
   maps of the mod open, show, edit and save with the mod's own data (units, terrain and triggers). The unit palette
   has the mod's unit sections, Terrain > Custom has its ramps, caves, bridges and trees, and an ISOM terrain editor
   (experimental) makes terrains from the mod's tiles.
-- [ ] **R48 Map templates.** *Tag:* UMS.
-  Start a map from a template, such as a defense map or an RPG, with its layout and triggers.
-
-  Each new map starts empty. Mappers make the same layout and triggers again for each map.
 - [x] **R28 macOS port.** *Tag:* Platform.
   StarDraft 2 on macOS.
 

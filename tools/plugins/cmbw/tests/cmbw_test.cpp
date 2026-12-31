@@ -157,6 +157,102 @@ void crigChecks() {
         for (const cmbw::CrigCommand& c : cmbw::crigCommands())
             if (c.names.front() == "var" && c.kind == "action") CHECK(cmbw::crigNewLine(c) == "var name = 0", "a new var line: " + cmbw::crigNewLine(c));
     }
+    {  // The examples of the mod's 0.12.0-dev.1: a map with them has no problem, and each line writes the same (MOD-140).
+        const std::vector<std::string> lines = {
+            "var squad_size = 4", "var delay = 0.5", "wait $delay", "set_unit_vital_stat \"Hospital\" 13 men $squad_size Hitpoints += 10",
+            "var level = 3", "var reward = 7.5 + ($level * 2)", "var reward *= 1.25", "var reward floor", "# reward is now 16",
+            "var target = \"Deputy Dad\"", "var objective = \"Defeat \" + $target", "var objective += \" within \" + 10 + \" minutes\"", "objective_set 1 $objective",
+            "var victories = 7", "var matches = 10", "format summary \"Wins: {} / {} ({:.1f}%)\" $victories $matches (100 * $victories / $matches)", "print $summary",
+            "var budget = [player_minerals 13] + [player_gas 13]", "format status \"Resources: {} | Elapsed: {:.1f}s\" $budget [elapsed_time]", "print $status",
+            "# Heal each unit by 10% of its own maximum health", "set_unit_vital_stat \"Hospital\" 13 men 2 Hitpoints += 10% * [unit_max_health]",
+            "set_unit_vital_stat \"Hospital\" 13 men 2 Energy += ([unit_max_energy] - [unit_energy]) / 2"};
+        Chk chk;
+        StringTable strings = StringTable::read(chk);
+        ClassicTriggers t;
+        ClassicTrigger tr;
+        ClassicAction a;
+        a.type = 47;
+        std::string text;
+        for (const std::string& line : lines) text += (text.empty() ? "" : "\r\n") + line;
+        a.text = strings.add(text);
+        tr.addAction(a);
+        t.triggers.push_back(tr);
+        strings.write(chk);
+        writeClassicTriggers(chk, t);
+        cmbw::CrigMapInfo info = cmbw::crigMapInfo(chk, 228);
+        info.locations.insert("hospital");
+        std::string wrong;
+        for (const std::string& p : cmbw::crigValueProblems(chk, info)) wrong += "\n  " + p;
+        for (const std::string& p : cmbw::crigProblems(chk)) wrong += "\n  " + p;
+        for (const std::string& line : lines)
+            if (cmbw::crigLineText(cmbw::parseCrigLine(line)) != line || (line[0] != '#' && !cmbw::parseCrigLine(line).command)) wrong += "\n  not the same: " + line;
+        CHECK(wrong.empty(), "the examples of the mod's newest version" + wrong);
+        const StringTable read = StringTable::read(chk);
+        const ClassicTriggers rows = cmbw::crigCollapse(readClassicTriggers(chk), read);
+        StringTable after = read;
+        CHECK(encodeClassicTriggers(cmbw::crigExpand(rows, after)) == encodeClassicTriggers(readClassicTriggers(chk)) && after.size() == read.size(), "the Comment stays as it is");
+        const std::pair<const char*, int> types[] = {{"squad_size", 1}, {"delay", 1}, {"reward", 1}, {"target", 2}, {"objective", 2}, {"summary", 2}, {"budget", 1}, {"status", 2}};
+        for (const auto& [name, type] : types) CHECK(int(info.variableType(name)) == type, std::string(name) + " has a " + (type == 1 ? "number" : "text"));
+    }
+    {  // More of what the game reads, and of what it does not.
+        cmbw::CrigMapInfo info;
+        info.variables = {{"n", 1}, {"m", 1}, {"label", 2}, {"either", 3}}, info.variablesKnown = true, info.locations = {"anywhere"};
+        const auto problem = [&](const std::string& text) {
+            const cmbw::CrigLine l = cmbw::parseCrigLine(text);
+            if (!l.command) return std::string("no command");
+            for (size_t k = 0; k < l.command->args.size(); ++k)
+                if (const std::string p = cmbw::crigValueProblem(l, k, info); !p.empty()) return p;
+            return cmbw::crigRestProblem(l, info);
+        };
+        for (const char* ok : {"var x = ((($n + 1) * 2) - ($m / (3 + 4))) % 5", "var x = -(-$n)", "var x = - 5", "var x = \"\" + 5", "var x = $n / 0.5", "var x = 2147483647",
+                               "format x \"{{{}}}\" $n", "format x \"{{literal}}\"", "format x \"{:f} {:.0f} {:}\" $n $n $n", "format x \"{:>10} {:*^8.3s} {:12}\" $label \"a\" $label",
+                               "format x \"{0:.2f} {1:<5} {0}\" $n $label", "format x \"{:.1f} {:>4}\" $either $either", "format x \"{:.1f}\" 10%", "format x $label [elapsed_time]",
+                               "wait 5s", "wait $n", "wait 1m30s # a note", "print \"a\" - a note", "wait 5s - 2nd wave", "wait 5s - (boss arrives)", "var go! = 1", "print_var go!", "bank_clear save!", "var x = -2147483648", "print \"[elapsed_time]\"", "print [Boss]", "var x = random 1 5", "var x = random $n $m",
+                               "kill Anywhere $n $n 2.5 true", "music_volume -1 2", "condition var n >= -5", "condition var n *", "condition var label != \"\"",
+                               "bank_link_var b v 50% * ($n + 1)", "wait_until var n >= $m", "condition unit_kills Anywhere 1 * $n >= [unit_kills] / 2"})
+            CHECK(problem(ok).empty(), std::string(ok) + ": " + problem(ok));
+        for (const char* wrong : {"var x = 5 / 0", "var x = 5 % 0 + 1", "var x = 2147483648", "var x = 9999999999", "var x = random -5 5", "var x = random 1 -5",
+                                  "format x \"{:d}\" $n", "format x \"{:.2}\" $n", "format x \"{:>5}\" $n", "format x \"{:5}\" 5", "format x \"{:.1f}\" $label", "format x \"{:.1f}\" \"a\"",
+                                  "format x \"{name}\" $n", "format x \"{:{}}\" $label $n", "format x \"{1:.1f}\" $n $label", "format x", "var x", "var x =", "var x=5", "condition var x>=5", "timer t =",
+                                  "wait [elapsed_time]", "kill Anywhere 1 men [player_minerals 1] true", "wait $n * 2", "wait 5 + 3", "print \"Wins: \" + $n", "print $label + \"!\"",
+                                  "kill Anywhere 1 men $n + 1 true", "print [elapsed_time]", "condition unit_count Anywhere 1 men >= [player_gas 1]", "kill Anywhere 1 men -5 true",
+                                  "wait_until var n >= [elapsed_time]", "set_unit_kills Anywhere 1 * 0 +="})
+            CHECK(!problem(wrong).empty(), std::string(wrong) + " is marked");
+    }
+    {  // The parts of a calculation (MOD-140).
+        const auto shown = [](const std::string& text, const std::string& kind) {
+            std::string s;
+            for (const cmbw::CrigPart& p : cmbw::crigParts(text, kind)) s += "<" + text.substr(p.from, p.size) + ">";
+            return s;
+        };
+        CHECK(shown("7.5 + ($level * 2)", "value") == "<7.5><+><(><$level><*><2><)>" && shown("-($n) - -5", "value") == "<-(><$n><)><-><-5>", "operands, operators, parentheses");
+        CHECK(shown("([unit_max_energy] - [unit_energy]) / 2", "amount") == "<(><[unit_max_energy]><-><[unit_energy]><)></><2>" && shown("10% * [unit_max_health]", "amount") == "<10%><*><[unit_max_health]>",
+              "a unit's values and a percent");
+        CHECK(shown("<= 50% * [unit_max_health]", "amountquota") == "<<=><50%><*><[unit_max_health]>" && shown("5", "amountquota") == "<><5>" && shown("*", "amountquota").empty(), "the comparison");
+        CHECK(shown("$a (100 * $a / $b) \"x (y\" [player_gas (1 + 1)]", "values") == "<$a><(><100><*><$a></><$b><)><\"x (y\"><[player_gas (1 + 1)]>", "format's values");
+        CHECK(shown("random 1 5", "value").empty() && shown("5 +", "value").empty() && shown("(5", "value").empty() && shown("5 6", "value").empty() && shown("", "values").empty() &&
+                  shown("5s", "timevalue").empty() && shown("$random_1", "value") == "<$random_1>",
+              "no parts: the whole value");
+        CHECK(cmbw::crigSetPart("$n-3", "value", 1, "*") == "$n * 3" && cmbw::crigSetPart("10*3", "value", 1, "%") == "10 % 3" && cmbw::crigSetPart("5*3", "value", 0, "$n") == "$n *3",
+              "an operator gets its spaces, and a name does not take the * after it");
+        CHECK(cmbw::crigSetPart("2 * 3", "value", 2, "$n + 1") == "2 * ($n + 1)" && cmbw::crigSetPart("5", "value", 0, "$n + 1") == "$n + 1" && cmbw::crigSetPart("$a $b", "values", 1, "$b + 1") == "$a ($b + 1)" &&
+                  cmbw::crigSetPart("2 * 3", "value", 2, "(1 + 1)") == "2 * (1 + 1)" && cmbw::crigSetPart("2 * 3", "value", 2, "(1 + 1) * (2 + 2)") == "2 * ((1 + 1) * (2 + 2))",
+              "a calculation as an operand gets parentheses");
+        CHECK(cmbw::crigSetPart("5", "amountquota", 0, "<") == "< 5" && cmbw::crigSetPart(">= 5", "amountquota", 0, "<") == "< 5" && cmbw::crigSetPart(">= 5", "amountquota", 1, "$n + 1") == ">= $n + 1", "another comparison");
+        CHECK(cmbw::crigRemovePart("$a+2*$k", "value", 2) == "$a *$k" && cmbw::crigRemovePart("$a ($b)", "values", 2) == "$a" && cmbw::crigRemovePart("-($n)", "values", 1).empty() &&
+                  cmbw::crigRemovePart("(($n) + 1) $b", "values", 2) == "1 $b" && !cmbw::crigCanRemovePart("($n)", "value", 1),
+              "Remove keeps a space before *, and takes the parentheses of one value");
+        CHECK(cmbw::crigRemovePart("1 + 2 * 3", "value", 2) == "1 * 3" && cmbw::crigRemovePart("1 + 2", "value", 0) == "2" && cmbw::crigRemovePart("(1 + 2) * 3", "value", 3) == "1 * 3" &&
+                  cmbw::crigRemovePart("$a (1 + 2) $b", "values", 6) == "$a (1 + 2)" && cmbw::crigRemovePart("$a  $b $c", "values", 1) == "$a  $c" && cmbw::crigRemovePart("-(1 + 2)", "value", 3) == "-(1)" &&
+                  cmbw::crigRemovePart("5", "value", 0) == "5" && !cmbw::crigCanRemovePart(">= 5", "amountquota", 1),
+              "an operand goes with its operator");
+        CHECK(cmbw::crigAddPart("$n", "value", "1") == "$n + 1" && cmbw::crigAddPart("$a", "values", "$b * 2") == "$a ($b * 2)" && cmbw::crigAddPart("", "values", "$b") == "$b", "one more operand");
+        CHECK(cmbw::crigTypedValue("value", "Mission ready") == "\"Mission ready\"" && cmbw::crigTypedValue("value", " 5 ") == "5" && cmbw::crigTypedValue("value", "$n + 1") == "$n + 1" &&
+                  cmbw::crigTypedValue("value", "true") == "true" && cmbw::crigTypedValue("value", "random 1 5") == "random 1 5" && cmbw::crigTypedValue("value", "score + 1") == "score + 1" &&
+                  cmbw::crigTypedValue("values", "Ready") == "\"Ready\"" && cmbw::crigTypedValue("text", "Well done") == "\"Well done\"" && cmbw::crigTypedValue("text", "a.wav") == "a.wav" &&
+                  cmbw::crigTypedValue("text", "$label") == "$label" && cmbw::crigTypedValue("number", "abc") == "abc",
+              "a typed text gets its quotes");
+    }
     {  // A set of players or units with spaces is one value; the line writes the same.
         const char* const spaced = "kill Anywhere 1 | 2 men &!5 5 true";
         const cmbw::CrigLine l = cmbw::parseCrigLine(spaced);
@@ -523,6 +619,50 @@ int main(int argc, char** argv) {
         }
         std::printf("      %d shore rects beside Asphalt, %d flat, %d with Asphalt too, %d Dirt rects with other tiles\n", rects, flat, mixed, wrong);
         CHECK(rects > 0 && !mixed && !flat && !wrong, "Asphalt (Dirt) beside a Tar shore: both edges are whole, Dirt is Dirt");
+    }
+    {  // Ash World's High Dirt on Dirt: its template has the 8 rects of a cliff right beside Magma, as Badlands' has them for
+        // Water (MOD-139). With no tiles for them a cliff keeps Dirt between it and Magma, with tiles it uses them.
+        Editor ed(data);
+        CHECK(ed.newMap(64, 64, 3, 2, err), "a new Ash World map for the cliff beside Magma");
+        const size_t ash = terrainrules::templateRects(ed.tileset(), 2, 5).size();
+        Tileset bad;
+        CHECK(bad.load(data, 0, err) && ash == 44 && terrainrules::templateRects(bad, 1, 2).size() == ash, "Ash World's High Dirt has as many rects as Badlands' (44)");
+        const std::vector<Tileset::ModTerrain> rules = ed.tileset().modTerrains;
+        uint16_t cliff = 0;
+        for (const auto& m : rules)
+            if (m.name == "High Crushed Cliff (Dirt)" && !m.variantOf) {
+                cliff = m.id;
+                CHECK((terrainrules::completeness(ed.tileset(), m) == std::pair<int, int>(36, 36)), "a cliff with no tiles beside Magma is complete");
+            }
+        CHECK(cliff != 0, "the rules have Ash World's High Crushed Cliff (Dirt)");
+        std::set<uint16_t> beside;  // (the 8 rects' groups)
+        for (const auto& r : terrainrules::templateRects(ed.tileset(), 2, 5))
+            if (groupTerrainsAlways(ed.tileset(), r.group).size() == 3) beside.insert(r.group);
+        CHECK(beside.size() == 8, "8 of them are for a cliff beside Magma");
+        for (int filled = 0; filled < 2 && cliff; ++filled) {
+            std::vector<Tileset::ModTerrain> now = rules;
+            std::set<uint16_t> tiles;
+            uint16_t next = 1500 * 16;
+            for (auto& m : now)
+                if (m.id == cliff && filled) {
+                    std::vector<TerrainPiece> own;
+                    for (uint16_t g : beside) {
+                        while (ed.tileset().megatileFor(next) <= 0 || ed.tileset().megatileFor(uint16_t(next + 16)) <= 0) ++next;
+                        own.push_back({g, next, uint16_t(next + 16)}), tiles.insert(next), ++next;
+                    }
+                    std::erase_if(m.pieces, [&](const TerrainPiece& p) { return beside.count(p[0]) != 0; });
+                    m.gapPieces = 0, m.pieces.insert(m.pieces.begin(), own.begin(), own.end()), m.setPieces += own.size();
+                }
+            ed.useModTerrains(now);
+            int black = 0, used = 0;
+            for (int gap = 3; gap <= 9; ++gap) {
+                ed.paintBrush(1024, 1024, 2, Brush{Brush::Diamond, 64.0f}), ed.paintBrush(1024, 1024 + gap * 32, 1, Brush{Brush::Diamond, 3.0f});
+                ed.paintBrush(1024, 1024 - gap * 32 + (gap & 1) * 32, cliff, Brush{Brush::Diamond, 4.0f});
+                for (uint16_t v : readTerrain(ed.chk(), "TILE").tiles) black += v <= 1, used += tiles.count(v) != 0;
+            }
+            std::printf("      a cliff beside Magma, %s: %d black tiles, %d of its tiles for it\n", filled ? "8 rects filled" : "no tiles for it", black, used);
+            CHECK(!black && (used > 0) == (filled != 0), filled ? "a cliff beside Magma uses its tiles" : "a cliff with no tiles beside Magma leaves nothing black");
+        }
     }
     {  // The recolor CRIG (src/mods/cmbw_recolor.cpp): its line both ways and the plugin's math (no map needed).
         cmbw::RecolorValue v;

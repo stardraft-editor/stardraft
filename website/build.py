@@ -15,20 +15,8 @@ The page is in English and Korean: a script in it swaps each text (data-i18n) fo
 KO_INTROS, KO_TAGS and KO_ROADMAP below, by the browser's language or the EN | KR switch. A roadmap item without Korean
 stays in English, and the build says which ones.
 
-The screenshots in assets/shots are datashots of the program (stardraft-testing.exe), all in a 2100 x 1300 window and cut to the same
-1890 x 1260 box (x 8 or 202, y 30), as WebP. The Data workspace needs this width: narrower, its pages go to one column.
-Program options > Language must be English for them (it is read even in test runs), except korean.webp. Set it
-back to the value it had before.
-assets/social.jpg (the preview in Discord and other sites) is map.webp at 1200 x 800, JPEG quality 85.
-    stardraft-testing.exe <map> --datashots <dir> rpgdemo:   (makes the AshenCrown project)
-    stardraft-testing.exe "(2)Crescent Dyne.scm" --datashots <dir> winsize:2100x1300 view:hd cam:1900:2600:0.7 ws:map
-        new:generate
-    stardraft-testing.exe "Cave Wars v012.scx" --datashots <dir> winsize:2100x1300 view:hd cam:3067:3058:0.7 ws:map
-        quick:units:protoss  (quick.webp: the picker pasted over the map, with a soft shadow)
-    stardraft-testing.exe <dir>/AshenCrown/AshenCrown.eds --datashots <dir> winsize:2100x1300 trig:2:2 ws:data units:20
-        weapons:0 buttons:51 images:239
-    stardraft-testing.exe "(1)Underdogs03.scx" --datashots <dir> winsize:2100x1300 brec:0:40000  (frame f00220.png)
-    In Korean: AshenCrown.eds ... trig:2:2 options:  (korean.webp: options_dark.png over the dimmed triggers page)
+website/shots.py takes the screenshots in assets/shots and assets/social.jpg (the preview in Discord and other sites)
+with the program as it is. Take them again when a page of the program that they show changes.
 """
 import argparse
 import html
@@ -80,7 +68,7 @@ EN = {
     "close": "Close", "of": "{k} of {n}",
     "cap1": "Map editing in HD, SD or Carbot graphics",
     "cap2": "Quick search: press Q to find any unit or tile",
-    "cap3": "Terrain generation from a tileset, amounts and shape",
+    "cap3": "Map generation: terrain, symmetry and bases",
     "cap4": "EUD triggers as blocks, with the epScript beside them",
     "cap5": "Unit editing with a live range preview",
     "cap6": "Weapon editing: damage for each size, upgrades and range",
@@ -90,7 +78,7 @@ EN = {
     "cap10": "Multi-language support",
     "alt1": "The Map workspace in HD graphics: the jungle map Crescent Dyne",
     "alt2": "The quick picker over the map Cave Wars: protoss typed, and the matching units",
-    "alt3": "The new map page: a generated jungle map with sliders for each terrain and the shape",
+    "alt3": "The new map page: a generated badlands map with its bases, and the settings for the terrain, the symmetry and the bases",
     "alt4": "The Triggers workspace: a hero power on the Q key as blocks, and its epScript",
     "alt5": "The Data workspace: Jim Raynor with changed hit points and armor, and his weapon ranges",
     "alt6": "A weapon in the Data workspace: its damage against each unit size and upgrade, and its range",
@@ -123,7 +111,7 @@ KO = {
     "of": "{n}장 중 {k}",
     "cap1": "HD·SD·Carbot 그래픽으로 맵 편집",
     "cap2": "빠른 검색: Q를 눌러 유닛이나 타일 찾기",
-    "cap3": "타일셋, 비율, 모양으로 지형 생성",
+    "cap3": "맵 생성: 지형, 대칭, 기지",
     "cap4": "블록으로 만드는 EUD 트리거와 바로 옆의 epScript",
     "cap5": "실시간 사거리 미리보기와 함께하는 유닛 편집",
     "cap6": "무기 편집: 크기별 피해, 업그레이드, 사거리",
@@ -133,7 +121,7 @@ KO = {
     "cap10": "다국어 지원",
     "alt1": "HD 그래픽의 맵 작업 공간: 정글 맵 Crescent Dyne",
     "alt2": "Cave Wars 맵 위의 빠른 검색: protoss를 입력하고 일치하는 유닛이 표시됨",
-    "alt3": "새 맵 페이지: 생성된 정글 맵과 지형별 비율, 모양 슬라이더",
+    "alt3": "새 맵 페이지: 기지가 있는 생성된 Badlands 맵과 지형, 대칭, 기지 설정",
     "alt4": "트리거 작업 공간: Q 키로 쓰는 영웅 능력 블록과 그 epScript",
     "alt5": "데이터 작업 공간: 체력과 방어력을 바꾼 짐 레이너와 무기 사거리",
     "alt6": "데이터 작업 공간의 무기: 유닛 크기와 업그레이드별 피해, 사거리",
@@ -178,7 +166,7 @@ KO_ROADMAP = {
     "R75": ("믿을 수 있는 Cosmonarchy 맵", "StarDraft 2가 저장한 모든 맵을 Cosmonarchy에서 열 수 있고, 모드의 지형이 올바른 경계 타일로 이어집니다."),
     "R74": ("믿을 수 있는 트리거", "EUD, 클래식, 동적 트리거의 모든 조건, 액션, 값이 게임에서 설명 그대로 동작합니다."),
     "R73": ("모든 컴퓨터에서 안정적으로", "Windows, macOS, Linux에서 오래된 그래픽 카드와 새 그래픽 카드 모두로 StarDraft 2가 시작되고 실행되며, 작업을 잃지 않습니다."),
-    "R72": ("격납고 수 설정", "트리거 블록으로 유닛의 스캐럽, 인터셉터, 스파이더 마인 수를 원하는 숫자로 설정합니다."),
+    "R72": ("격납고 수 설정", "트리거 블록으로 유닛의 스캐럽, 인터셉터 수를 원하는 숫자로 설정합니다."),
     "R71": ("경사로 수정", "StarDraft 2가 만드는 경사로(경사로 브러시, 지형 > 사용자 지정 경사로, 맵 생성, 대칭)가 타일셋마다 "
                       "올바른 타일을 쓰고, 낮은 땅에서 높은 땅까지 걸어갈 수 있으며, 유닛이 끼는 곳이 없습니다."),
     "R70": ("유닛 시야 오버레이", "맵을 전장의 안개로 덮고 유닛이 볼 수 있는 곳만 보이게 합니다. 오버레이 카드의 목록에서 "
@@ -189,20 +177,17 @@ KO_ROADMAP = {
                                   "가운데 버튼 누르기 설정에 따라 타일이 마우스를 따라가거나(맵 끌기) 마우스 쪽으로 움직입니다(맵 이동)."),
     "R67": ("옮긴 지형 자리의 땅", "지형을 옮기면 빈 자리를 빈 타일(검은색) 대신 타일셋의 기본 땅(대부분 흙)으로 채웁니다. "
                               "옵션으로 빈 타일을 그대로 둘 수 있습니다."),
-    "R66": ("사용자 지형 내보내기와 가져오기", "사용자 지형을 .scterrain 파일로 내보내 공유하고, 다른 맵 제작자의 파일을 가져옵니다. "
-                                    "가져오기는 타일과 이름으로 중복을 찾아, 건너뛰기, 이름 바꾸기, 바꾸기를 제안합니다."),
     "R36": ("클릭할 수 있는 빌드 오류", "로그의 빌드 오류를 클릭하면 트리거 작업 공간에서 그 트리거와 블록이 열립니다."),
     "R39": ("맵 그래픽으로 보는 타일", "타일 목록이 각 타일을 맵의 그래픽(HD, SD, Carbot)으로 보여 줍니다."),
     "R8": ("미리 배치된 유닛의 그래픽", "미리 배치된 유닛이 맵의 데이터 편집에 따른 그래픽으로 표시됩니다."),
     "R2": ("지형 렌더링 정확도", "모든 타일셋이 HD, SD, Carbot에서 게임과 똑같이 보입니다."),
-    "R50": ("더 많은 EUD 트리거 블록", "자주 쓰는 맵 작업을 위한 블록: 화면 중앙 맞추기, 건물 대기열, 애니메이션 재생, "
+    "R50": ("더 많은 EUD 트리거 블록", "자주 쓰는 맵 작업을 위한 블록: 애니메이션 재생, "
                                      "스프라이트 배치, 스프라이트 효과."),
     "R37": ("지형 장식 도구", "지형에 장식물과 장식을 놓는 도구. 예를 들어 맞는 곳에만 장식물을 뿌리는 장식물 스프레이."),
     "R40": ("떠 있는 팔레트", "각 팔레트(지형, 타일, 유닛, 장식물, 스프라이트)를 떠 있는 창으로 엽니다. 여러 개를 함께 열고 "
                             "각각 다른 필터를 쓸 수 있습니다."),
     "R38": ("검사기 문서", "EUD·디싱크 검사마다 도움말이 있습니다: 규칙, 예시, 검사가 찾지 못하는 것. 트리거 작업 공간의 각 "
                          "표시에서 도움말로 연결됩니다."),
-    "R56": ("서명된 프로그램", "StarDraft 2에 코드 서명 인증서가 있어 Windows와 백신 프로그램이 신뢰합니다."),
     "R55": ("겹쳐 놓은 유닛", "SCMDraft 2처럼 유닛을 서로 겹쳐 놓고, 커서 아래의 모든 유닛 목록을 봅니다."),
     "R54": ("내장 도움말 문서", "StarDraft 2 사이드바의 도움말 문서로, 웹사이트에도 있습니다. 문서마다 피드백 버튼이 있고 "
                                "출처를 밝힙니다. 첫 문서들은 EUD Book의 항목을 설명합니다."),
@@ -218,7 +203,7 @@ KO_ROADMAP = {
     "R61": ("빠른 추가", "트리거 작업 공간이나 클래식 트리거 페이지에서 Q를 누르면 검색창이 열리고, 고른 블록·조건·액션이 선택한 항목 뒤에 들어갑니다."),
     "R62": ("트리거 주석", "트리거 작업 공간과 클래식 트리거 페이지에서 주석을 빠르게 씁니다. 각 트리거의 머리글에 주석이 있습니다: 클릭하고 입력하세요. 트리거 작업 공간에서는 액션 사이에 주석 줄을 넣을 수도 있습니다. 검색(R60)이 주석을 찾습니다."),
     "R14": ("정확한 타이머", "긴 게임에서도 정확한 \"N초 후\"와 \"N초마다\" 블록."),
-    "R63": ("더 많은 EUD 블록", "그리기, 큐와 덱(메서드와 반복 포함), 바이트 리더와 라이터 블록."),
+    "R63": ("더 많은 EUD 블록", "큐와 덱(메서드와 반복 포함), 바이트 리더와 라이터 블록."),
     "R23": ("트리거 일괄 생성", "클래식 트리거에서 플레이어, 로케이션, 유닛 종류마다 반복하는 액션 블록(\"...의 각 유닛마다\")을 만들고, 블록 안에 블록을 넣을 수 있습니다."),
     "R25": ("캠페인 프로젝트", "캠페인의 모든 맵을 순서대로 프로젝트 하나에 둡니다."),
     "R35": ("길찾기 영역 오버레이", "유닛이 길을 찾을 때 쓰는 영역을 보여 줍니다. 유닛이 왜 그 길로 가거나 막히는지 알 수 "
@@ -243,8 +228,6 @@ KO_ROADMAP = {
     "R45": ("맵 게시", "StarDraft 2에서 [scmscx.com](https://scmscx.com)에 맵을 올립니다."),
     "R46": ("1.16.1 모드 지원", "[Cosmonarchy](https://cosmonarchy.com/) 같은 스타크래프트 1.16.1 모드를 불러와 맵을 "
                               "만듭니다."),
-    "R47": ("버전 기록", "맵이나 프로젝트의 두 버전을 비교하고 변경 사항을 합칩니다."),
-    "R48": ("맵 템플릿", "디펜스 맵이나 RPG 같은 템플릿에서 레이아웃과 트리거가 갖춰진 맵을 시작합니다."),
     "R43": ("공동 편집", "두 명 이상이 같은 맵을 동시에 편집합니다."),
     "R28": ("macOS 버전", "macOS용 StarDraft 2."),
     "R29": ("Linux 버전", "Linux용 StarDraft 2."),

@@ -74,6 +74,28 @@ std::shared_ptr<const HdTiles> sharedHdTiles(const GameData& data, uint16_t era,
 // The last ones read go (no map is open): only the holders keep theirs.
 void releaseSharedHdTiles();
 
+// What moves water and lava in HD art: the game bends its picture of the terrain (docs/dev/notes/moving-water.md).
+struct TerrainEffect {
+    enum Kind { None, Water, Heat } kind = None;
+    // "TileSet\<name>.tmsk": the mask of each megatile with a liquid (an index into `masks`; kNoMask: none).
+    static constexpr uint16_t kNoMask = 0xFFFF;
+    std::vector<uint16_t> maskOf;
+    int maskSize = 0;           // texels a side: 128 (HD) or 64 (HD2)
+    std::vector<Bytes> masks;   // BC1 blocks ("<name>_mask.dds.grp"), white where the liquid is
+    // Water: the ripples' normal maps, BC1 ("effect\water_normal_2.dds.grp", the large ones, and "..._1").
+    struct Ripples {
+        int size = 0;  // texels a side
+        std::vector<Bytes> frames;
+    } large, fine;
+    // Heat: "effect\noise.DDS", RGBA.
+    int noiseSize = 0;
+    Bytes noise;
+    bool has(size_t megatile) const { return megatile < maskOf.size() && maskOf[megatile] != kNoMask; }
+};
+// False (kind None): the tileset has none (Space Platform, Installation), or a file is missing.
+bool loadTerrainEffect(const GameData& data, uint16_t era, GraphicsQuality quality, TerrainEffect& out, std::string& error,
+                       bool carbot = false, bool offThread = false);
+
 // The HD or HD2 art of a GRP that no images.dat entry names (UnitSprites::extraImage: "tileset\<name>.grp", the creep
 // edges): "<path>.dds.grp" (or "HD2\..."; with `carbot`, the Carbot skin's first), one DDS a frame, its frames put into
 // one texture as an AnimImage. The file gives no frame offsets: each frame sits where the SD frame of `sd` (the same

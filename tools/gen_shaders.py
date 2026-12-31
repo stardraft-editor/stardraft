@@ -5,7 +5,7 @@
 
 The DXIL for Direct3D 12 is still made by the build (dxc from the Windows SDK); these two formats are made here, once,
 and kept in git, so a build on Linux or macOS needs no shader tools. shadercross is SDL_shadercross
-(github.com/libsdl-org/SDL_shadercross, commit 1ff05bec573988a98ef9e0260b4da44f512b8367: the program of its CI build
+(github.com/libsdl-org/SDL_shadercross, commit 2397ead46af80e99ee859d07738b06075d93f930: the program of its CI build
 "SDL3_shadercross-<system>"); it has no releases.
 
 Each shader becomes shaders/gen/<name>_<stage>_<format>.h with g_<name>_<stage>_<format>[] and its size. sources.txt
@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SHADERS = ROOT / "shaders"
 GEN = SHADERS / "gen"
-NAMES = ["terrain", "sprite", "solid", "downsample"]
+NAMES = ["terrain", "sprite", "solid", "downsample", "palette"]
 STAGES = [("vs", "vertex", "VSMain"), ("ps", "fragment", "PSMain")]
 FORMATS = [("spirv", "SPIRV", "spv"), ("msl", "MSL", "msl")]
 MSL_VERSION = "2.1.0"  # macOS 10.14 and newer

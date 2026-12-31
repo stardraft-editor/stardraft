@@ -1761,6 +1761,11 @@ static void fogMaskTest(const GameData& data) {
 }
 
 static void locationGroupTest(const GameData& data) {
+    // A pasted location's name (GitHub feedback #401): its own in a map that does not have it.
+    const std::set<std::string> have{"Base", "Base copy1", "Hill"};
+    CHECK(pastedLocationName("Lake", have) == "Lake" && pastedLocationName("Base copy7", have) == "Base copy7", "location paste: a free name stays");
+    CHECK(pastedLocationName("Base", have) == "Base copy2" && pastedLocationName("Base copy1", have) == "Base copy2" && pastedLocationName("Hill", have) == "Hill copy1",
+          "location paste: a taken name gets the lowest free number");
     Editor ed(data);
     std::string err;
     if (!ed.newMap(64, 64, 0, 1, err)) {

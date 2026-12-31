@@ -280,7 +280,7 @@ A text that names a control uses the control's words. When you change a label, c
 
 `python -I tools/ui_text_lint.py` checks the texts that users see against the rules in `docs/dev/PRINCIPLES.md` ("Text"). It
 extracts the strings of `apps/editor/main_sdl.cpp`, the `.inc` files of the editor, the checker messages in
-`src/triggers.cpp` and the block texts (in `src/data/trigger_blocks.inc`), and it reads `README.md` and
+`src/triggers.cpp`, `src/triggers_gen.h` and `src/triggers_gen.cpp`, and the block texts (in `src/data/trigger_blocks.inc`), and it reads `README.md` and
 `docs/user/CHANGELOG.md`. It needs only Python, and GitHub runs it before the build. A new violation makes it exit with
 1. An accepted exception goes into `tools/ui_text_lint_baseline.txt`, one per line with its reason.
 
@@ -339,7 +339,7 @@ change; with no argument it checks that each rule number is used once and that e
 map (CI runs it). A new source file goes into the code map of its area.
 
 **Triggers.** The block library is data (`src/data/trigger_blocks.inc`); a block's code is generated in
-`src/triggers.cpp`.
+`src/triggers_gen.h`.
 
 **Game time.** At Fastest a frame is 42 ms, so a second is 1000/42 frames (about 23.81). Never use 24 frames for a
 second, in code or in a text. Use `include/stardraft/game_time.h`; generated code compares times in ms (the game tick
@@ -419,7 +419,11 @@ release of a tag. The jobs of build.yml:
 | linux-appimage-run, flatpak, wine | Only when the job extras says so. Each night `.github/workflows/nightly.yml` starts build.yml on `master` (a run by hand) when no run had them for its newest commit. |
 | release-test-macos | Only on `port/kit`, the `port/t-*` branches and runs by hand. |
 
-The tests with the game data do not run on GitHub: each job is on a runner of GitHub, and no runner has the game
+On Windows, macOS and Linux, `tools/ci/open_save_build.py` runs the real program: it opens a map, edits it, saves it and
+opens the saved map again, then it builds a project with the newest euddraft. The game folder for it is made up
+(`tools/ci/fake_game.py`): the right formats, and nothing of the game.
+
+The other tests with the game data do not run on GitHub: each job is on a runner of GitHub, and no runner has the game
 data. Run them on a PC that has the game. `tools/ci/linux_data_tests.sh <build dir> <install dir> <scratch dir>` runs
 them all on Linux.
 

@@ -1,0 +1,1159 @@
+// The trigger set's checks and its code: the epScript of the triggers, StarDraft's helper functions (sdlib.eps) and the
+// cost of a trigger. What one run keeps, and the code of each block: src/triggers_gen.h.
+#include "stardraft/triggers.h"
+
+#include "triggers_gen.h"
+
+namespace stardraft {
+
+int TriggerSet::cost(const TriggerNode& t, int units) { return Gen::cost(t.conditions, units) + Gen::cost(t.actions, units); }
+
+namespace {
+// The code without its marks, and the block of each line (see Gen::mark).
+std::string stripMarks(const std::string& code, const std::vector<TriggerCodeLine>& marks, std::vector<TriggerCodeLine>* lines) {
+    std::string out;
+    out.reserve(code.size());
+    std::vector<int> open;
+    const TriggerNode* fnNode = nullptr;
+    size_t i = 0;
+    while (i < code.size()) {
+        const size_t lineStart = out.size();
+        std::vector<int> openedHere;
+        int firstClosed = -1;
+        const TriggerNode* lineNode = nullptr;
+        for (; i < code.size() && code[i] != '\n'; ++i) {
+            const char ch = code[i];
+            if (ch == '\x01' || ch == '\x04') {
+                const size_t end = code.find('\x02', i);
+                const int id = std::atoi(code.c_str() + i + 1);
+                i = end;
+                if (ch == '\x01') open.push_back(id), openedHere.push_back(id);
+                else if (id >= 0 && id < int(marks.size())) lineNode = fnNode = marks[size_t(id)].node;
+            } else if (ch == '\x03') {
+                if (open.empty()) continue;
+                const int id = open.back();
+                open.pop_back();
+                if (firstClosed < 0 && std::find(openedHere.begin(), openedHere.end(), id) != openedHere.end()) firstClosed = id;
+            } else {
+                out += ch;
+            }
+        }
+        const bool newline = i < code.size();
+        if (newline) out += '\n', ++i;
+        if (lines) {
+            const int pick = firstClosed >= 0 ? firstClosed : !openedHere.empty() ? openedHere.back() : !open.empty() ? open.back() : -1;
+            TriggerCodeLine l;
+            if (pick >= 0 && pick < int(marks.size())) l = marks[size_t(pick)];
+            else l.node = lineNode ? lineNode : fnNode;
+            lines->push_back(l);
+        }
+        if (out.compare(lineStart, std::string::npos, newline ? "}\n" : "}") == 0) fnNode = nullptr;  // a function's end
+    }
+    return out;
+}
+std::string stripMarks(const std::string& code) { return stripMarks(code, {}, nullptr); }
+}  // namespace
+
+int triggerErrorLine(const std::string& line) {
+    for (const char* key : {"Module \"triggers\" Line ", "triggers.eps\", line "}) {
+        const size_t m = line.find(key);
+        if (m != std::string::npos) return std::atoi(line.c_str() + m + std::char_traits<char>::length(key));
+    }
+    return -1;
+}
+
+// The helper functions of the generated triggers: one file of their own (generated/sdlib.eps), which the
+// triggers import from (only what they use; eudplib compiles a function only when it is called).
+std::string TriggerSet::helperLibrary() {
+    std::string out = "// StarDraft's helper functions for the generated triggers (triggers.eps imports them). Generated: do not edit.\n\n";
+        out += "function sd_upgradeAddr(pl, u) {  // a player's level of an upgrade (0-45, then 46-60)\n    if (u < 46) return 0x58D2B0 + pl * 46 + u;\n"
+               "    return 0x58F32C + pl * 15 + (u - 46);\n}\n";
+    out += "function sd_techAddr(pl, t) {  // whether a player has researched a technology (0-23, then 24-43)\n    if (t < 24) return 0x58CF44 + pl * 24 + t;\n"
+               "    return 0x58F140 + pl * 20 + (t - 24);\n}\n";
+    // eudplib keeps one address for each unit variable, but each place that reads .ptr checks for itself if the unit changed. With two
+    // places the address can be another unit's: one that is gone, as an order's target, crashes the game. So .ptr is read here only.
+    out += "function sd_unitPtr(u: CUnit) {  // the unit's address (read .ptr once for each variable: eudplib can give another unit's the second time)\n    return u.ptr;\n}\n";
+    out += "function sd_order(u: CUnit, order, x, y, t) {  // the unit's order now, with its place and its target unit (0: none)\n"
+               "    u.orderID = order;\n    u.orderState = 0;\n    u.orderTargetX = x;\n    u.orderTargetY = y;\n    u.orderTarget = t;\n}\n"
+               "function sd_orderAt(u: CUnit, order, a) {  // at the middle of a location (its address: left, top, right, bottom)\n"
+               "    sd_order(u, order, (dwread(a) + dwread(a + 8)) / 2, (dwread(a + 4) + dwread(a + 12)) / 2, 0);\n}\n"
+               "function sd_cloak(u: CUnit, on) {  // the secondary orders Cloak (109) and Decloak (110); a building that trains keeps its own (38)\n"
+               "    if (on) u.secondaryOrder = 109;\n    else if (u.secondaryOrder == 109) u.secondaryOrder = 110;\n}\n";
+    out += "function sd_maxEnergy(u: CUnit) {  // as StarCraft: 250 for a hero or with the unit's energy upgrade, else 200\n"
+               "    const t = u.unitType;\n    if (t.baseProperty.Hero) return 250 * 256;\n    var g = -1;\n"
+               "    if (t == 1) g = 21;\n    else if (t == 8) g = 22;\n    else if (t == 9) g = 19;\n    else if (t == 12) g = 23;\n"
+               "    else if (t == 34) g = 51;\n    else if (t == 45) g = 31;\n    else if (t == 46) g = 32;\n    else if (t == 67) g = 40;\n"
+               "    else if (t == 71) g = 44;\n    else if (t == 60) g = 47;\n    else if (t == 63) g = 49;\n"
+               "    if (g >= 0 && bread(sd_upgradeAddr(u.owner, g)) > 0) return 250 * 256;\n    return 200 * 256;\n}\n"
+               "function sd_vital(u: CUnit, kind, up, n) {  // kind 0 hit points, 1 shields, 2 energy; up 1 increase, 0 decrease\n"
+               "    const d = n * 256;\n    var now = 0;\n    var most = 0;\n"
+               "    if (kind == 0) { now = u.hp; most = u.unitType.maxHp; }\n"
+               "    else if (kind == 1) { now = u.shield; most = u.unitType.maxShield * 256; }\n"
+               "    else { now = u.energy; most = sd_maxEnergy(u); }\n"
+               "    if (up) {\n        if (now >= most || most - now <= d) now = most;\n        else now += d;\n"
+               "    } else if (now <= d || (kind == 0 && now - d < 256)) {\n"
+               "        if (kind == 0) { u.die(); return; }  // no hit points: the unit dies\n        now = 0;\n"
+               "    } else now -= d;\n"
+               "    if (kind == 0) u.hp = now;\n    else if (kind == 1) u.shield = now;\n    else u.energy = now;\n}\n";
+    // Give this unit: eudplib's cgive changes the owner only (the game's counts, the supply and the color stay with the old player).
+    // The game's Give units does all of it, so the helper puts location 255 on the unit and gives one unit of its type there.
+    // That is this unit only when no other unit of the type and owner is on the point. (To move the others to another
+    // player with cgive for that moment does not work: Bring and Give units still find them for the old player.)
+    out += "function sd_giveUnit(u: CUnit, pl) {  // the game's Give units for this one unit\n"
+           "    if (pl == 13) pl = getcurpl();  // the current player, as a number\n"
+           "    var old = u.owner;\n    if (old == pl) return;\n"
+           "    if ((u.statusFlags & 0x60) == 0) {  // not in a bunker or a transport (Give units does not find a unit there)\n"
+           "        var t = u.unitType;\n"
+           "        const la = EPD(0x58DC60) + 5 * 254;  // location 255: kept here, put back below\n"
+           "        var l0 = dwread_epd(la);\n        var l1 = dwread_epd(la + 1);\n        var l2 = dwread_epd(la + 2);\n        var l3 = dwread_epd(la + 3);\n"
+           "        var l4 = dwread_epd(la + 4);  // the name (2 bytes) and the elevations that are off (2 bytes)\n"
+           "        var x = u.posX;\n        var y = u.posY;\n"
+           "        dwwrite_epd(la, x);\n        dwwrite_epd(la + 1, y);\n        dwwrite_epd(la + 2, x);\n        dwwrite_epd(la + 3, y);\n"
+           "        dwwrite_epd(la + 4, l4 & 0xFFFF);  // every elevation\n"
+           "        if (Bring(old, Exactly, 1, t, 255)) GiveUnits(1, t, old, 255, pl);  // one unit on the point: this one\n"
+           "        dwwrite_epd(la, l0);\n        dwwrite_epd(la + 1, l1);\n        dwwrite_epd(la + 2, l2);\n        dwwrite_epd(la + 3, l3);\n        dwwrite_epd(la + 4, l4);\n"
+           "    }\n"
+           "    if (u.owner != pl) {  // Give units did not take it: the owner and the color only\n"
+           "        u.cgive(pl);\n        u.set_color(pl);\n    }\n}\n";
+    // Center the camera for all players: CenterView as this computer's player, the last action of its own trigger (the
+    // game can hold a trigger there), and the current player back in a trigger after it.
+    out += "function sd_centerViewAll(where) {  // the view of this computer's player\n"
+           "    const cp = getcurpl();\n    setcurpl(getuserplayerid());\n    CenterView(where);\n    setcurpl(cp);\n}\n";
+    // Shared vision: for each player, a bit for each player that gives it vision (0x57F1EC, 4 bytes for a player).
+    // Shared vision: each player has the set of players that its units see for (0x57F1EC, a bit for a player).
+    out += "function sd_sharesVision(giver, taker) {\n    return (dwread(0x57F1EC + 4 * giver) >> taker) & 1;\n}\n"
+           "function sd_shareVision(giver, taker, mode) {  // mode 1: on, 0: off, 2: the other way\n    const at = 0x57F1EC + 4 * giver;\n    const bit = 1 << taker;\n"
+           "    const v = dwread(at);\n    if (mode == 1) dwwrite(at, v | bit);\n    else if (mode == 0) dwwrite(at, v & ~bit);\n    else dwwrite(at, v ^ bit);\n}\n";
+    // The selections: 12 unit pointers for each player (0x6284E8), the first 0 ends a selection.
+    out += "function sd_startX(p) {  // the start locations: x and y (2 bytes each) for Player 1 to Player 8\n    if (p > 7) return 0;\n    return wread(0x58D720 + 4 * p);\n}\n"
+           "function sd_startY(p) {\n    if (p > 7) return 0;\n    return wread(0x58D722 + 4 * p);\n}\n";
+    out += "function sd_selCount(p) {\n    if (p > 7) return 0;\n    var n = 0;\n    while (n < 12) {\n        if (dwread(0x6284E8 + 48 * p + 4 * n) == 0) break;\n        n += 1;\n    }\n    return n;\n}\n"
+           "function sd_selected(ptr, p) {\n    if (ptr == 0 || p > 7) return 0;\n    for (var k = 0; k < 12; k++) {\n        const s = dwread(0x6284E8 + 48 * p + 4 * k);\n"
+           "        if (s == 0) return 0;\n        if (s == ptr) return 1;\n    }\n    return 0;\n}\n";
+    // Damage of a damage type against a unit size: 256 is all of it (0x515B88, 20 bytes for a damage type, 4 for a size).
+    out += "function sd_damagePct(dtype, size) {\n    return dwread(0x515B88 + 20 * dtype + 4 * size) * 100 / 256;\n}\n"
+           "function sd_setDamagePct(dtype, size, pct) {\n    dwwrite(0x515B88 + 20 * dtype + 4 * size, (pct * 256 + 50) / 100);\n}\n";
+    out += "function sd_max(a, b) {\n    if (a > b) return a;\n    return b;\n}\n";
+    out += "function sd_ldirX(d, a) {  // the x of a point d pixels away in direction a (0-255, 0 is up)\n    const x, y = lengthdir_256(d, a);\n    return x;\n}\n"
+               "function sd_ldirY(d, a) {\n    const x, y = lengthdir_256(d, a);\n    return y;\n}\n";
+    out += "function sd_polarLoc(loc, d, a) {  // shift a location d pixels in direction a (one direction for x and y)\n"
+               "    const x, y = lengthdir_256(d, a);\n    addloc(loc, x, y);\n}\n";
+    out += "const sd_selection = EUDArray(1);\nfunction sd_select(ptr) {  // one unit, as if the player clicked it\n    sd_selection[0] = ptr;\n"
+               "    QueueGameCommand_Select(1, sd_selection);\n}\n";
+    out += "function sd_groupAdd(g, room, u: CUnit) {  // a unit group: how many, then each unit's address and generation\n"
+               "    const a = EUDArray.cast(g);\n    const n = a[0];\n    if (n >= room) return;\n    const p = sd_unitPtr(u);\n"
+               "    for (var i = 0; i < n; i++) {\n        if (a[1 + 2 * i] == p) return;  // in it already\n    }\n"
+               "    a[1 + 2 * n] = p;\n    a[2 + 2 * n] = u.uniquenessIdentifier;\n    a[0] = n + 1;\n}\n";
+    out += "// Replace a button. The game's buttons are not written: the first change of a set (0x5187E8 + 12 x set: count, address)\n"
+               "// copies it. A set has two copies of 32 buttons: the first as the Buttons tab lists them, which the triggers' numbers\n"
+               "// are for, and the second for the game, in the order of the places. The game does not show a button that comes after\n"
+               "// one of a later place.\n"
+               "const sd_buttonState = EUDArray(2);  // the memory that no set has yet (its EPD number), and for how many sets it is\n"
+               "const sd_buttonList = EUDArray(250);  // for each set: its buttons as the Buttons tab lists them (0: not copied yet)\n"
+               "const sd_buttonBlock = EUDArray(250);  // for each set: its memory: the two copies of 160 numbers, then how many buttons (0: none yet)\n"
+               "const sd_buttonFrom = EUDArray(250);  // for each set: the memory of the set that it shows (Set a unit's buttons)\n"
+               "const sd_buttonOrders = EUDArray(250);  // where the game's list has each button, when Build put them in another order\n"
+               "const sd_buttonNext = EUDArray(10);\n"
+               "function sd_buttonMemory(at, sets) {\n"
+               "    sd_buttonState[0] = EPD(at);\n"
+               "    sd_buttonState[1] = sets;\n"
+               "}\n"
+               "function sd_buttonOrder(set, order) {\n"
+               "    sd_buttonOrders[set] = order;\n"
+               "}\n"
+               "function sd_buttonCopy(set) {\n"
+               "    if (sd_buttonList[set] != 0) return sd_buttonList[set];\n"
+               "    var to = sd_buttonBlock[set];\n"
+               "    if (to == 0) {\n"
+               "        if (sd_buttonState[1] == 0) return 0;\n"
+               "        to = sd_buttonState[0];\n"
+               "        sd_buttonState[0] = to + 321;\n"
+               "        sd_buttonState[1] = sd_buttonState[1] - 1;\n"
+               "        sd_buttonBlock[set] = to;\n"
+               "    }\n"
+               "    const other = sd_buttonFrom[set];\n"
+               "    if (other != 0) {\n"
+               "        if (other != to) repmovsd_epd(to, other, 321);\n"
+               "    } else {\n"
+               "        const game = EPD(dwread(0x5187EC + 12 * set));\n"
+               "        var n = dwread(0x5187E8 + 12 * set);\n"
+               "        if (n > 32) n = 32;\n"
+               "        const order = sd_buttonOrders[set];\n"
+               "        for (var i = 0; i < n; i++) {\n"
+               "            var k = i;\n"
+               "            if (order != 0) k = dwread_epd(order + i);\n"
+               "            repmovsd_epd(to + 5 * i, game + 5 * k, 5);\n"
+               "        }\n"
+               "        dwwrite_epd(to + 320, n);\n"
+               "    }\n"
+               "    sd_buttonList[set] = to;\n"
+               "    return to;\n"
+               "}\n"
+               "// The unit shows the buttons of the set. A later Replace a button for the unit starts from them, with that set's numbers.\n"
+               "function sd_unitButtons(unit, set) {\n"
+               "    if (unit >= 250 || set >= 250 || unit == set) return;\n"
+               "    dwwrite(0x5187E8 + 12 * unit, dwread(0x5187E8 + 12 * set));\n"
+               "    dwwrite(0x5187EC + 12 * unit, dwread(0x5187EC + 12 * set));\n"
+               "    if (sd_buttonList[set] != 0) sd_buttonFrom[unit] = sd_buttonList[set];\n"
+               "    else sd_buttonFrom[unit] = sd_buttonFrom[set];\n"
+               "    sd_buttonOrders[unit] = sd_buttonOrders[set];\n"
+               "    sd_buttonList[unit] = 0;\n"
+               "}\n"
+               "// A whole button: its 20 bytes; a number past the set's last button adds it (the set grows, to 32 buttons).\n"
+               "function sd_setButton(set, index, place, icon, condition, action, conditionValue, actionValue, tooltip, tooltipNotUsable) {\n"
+               "    if (set >= 250 || index >= 32) return;\n"
+               "    const had = sd_buttonList[set];\n"
+               "    const own = sd_buttonCopy(set);\n"
+               "    if (own == 0) return;\n"
+               "    const b = own + 5 * index;\n"
+               "    const look = place + icon * 65536;\n"
+               "    const values = conditionValue + actionValue * 65536;\n"
+               "    const tips = tooltip + tooltipNotUsable * 65536;\n"
+               "    var n = dwread_epd(own + 320);\n"
+               "    if (had != 0 && index < n) {  // the same button as before: nothing to do (a trigger that runs in every frame)\n"
+               "        if (dwread_epd(b) == look && dwread_epd(b + 1) == condition && dwread_epd(b + 2) == action && dwread_epd(b + 3) == values && dwread_epd(b + 4) == tips) return;\n"
+               "    }\n"
+               "    while (n <= index) {  // a new button: the ones between have no place, so they do not show\n"
+               "        dwwrite_epd(own + 5 * n, 0);\n"
+               "        n += 1;\n"
+               "    }\n"
+               "    dwwrite_epd(own + 320, n);\n"
+               "    dwwrite_epd(b, look);\n"
+               "    dwwrite_epd(b + 1, condition);\n"
+               "    dwwrite_epd(b + 2, action);\n"
+               "    dwwrite_epd(b + 3, values);\n"
+               "    dwwrite_epd(b + 4, tips);\n"
+               "    // The game's list: how many buttons each place has, then each button after the ones of the places before it.\n"
+               "    for (var p = 0; p < 10; p++) sd_buttonNext[p] = 0;\n"
+               "    for (var i = 0; i < n; i++) {\n"
+               "        const at = dwread_epd(own + 5 * i) & 0xFFFF;\n"
+               "        if (at >= 1 && at <= 9) sd_buttonNext[at] = sd_buttonNext[at] + 1;\n"
+               "    }\n"
+               "    var shown = 0;\n"
+               "    for (var q = 1; q < 10; q++) {\n"
+               "        const here = sd_buttonNext[q];\n"
+               "        sd_buttonNext[q] = shown;\n"
+               "        shown += here;\n"
+               "    }\n"
+               "    const show = own + 160;\n"
+               "    for (var j = 0; j < n; j++) {\n"
+               "        const at = dwread_epd(own + 5 * j) & 0xFFFF;\n"
+               "        if (at >= 1 && at <= 9) {\n"
+               "            repmovsd_epd(show + 5 * sd_buttonNext[at], own + 5 * j, 5);\n"
+               "            sd_buttonNext[at] = sd_buttonNext[at] + 1;\n"
+               "        }\n"
+               "    }\n"
+               "    dwwrite(0x5187EC + 12 * set, 0x58A364 + 4 * show);\n"
+               "    dwwrite(0x5187E8 + 12 * set, shown);\n"
+               "}\n";
+    out += "function sd_min(a, b) {\n    if (a < b) return a;\n    return b;\n}\n";
+    out += "function sd_locAddr(loc) {  // a location's address: its left, top, right and bottom, 4 bytes each\n    return 0x58DC60 + 20 * (loc - 1);\n}\n";
+    out += "function sd_locX(loc) {  // the middle of a location\n    const a = sd_locAddr(loc);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n    return (dwread(a) + dwread(a + 8)) / 2;\n}\n"
+           "function sd_locY(loc) {\n    const a = sd_locAddr(loc);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n    return (dwread(a + 4) + dwread(a + 12)) / 2;\n}\n";
+    // The chat blocks (roadmap R51). sd_chatLine: a copy of the chat line at `p` (`n` bytes, from chatEvent) to `to`, A to Z
+    // as small letters; its length. sd_chatHas: the line at `p` has the text at `w` (`wl` bytes): 0 it is the text, 1 it
+    // starts with it, 2 it ends with it, 3 it has it anywhere. sd_chatNumber: after the first place of the text, number
+    // `which` (1 the first) of the numbers that start there or after a space; 0 when there is none, -1 when the line does
+    // not have the text. At most 1048575: what MSQC can send on the smallest map (20 bits, on 64 x 64).
+    out += "function sd_chatLine(p, n, to) {\n    if (n > 78) n = 78;\n    for (var i = 0; i < n; i++) {\n        var ch = bread(p + i);\n"
+           "        if (ch >= 65 && ch <= 90) ch += 32;\n        bwrite(to + i, ch);\n    }\n    return n;\n}\n"
+           "function sd_chatFind(p, n, w, wl, how) {  // the place of the text in the line, -1: none\n    if (n < wl) return -1;\n    var i = 0;\n    var last = n - wl;\n"
+           "    if (how == 0 && last != 0) return -1;\n    if (how == 1) last = 0;\n    if (how == 2) i = last;\n"
+           "    while (i <= last) {\n        var k = 0;\n        while (k < wl) {\n            if (bread(p + i + k) != bread(w + k)) break;\n            k++;\n        }\n"
+           "        if (k == wl) return i;\n        i++;\n    }\n    return -1;\n}\n"
+           "function sd_chatHas(p, n, w, wl, how) {\n    if (sd_chatFind(p, n, w, wl, how) == -1) return 0;\n    return 1;\n}\n"
+           "function sd_chatNumber(p, n, w, wl, which) {\n    const at = sd_chatFind(p, n, w, wl, 3);\n    if (at == -1) return -1;\n"
+           "    var q = at + wl;\n    var start = 1;  // a number can start here\n    var left = which;\n"
+           "    while (q < n) {\n        var ch = bread(p + q);\n        if (start == 1 && ch >= 48 && ch <= 57) {\n            var v = 0;\n"
+           "            while (ch >= 48 && ch <= 57) {\n                v = v * 10 + ch - 48;\n                if (v > 1048575) v = 1048575;\n                q++;\n"
+           "                ch = 0;\n                if (q < n) ch = bread(p + q);\n            }\n            left--;\n            if (left == 0) return v;\n            start = 0;\n"
+           "        } else {\n            start = 0;\n            if (ch == 32) start = 1;\n            q++;\n        }\n    }\n    return 0;\n}\n";
+    // The tile at a point (roadmap R58): the map's tile values (MTXM: group x 16 + subtile, 2 bytes each, row by row)
+    // and the map's width and height in tiles (DIM). A point outside the map takes the nearest edge (a negative one,
+    // an unsigned value of 2^31 or more, the left or top edge).
+    // The tiles come from the map file at Build (a copy in the map's own data): StarCraft: Remastered gives 0 for the
+    // game's tile memory (behind the pointer at 0x5993C4). A short MTXM section gets zeros to the map's size.
+    out += "const sd_mapChk = GetChkTokenized();\n"
+           "const sd_mapW = b2i2(sd_mapChk.getsection(\"DIM\"));\n"
+           "const sd_mapH = b2i2(sd_mapChk.getsection(\"DIM\"), 2);\n"
+           "const sd_mapTiles = Db(sd_mapChk.getsection(\"MTXM\").ljust(2 * sd_mapW * sd_mapH + 4, py_eval(\"bytes(1)\")));\n"
+           "function sd_tileAt(x, y, group) {\n    const w = sd_mapW;\n    const h = sd_mapH;\n    var tx = x / 32;\n    var ty = y / 32;\n"
+           "    if (x >= 0x80000000) tx = 0;\n    if (y >= 0x80000000) ty = 0;\n"
+           "    if (tx >= w) tx = w - 1;\n    if (ty >= h) ty = h - 1;\n    const v = wread(sd_mapTiles + 2 * (ty * w + tx));\n"
+           "    if (group) return v / 16;\n    return v;\n}\n"
+           "function sd_tileAtLoc(loc, group) {\n    const a = sd_locAddr(loc);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n"
+           "    return sd_tileAt((dwread(a) + dwread(a + 8)) / 2, (dwread(a + 4) + dwread(a + 12)) / 2, group);\n}\n";
+    // The camera's pan and shake: they move the location `where` (its four sides to one point), then the block centers
+    // the view on it. The pan: t / n of the way from the center of `src` to the center of `dst` (no negative numbers:
+    // the two ways apart). The shake: the center of `center` and an offset of `px` that changes with the cycle k.
+    // (One name in each declaration, and no Python keywords as names: epScript's rules.)
+    out += "function sd_locPoint(where, x, y) {\n    const w = sd_locAddr(where);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n    dwwrite(w, x);\n    dwwrite(w + 4, y);\n    dwwrite(w + 8, x);\n"
+           "    dwwrite(w + 12, y);\n}\n"
+           "function sd_camPan(src, dst, where, t, n) {\n    if (n == 0) {\n        t = 1;\n        n = 1;\n    }\n"
+           "    const la = sd_locAddr(src);\n    const lb = sd_locAddr(dst);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n"
+           "    const ax = (dwread(la) + dwread(la + 8)) / 2;\n    const ay = (dwread(la + 4) + dwread(la + 12)) / 2;\n"
+           "    const bx = (dwread(lb) + dwread(lb + 8)) / 2;\n    const bz = (dwread(lb + 4) + dwread(lb + 12)) / 2;\n"
+           "    var x = ax;\n    var y = ay;\n"
+           "    if (bx >= ax) x = ax + (bx - ax) * t / n;\n    else x = ax - (ax - bx) * t / n;\n"
+           "    if (bz >= ay) y = ay + (bz - ay) * t / n;\n    else y = ay - (ay - bz) * t / n;\n"
+           "    sd_locPoint(where, x, y);\n}\n"
+           "function sd_camShake(center, where, px, k) {\n    const c = sd_locAddr(center);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n"
+           "    var x = (dwread(c) + dwread(c + 8)) / 2;\n    var y = (dwread(c + 4) + dwread(c + 12)) / 2;\n"
+           "    const m = k % 4;\n    const half = px / 2;\n"
+           "    if (m == 0 || m == 2) x += px;\n    else if (x >= px) x -= px;\n    else x = 0;\n"
+           "    if (m == 1 || m == 2) y += half;\n    else if (y >= half) y -= half;\n    else y = 0;\n"
+           "    sd_locPoint(where, x, y);\n}\n";
+    // The gliding camera (Center the camera on a unit, or on the nearest unit: smoothly). In each frame it goes 1 / part of
+    // the way that is left, at most 48 pixels. Its place (in 1/256 pixel, so that the last pixels are smooth too), the
+    // place that it goes to and the time are kept for each player, 8 for all players. They come from the units and the
+    // game's time only: they are the same on each computer. After 64 frames with no camera block it starts at its unit.
+    out += "const sd_camX = EUDArray(9);\nconst sd_camY = EUDArray(9);\nconst sd_camGx = EUDArray(9);\nconst sd_camGy = EUDArray(9);\nconst sd_camT = EUDArray(9);\n"
+           "function sd_camGoalX(k, where) {  // where the camera goes to; not in use: the middle of its location\n    if (k > 8) k = 8;\n"
+           "    const t = sd_camT[k];  // (an item alone: eudplib cannot subtract it)\n    if (t != 0 && getgametick() + 1 - t <= 64) {\n        var g = sd_camGx[k];\n        return g;\n    }\n    return sd_locX(where);\n}\n"
+           "function sd_camGoalY(k, where) {\n    if (k > 8) k = 8;\n"
+           "    const t = sd_camT[k];  // (an item alone: eudplib cannot subtract it)\n    if (t != 0 && getgametick() + 1 - t <= 64) {\n        var g = sd_camGy[k];\n        return g;\n    }\n    return sd_locY(where);\n}\n"
+           "function sd_camGo(k, x, y, part, where) {\n    if (k > 8) k = 8;\n    const now = getgametick() + 1;\n    const last = sd_camT[k];  // (an item alone: eudplib cannot subtract it)\n    var steps = now - last;\n"
+           "    var cx = sd_camX[k];\n    var cy = sd_camY[k];\n    const gx = x * 256;\n    const gy = y * 256;\n"
+           "    if (last == 0 || steps > 64) {\n        cx = gx;\n        cy = gy;\n        steps = 0;\n    }\n"
+           "    while (steps > 0) {\n        steps -= 1;\n        var dx = gx - cx;\n        var dy = gy - cy;\n"
+           "        if (cx > gx) dx = cx - gx;\n        if (cy > gy) dy = cy - gy;\n        var far = dx;\n        if (dy > dx) far = dy;\n"
+           "        if (far < 128) {  // less than half a pixel: there\n            cx = gx;\n            cy = gy;\n            break;\n        }\n"
+           "        var sx = dx / part;\n        var sy = dy / part;\n"
+           "        if (far / part > 12288) {  // 48 pixels, in the same direction\n            const pixels = far / 256;\n            sx = dx / 256 * 12288 / pixels;\n"
+           "            sy = dy / 256 * 12288 / pixels;\n        }\n"
+           "        if (cx > gx) cx -= sx;\n        else cx += sx;\n        if (cy > gy) cy -= sy;\n        else cy += sy;\n    }\n"
+           "    sd_camX[k] = cx;\n    sd_camY[k] = cy;\n    sd_camGx[k] = x;\n    sd_camGy[k] = y;\n    sd_camT[k] = now;\n"
+           "    sd_locPoint(where, (cx + 128) / 256, (cy + 128) / 256);\n}\n"
+           "function sd_camUnit(u: CUnit, k, part, where) {  // (a unit that is gone: the camera stays)\n    if (sd_unitPtr(u) != 0) sd_camGo(k, u.posX, u.posY, part, where);\n}\n";
+    // Scroll lock (SC:R): the mouse and key scroll speeds, 7 levels of 7 bytes at 0x513B68 (the EUD Book, "Mouse and
+    // Keyboard Scroll Speed"); all 0: no scrolling. Saved before they are set to 0, put back after. Each computer has
+    // its own copy of these variables, as of the table.
+    out += "const sd_scrollSaved = EUDArray(13);\nvar sd_scrollLocked = 0;\n"
+           "function sd_scrollLock(mode) {  // 1 on, 0 off, 2 the other way\n"
+           "    if (mode == 2) mode = 1 - sd_scrollLocked;\n"
+           "    if (mode == 1 && sd_scrollLocked == 0) {\n"
+           "        for (var i = 0; i < 12; i++) {\n            sd_scrollSaved[i] = dwread(0x513B68 + 4 * i);\n            dwwrite(0x513B68 + 4 * i, 0);\n        }\n"
+           "        sd_scrollSaved[12] = bread(0x513B68 + 48);\n        bwrite(0x513B68 + 48, 0);\n        sd_scrollLocked = 1;\n"
+           "    } else if (mode == 0 && sd_scrollLocked == 1) {\n"
+           "        for (var i = 0; i < 12; i++) dwwrite(0x513B68 + 4 * i, sd_scrollSaved[i]);\n"
+           "        bwrite(0x513B68 + 48, sd_scrollSaved[12]);\n        sd_scrollLocked = 0;\n    }\n}\n";
+    // Game speed: the milliseconds of each of the 7 speeds (0x5124D8; Fastest 42), all scaled, so the lobby's speed
+    // still selects one of them. The game's values are saved at the first change.
+    out += "const sd_speedBase = EUDArray(7);\nvar sd_speedSaved = 0;\n"
+           "function sd_gameSpeed(pct) {  // 100: as the players selected; 200: two times as fast\n"
+           "    if (sd_speedSaved == 0) {\n        for (var i = 0; i < 7; i++) sd_speedBase[i] = dwread(0x5124D8 + 4 * i);\n        sd_speedSaved = 1;\n    }\n"
+           "    if (pct <= 0) pct = 100;\n"
+           "    for (var i = 0; i < 7; i++) {\n        var ms = sd_speedBase[i] * 100 / pct;\n        if (ms < 1) ms = 1;\n"
+           "        dwwrite(0x5124D8 + 4 * i, ms);\n    }\n}\n";
+    // Refresh buttons: a Scanner Sweep of Player 12 at the selected unit, gone at once: the game draws the buttons again.
+    out += "function sd_refreshButtons() {\n"
+           "    if (Memory(0x628438, AtLeast, 0x59CCA8)) {\n"
+           "        const checkCCMU = Memory(0x628438, Exactly, 0);\n"
+           "        const restoreFlags = SetMemoryX(0x6615D4, SetTo, 0, 0xFFFF);\n"
+           "        const setRemoveTimer = SetMemoryXEPD(0, SetTo, 1, 0xFFFF);\n"
+           "        maskread_epd(EPD(0x6615D4), 0xFFFF, ret=list(EPD(restoreFlags) + 5));\n"
+           "        cunitepdread_epd(EPD(0x628438), ret=list(EPD(checkCCMU) + 2, EPD(setRemoveTimer) + 4));\n"
+           "        DoActions(list(SetMemoryX(0x6615D4, SetTo, 2, 0xFFFF), CreateUnit(1, 94, 64, 11), restoreFlags));\n"
+           "        if (!checkCCMU) {\n"
+           "            DoActions(list(SetMemory(setRemoveTimer + 16, Add, 0x110 / 4), setRemoveTimer));\n"
+           "        }\n"
+           "    }\n}\n";
+    out += "function sd_diff(a, b) {  // the larger one minus the smaller one\n    if (a < b) return b - a;\n    return a - b;\n}\n"
+           "function sd_clamp(a, low, high) {\n    if (a < low) return low;\n    if (a > high) return high;\n    return a;\n}\n"
+           "function sd_playerCount() {  // Player 1 to Player 8 in the game\n    var n = 0;\n"
+           "    for (var pl = 0; pl < 8; pl++) {\n        if (playerexist(pl)) n += 1;\n    }\n    return n;\n}\n";
+    // The game does not show an empty text: the line keeps what it has. Character 13 shows nothing, and the text is not empty.
+    out += "function sd_clearMessages() {  // a text that shows nothing on each of the 11 message lines (not the center line)\n"
+           "    for (var line = 0; line < 11; line++) printAt(line, \"\\x0D\");\n}\n"
+           "function sd_clearMessagesAll() {\n    for (var line = 0; line < 11; line++) printAllAt(line, \"\\x0D\");\n}\n";
+    out += "function sd_unitIn(u: CUnit, loc) {  // 1: the unit's middle is in the location\n    const a = sd_locAddr(loc);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n    const x = u.posX;\n    const y = u.posY;\n"
+           "    if (x >= dwread(a) && x <= dwread(a + 8) && y >= dwread(a + 4) && y <= dwread(a + 12)) return 1;\n    return 0;\n}\n";
+    out += "function sd_distance(a: CUnit, b: CUnit) {  // pixels between the middles of two units\n"
+           "    var dx = a.posX - b.posX;\n    var dy = a.posY - b.posY;\n"
+           "    if (a.posX < b.posX) dx = b.posX - a.posX;\n    if (a.posY < b.posY) dy = b.posY - a.posY;\n    return sqrt(dx * dx + dy * dy);\n}\n";
+    // From EUD Editor 3's TETools (third_party/eud-editor-3/TriggerEditor/TETools.eps), with euddraft's CUnit names in place of
+    // its offsets. (A square of a negative difference is correct: the numbers wrap around at 2^32.)
+    out += "function sd_unitBuild(u: CUnit, b, loc) {  // BuildSCV, BuildDrone, BuildProbe: the worker's race gives the order\n"
+           "    const k = u.unitType;\n    var o = 0;\n"
+           "    if (k == 7) o = 30;  // Terran SCV: Build (Terran)\n    else if (k == 41) o = 25;  // Zerg Drone: Build (Zerg)\n"
+           "    else if (k == 64) o = 31;  // Protoss Probe: Build (Protoss)\n    else return;\n"
+           "    u.buildQueue1 = b;\n    sd_orderAt(u, o, sd_locAddr(loc));\n}\n"
+           "function sd_unitMorph(u: CUnit, t) {  // MorphLarva, SpawnEgg, SpawnCocoon: the order Unit Morph (42)\n"
+           "    const k = u.unitType;\n"
+           "    if (k == 35) {  // Zerg Larva\n        u.orderID = 42;\n        u.orderState = 0;\n"
+           "    } else if ((k == 36 || k == 59) && u.orderState == 0) {  // a Zerg Egg or a Zerg Cocoon that does not morph yet\n"
+           "        u.orderID = 42;\n        u.orderState = 1;\n"
+           "    } else return;\n    u.buildQueue1 = t;\n}\n"
+           "function sd_unitTrain(u: CUnit, t) {  // TrainUnit: the queue's current place, and the secondary order Train (38); no cost\n"
+           "    const s = u.buildQueueSlot;\n    if (s >= 5) return;\n"
+           "    wwrite(u.ptr + 0x98 + 2 * s, t);  // buildQueue1 to buildQueue5 (2 bytes each): the place s\n"
+           "    u.secondaryOrder = 38;\n}\n"
+           "function sd_unitHotkey(u: CUnit, pl, group, place) {  // hotkeyUnit: 18 groups of 12 for each player (0x57FE60)\n"
+           "    const index = (u.ptr - 0x59CCA8) / 336;  // the unit's place in the unit table (0 to 1699)\n"
+           "    dwwrite(0x57FE60 + 864 * pl + 48 * group + 4 * place, u.uniquenessIdentifier * 2048 + index + 1);\n}\n"
+           "function sd_rotateLoc(loc, center, a) {  // RotateLocation, in the game's directions (0 is up); two times the middles\n"
+           "    const t = sd_locAddr(loc);\n    const c = sd_locAddr(center);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n"
+           "    const tx = dwread(t) + dwread(t + 8);\n    const ty = dwread(t + 4) + dwread(t + 12);\n"
+           "    const cx = dwread(c) + dwread(c + 8);\n    const cy = dwread(c + 4) + dwread(c + 12);\n"
+           "    const dx = tx - cx;\n    const dy = ty - cy;\n"
+           "    const nx, ny = lengthdir_256(sqrt(dx * dx + dy * dy), (atan2_256(dy, dx) + a) % 256);  // atan2_256(y, x)\n"
+           "    addloc(loc, (cx + nx) / 2 - tx / 2, (cy + ny) / 2 - ty / 2);\n}\n"
+           "function sd_attackFx(au, pl, la, tu, lb) {  // AttackGround: a unit at la attacks a unit at lb; both go after 2 frames\n"
+           "    const ap = dwread(0x628438);  // the slot of the next unit (0: no slot)\n    if (ap == 0) return;\n"
+           "    CreateUnit(1, au, la, pl);\n    if (dwread(0x628438) == ap) return;  // not created\n"
+           "    const attacker = CUnit.from_ptr(ap);\n    attacker.removeTimer += 2;\n"
+           "    const tp = dwread(0x628438);\n    if (tp == 0) return;\n"
+           "    CreateUnit(1, tu, lb, pl);\n    if (dwread(0x628438) == tp) return;\n"
+           "    const target = CUnit.from_ptr(tp);\n    target.removeTimer += 2;\n"
+           "    attacker.orderTarget = target;\n    attacker.orderID = 10;  // Attack\n}\n"
+           "function sd_countAt(pl, u, loc) {  // CountAtLoc: the count from 11 checks of Bring at most (0 to 1700)\n"
+           "    var x = 1700;\n    foreach(i : py_range(10, -1, -1)) {\n        if (x >= py_pow(2, i)) {\n            x -= py_pow(2, i);\n"
+           "            if (!Bring(pl, AtMost, x, u, loc)) x += py_pow(2, i);\n        }\n    }\n    return x;\n}\n"
+           "function sd_locDistance(a, b) {  // LocationDistance: pixels between the middles of two locations\n"
+           "    const la = sd_locAddr(a);\n    const lb = sd_locAddr(b);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n"
+           "    const dx = dwread(lb) + dwread(lb + 8) - dwread(la) - dwread(la + 8);\n"
+           "    const dy = dwread(lb + 4) + dwread(lb + 12) - dwread(la + 4) - dwread(la + 12);\n    return sqrt(dx * dx + dy * dy) / 2;\n}\n"
+           "function sd_pointDistance(x1, y1, x2, y2) {  // Distance\n    const dx = x2 - x1;\n    const dy = y2 - y1;\n    return sqrt(dx * dx + dy * dy);\n}\n"
+           "function sd_locAngle(a, b) {  // LocationAngle, in the game's directions (0 to 255, 0 is up)\n"
+           "    const la = sd_locAddr(a);\n    const lb = sd_locAddr(b);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n"
+           "    const dx = dwread(lb) + dwread(lb + 8) - dwread(la) - dwread(la + 8);\n"
+           "    const dy = dwread(lb + 4) + dwread(lb + 12) - dwread(la + 4) - dwread(la + 12);\n    return atan2_256(dy, dx);  // atan2_256(y, x)\n}\n"
+           "// CheckNoneTargetSkill (unit 0) and CheckTargetSkill (unit 1): the order in range puts the two locations at the unit\n"
+           "// and the order's place, and stops the unit (order 1, the move target where it is).\n"
+           "function sd_castsOrder(u: CUnit, order, r, ul, pl, unit) {\n"
+           "    if (u.orderID != order) return 0;\n    if (unit && dwread(u.ptr + 0x5C) == 0) return 0;  // no orderTarget unit\n"
+           "    const x = u.posX;\n    const y = u.posY;\n    const tx = u.orderTargetX;\n    const ty = u.orderTargetY;\n"
+           "    const dx = tx - x;\n    const dy = ty - y;\n    if (dx * dx + dy * dy >= r * r) return 0;\n"
+           "    setloc(ul, x, y);\n    setloc(pl, tx, ty);\n    u.moveTargetX = x;\n    u.moveTargetY = y;\n    u.orderID = 1;  // Stop\n    return 1;\n}\n";
+    return out;
+}
+
+// TrgUnit($U("Terran Marine")) reads as TrgUnit("Terran Marine"), Weapon(EncodeWeapon("Gauss Rifle")) as
+// Weapon("Gauss Rifle"): these take the name itself (after the line map: no line changes). For each kind, from the
+// start: each TrgUnit($U(" that is not the end of a longer name loses its $U(, and the first quote and two closing
+// parentheses after it (in the code as it is then) lose one parenthesis; the pass ends at one without them after it.
+// Each change only takes characters out, so a pass marks them and copies the code once at its end (a change in place
+// moved all the code after it: slow on large trigger sets). The parts searched for have no parenthesis that closes,
+// so no mark falls in one; the closing quote and parentheses are found among the characters that are left.
+static void unwrapNameCalls(std::string& code) {
+    for (const auto& [type, encode] : {std::pair{"TrgUnit", "$U"}, std::pair{"Weapon", "EncodeWeapon"}, std::pair{"Flingy", "EncodeFlingy"},
+                                       std::pair{"Upgrade", "EncodeUpgrade"}, std::pair{"Tech", "EncodeTech"}}) {
+        const std::string from = std::string(type) + "(" + encode + "(\"";
+        const size_t encodeAt = std::char_traits<char>::length(type) + 1, encodeLength = std::char_traits<char>::length(encode) + 1;
+        std::vector<uint8_t> gone;  // (1: taken out; made at the first change)
+        auto left = [&](size_t i) { return gone.empty() || !gone[i]; };
+        for (size_t at = 0; (at = code.find(from, at)) != std::string::npos;) {
+            size_t before = at;  // (the character before it among those left)
+            while (before > 0 && !left(before - 1)) --before;
+            if (before > 0 && (std::isalnum(static_cast<unsigned char>(code[before - 1])) || code[before - 1] == '_')) {  // (part of a longer name)
+                at += from.size();
+                continue;
+            }
+            // The first quote and two closing parentheses after it among the characters left: the second parenthesis goes.
+            size_t close = std::string::npos;
+            int matched = 0;  // (of ", ), ) in a row)
+            for (size_t i = at + from.size(); i < code.size(); ++i) {
+                if (!left(i)) continue;
+                const char ch = code[i];
+                matched = ch == '"' ? 1 : (ch == ')' && matched >= 1) ? matched + 1 : 0;
+                if (matched == 3) {
+                    close = i;
+                    break;
+                }
+            }
+            if (close == std::string::npos) break;
+            if (gone.empty()) gone.assign(code.size(), 0);
+            gone[close] = 1;
+            std::fill(gone.begin() + std::ptrdiff_t(at + encodeAt), gone.begin() + std::ptrdiff_t(at + encodeAt + encodeLength), uint8_t(1));
+            at += from.size();
+        }
+        if (gone.empty()) continue;
+        size_t n = 0;
+        for (size_t i = 0; i < code.size(); ++i)
+            if (!gone[i]) code[n++] = code[i];
+        code.resize(n);
+    }
+}
+
+// True when a list of actions has a Return a value.
+static bool returnsValue(const std::vector<TriggerCall>& list) {
+    return std::any_of(list.begin(), list.end(), [](const TriggerCall& c) {
+        return c.enabled && (c.def == "act.return" || std::any_of(c.lists.begin(), c.lists.end(), returnsValue));
+    });
+}
+
+// The problems found in an own block's copies (Gen::Copy) are the block's: one time each, and with the property when not
+// every copy has it.
+static void mergeCopyIssues(Gen& g) {
+    using Key = std::tuple<const TriggerNode*, const TriggerCall*, int, std::string>;
+    std::map<const TriggerNode*, std::string> withOf;
+    for (const auto& [n, copies] : g.copies)
+        for (const auto& [values, copy] : copies) withOf[&copy->node] = copy->with;
+    const auto keyOf = [&](const TriggerIssue& i) {
+        const auto c = g.originCalls.find(i.call);
+        return Key{g.originNode(i.node), c == g.originCalls.end() ? i.call : c->second, i.param, i.message};
+    };
+    std::map<Key, std::set<const TriggerNode*>> in;
+    for (const auto& i : g.issues)
+        if (withOf.count(i.node)) in[keyOf(i)].insert(i.node);
+    std::set<Key> seen;
+    std::vector<TriggerIssue> out;
+    for (TriggerIssue i : g.issues) {
+        if (const auto with = withOf.find(i.node); with != withOf.end()) {
+            Key key = keyOf(i);
+            const TriggerNode* origin = std::get<0>(key);
+            i.node = origin, i.call = std::get<1>(key);
+            if (in[key].size() < g.copies[origin].size() && !with->second.empty()) i.message += " (" + with->second + ")";
+            std::get<3>(key) = i.message;
+            if (!seen.insert(key).second) continue;
+        }
+        out.push_back(std::move(i));
+    }
+    g.issues = std::move(out);
+}
+
+std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerIssue>& issues, const TriggerBuildOptions& options,
+                                 std::vector<TriggerCodeLine>* lines) const {
+    publishBlocks();
+    Gen g{map, issues};
+    g.vars = variables();
+    g.debug = options.debug, g.turbo = options.turbo;
+    // Unit types the map has or the triggers make: their deaths are not free to use as numbers.
+    for (const auto& u : map.units) g.realUnitTypes.insert(u.type);
+    std::function<void(const std::vector<TriggerCall>&)> made = [&](const std::vector<TriggerCall>& list) {
+        for (const auto& c : list) {
+            if (c.def == "act.createunit" || c.def == "act.createunitvar" || c.def == "act.createunitprops")
+                if (const TriggerDef* d = TriggerDef::find(c.def); d && d->param("unit") >= 0 && d->param("unit") < int(c.args.size()))
+                    if (const std::string& u = c.args[size_t(d->param("unit"))]; Gen::isNumber(u)) g.realUnitTypes.insert(std::atoi(u.c_str()));
+            for (const auto& l : c.lists) made(l);
+        }
+    };
+    std::function<void(const TriggerNode&)> madeIn = [&](const TriggerNode& n) {
+        made(n.conditions), made(n.actions);
+        for (const auto& ch : n.children) madeIn(ch);
+    };
+    for (const auto& r : roots) madeIn(r);
+    // The timers whose frames or seconds passed a block reads: only these have counters.
+    for (const auto& r : roots)
+        eachCall(const_cast<TriggerNode&>(r), [&](TriggerCall& c) {  // (only looked at)
+            const std::string what = c.def == "val.timer" ? Gen::raw(c, *TriggerDef::find(c.def), "what") : "";
+            if (what != "passed" && what != "frames") return;
+            if (const auto it = g.vars.find(Gen::raw(c, *TriggerDef::find(c.def), "timer")); it != g.vars.end()) g.timerCounters[it->second] = -1;
+        });
+    // Something starts a timer: a Start that is on, or its name (v_<name>) in the epScript that somebody typed.
+    const auto timerStarted = [&](const std::string& name) {
+        const std::string code = triggerVariableCode(name);
+        const auto named = [&](const std::string& text) {
+            for (size_t at = text.find(code); at != std::string::npos; at = text.find(code, at + 1))
+                if ((!at || !identChar(text[at - 1])) && (at + code.size() == text.size() || !identChar(text[at + code.size()]))) return true;
+            return false;
+        };
+        std::function<bool(const std::vector<TriggerCall>&)> in = [&](const std::vector<TriggerCall>& list) {
+            return std::any_of(list.begin(), list.end(), [&](const TriggerCall& c) {
+                const TriggerDef* d = c.enabled ? TriggerDef::find(c.def) : nullptr;
+                if (!d) return false;
+                if (c.def == "act.timerdo" && Gen::raw(c, *d, "do") == "start" && Gen::raw(c, *d, "timer") == name) return true;
+                for (size_t i = 0; i < d->params.size() && i < c.args.size(); ++i)
+                    if (d->params[i].type == "Code" && named(c.args[i])) return true;
+                return std::any_of(c.lists.begin(), c.lists.end(), in) || std::any_of(c.argBlocks.begin(), c.argBlocks.end(), in);
+            });
+        };
+        std::function<bool(const TriggerNode&)> inNode = [&](const TriggerNode& n) {
+            return n.enabled && (in(n.conditions) || in(n.actions) || std::any_of(n.children.begin(), n.children.end(), inNode));
+        };
+        return std::any_of(roots.begin(), roots.end(), inNode);
+    };
+    std::vector<TimerDecl> timers;
+    // Variables (Definitions), in tree order.
+    std::string decls, constDecls;
+    std::vector<const TriggerNode*> timerNodes, menuNodes;
+    const auto menuShown = [&](const std::string& name) {  // (epScript shows no menu: it has no name for one)
+        bool shown = false;
+        std::function<void(const TriggerNode&)> in = [&](const TriggerNode& n) {
+            if (!n.enabled) return;
+            for (const auto& ch : n.children) in(ch);
+            if (n.kind != TriggerNode::Kind::Trigger) return;
+            eachCall(const_cast<TriggerNode&>(n), [&](TriggerCall& c) {  // (only looked at)
+                shown |= c.enabled && c.def == "act.menushow" && Gen::raw(c, *TriggerDef::find(c.def), "menu") == name;
+            });
+        };
+        for (const auto& r : roots) in(r);
+        return shown;
+    };
+    const TriggerCall* firstFx = nullptr;
+    const TriggerNode* firstFxNode = nullptr;
+    {
+        std::function<void(const TriggerNode&)> in = [&](const TriggerNode& n) {
+            if (!n.enabled) return;
+            for (const auto& ch : n.children) in(ch);
+            if ((n.kind != TriggerNode::Kind::Trigger && !n.isLine()) || firstFx) return;
+            std::function<void(const std::vector<TriggerCall>&)> inList = [&](const std::vector<TriggerCall>& list) {  // (a block that is off has no code, nor what it holds)
+                for (const TriggerCall& c : list) {
+                    if (!c.enabled) continue;
+                    if (!firstFx && (c.def == "act.textfx" || c.def == "act.textfxhide")) firstFx = &c, firstFxNode = &n;
+                    for (const auto& l : c.lists) inList(l);
+                }
+            };
+            inList(n.actions);
+        };
+        for (const auto& r : roots) in(r);
+        g.textFx = firstFx != nullptr;
+        if (firstFx && !options.turbo)
+            issues.push_back({TriggerIssue::Level::Error, firstFxNode, firstFx, -1, "A text with an effect needs EUD Turbo. Turn it on in the project settings"});
+    }
+    std::string textStarts;  // the text variables' default texts, set at the start for every player
+    std::set<std::string> seen;
+    std::function<void(const TriggerNode&)> declare = [&](const TriggerNode& n) {
+        if (n.kind == TriggerNode::Kind::Variable) {
+            if (!Gen::variableName(n.name)) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "\"" + n.name + "\" cannot be a variable name: letters, digits and _ only"});
+            if (!seen.insert(n.name).second) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "two variables are called " + n.name});
+            if (n.variable.kind == TriggerVariable::Kind::Timer) {  // (with the other timers: trigger_timers.h)
+                const TriggerVariable& v = n.variable;
+                const std::string error = triggerTimerLengthError(v.initial, v.timerFrames, g.vars);
+                if (!error.empty()) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, error});
+                TimerDecl t;
+                t.name = n.name, t.comment = g.nodeMark(n), t.length = triggerTimerLengthText(v, g.vars);
+                std::istringstream lines(n.comment);
+                for (std::string line; std::getline(lines, line);) t.comment += "// " + line + "\n";
+                if (!error.empty() || !triggerTimerMs(v.initial, v.timerFrames, g.vars, t.ms)) t.ms = 10000;
+                t.again = v.timerAgain, t.atStart = v.timerAtStart, t.eachPlayer = v.timerEachPlayer, t.counted = g.timerCounters.count(&n) > 0;
+                if (error.empty()) g.trigger = &n, g.shortTimer(t.ms, nullptr, -1);
+                if (!t.atStart && !timerStarted(n.name))
+                    issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, "No trigger starts " + n.name + ". Add the action Start, or set Starts to at map start"});
+                timers.push_back(t), timerNodes.push_back(&n);
+                return;
+            }
+            if (n.isMenu()) {  // (its code: after the triggers' functions, which its lines can use)
+                g.menuNumbers[&n] = int(menuNodes.size()) + 1;
+                menuNodes.push_back(&n);
+                if (!options.turbo) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, n.name + " needs EUD Turbo. Turn it on in the project settings"});
+                if (!menuShown(n.name)) issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, "No trigger shows " + n.name + ". Add the action Show a text menu"});
+                return;
+            }
+            const std::string code = triggerVariableCode(n.name), holds = TriggerSet::paramFixed(n.variable.holds) ? "" : n.variable.holds;
+            const std::string kind = holds.empty() || !triggerType(holds) ? "" : triggerType(holds)->label;  // ("unit type")
+            const auto start = [&](const std::string& text, const char* error) {  // a default value as code (the value: 0 when it is wrong)
+                TriggerExprResult r = triggerExpression(text.empty() ? "0" : heldNumber(holds, text), {}, 0);
+                if (!r.ok || !r.constant) {
+                    issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, error});
+                    r = {}, r.ok = r.constant = true, r.code = "0";
+                } else if (!holds.empty()) {
+                    r.code = g.heldCode(holds, int(r.value));
+                    if (holds == "Location" && map.known && r.value > 0 && (r.value > (long long)map.locations.size() || map.locations[size_t(r.value - 1)].empty()))
+                        issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, "The map has no location " + std::to_string(r.value)});
+                }
+                return r;
+            };
+            const std::string noted = n.name + (kind.empty() ? "" : " (" + kind + ")");
+            std::string& out = n.variable.kind == TriggerVariable::Kind::Constant ? constDecls : decls;
+            out += g.nodeMark(n);
+            for (const auto& [player, start] : defaultUnits(n.variable)) {
+                const uint32_t serial = uint32_t(std::strtoul(start.c_str() + 1, nullptr, 10));
+                if (map.known && std::none_of(map.units.begin(), map.units.end(), [&](const auto& u) { return u.serial == serial; }))
+                    issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1,
+                                      player < 0 ? std::string("The unit it starts as (picked on the map) is not on the map now. Pick another unit")
+                                                 : "The unit that Player " + std::to_string(player + 1) + " starts with is not on the map now. Pick another unit"});
+            }
+            if (!n.comment.empty()) {  // the description, as the comment above the declaration
+                std::istringstream lines(n.comment);
+                for (std::string line; std::getline(lines, line);) out += "// " + line + "\n";
+            }
+            switch (n.variable.kind) {
+            case TriggerVariable::Kind::Constant: {
+                out += "const " + code + " = " + start(n.variable.initial, "a constant's value must be a plain number").code + ";  // " + noted + "\n";
+                break;
+            }
+            case TriggerVariable::Kind::Number:
+            case TriggerVariable::Kind::Flag: {
+                decls += "var " + code + " = " + start(n.variable.initial, "the starting value must be a plain number").code + ";  // " + noted + "\n";
+                break;
+            }
+            case TriggerVariable::Kind::PerPlayer: {  // with default values: one for each player (Player 1 first)
+                const auto& pv = n.variable.playerValues;
+                const bool any = std::any_of(pv.begin(), pv.end(), [&](const std::string& x) { return !x.empty() && (x != "0" || n.variable.holds == "UnitType"); });
+                if (!any && n.variable.holds != "UnitType") {  // (unit types: 0 is Terran Marine, so the empty ones are None, 228)
+                    decls += "const " + code + " = PVariable();  // " + n.name + " (player array" + (kind.empty() ? "" : ": " + kind) + ")\n";
+                    break;
+                }
+                std::string items;
+                for (int p = 0; p < 8; ++p) {
+                    const std::string x = p < int(pv.size()) && !pv[size_t(p)].empty() ? pv[size_t(p)] : n.variable.holds == "UnitType" ? "228" : "0";  // (no unit type: None, 228)
+                    const bool none = p >= int(pv.size()) || pv[size_t(p)].empty();
+                    items += (p ? ", " : "") + (none ? x : start(x, ("Player " + std::to_string(p + 1) + "'s default value must be a plain number").c_str()).code);
+                }
+                decls += "const " + code + " = PVariable(list(" + items + "));  // " + n.name + " (player array" + (kind.empty() ? "" : ": " + kind) + ")\n";
+                break;
+            }
+            case TriggerVariable::Kind::Array: {
+                const int size = triggerListSize(n.variable, g.vars);
+                std::string sizeCode = std::to_string(size);
+                if (!n.variable.sizeConstant.empty()) {
+                    const auto it = g.vars.find(n.variable.sizeConstant);
+                    if (it == g.vars.end() || it->second->variable.kind != TriggerVariable::Kind::Constant)
+                        issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "the size must be a number or a constant; " + n.variable.sizeConstant + " is not a constant"});
+                    else sizeCode = triggerVariableCode(n.variable.sizeConstant);
+                }
+                if (size > 4096) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "a list holds at most 4096 items"});
+                const TriggerExprResult r = start(n.variable.initial, "the items' starting value must be a plain number");
+                std::vector<std::string> values(size_t(std::min(size, 4096)), r.code);
+                bool own = false;  // (an item with its own value, not 0)
+                for (size_t k = 0; k < values.size(); ++k)
+                    if (const std::string x = triggerItemValue(n.variable, int(k)); !x.empty()) {
+                        const TriggerExprResult item = start(x, ("Item " + std::to_string(k) + "'s default value must be a plain number").c_str());
+                        values[k] = item.code, own |= item.value != 0;
+                    }
+                if (r.value != 0 || own) {
+                    std::string items;
+                    for (const std::string& x : values) items += (items.empty() ? "" : ", ") + x;
+                    decls += "const " + code + " = EUDArray(list(" + items + "));  // " + noted + " (" + std::to_string(size) + " items)\n";
+                } else {
+                    decls += "const " + code + " = EUDArray(" + sizeCode + ");  // " + noted + "\n";
+                }
+                break;
+            }
+            case TriggerVariable::Kind::Unit:
+                if (n.variable.unitEachPlayer) {
+                    decls += "const " + code + " = PVariable();  // " + n.name + " (a unit for each player)\nconst " + code + "_gen = PVariable();  // the slots' generations when they got the units\n";
+                    break;
+                }
+                decls += "var " + code + ": CUnit = 0;  // " + n.name + "\nvar " + code + "_gen = 0;  // the slot's generation when it got the unit\n"; break;
+            case TriggerVariable::Kind::Text: {  // a StringBuffer: a map string that blocks change while the game runs
+                const int room = std::clamp(n.variable.size, 1, TriggerVariable::kTextRoomMax);  // its maximum length (bytes)
+                if (int(n.variable.initial.size()) > room)
+                    issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1,
+                                      "the default text has " + std::to_string(n.variable.initial.size()) + " letters; the maximum length is " +
+                                          std::to_string(room)});
+                // eudplib writes each part of a text (a text between two values, or a value) in whole groups of 4 bytes
+                // and ends the text with one group more. So a text of n letters takes at most 4 * n + 4 bytes.
+                decls += "const " + code + " = StringBuffer(" + std::to_string(4 * room + 4) + ");  // " + n.name + " (text, at most " +
+                         std::to_string(room) + " letters)\n";
+                textStarts += "    " + code + ".insert(0, " + quote(n.variable.initial) + ");\n    " + code + ".append(\"\");\n";
+                break;
+            }
+            case TriggerVariable::Kind::Timer:
+            case TriggerVariable::Kind::Menu: break;  // (above)
+            case TriggerVariable::Kind::UnitGroup: {  // how many, then each unit's address and its slot's generation
+                const int room = std::clamp(n.variable.size, 1, 1700);
+                decls += "const " + code + " = EUDArray(" + std::to_string(1 + 2 * room) + ");  // " + n.name + " (unit group, room for " + std::to_string(room) +
+                         ")\n";
+                break;
+            }
+            }
+        }
+        for (const auto& c : n.children) declare(c);
+    };
+    for (const auto& r : roots) declare(r);
+    const TimerCode timer = timerCode(timers);
+    for (size_t i = 0; i < timers.size(); ++i)
+        if (timer.counter[i] >= 0) g.timerCounters[timerNodes[i]] = timer.counter[i];
+    // Triggers: one function each, called in tree order from the category's hook.
+    std::string functions, calls[3];
+    std::set<std::string> fnNames;
+    // A trigger's function is named after it, so the code is easy to search: "Starting resources" -> t_Starting_resources.
+    // An own block: act_Reward, cond_Has_a_hero, val_Army_size.
+    auto functionName = [&](const std::string& name, const std::string& prefix) {
+        std::string fn = prefix;
+        for (unsigned char ch : name) {
+            if (std::isalnum(ch)) fn += char(ch);
+            else if (fn.back() != '_') fn += '_';
+        }
+        while (fn.size() > prefix.size() && fn.back() == '_') fn.pop_back();
+        if (fn == prefix) fn += "trigger";
+        std::string unique = fn;
+        for (int k = 2; fnNames.count(unique); ++k) unique = fn + "_" + std::to_string(k);
+        fnNames.insert(unique);
+        return unique;
+    };
+    const auto ownPrefix = [](const TriggerNode& n) { return n.own == TriggerNode::Own::Condition ? "cond_" : n.own == TriggerNode::Own::Value ? "val_" : "act_"; };
+    std::function<void(const TriggerNode&, int)> name = [&](const TriggerNode& n, int cat) {
+        if (n.kind == TriggerNode::Kind::Trigger) {
+            if (cat == 0) {
+                if (g.definitions.count(n.name))
+                    issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "Another trigger in Definitions has the name " + n.name + ". Give it a different name"});
+                else g.definitions[n.name] = &n;
+            }
+            if (n.enabled) g.fnOf[&n] = cat == 0 && Gen::hasFixed(n) ? "" : functionName(n.name, cat > 0 ? "t_" : ownPrefix(n));  // ("": copyOf names each copy)
+            return;
+        }
+        if ((n.kind == TriggerNode::Kind::Folder && !n.enabled) || n.kind == TriggerNode::Kind::Variable) return;
+        for (const auto& c : n.children) name(c, cat);
+    };
+    for (size_t i = 0; i < roots.size() && i < 3; ++i) name(roots[i], int(i));
+    std::function<void(const TriggerNode&, int, const std::string&)> walk = [&](const TriggerNode& n, int cat, const std::string& where) {
+        if (n.kind == TriggerNode::Kind::Trigger) {
+            if (!n.enabled) return;
+            g.trigger = &n;
+            g.counters = g.unitLoops = g.playerLoops = 0;
+            g.atMapStart = cat == 1 || n.once, g.inMapStart = cat == 1;
+            const std::string fn = g.fnOf[&n];
+            const TriggerNode& origin = *g.originNode(&n);
+            const auto shared = g.vars;
+            g.inDefinition = cat == 0;
+            std::string params, passed;  // (passed: the parameters by name, for a function that a block of it needs)
+            std::set<std::string> names;
+            if (cat == 0)
+                for (const auto& p : origin.params) {
+                    const std::string v = triggerVariableCode(p.name);
+                    if (p.name.empty() || !identStart(p.name[0]) || !std::all_of(p.name.begin(), p.name.end(), identChar) || p.name == "counter" || p.name == "current")
+                        issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "\"" + p.name + "\" cannot be a parameter's name: letters, digits and _ only"});
+                    else if (!names.insert(p.name).second || shared.count(p.name))
+                        issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "Another parameter or variable has the name " + p.name + ". Give the parameter a different name"});
+                    g.vars[p.name] = &p;
+                    if (TriggerSet::paramFixed(TriggerSet::paramType(p))) continue;  // (its value is in the blocks)
+                    params += (params.empty() ? "" : ", ") + v, passed += ", " + v;
+                    if (p.variable.kind == TriggerVariable::Kind::Unit) {
+                        params += ": CUnit, " + v + "_gen", passed += ", " + v + "_gen";  // (with the unit's generation: another unit in its slot is not it)
+                    }
+                }
+            std::string with;  // (a copy: the properties that it is for)
+            if (const auto of = g.copies.find(&origin); of != g.copies.end())
+                for (const auto& [values, copy] : of->second)
+                    if (&copy->node == &n) with = copy->with;
+            g.paramList = params.empty() ? "" : ", " + params, g.paramNames = passed;
+            std::string cond = g.conditions(n.conditions, "&&");
+            const std::string acts = g.actions(n.actions);
+            if (!g.asPlayerFns.empty()) functions += "// Conditions checked as another player\n" + std::exchange(g.asPlayerFns, {}) + "\n";
+            functions += g.nodeMark(n) + "// " + where + n.name + (with.empty() ? "" : ": " + with) + "\n";
+            if (!n.comment.empty()) {  // the trigger's comment (roadmap R62), under its name
+                std::istringstream lines(n.comment);
+                for (std::string line; std::getline(lines, line);) functions += "// " + line + "\n";
+            }
+            functions += "function " + fn + "(" + params + ") {\n";
+            const bool always = cond.empty() || stripMarks(cond) == "Always()";  // (no conditions: its actions run, with no if)
+            if (cat == 0 && n.own != TriggerNode::Own::Action) {  // a condition gives 1 or 0, a value what Return a value gives (else 0)
+                const std::string end = n.own == TriggerNode::Own::Condition ? "return 1;\n" : "";
+                if (always) functions += indentLines(acts + (end.empty() ? "return 0;\n" : end), "    ");
+                else functions += "    if (" + cond + ") {\n" + indentLines(acts + end, "        ") + "    }\n    return 0;\n";
+                if (n.own == TriggerNode::Own::Value && !returnsValue(n.actions))
+                    issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, "This value is always 0. Add Return a value to its actions"});
+            } else if (n.once && cat != 1)  // Run once (TRG-181): the first time the conditions are true; On map start runs once anyway
+                functions += (always ? std::string("    once {\n") : "    once (" + cond + ") {\n") + indentLines(acts, "        ") + "    }\n";
+            else if (always) functions += indentLines(acts, "    ");
+            else functions += "    if (" + cond + ") {\n" + indentLines(acts, "        ") + "    }\n";
+            functions += "}\n\n";
+            g.vars = shared, g.inDefinition = false;
+            if (cat > 0) calls[cat] += "    " + g.nodeMark(n) + fn + "();\n";  // Definitions' blocks run only where they are used
+            return;
+        }
+        if ((n.kind == TriggerNode::Kind::Folder && !n.enabled) || n.kind == TriggerNode::Kind::Variable) return;
+        const std::string inner = n.kind == TriggerNode::Kind::Folder ? where + n.name + " / " : where;
+        for (const auto& c : n.children) walk(c, cat, inner);
+    };
+    // Definitions first, a block before those that use it (so the code needs no order of its own, and a use knows whether
+    // the block acts for the current player).
+    std::map<const TriggerNode*, std::string> whereOf;
+    std::set<const TriggerNode*> done;
+    std::function<void(const TriggerNode&, const std::string&)> places = [&](const TriggerNode& n, const std::string& where) {
+        if (n.kind == TriggerNode::Kind::Trigger) whereOf[&n] = where;
+        else if (n.kind == TriggerNode::Kind::Category || (n.kind == TriggerNode::Kind::Folder && n.enabled))
+            for (const auto& c : n.children) places(c, n.kind == TriggerNode::Kind::Folder ? where + n.name + " / " : where);
+    };
+    if (!roots.empty()) places(roots[0], roots[0].name + " / ");
+    std::vector<const TriggerNode*> defining;  // (a block that uses itself has no end of copies)
+    std::function<const TriggerNode&(const TriggerNode&, const std::vector<std::string>&)> copyOf;
+    std::function<void(const TriggerNode&)> useOwn;
+    std::function<void(const TriggerNode&)> define = [&](const TriggerNode& n) {
+        if (!whereOf.count(&n) || !done.insert(&n).second) return;
+        defining.push_back(g.originNode(&n));
+        useOwn(n);
+        defining.pop_back();
+        walk(n, 0, whereOf[&n]);
+    };
+    // An own block's function for these values of its fixed parameters (Gen::Copy).
+    copyOf = [&](const TriggerNode& n, const std::vector<std::string>& args) -> const TriggerNode& {
+        const std::vector<std::string> values = Gen::fixedValues(n, args);
+        if (const TriggerNode* made = g.findCopy(n, values)) return *made;
+        const TriggerNode& copy = g.makeCopy(n, values);
+        std::string title = n.name;  // the function's name has the properties: act_Buff_cooldown
+        for (size_t i = 0, k = 0; i < n.params.size(); ++i)
+            if (const std::string type = TriggerSet::paramType(n.params[i]); TriggerSet::paramFixed(type)) {
+                if (type != "Text") title += " " + values[k];
+                ++k;
+            }
+        g.fnOf[&copy] = functionName(title, ownPrefix(n));
+        whereOf[&copy] = whereOf[&n];
+        return copy;
+    };
+    useOwn = [&](const TriggerNode& n) {
+        eachCall(const_cast<TriggerNode&>(n), [&](TriggerCall& c) {  // (only looked at)
+            const std::string name = ownId(c.def) ? c.def.substr(std::strlen(TriggerDef::kOwnPrefix)) : c.def == "act.runtrigger" && !c.args.empty() ? c.args[0] : "";
+            if (const auto it = g.definitions.find(name); it != g.definitions.end()) {
+                const TriggerNode& to = *it->second;
+                if (!Gen::hasFixed(to)) define(to);
+                else if (c.enabled && whereOf.count(&to) && std::find(defining.begin(), defining.end(), &to) == defining.end()) define(copyOf(to, c.args));
+            }
+        });
+    };
+    std::function<void(const TriggerNode&)> defineUsed = [&](const TriggerNode& n) {  // the copies that a category's triggers use
+        if (n.kind == TriggerNode::Kind::Trigger && n.enabled) useOwn(n);
+        if (n.kind == TriggerNode::Kind::Category || (n.kind == TriggerNode::Kind::Folder && n.enabled))
+            for (const auto& c : n.children) defineUsed(c);
+    };
+    eachDefinition(*this, [&](const TriggerNode& n) {
+        if (!Gen::hasFixed(n)) define(n);
+    });
+    for (size_t i = 1; i < roots.size() && i < 3; ++i) defineUsed(roots[i]);
+    for (const TriggerNode* m : menuNodes) useOwn(*m);
+    eachDefinition(*this, [&](const TriggerNode& n) {  // (one that no trigger uses: checked with its default values)
+        if (Gen::hasFixed(n) && !g.copies.count(&n) && whereOf.count(&n)) define(copyOf(n, {}));
+    });
+    for (size_t i = 1; i < roots.size() && i < 3; ++i) walk(roots[i], int(i), roots[i].name + " / ");
+    // The text menus: each line's text, its conditions, and a function with its actions, for the player that sees it.
+    std::vector<MenuDecl> menus;
+    for (const TriggerNode* m : menuNodes) {
+        MenuDecl menu;
+        menu.name = m->name, menu.function = functionName(m->name, "menu_"), menu.comment = g.nodeMark(*m);
+        std::istringstream comment(m->comment);
+        for (std::string line; std::getline(comment, line);) menu.comment += "// " + line + "\n";
+        g.atMapStart = g.inMapStart = false;
+        bool clicks = false;
+        for (const TriggerNode& n : m->children) {
+            MenuLine l;
+            const TriggerDef* d = n.line.empty() ? nullptr : TriggerDef::find(n.line[0].def);
+            if (n.enabled && d) {
+                g.trigger = &n;
+                g.counters = g.unitLoops = 0;
+                g.paramList.clear(), g.paramNames.clear();  // (those of the own block before)
+                g.playerLoops = g.playerBase = 1;  // (the current player is the one that sees the menu)
+                g.formatText(n.line[0], *d, l.format, l.values, l.before);
+                l.span = menuSpan(n.lineText());
+                const std::string acts = g.actions(n.actions);
+                if (!acts.empty()) {
+                    clicks = true;
+                    std::string cond = g.conditions(n.conditions, "&&");
+                    if (!g.asPlayerFns.empty()) functions += "// Conditions checked as another player\n" + std::exchange(g.asPlayerFns, {}) + "\n";
+                    if (stripMarks(cond) != "Always()") l.condition = cond;
+                    l.action = functionName(n.shownName(), menu.function + "_");
+                    functions += g.nodeMark(n) + "// " + m->name + ": a click on " + n.shownName() + "\nfunction " + l.action + "() {\n" + indentLines(acts, "    ") + "}\n\n";
+                    if (l.format.empty()) issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, "The line has no text, so no player can click it"});
+                }
+                g.playerLoops = g.playerBase = 0;
+            }
+            menu.lines.push_back(std::move(l));
+        }
+        if (!clicks) issues.push_back({TriggerIssue::Level::Warning, m, nullptr, -1, "No line of " + m->name + " has an action. A click does nothing"});
+        menus.push_back(std::move(menu));
+    }
+    if (!menus.empty()) g.menuBlocks = true;
+    const MenuCode menuParts = g.menuBlocks ? menuCode(menus) : MenuCode{};
+    if (g.menuBlocks) g.helpers.insert("clearmsg");
+    // An own block that uses itself (directly or through others) never ends. Unused own blocks.
+    std::set<const TriggerNode*> runTargets;
+    for (const auto& [from, to] : g.runs) runTargets.insert(to.begin(), to.end());
+    for (const auto& [nm, node] : g.definitions) {
+        if (!node->enabled) continue;
+        if (!runTargets.count(node)) {
+            issues.push_back({TriggerIssue::Level::Info, node, nullptr, -1, "No trigger uses this block"});
+            continue;
+        }
+        std::set<const TriggerNode*> seen;
+        std::vector<const TriggerNode*> todo(g.runs[node].begin(), g.runs[node].end());
+        bool loop = false;
+        while (!todo.empty() && !loop) {
+            const TriggerNode* t = todo.back();
+            todo.pop_back();
+            if (t == node) loop = true;
+            else if (seen.insert(t).second) todo.insert(todo.end(), g.runs[t].begin(), g.runs[t].end());
+        }
+        if (loop) issues.push_back({TriggerIssue::Level::Error, node, nullptr, -1, "This block uses itself. It never ends"});
+    }
+    // Units picked on the map: found once at map start by type, owner and position. Unit variables that start as one.
+    std::string unitStarts;
+    for (const auto& [name, node] : g.vars)
+        for (const auto& [player, start] : defaultUnits(node->variable)) {
+            const uint32_t serial = uint32_t(std::strtoul(start.c_str() + 1, nullptr, 10));
+            const std::string at = player < 0 ? "" : "[" + std::to_string(player) + "]";
+            g.pickedUnits.insert(serial);
+            unitStarts += "    " + triggerVariableCode(name) + at + " = pu_" + std::to_string(serial) + ";\n    " + triggerVariableCode(name) + "_gen" + at + " = pu_" +
+                          std::to_string(serial) + "_gen;\n";
+            g.twinCheck(serial, nullptr, -1);
+        }
+    std::string pickedDecls, picked;
+    for (uint32_t serial : g.pickedUnits) {
+        pickedDecls += "var pu_" + std::to_string(serial) + ": CUnit = 0;\nvar pu_" + std::to_string(serial) + "_gen = 0;\n";
+        const auto it = std::find_if(map.units.begin(), map.units.end(), [&](const auto& u) { return u.serial == serial; });
+        if (it != map.units.end()) picked += pickedLookup(*it);
+    }
+    if (g.helpers.count("buttons") && !options.buttonOrder.empty()) g.helpers.insert("buttonorder");
+    std::string out = "// Generated by StarDraft from triggers.json. Do not edit: it is rewritten on every build.\n\n";
+    {  // the imports first: euddraft takes them only before the other statements
+        // The helpers come from generated/sdlib.eps (TriggerSet::helperLibrary): only the ones the triggers use.
+        static const std::pair<const char*, const char*> kNames[] = {
+            {"upgrade", "sd_upgradeAddr"},
+            {"tech", "sd_techAddr"},
+            {"unitptr", "sd_unitPtr"},
+            {"order", "sd_order sd_orderAt"},
+            {"cloak", "sd_cloak"},
+            {"vital", "sd_vital"},
+            {"giveunit", "sd_giveUnit"},
+            {"centerall", "sd_centerViewAll"},
+            {"vision", "sd_sharesVision sd_shareVision"},
+            {"selection", "sd_selCount sd_selected"},
+            {"startloc", "sd_startX sd_startY"},
+            {"damagemult", "sd_damagePct sd_setDamagePct"},
+            {"max", "sd_max"},
+            {"ldir", "sd_ldirX sd_ldirY"},
+            {"polarloc", "sd_polarLoc"},
+            {"select", "sd_select"},
+            {"groups", "sd_groupAdd"},
+            {"buttons", "sd_setButton sd_buttonMemory"},
+            {"buttonorder", "sd_buttonOrder"},
+            {"unitbuttons", "sd_unitButtons"},
+            {"min", "sd_min"},
+            {"diff", "sd_diff"},
+            {"clamp", "sd_clamp"},
+            {"playercount", "sd_playerCount"},
+            {"loc", "sd_locAddr"},
+            {"scroll", "sd_scrollLock"},
+            {"camera", "sd_camPan sd_camShake"},
+            {"camerasmooth", "sd_camUnit sd_camGo sd_camGoalX sd_camGoalY"},
+            {"locpoint", "sd_locPoint"},
+            {"tile", "sd_tileAt sd_tileAtLoc"},
+            {"chat", "sd_chatLine sd_chatHas sd_chatNumber"},
+            {"refresh", "sd_refreshButtons"},
+            {"clearmsg", "sd_clearMessages sd_clearMessagesAll"},
+            {"locmid", "sd_locX sd_locY"},
+            {"unitin", "sd_unitIn"},
+            {"distance", "sd_distance"},
+            {"unitbuild", "sd_unitBuild"},
+            {"unitmorph", "sd_unitMorph"},
+            {"unittrain", "sd_unitTrain"},
+            {"unithotkey", "sd_unitHotkey"},
+            {"rotateloc", "sd_rotateLoc"},
+            {"attackfx", "sd_attackFx"},
+            {"countat", "sd_countAt"},
+            {"locdist", "sd_locDistance sd_pointDistance sd_locAngle"},
+            {"casts", "sd_castsOrder"},
+            {"speed", "sd_gameSpeed"}};
+        std::string imports;
+        for (const auto& [key, list] : kNames)
+            if (g.helpers.count(key)) {
+                std::istringstream in(list);
+                for (std::string n; in >> n;) imports += "import .sdlib.f_" + n + ";\n";  // a function of the file next to this one (epScript's name: f_ + its name)
+            }
+        if (!imports.empty()) out += "// Helpers (generated/sdlib.eps)\n" + imports + "\n";
+        if (g.musicTracks || g.dotImages) {  // the project's music tracks and dot images (Assets): Build makes their modules
+            out += "// Music tracks and dot images (the Assets workspace; generated/sdmusic.eps, generated/sddots.eps)\n";
+            if (g.musicTracks) out += "import .sdmusic as sd_music;\n";
+            if (g.dotImages) out += "import .sddots as sd_dots;\n";
+            out += "\n";
+        }
+    }
+    if (!constDecls.empty()) out += "// Constants\n" + constDecls + "\n";
+    if (!decls.empty()) out += "// Variables\n" + decls + "\n";
+    if (!timer.declarations.empty()) out += timer.declarations + "\n";
+    if (g.textFx) out += textFxDeclarations(g.fxRoom) + "\n";
+    if (!menuParts.declarations.empty()) out += menuParts.declarations + "\n";
+    // Keys and mouse buttons the triggers read: euddraft's MSQC plugin fills these (Build writes its [MSQC] lines).
+    if (const std::string inputs = msqcDeclarations(stripMarks(functions + menuParts.functions + calls[1] + calls[2])); !inputs.empty())
+        out += "// Keyboard and mouse (sent to every player by euddraft's MSQC plugin; msqc_Here: this computer only)\n" + inputs + "\n";
+    if (!pickedDecls.empty() || !g.globals.empty()) out += "// Units picked on the map, timers\n" + pickedDecls + g.globals + "\n";
+    // The chat blocks. euddraft's chatEvent plugin gives the place of a new chat line of this computer's own player (each
+    // computer has other values). This computer compares the line with the texts; what it finds is kept for a cycle, and MSQC
+    // sends it to every computer: msqc_Chat<n> and msqc_ChatNum<n>, per player.
+    std::string chatCycle;
+    if (!g.chatTests.empty() || !g.chatNumbers.empty()) {  // Build writes the [chatEvent] section from the chatEventOpt lines
+        auto known = [&](const std::string& decl, const std::string& name) {  // a variable that the plugins find by its name
+            out += decl + ";\nconst _ns_" + name + " = EUDRegisterObjectToNamespace(\"" + name + "\", " + name + ");\n";
+        };
+        auto local = [&](const std::string& name) { known("var " + name + " = 0", name); };
+        auto perPlayer = [&](const std::string& name) { known("const " + name + " = EUDArray(8)", name); };  // (EUDArray: msqc.cpp)
+        auto word = [&](const std::string& name, const std::string& text) { out += "const " + name + " = Db(u2utf8(" + quote(text) + "));\n"; };
+        out += "// Chat (euddraft's chatEvent plugin finds the lines of this computer's player; its MSQC plugin sends what they are to every player)\n";
+        local("sd_chat"), local("sd_chatptr"), local("sd_chatlen");
+        out += "// chatEventOpt __ptrAddr__ sd_chatptr\n// chatEventOpt __lenAddr__ sd_chatlen\nconst sd_chatBuf = Db(80);\n";
+        std::string reset, find, keep;
+        for (const auto& [test, n] : g.chatTests) {
+            const std::string k = std::to_string(n), sent = "msqc_chatSent" + k;
+            local(sent), perPlayer("msqc_Chat" + k);
+            reset += "    " + sent + " = 0;\n";
+            if (test.first == 4) {
+                find += "        " + sent + " = 1;\n";
+                continue;
+            }
+            word("sd_chatText" + k, test.second);
+            find += "        " + sent + " = sd_chatHas(sd_chatBuf, n, sd_chatText" + k + ", " + std::to_string(test.second.size()) + ", " + std::to_string(test.first) + ");\n";
+        }
+        for (const auto& [number, n] : g.chatNumbers) {  // sent when the line has the text; each player's last one is kept
+            const std::string k = std::to_string(n), sent = "msqc_chatNumSent" + k, send = "msqc_chatNumSend" + k, got = "msqc_ChatNum" + k;
+            word("sd_chatWord" + k, number.first);
+            local(sent), local(send), perPlayer(got);
+            out += "const msqc_ChatNumNow" + k + " = EUDArray(8);\n";
+            reset += "    " + send + " = 0;\n";
+            find += "        " + sent + " = sd_chatNumber(sd_chatBuf, n, sd_chatWord" + k + ", " + std::to_string(number.first.size()) + ", " + number.second + ");\n        if (" +
+                    sent + " != -1) " + send + " = 1;\n";
+            keep += "        if (" + got + "[p] != -1) msqc_ChatNumNow" + k + "[p] = " + got + "[p];\n";
+        }
+        out += "\n";
+        chatCycle = reset + "    if (sd_chatptr != 0) {  // a new chat line of this computer's player\n        const n = sd_chatLine(sd_chatptr, sd_chatlen, sd_chatBuf);\n" + find + "    }\n";
+        if (!keep.empty()) chatCycle += "    for (var p = 0; p < 8; p++) {  // what each computer sent\n" + keep + "    }\n";
+    }
+    if (!g.helpers.empty()) {
+        if (g.helpers.count("index")) {  // the debug build: where each checked index is, and whether its message was shown
+            std::string sites;
+            for (size_t k = 0; k < g.sites.size(); ++k) sites += (k ? ", " : "") + std::string("Db(") + quote(g.sites[k]) + ")";
+            out += "// Debug build: an index out of range shows a message one time, and item 0 is used in its place.\n"
+                   "const sd_idxSites = EUDArray(list(" + sites + "));\nconst sd_idxShown = EUDArray(" + std::to_string(g.sites.size()) + ");\n"
+                   "function sd_idx(i, n, site) {\n    if (i < n) return i;\n    if (sd_idxShown[site] == 0) {\n        sd_idxShown[site] = 1;\n"
+                   "        printAll(\"Debug: {:s}: index {} is not from 0 to {}\", sd_idxSites[site], i, n - 1);\n    }\n    return 0;\n}\n";
+        }
+        out += "\n";
+    }
+    functions += menuParts.functions;
+    out += functions;
+    out += "function onPluginStart() {\n";
+    if (g.helpers.count("buttons")) {  // (a set that a variable names can be any: room for 32 of those)
+        out += "    sd_buttonMemory(Db(" + std::to_string(1284 * (g.buttonSets.size() + (g.buttonSets.count("") ? 31 : 0))) + "), " +
+               std::to_string(g.buttonSets.size() + (g.buttonSets.count("") ? 31 : 0)) + ");  // Replace a button: 1284 bytes for each set\n";
+        for (const auto& [set, order] : options.buttonOrder) {
+            if (!g.helpers.count("buttonorder")) break;
+            out += "    sd_buttonOrder(" + std::to_string(set) + ", EUDArray(list(";
+            for (size_t i = 0; i < order.size(); ++i) out += (i ? ", " : "") + std::to_string(order[i]);
+            out += ")));\n";
+        }
+    }
+    // eudplib's random numbers are the same in each game until randomize().
+    {
+        const std::string all = functions + calls[1] + calls[2];
+        if (all.find("rand()") != std::string::npos) out += "    randomize();\n";
+    }
+    if (!picked.empty()) out += "    foreach (cu : EUDLoopCUnit()) {\n" + picked + "    }\n";
+    if (!textStarts.empty())  // StringBuffer changes only the current player's copy: as each player, on their own computer
+        out += "    const sd_cp = getcurpl();\n    setcurpl(getuserplayerid());\n" + textStarts + "    setcurpl(sd_cp);\n";
+    out += std::string(g.musicTracks ? "    sd_music.sd_musicLoad();\n" : "") + unitStarts + timer.starts + calls[1] + "}\n\n";
+    const bool mouse = (functions + calls[1] + calls[2]).find("msqc_Mouse") != std::string::npos;
+    out += "function afterTriggerExec() {\n" + std::string(mouse ? "    msqc_keepMouse();\n" : "") + chatCycle + g.perCycle +
+           (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + timer.cycle + calls[2] + (g.textFx ? textFxCycle() : "") + menuParts.cycle + "}\n";
+    if (!g.copies.empty()) {
+        mergeCopyIssues(g);
+        for (auto& m : g.marks) {
+            m.node = g.originNode(m.node);
+            if (const auto it = g.originCalls.find(m.call); it != g.originCalls.end()) m.call = it->second;
+        }
+    }
+    std::string code = stripMarks(out, g.marks, lines);
+    unwrapNameCalls(code);
+    return code;
+}
+
+std::vector<std::string> triggerChatLines(const std::string& code) {
+    std::vector<std::string> out;
+    std::istringstream in(code);
+    for (std::string line; std::getline(in, line);) {
+        if (line.rfind("// chatEventOpt ", 0) == 0) {  // an option of the plugin: "KEY : VALUE"
+            const size_t sp = line.find(' ', 16);
+            if (sp == std::string::npos) continue;
+            if (out.empty()) out.push_back("__addr__ : sd_chat");
+            out.push_back(line.substr(16, sp - 16) + " : " + line.substr(sp + 1));
+            continue;
+        }
+    }
+    return out;
+}
+std::vector<TriggerIssue> TriggerSet::check(const TriggerMapInfo& map, const TriggerBuildOptions& options) const {
+    std::vector<TriggerIssue> issues;
+    generate(map, issues, options);
+    return issues;
+}
+
+}  // namespace stardraft

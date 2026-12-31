@@ -13,6 +13,30 @@ const char* tilesetName(uint16_t era) {
     return names[era & 7];
 }
 
+std::span<const PaletteCycle> paletteCycles(uint16_t era) {
+    static constexpr PaletteCycle kThree[] = {{1, 6}, {7, 13}, {248, 254}};  // Badlands, Jungle
+    static constexpr PaletteCycle kLava[] = {{1, 4}, {5, 8}, {9, 12}};       // Ashworld
+    static constexpr PaletteCycle kTwo[] = {{1, 13}, {248, 254}};            // Desert, Ice, Twilight
+    switch (Era(era & 7)) {
+    case Era::Badlands:
+    case Era::Jungle: return kThree;
+    case Era::Ashworld: return kLava;
+    case Era::Desert:
+    case Era::Ice:
+    case Era::Twilight: return kTwo;
+    default: return {};
+    }
+}
+
+std::array<Rgb, 256> cycledPalette(const std::array<Rgb, 256>& palette, uint16_t era, uint64_t step) {
+    std::array<Rgb, 256> out = palette;
+    for (const PaletteCycle& c : paletteCycles(era)) {
+        const uint64_t n = uint64_t(c.last - c.first) + 1;
+        for (uint64_t i = 0; i < n; ++i) out[c.first + (i + step) % n] = palette[c.first + i];
+    }
+    return out;
+}
+
 // CV5's records.
 static std::vector<TileGroup> groupsOf(const Bytes& cv5) {
     std::vector<TileGroup> groups;

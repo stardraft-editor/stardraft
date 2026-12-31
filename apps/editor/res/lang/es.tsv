@@ -4761,6 +4761,8 @@ Turned on keep doodads when painting	Conservar decorados al pintar activado
 Turned off keep doodads when painting	Conservar decorados al pintar desactivado
 Turned on sprite animations	Animaciones de sprites activadas
 Turned off sprite animations	Animaciones de sprites desactivadas
+Turned on water and lava animations	Animaciones de agua y lava activadas
+Turned off water and lava animations	Animaciones de agua y lava desactivadas
 Click to put the unit back in the picture	Haga clic para devolver la unidad a la imagen
 Include units	Incluir unidades
 Player 12 (neutral)	Jugador 12 (neutral)
@@ -4776,6 +4778,7 @@ Cu&t	Cor&tar
 Select &all	Seleccionar &todo
 Re&name location	Re&nombrar ubicación
 Animate s&prites	Animar s&prites
+Animate &water and lava	Animar a&gua y lava
 T&riggers	&Disparadores
 A&llow extra start locations	Permitir ubicaciones de inicio &adicionales
 Finding mirrored tile artwork. Escape cancels.	Buscando la imagen del tile reflejado. Esc cancela.
@@ -6029,6 +6032,11 @@ Could not save the mod	No se pudo guardar el mod
 &Duplicate as new entry	&Duplicar como entrada nueva
 Added entry 	Entrada añadida: 
 Could not add the entry	No se pudo añadir la entrada
+Re&move entry	&Quitar entrada
+Could not remove the entry	No se pudo quitar la entrada
+Only the last entry of the list can be removed, because the other entries must keep their numbers.	Solo se puede quitar la última entrada de la lista, porque las demás entradas deben conservar sus números.
+The mod still uses this entry. Select another entry in:	El mod todavía usa esta entrada. Selecciona otra entrada en:
+Removed entry 	Entrada quitada: 
 Extra entry	Entrada adicional
 Reserved	Reservado
 Samase starts and packs mods. Samase is a separate program by Neive.\r\n\r\nDownload samase64.exe (about 3 MB) from 	Samase inicia y empaqueta mods. Es un programa de Neive y no forma parte de StarDraft 2.\r\n\r\n¿Descargar samase64.exe (unos 3 MB) de 
@@ -8027,7 +8035,7 @@ Writes a 4-byte value into StarCraft's memory.	Escribe un valor de 4 bytes en la
 If Remastered does not permit an address, the game ends. A wrong value can crash the game. If a block has a name for the value, use that block.	Si Remastered no permite una dirección, la partida termina. Un valor erróneo puede bloquear el juego. Usa los bloques específicos siempre que sea posible.
 Code in epScript. Use it when no block does what you need.	Código en epScript. Úsalo cuando ningún bloque haga lo que necesitas.
 Changes one property of one unit in the game. Examples are hit points, shields, energy, owner, timers such as stim or lockdown, and states such as burrowed or invincible. The Advanced section of the list has the raw properties. Values are the values that players see. For example, 40 hit points is 40.	Cambia una propiedad de una unidad de la partida. Por ejemplo: puntos de vida, escudos, energía, dueño, temporizadores como estimulante o bloqueo, y estados como enterrada o invencible. La sección Avanzado de la lista tiene las propiedades en bruto. Los valores son los que ven los jugadores. Por ejemplo, 40 puntos de vida es 40.
-Some properties apply only to some units. For example, resources left applies to mineral fields and geysers, and hangar applies to carriers and reavers. If you set the owner, type or position of a unit directly, StarCraft does not do its usual bookkeeping. Use Give units and Move units.	Algunas propiedades valen solo para algunas unidades. Por ejemplo, los recursos restantes valen para campos de minerales y géiseres, y el hangar para carriers y reavers. Si fijas directamente el dueño, el tipo o la posición de una unidad, StarCraft no hace su registro habitual. Usa Dar unidades y Mover unidades.
+Some properties apply only to some units. For example, resources left applies to mineral fields and geysers, and spider mines applies to vultures. To fill a hangar, use Add to hangars. If you set the owner, type or position of a unit directly, StarCraft does not do its usual bookkeeping. Use Give units and Move units.	Algunas propiedades valen solo para algunas unidades. Por ejemplo, los recursos restantes valen para campos de minerales y géiseres, y las minas araña para vultures. Para llenar un hangar, usa Añadir a hangares. Si fijas directamente el dueño, el tipo o la posición de una unidad, StarCraft no hace su registro habitual. Usa Dar unidades y Mover unidades.
 Compares one property of one unit in the game. Examples are hit points, shields, energy, owner, timers such as stim or lockdown, and states such as burrowed or invincible. The Advanced section of the list has the raw properties. Values are the values that players see. For example, 40 hit points is 40.	Compara una propiedad de una unidad de la partida. Por ejemplo: puntos de vida, escudos, energía, dueño, temporizadores como estimulante o bloqueo, y estados como enterrada o invencible. La sección Avanzado de la lista tiene las propiedades en bruto. Los valores son los que ven los jugadores. Por ejemplo, 40 puntos de vida es 40.
 Changes the values of a unit type from units.dat while the game runs. These are the same values that the Data workspace edits. Examples are hit points, armor, weapons, costs, sight, and flags such as Hero or Detector.	Cambia los valores de un tipo de unidad de units.dat mientras el juego corre. Son los mismos valores que edita el espacio de trabajo Datos. Por ejemplo: puntos de vida, armadura, armas, costes, visión y marcas como Héroe o Detector.
 The change applies to all players for the rest of the game. See Change a unit type's stats.	El cambio vale para todos los jugadores durante el resto de la partida. Consulta Cambiar las estadísticas de un tipo de unidad.
@@ -9825,6 +9833,7 @@ The default value of <1> is a unit on the map. That unit is not on the map now	E
 There is no parameter with the name <1> that says which property	No hay ningún parámetro con el nombre <1> que indique la propiedad
 Compares <t1> as a number	Compara <1> como número
 The building has at most <1> hit points. With more, the game can stop when it is hit	El edificio tiene como máximo <1> puntos de vida. Con más, el juego puede detenerse cuando recibe un impacto
+Setting the units in or out of a hangar crashes the game when the Carrier or Reaver dies. The built map skips this block. Use Add to hangars instead	Fijar las unidades dentro o fuera de un hangar bloquea el juego cuando muere el Carrier o el Reaver. El mapa compilado omite este bloque. Usa Añadir a hangares
 <t1> is not a number. Use set to	<1> no es un número. Use la opción de asignar el valor
 The game does not create this unit type with a trigger: the block makes no unit	El juego no crea este tipo de unidad con un disparador: el bloque no crea ninguna unidad
 <t1> moves one step each time its trigger runs: in On map start, with Run once or in a Sequence it runs once. Put it in a trigger in On every trigger cycle without Run once	<1> avanza un paso cada vez que se ejecuta su disparador: al inicio del mapa, con ejecución única o en una secuencia se ejecuta una sola vez. Póngalo en un disparador de cada ciclo sin ejecución única
@@ -11237,3 +11246,28 @@ the side bar	la barra lateral
 the menu bar	la barra de menús
 a block of My blocks	un bloque de Mis bloques
 Section	Sección
+&Edges only	Solo &bordes
+&Without edges	&Sin bordes
+&Invert	&Invertir
+&Grow	&Ampliar
+&Shrink	&Reducir
+C&hange selection	Ca&mbiar selección
+Edges: click terrain to select its edges and cliffs. Shift+click adds, Ctrl+click removes.	Bordes: haga clic en un terreno para seleccionar sus bordes y acantilados. Shift+clic añade, Ctrl+clic quita.
+Select terrain first	Primero seleccione terreno
+No edges in the selection	No hay bordes en la selección
+The selection has only edges	La selección solo tiene bordes
+The whole map is selected	Todo el mapa está seleccionado
+The selection is too small to shrink	La selección es demasiado pequeña para reducirla
+without edges	sin bordes
+Gap	Separación
+Use value	Usar el valor
+Search or type new name	Buscar o escribir un nombre nuevo
+a variable of the map, or a new name	una variable del mapa o un nombre nuevo
+The map's strings did not fit. The saved map does not have the unused ones.	Las cadenas del mapa no cabían. El mapa guardado no tiene las que no se usan.
+Change the name that the game shows. An empty name gives the unit its old name back.	Cambia el nombre que muestra el juego. Un nombre vacío devuelve a la unidad su nombre anterior.
+Runs its actions once, after the given time from when the trigger first reaches this block. Other triggers continue to run.	Ejecuta sus acciones una vez, tras el tiempo indicado desde que el disparador llega por primera vez a este bloque. Los demás disparadores siguen funcionando.
+Runs its actions once, in order, from when the trigger first reaches this block. A Pause between actions delays the actions after it. Other triggers continue to run.	Ejecuta sus acciones una vez, en orden, desde que el disparador llega por primera vez a este bloque. Una Pausa entre acciones retrasa las que le siguen. Los demás disparadores siguen funcionando.
+Starts the wait time of the player, as the classic action Wait. In an EUD trigger, the actions after it do not wait for it.	Inicia el tiempo de espera del jugador, como la acción clásica Esperar. En un disparador EUD, las acciones que le siguen no lo esperan.
+For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.	Para un retraso, usa un temporizador: inícialo aquí y pon las acciones siguientes en un disparador con la condición Temporizador.
+wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.	esperar 1000 milisegundos: solo para disparadores de otros editores. La acción siguiente se ejecuta de inmediato.
+On every trigger cycle	En cada ciclo de disparadores

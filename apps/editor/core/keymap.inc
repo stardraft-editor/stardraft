@@ -105,7 +105,7 @@ constexpr MenuKeyId kMenuKeyIds[] = {
     {ID_EDIT_COPY, "edit.copy"}, {ID_EDIT_PASTE, "edit.paste"}, {ID_EDIT_DUPLICATE, "edit.duplicate"}, {ID_TRIG_FIND, "edit.findInTriggers"}, {ID_CT_TEXT, "edit.triggersAsText"},
     {ID_EDIT_DELETE, "edit.delete"}, {ID_EDIT_SELECTALL, "edit.selectAll"}, {ID_EDIT_RENAME, "edit.renameLocation"},
     {ID_SCEN_CHECK, "tools.checkMap"}, {ID_GRID_CUSTOM, "view.grid.custom"}, {ID_VIEW_TOWNS, "view.townAreas"},
-    {ID_OPT_ANIMATE, "view.animateUnits"}, {ID_OPT_ANIMATESPRITES, "view.animateSprites"}, {ID_QUICKPICK, "view.quickPicker"},
+    {ID_OPT_ANIMATE, "view.animateUnits"}, {ID_OPT_ANIMATESPRITES, "view.animateSprites"}, {ID_OPT_ANIMATEWATER, "view.animateWater"}, {ID_QUICKPICK, "view.quickPicker"},
     {ID_PIE_PALETTE, "view.piePalette"}, {ID_COMMANDS, "view.findCommand"}, {ID_COLLAB_MINIMAP, "view.collabMinimap"}, {ID_COLLAB_FLASHES, "view.collabChanges"}, {ID_VIEW_LOG, "view.log"},
     {ID_DATA_ENTRY, "view.data.entry"}, {ID_DATA_TABLE, "view.data.table"}, {ID_VIEW_TRIGCODE, "view.triggers.codePane"},
     {ID_VIEW_KIT, "view.controlKit"},

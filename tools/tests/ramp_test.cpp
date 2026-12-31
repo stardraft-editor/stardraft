@@ -1492,6 +1492,27 @@ static void refusedPlaces(const GameData& data) {
     }
 }
 
+// The Ramp tool's button follows the map: one editor whose map gets one tileset after another says each time what a new
+// editor on that tileset says, and what planning a ramp there says (the kits on the tileset, or its ramp doodads).
+void availableFollowsTileset(const GameData& data) {
+    Editor one(data);
+    int with = 0, without = 0;
+    for (const int era : {4, 0, 1, 2, 3, 5, 6, 7, 4}) {
+        std::string err;
+        Editor fresh(data);
+        if (!one.newMap(64, 64, era, 1, err) || !fresh.newMap(64, 64, era, 1, err)) {
+            check(false, "new map: " + err);
+            continue;
+        }
+        const bool has = rampsAvailable(one);
+        ++(has ? with : without);
+        check(has == rampsAvailable(fresh), "tileset " + std::to_string(era) + ": the Ramp tool is as on a new map");
+        check(has == (rampsAvailable(era) || !rampDoodads(one).empty()), "tileset " + std::to_string(era) + ": the Ramp tool is there with ramps");
+    }
+    check(with > 0, "a tileset with ramps");
+    std::printf("Ramp tool: %d tilesets with it, %d without\n", with, without);
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) {
         std::fprintf(stderr, "usage: ramp_test <install dir> [<example maps folder>]\n");
@@ -2121,6 +2142,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     check(rampsAvailable(4), "ramps in Jungle");
+    availableFollowsTileset(data);
     mirroredRamps(data, nullptr);
     mirroredKits(data, nullptr);
     otherSymmetries(data);

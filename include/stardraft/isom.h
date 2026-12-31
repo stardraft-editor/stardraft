@@ -613,6 +613,9 @@ bool tileFromIsom(const Chk& chk, const struct TerrainLayer& tile, int tx, int t
 // Per tile group of the tileset: the ISOM terrains StarEdit uses it with (the terrains at the corners of the rects it
 // picks the group for, from the CV5): a group of one terrain has one, a transition two; {0, 0} when none.
 std::vector<std::array<uint16_t, 2>> tileGroupTerrains(const struct Tileset& tileset);
+// The terrains that every rect of a tile group has. Three: the group is only for places where two borders meet (High Dirt
+// on Dirt right above Water).
+std::vector<uint16_t> groupTerrainsAlways(const struct Tileset& tileset, uint16_t group);
 
 // The chance (0 to 100 percent) that the isometric and Rectangle brushes pick a detailed (rare) tile variant: one after
 // the first empty megatile of its group. The default value is 5, the game's 1 in 20. detailedTileRoll: true for a

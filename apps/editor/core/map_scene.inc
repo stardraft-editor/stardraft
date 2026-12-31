@@ -250,6 +250,16 @@ void animClockEnd() {
 uint64_t gAnimLast = 0;
 constexpr uint64_t kTickMs = 42;
 
+// View > Graphics > Animate water and lava: the time of the map view's terrain (render::Scene::terrainTime; below 0: it
+// stands still). A snapshot shows still water until its --wait, then the water after that time; a timeline video, too.
+double gTerrainShotTime = -1;
+uint64_t gTerrainPainted = 0;  // (animNowMs of the map view's last frame: main_sdl.cpp sdlFrameClockOwn)
+double terrainTimeNow() {
+    if (!shellState().animateWater || gAnimClock) return -1;
+    extern bool gTimelineByWait;  // (views_timeline.inc: a snapshot)
+    return gSelfTest || gTimelineByWait ? gTerrainShotTime : double(animNowMs()) / 1000;
+}
+
 // (the key has the graphics too: a unit that the remake plan makes or keeps after another unit's change gets the
 // animation of its new image)
 uint64_t unitAnimKey(const Unit& u) { return uint64_t(keepsGameGraphics(u)) << 63 | uint64_t(u.serial) << 16 | u.type; }
@@ -407,6 +417,7 @@ void addSimSprites(render::Scene& s, const SpriteSim& sim, const render::SpriteD
 
 // A snapshot's --wait (sdl_menus.inc): the game ticks of that time, at once.
 void advanceAnimsFor(int ms) {
+    if (ms > 0) gTerrainShotTime = std::max(gTerrainShotTime, 0.0) + double(ms) / 1000;
     for (int t = 0; t < ms / int(kTickMs); ++t)
         for (auto& [k, a] : gAnims) {
             a.main.tick(), a.sub.tick(), stepCloak(a);

@@ -32,6 +32,13 @@ constexpr int kIconChevron = 82;  // UiIcon::Dropdown (apps/editor/res/ui_icons.
 
 int gOpenLists = 0;  // the dropdowns whose list is open (Dropdown::anyListOpen)
 
+// A color list's square. A dark color on a nearly black list (a theme's: skin.h) has a line around it.
+void drawSwatch(Canvas& c, Rect r, Color col) {
+    const auto brightest = [](Color v) { return std::max({int(v & 0xff), int(v >> 8 & 0xff), int(v >> 16 & 0xff)}); };
+    c.fill(r, col);
+    if (brightest(col) < 48 && brightest(theme().field) < 24) c.frame(r, theme().borderHot);
+}
+
 }  // namespace
 
 // The list under the field: one row per item, the current value highlighted. Its callbacks pick a row or cancel. With
@@ -86,7 +93,7 @@ public:
             }
             if (it.swatch != draw::kNone) {  // (a color list: the item's square, as on the closed field)
                 const int s = px(12), sx = r.left + px(10), sy = (r.top + r.bottom - s) / 2;
-                c.fill({sx, sy, sx + s, sy + s}, it.swatch);
+                drawSwatch(c, {sx, sy, sx + s, sy + s}, it.swatch);
             }
             const bool hasNumber = it.number >= 0 && !it.numberHidden;
             c.text({r.left + px(32), r.top, r.right - (hasNumber ? px(56) : px(10)), r.bottom}, it.label, fg, draw::kMiddle | draw::kEllipsis);
@@ -513,7 +520,7 @@ void Dropdown::paint(Canvas& c) {
         for (const DropdownItem& i : items_) squares = squares || i.swatch != draw::kNone;
         if (it.swatch != draw::kNone) {
             const int s = px(12), sx = r.left + px(10), sy = (r.top + r.bottom - s) / 2;
-            c.fill({sx, sy, sx + s, sy + s}, it.swatch);
+            drawSwatch(c, {sx, sy, sx + s, sy + s}, it.swatch);
         }
         if (squares) tx = r.left + px(8) + c.measure(L"       ");
         const bool hasNumber = it.number >= 0 && !it.numberHidden;
@@ -548,7 +555,7 @@ bool Dropdown::mouse(const MouseEvent& e) {
     case MouseKind::Wheel: {
         // Only while the field is armed (draw::WheelGesture); else the wheel goes to the page under it, so that a scroll
         // past the field changes nothing.
-        if (!enabled_ || listOpen_ || items_.empty() || onOpen) return false;
+        if (wheelTarget(e.pt).empty()) return false;
         if (!draw::wheelStep(e)) return wheelAcc_ = 0, false;
         wheelAcc_ += e.wheel;
         while (wheelAcc_ >= 1) wheelAcc_ -= 1, step(-1);

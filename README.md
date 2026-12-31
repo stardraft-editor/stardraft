@@ -1,14 +1,19 @@
 # StarDraft 2
 
-StarDraft 2 is a map editor for StarCraft: Remastered, for Windows. It edits classic maps, and it makes EUD maps
-with new units, weapons and game rules from trigger blocks in plain sentences.
+StarDraft 2 is a map editor for StarCraft: Remastered, for Windows, macOS and Linux. It edits classic maps, and it
+makes EUD maps with new units, weapons and game rules from trigger blocks in plain sentences.
 
 ## Download
 
 ![Downloads](https://img.shields.io/github/downloads/stardraft-editor/stardraft/total)
 
-[Download the latest release](https://github.com/stardraft-editor/stardraft/releases/latest). Unzip it and run
-`StarDraft 2.exe`. StarCraft: Remastered or StarCraft 1.16.1 must be installed.
+[Download the latest release](https://github.com/stardraft-editor/stardraft/releases/latest):
+
+- Windows: the `win64.zip` file. Unzip it and run `StarDraft 2.exe`.
+- macOS (a Mac with Apple silicon): the `.dmg` file. Open it and drag StarDraft to Applications.
+- Linux (x86-64): the `.AppImage` file. Make it executable (`chmod +x`) and run it.
+
+StarDraft 2 needs the files of StarCraft: Remastered or StarCraft 1.16.1 on your computer.
 
 See it in use: [watch the video](https://www.youtube.com/watch?v=pUr3eruPKA4). Questions and feedback: join the
 [StarDraft Discord](https://discord.gg/JBMCwSRJBm).

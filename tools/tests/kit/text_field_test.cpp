@@ -872,3 +872,17 @@ KIT_TEST(text_field_exact_scroll_follows_the_system) {
     r.host.wheel(20, 20, -1);  // a notch toward the user: three lines down
     CHECK(r.field.scrollY() > before);
 }
+
+// The text of a field is the user's (or code): it shows as it is, also when the program has a translation of a word of it.
+KIT_TEST(text_field_text_is_not_translated) {
+    Rig r(200, 24);
+    r.field.setText(L"if (Bring(P1))");
+    const auto c = r.host.paint();
+    int drawn = 0;
+    for (const std::string& op : c.ops)
+        if (op.rfind("text ", 0) == 0 && op.find("Bring") != std::string::npos) {
+            ++drawn;
+            CHECK(unsigned(std::stoul(op.substr(op.rfind(' ') + 1))) & draw::kAsIs);
+        }
+    CHECK(drawn == 1);
+}

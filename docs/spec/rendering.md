@@ -33,7 +33,8 @@ RND-5: On Windows, the driver order is Vulkan first, then Direct3D 12, then Dire
 device). When every video card has Direct3D 12 at feature level 12_0, Direct3D 12 goes first (it uses about a third of
 Vulkan's video memory). Direct3D 11 says the feature level first. Direct3D 12 is not opened on a computer with a card
 below 12_0 to ask this, because its driver can stop the whole computer (GeForce GTX 770). When Vulkan stopped a start on
-such a computer, WARP goes before Direct3D 12.
+such a computer, WARP goes before Direct3D 12. When the computer's only NVIDIA cards are below 12_0, WARP goes first:
+Vulkan stops them too (GTX 750 Ti).
 
 RND-6: The driver that the user chooses (Program options > Graphics) goes first. A driver that stopped an earlier
 start, or that a crash was in (SVC-38), (`gpu-skip.txt`) is left out, unless no other is left. `STARDRAFT_GPU_DRIVER` set to `direct3d12`, `vulkan` or
@@ -66,7 +67,7 @@ RND-15: HD terrain uses the full-resolution atlas when the HD tile is at most 2 
 smaller on the screen, the 32-pixel mipmapped version of the same art is used (the SD atlas in SD mode).
 
 RND-16: The terrain is sampled with the nearest texel while it is magnified and with mipmapped filtering only while it
-is minified. A zoomed-out map shows no tile grid (`terrain_render_test` checks it).
+is minified. A moving liquid in HD art is always filtered, because its pixels come from places between texels. A zoomed-out map shows no tile grid (`terrain_render_test` checks it).
 
 RND-17: A change of the terrain uploads the whole tile index. A tile preview (a doodad about to be placed) uploads only
 the box of its cells.
@@ -86,8 +87,9 @@ Sprites that bend what is under them (cloak, EMP shockwave) draw after the other
 draw last in batches of their own (additive, depth-tested, not written to the depth buffer). The rectangles, lines
 and text of the scene draw after all sprites.
 
-RND-22: A sprite's origin and box are on the map's pixel grid (a whole-pixel origin and integer halves of the box), so no
-sprite is between pixels.
+RND-22: A sprite's origin and box are on the map's pixel grid (a whole-pixel origin and integer halves of the box). A frame's
+place in the box is exact and is never rounded: an HD frame's place is in quarters of a map pixel, and each frame is trimmed
+on its own, so a rounded place moves the picture between the frames of an animation.
 
 RND-23: Sprites are sampled with the nearest texel unless the view is zoomed out. Sprite textures have no mipmaps.
 
@@ -113,9 +115,26 @@ are 12 units apart. Text has a shadow below it.
 RND-30: The renderer frees the tileset's atlases, the terrain and the sprites' images when no map is open
 (`releaseMapData`). The video memory does not grow while maps open and close (a KPI).
 
+RND-80: The map view shows moving water, lava and tar while View > Graphics > Animate water and lava is on (the default; the
+setting is `AnimateWater`). A scene has the time (`Scene::terrainTime`). Below 0, the terrain stands still, which is the
+default: exported pictures and videos, previews, palettes and the minimap do not move. `docs/dev/notes/moving-water.md` says
+which values are read from the game's files, measured in the game or not checked.
+
+RND-81: In SD, the colors of the tileset's cycles (`paletteCycles`) move to the next higher palette index each 8/60 second. A
+pass on the GPU draws the atlas again from the palette indices at each step, with its mipmaps.
+
+RND-82: In HD, HD2 and Carbot, the pixels of a liquid (the megatile's mask in the game's `.tmsk` and `_mask.dds.grp`) show the
+terrain of a place near them. For water, two layers of normal maps say which place, for lava (Ashworld) a noise. A pixel
+outside the masks never changes. The tar of Desert stands still in HD, as in the game.
+
+RND-83: The map view paints again for the water only while the map view is on the screen, moving terrain is in it and the program has the
+keyboard's focus: at each step in SD, each 42 ms in HD. A map with no such terrain in view paints nothing.
+
+RND-84: The files of the effect are read on a worker thread when a frame first has a time. Until then the terrain is still.
+
 ### Shaders
 
-RND-31: The shaders are HLSL in `shaders/`: `terrain`, `sprite`, `solid` (rectangles and lines), `downsample` and
+RND-31: The shaders are HLSL in `shaders/`: `terrain`, `sprite`, `solid` (rectangles and lines), `downsample`, `palette` and
 `recolor` (Direct3D 12 only).
 
 RND-32: The build compiles the HLSL to DXIL with `dxc` (from the Windows SDK) on Windows. The SPIR-V (Vulkan) and the
@@ -367,6 +386,7 @@ Other files of this area:
 - `shaders/solid.hlsl`: solid rectangles, lines and text glyph quads.
 - `shaders/recolor.hlsl`: a mod's palette recolor over the drawn map.
 - `shaders/downsample.hlsl`: box filter of a block-compressed atlas into an RGBA target.
+- `shaders/palette.hlsl`: the SD tiles in the palette's colors, for the water and lava that move.
 - `apps/common/wintypes.h`: the plain Win32 value types that the portable code uses.
 - `apps/common/desktop_xdg.h`: the XDG desktop parts (Linux and the BSDs).
 - `apps/editor/mac_app_delegate.h`: macOS: the app delegate.
@@ -380,13 +400,13 @@ Other files of this area:
 
 - `tools/tests/render_smoke_test.cpp` (device, pipelines, rectangles, lines and text offscreen; CI runs it on Linux with
   Vulkan on lavapipe), `tools/tests/terrain_render_test.cpp` (no tile grid zoomed out, every megatile in HD, HD2 and
-  Carbot, each map in SD the same as the CPU), `tools/tests/shadow_test.cpp`.
+  Carbot, each map in SD the same as the CPU, moving water and lava), `tools/tests/shadow_test.cpp`.
 - `tools/render_bench.cpp` (speed), `tools/kpi.py` (the KPIs and their targets).
 - `tools/tests/kit/` (each control and `text_codec_test`, `wintypes_test`), `tools/tests/map_preview_test.cpp` (Quick Look
   and thumbnailer picture), `tools/tests/platform_test.cpp` (self-update parts, the crash report's title).
 - `tools/sdl_snapshots.py`: `start-scale2`, `map-tiles-grid-480-scale15`, `project-form-1600-scale2`,
   `project-form-2560-scale15`, `project-form-2560-scale2`, `assets-media-lists-scale2` (scale, and the icons' atlas cells in
-  its output), `check-window`, `check-window-system`, `check-bundle`, `map-check-desktop`, `map-check-preview`. The output lines `stardraft_editor: icons ...` and `fonts ...` show the atlas and the fonts that a
+  its output), `check-window`, `check-window-system`, `check-bundle`, `map-check-desktop`, `map-check-preview`, `map-water-moves`, `map-water-still` (RND-80). The output lines `stardraft_editor: icons ...` and `fonts ...` show the atlas and the fonts that a
   run used.
 - `tools/sdl_window_test.py` and the CI job `linux-appimage-run` (a real window and the packaged program).
 

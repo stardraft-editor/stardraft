@@ -64,8 +64,12 @@ public:
         const draw::Rect a = gFloatingArea;
         const bool on = shown_ && a.width() > 0 && a.height() > 0;
         if (on) {
-            const int w = std::min(size_.x + 2, a.width()), h = std::min(size_.y + headerH() + 1, a.height());
+            const int w = std::min(size_.x + 2, a.width()), all = size_.y + headerH() + 1;
             if (at_.x < 0) at_ = firstPlace();
+            // Its first place leaves the same room under it as above it: a long card ends in the map's area, and its content
+            // scrolls. It keeps that height when the user moves it.
+            if (room_ < 0) room_ = 2 * at_.y;
+            const int h = std::min({all, a.height(), std::max(a.height() - room_, headerH() + scale(120))});
             // Partly out of the map's area if the user moves it there (VIEW-81): 96 px of its header stay in the
             // window, and its header's top in the map's area, so the mouse can always take it again.
             const int winW = parent() ? parent()->width() : a.right, keep = std::min(w, scale(96));
@@ -171,6 +175,7 @@ private:
     draw::View& content_;
     std::function<void()> closed_;
     draw::Point size_{0, 0}, at_{-1, -1}, grab_{};
+    int room_ = -1;  // (the room above and under the card at its first place)
     bool shown_ = false, dragging_ = false, closeHot_ = false, actionHot_ = false;
     UiIcon actionIcon_ = UiIcon::Settings;
     std::wstring actionTip_;

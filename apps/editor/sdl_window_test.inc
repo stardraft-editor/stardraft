@@ -462,7 +462,8 @@ void sdlWinTestPump() {
         updateTitle();  // (as an edit of the map, a save or a tab change does while the dialog is open)
         const std::string title = winTestTitle(about);
         winTestLine(about && title == "About StarDraft 2", "dialog: About's title after the map's title changed: \"" + title + "\"");
-        winTestLine(winTestTitle(w).find("StarDraft 2 - v") != std::string::npos, "dialog: the main window's title \"" + winTestTitle(w) + "\"");
+        winTestLine(winTestTitle(w).find("StarDraft 2 - v") != std::string::npos || winTestTitle(w).find("StarDraft 2 - dev") != std::string::npos,
+                    "dialog: the main window's title \"" + winTestTitle(w) + "\"");
 #ifdef _WIN32
         winTestLine(about && winTestDarkAttr(about) == (gLightTheme ? 0 : 1), "dialog: title bar dark mode " + std::to_string(winTestDarkAttr(about)));
         winTestLine(GetForegroundWindow() != winsdl::windowHandle(about), "dialog: not in front of the user's window");

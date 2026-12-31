@@ -147,6 +147,7 @@
 #include "views_timeline.inc"  // View > Panels > Timeline: the history as a strip under the map, to and fro, and its playback
 #include "views_triggers_help.inc"  // the block help page, the code pane, the build errors' line map
 #include "views_value_pop.inc"
+#include "views_text_menu.inc"  // a text menu of the triggers on the game's screen, its lines typed in place
 #include "triggers_values.inc"  // the Triggers pane's values: which pop-out each one opens, Tab, the value block's menu
 #include "units_list.inc"  // View > Panels > Unit list: the units of the map, in the left column of the Unit properties window (Discord feedback #126)
 #include "views_unit_props.inc"
@@ -180,6 +181,7 @@
 #include "eye_check.inc"  // Show or hide: a check box with the eye (the Mod terrain mapper, the Mining simulation)
 #include "views_isom_rules_parts.inc"  // Tools > Cosmonarchy > Mod terrain mapper (the mod's terrain rules files)
 #include "views_isom_rules.inc"
+#include "views_isom_rules_build.inc"
 #include "views_isom_rules_match.inc"
 #include "views_isom_rules_paint.inc"
 #include "views_isom_rules_input.inc"

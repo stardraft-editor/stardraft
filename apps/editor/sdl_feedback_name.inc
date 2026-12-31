@@ -136,6 +136,7 @@ FeedbackLabel feedbackLabelAt(draw::View& v, draw::Point pt, const draw::View* p
     LabelCanvas c(measure);
     draw::Canvas* const before = std::exchange(gSdlPageCanvas, &c);
     v.paint(c), v.paintOver(c);  // (a page ends its paint in paintOver)
+    kitpaint::dropdownFaces().clear();  // (this paint is for the words only: its dropdowns are not the next view's)
     gSdlPageCanvas = before;
     for (draw::View* child : v.children())  // (a form's labels that are views)
         if (auto* l = dynamic_cast<kit::Label*>(child); l && l->visible()) c.pushView(l->frame()), l->paint(c), c.popView();

@@ -10,6 +10,9 @@
 //    Carbot skins), must be the HD tile of that index as the CPU decodes it.
 // 3. Tiles: each map, drawn in SD at 100% (nearest pixels), must be the same picture as renderTerrain draws
 //    (render_map): the same megatile at each tile, no magenta.
+// 4. Moving water and lava: in SD, each step has the picture of renderTerrain with the cycled palette; in HD, HD2 and
+//    Carbot only pixels of a liquid (the megatiles' masks) change, the same time has the same picture, and a scene
+//    without a time has the still one.
 //
 // Renders offscreen: no window, no focus. Exit code 1 if a check fails.
 
@@ -166,6 +169,8 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "%s\n", err.c_str());
         return 2;
     }
+    // (each frame waits for the HD tiles, which a worker reads: else the SD atlas draws until they are there, RND-19)
+    r.setLoadBudget(1e9);
     int failures = 0;
     std::vector<uint8_t> px;
     int w = 0, h = 0;
@@ -300,6 +305,84 @@ int main(int argc, char** argv) {
         }
     }
     r.setCarbot(false);
+
+    // 4. Moving water and lava.
+    std::printf("\nMoving water and lava:\n");
+    for (uint16_t era = 0; era < 8; ++era) {
+        const Tileset& ts = sets[era];
+        if (ts.groups.empty()) continue;
+        TerrainEffect effect;  // (which megatiles have a liquid: the HD2 art's)
+        const bool hdMoves = loadTerrainEffect(data, era, GraphicsQuality::HD2, effect, err);
+        const bool cycles = !paletteCycles(era).empty();
+        const bool space = era == uint16_t(Era::Platform) || era == uint16_t(Era::Install);
+        const bool tar = era == uint16_t(Era::Desert);  // (stands still in HD, as in the game: for its test, no megatile has a liquid)
+        if (hdMoves == (space || tar) || cycles == space) {
+            std::printf("  %s: FAIL: its moving terrain is not as expected (%s)\n", tilesetName(era), err.c_str());
+            ++failures;
+            continue;
+        }
+        // The tileset's groups in order: 32 x 32 tiles, one view at 100%. The liquids first, then other tiles.
+        TerrainLayer layer;
+        layer.width = layer.height = 32;
+        for (int pass = 0; pass < 2; ++pass)
+            for (size_t g = 0; g < ts.groups.size() && g < 4096; ++g)
+                for (int k = 0; k < 16; ++k) {
+                    const uint16_t m = ts.groups[g].megatiles[k];
+                    if (layer.tiles.size() < size_t(pass ? 1024 : 700) && m && m < ts.megatiles.size() && effect.has(m) == !pass)
+                        layer.tiles.push_back(uint16_t(g << 4 | size_t(k)));
+                }
+        layer.tiles.resize(1024, 0);
+        render::Scene scene;
+        const auto draw = [&](double time) {
+            scene.terrainTime = time;
+            r.renderOffscreenAndWait(scene);
+            std::vector<uint8_t> out;
+            r.readOffscreen(out, w, h);
+            return out;
+        };
+        const auto fail = [&](const char* art, const char* what) { std::printf("  %s %s: FAIL: %s\n", tilesetName(era), art, what), ++failures; };
+        r.setQuality(GraphicsQuality::SD);
+        r.setSources(&data, nullptr, &ts, era);
+        r.updateTerrain(layer);
+        const std::vector<uint8_t> still = draw(-1);
+        if (r.stats().terrainMoves != cycles) fail("SD", "the renderer does not know whether the view has moving terrain");
+        for (int step : {0, 1, 5, 40, 91}) {
+            Tileset cycled = ts;
+            cycled.palette = cycledPalette(ts.palette, era, uint64_t(step));
+            const Image ref = renderTerrain(cycled, layer, 1);
+            const std::vector<uint8_t> got = draw((step + 0.5) * render::Renderer::kTerrainStep);
+            size_t wrong = 0;
+            for (size_t i = 0; i < size_t(w) * h; ++i) wrong += std::memcmp(&got[i * 4], &ref.rgba[i * 4], 3) != 0;
+            if (wrong) fail("SD", "a step is not the terrain in the cycled palette");
+            if (cycles && step == 1 && got == still) fail("SD", "a step changes nothing");
+        }
+        if (draw(-1) != still) fail("SD", "the still picture is another one after the moving ones");
+        for (int skin = 0; skin < 3 && hdMoves; ++skin) {
+            const GraphicsQuality q = skin == 1 ? GraphicsQuality::HD : GraphicsQuality::HD2;
+            const char* art = skin == 1 ? "HD" : skin ? "HD2 Carbot" : "HD2";
+            TerrainEffect own;
+            loadTerrainEffect(data, era, q, own, err, skin == 2);
+            r.setQuality(q), r.setCarbot(skin == 2);
+            r.setSources(&data, nullptr, &ts, era);
+            r.updateTerrain(layer);
+            const std::vector<uint8_t> hdStill = draw(-1), a = draw(3.3), again = draw(3.3), later = draw(4.7);
+            if (!r.stats().terrainMoves) fail(art, "the renderer does not know that the view has moving terrain");
+            if (a != again) fail(art, "the same time has two pictures");
+            if (draw(-1) != hdStill) fail(art, "the still picture is another one after the moving ones");
+            size_t moved = 0, stray = 0;
+            for (int y = 0; y < h; ++y)
+                for (int x = 0; x < w; ++x) {
+                    const size_t i = (size_t(y) * w + x) * 4;
+                    if (!std::memcmp(&a[i], &hdStill[i], 3) && !std::memcmp(&a[i], &later[i], 3)) continue;
+                    const int m = ts.megatileFor(layer.tiles[size_t(y / 32) * layer.width + size_t(x / 32)]);
+                    (m >= 0 && own.has(size_t(m)) ? moved : stray) += 1;
+                }
+            if (!moved) fail(art, "nothing moves");
+            if (stray) fail(art, "a tile without a liquid moves");
+            std::printf("  %-9s %-10s %zu pixels move\n", tilesetName(era), art, moved);
+        }
+        r.setCarbot(false);
+    }
 
     // 3. Tiles, map by map: GPU in SD at 100% against renderTerrain.
     size_t checked = 0, differ = 0;

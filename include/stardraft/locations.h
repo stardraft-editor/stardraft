@@ -3,6 +3,8 @@
 // Locations (MRGN section): 64 entries in original maps, 255 in Hybrid/Brood War maps.
 
 #include <cstdint>
+#include <set>
+#include <string>
 #include <vector>
 
 #include "stardraft/chk.h"
@@ -31,5 +33,9 @@ inline constexpr int kAnywhereLocation = 63;
 
 std::vector<Location> readLocations(const Chk& chk);
 void writeLocations(Chk& chk, const std::vector<Location>& locations);
+
+// The name for a pasted location: its own, when no location of the map has it (`used`: their names). Else its name without a
+// " copy<n>" ending, then " copy" and the lowest free number.
+std::string pastedLocationName(const std::string& name, const std::set<std::string>& used);
 
 }  // namespace stardraft

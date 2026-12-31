@@ -474,8 +474,9 @@ struct TabsView final : stardraft::draw::View {
             if (!part.group.empty()) groups_.push_back({here, part.group});
             const stardraft::draw::Rect line{x, h - scale(2), x + w + (more ? 0 : gap), h};
             if (more) {
-                c.fill(r, under ? kHot : kBg);
-                c.icon({x, top, x + w, h}, int(UiIcon::Add), under ? kText : kDim, scale(14));
+                // (a themed look: a tab's picture, not a flat box on the band. In the group's color: not a second + for New)
+                if (!c.skin(under ? "docHot" : "doc", r)) c.fill(r, under ? kHot : kBg);
+                c.icon({x, top, x + w, h}, int(UiIcon::Add), under ? kText : tabGroupColor(part.group), scale(14));
                 c.fill(line, tabGroupColor(part.group));
                 items_.push_back({here, tr(L"More maps with ") + modFolderName(part.group), [this, here, mod = part.group] { tabGroupMenu(*this, {here.left, here.bottom}, mod); }});
                 continue;
