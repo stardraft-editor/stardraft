@@ -842,6 +842,30 @@ void drawBlockDocs(draw::Canvas& c, const TriggerDef* d, draw::Rect r) {
 }
 
 // --- The pane's view ---------------------------------------------------------------------------------------------
+// Show text with an effect, as its preview plays it: the text with its values by their names, and the effect. A time from a
+// variable has the block's usual one, and the preview's stay is short.
+struct TrigTextFx {
+    std::string text;
+    TextFx fx;
+    int length() const { return 2 * fx.frames + fx.stay + 12; }  // (a short pause before it plays again)
+};
+bool trigTextFxOf(const TriggerDef& d, const TriggerCall& call, TrigTextFx& out) {
+    if (d.id != "act.textfx") return false;
+    const auto arg = [&](const char* name) { const int p = d.param(name); return p >= 0 && p < int(call.args.size()) ? call.args[size_t(p)] : std::string(); };
+    const auto ms = [&](const char* name, int unit, int usual) { const std::string a = arg(name); return trigIsNumberText(a) && a.size() < 7 ? std::atoi(a.c_str()) * unit : usual; };
+    for (const TriggerTextPart& part : triggerTextParts(arg("text"))) {
+        if (part.kind == TriggerTextPart::Kind::Words) out.text += part.text;
+        else if (part.kind == TriggerTextPart::Kind::GameValue) out.text += "0";
+        else if (part.format != "c") out.text += narrow(textChipLabel(part.text, part.format));
+    }
+    TextFx& fx = out.fx;
+    fx.in = std::max(0, textFxIn(arg("in"))), fx.hold = std::max(0, textFxHold(arg("hold"))), fx.out = std::max(0, textFxOut(arg("out"))), fx.colors = textFxColors(arg("colors"));
+    if (fx.colors < 0) fx.colors = TextFx{}.colors;
+    fx.frames = std::clamp((ms("ms", 1, 800) + 21) / 42, 1, 240), fx.stay = std::clamp((ms("s", 1000, 4000) + 21) / 42, 0, 96);
+    if (fx.out == TextFx::kStays) fx.stay = 96;
+    return true;
+}
+
 class TrigPaneView final : public draw::View {
 public:
     explicit TrigPaneView(TrigPaneHost& host) : host_(host) { gTrigPaneHost = &host; }
@@ -1045,6 +1069,10 @@ public:
 
 private:
     TrigPaneHost& host_;
+    std::string fxKey_;        // the text effect that plays, from fxStart_ (paintTextFx)
+    std::chrono::steady_clock::time_point fxStart_;
+    int fxTimer_ = 0;
+    std::shared_ptr<int> alive_ = std::make_shared<int>(0);
     int uiLf_ = -12;           // the UI font's height (LOGFONT) at the pane's zoom
     draw::Color lastText_ = 0;  // the color of the last text drawn (a container's chevron takes it, as it did on the DC)
     bool pressed_ = false;     // the left button is down (since a press on the pane)
@@ -1529,7 +1557,11 @@ private:
             const auto issues = trigIssuesOf(&call);
             const int warnW = issues.empty() || dim ? 0 : scale(22);  // the sign of its problems, before those: the text stays off it
             if (d) hgt = sentence(c, *d, call, textX + own + (d->lists.empty() ? 0 : scale(18)), 0, w - scale(130) - notW - warnW - own - (d->lists.empty() ? 0 : scale(18)), me, true, false, false);
-            const int padY = rowPad();
+            const int padY = rowPad(), textH = hgt;
+            // The selected block of a text with an effect: the effect plays under the sentence.
+            TrigTextFx fx;
+            const bool plays = d && on && !trigIsMarked(me) && !moving && trigTextFxOf(*d, call, fx);
+            if (plays) hgt += scale(6) + scale(kFxH);
             RECT head{x, y, x + w, y + hgt + 2 * padY};
             const bool container = d && !d->lists.empty();
             // A comment (roadmap R62) is a row with no box of its own: it reads as a note between the blocks.
@@ -1569,6 +1601,7 @@ private:
             if (own) c.icon({sx, y + padY + scale(3), sx + scale(16), y + padY + scale(19)}, int(trigOwnIcon(*d)), dim ? kFaint : kDim, scale(16)), sx += own;
             if (d) sentence(c, *d, call, sx, y + padY, w - (sx - x) - scale(100) - notW - warnW, me, dim, true, true);
             else text(c, {textX, y + padY, x + w, y + padY + scale(22)}, (call.def.rfind(TriggerDef::kOwnPrefix, 0) == 0 ? tr(L"Not in Definitions: ") + widen(call.def.substr(std::strlen(TriggerDef::kOwnPrefix))) : tr(L"Unknown block: ") + widen(call.def)), kTrigRed, draw::kMiddle);
+            if (plays) paintTextFx(c, {textX, y + padY + textH + scale(6), x + w - scale(10), y + padY + textH + scale(6) + scale(kFxH)}, fx);
             const size_t lineAt = gTP.lines.size();
             gTP.lines.push_back({me, head, {x, y, x + scale(20), head.bottom}, head, container});
             if (warnW) {
@@ -1613,6 +1646,33 @@ private:
             insertMark(c, x, w, y);
         }
         drawAdd(c, ref, cond, x, w, y);
+    }
+
+    // The effect's text at the time it is at: from its start when the block or one of its values is another one.
+    static constexpr int kFxH = 30;
+    void paintTextFx(draw::Canvas& c, draw::Rect r, const TrigTextFx& t) {
+        const auto now = std::chrono::steady_clock::now();
+        const std::string key = t.text + '\x01' + std::to_string(t.fx.in) + '.' + std::to_string(t.fx.hold) + '.' + std::to_string(t.fx.out) + '.' + std::to_string(t.fx.colors) + '.' +
+                                std::to_string(t.fx.frames) + '.' + std::to_string(t.fx.stay);
+        if (key != fxKey_) fxKey_ = key, fxStart_ = now;
+        const int frame = int(std::chrono::duration_cast<std::chrono::milliseconds>(now - fxStart_).count() / 42) % t.length();
+        c.roundBox(r, draw::rgb(0x11, 0x11, 0x11), kBorder, 0);
+        static const std::vector<draw::Color> colors = [] {  // (0B hides, and the letters after it keep their place)
+            std::vector<draw::Color> v(32, 0xFFFFFFFF);
+            for (int k = 1; k < 32; ++k) v[size_t(k)] = gameTextColor(static_cast<unsigned char>(k), draw::rgb(184, 184, 232));
+            v[0x0B] = kInvisibleText;
+            return v;
+        }();
+        c.pushClip(r);
+        const int lh = c.metrics().height, top = (r.top + r.bottom - lh) / 2;
+        drawGameText(c, {r.left + scale(10), top, r.right - scale(10), r.bottom}, textFxFrame(t.text, t.fx, frame), draw::rgb(184, 184, 232), lh, false, 0, colors.data());
+        c.popClip();
+        if (fxTimer_ || !host() || r.bottom <= 0 || r.top >= height()) return;
+        fxTimer_ = host()->timer(42, [this, alive = std::weak_ptr<int>(alive_)] {  // (it stops when no such block shows)
+            if (alive.expired()) return;
+            fxTimer_ = 0;
+            invalidate();
+        });
     }
 
     // The name at the top of the pane: large (1.5 times the UI font); a click renames it.

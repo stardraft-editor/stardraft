@@ -6621,6 +6621,9 @@ CASES += [("timers-form", TIMERS + ["--trig", "0:0", "--move", "560,230", "{time
 # that shows it, Insert value, and typing in the lines (check_menu_typing).
 MENUS = ["--size", "1600x1000", "--workspace", "triggers"]
 CASES += [("menus-page", MENUS + ["--trig", "0:1", "{menus}"], "map"),
+          ("textfx-play", MENUS + ["--trig", "1:0", "--trigsel", "0", "--wait", "1300", "{menus}"], "map"),
+          ("textfx-play-light", MENUS + ["--theme", "light", "--trig", "1:0", "--trigsel", "0", "--wait", "1300", "{menus}"], "map"),
+          ("textfx-play-small", MENUS + ["--size", "900x600", "--trig", "1:0", "--trigsel", "0", "--wait", "1300", "{menus}"], "map"),
           ("menus-line", MENUS + ["--trig", "0:1:2", "{menus}"], "map"),
           ("menus-center", MENUS + ["--trig", "0:2:1", "{menus}"], "map"),
           ("menus-line-light", MENUS + ["--theme", "light", "--trig", "0:1:2", "{menus}"], "map"),
@@ -10381,7 +10384,11 @@ def write_menu_project(folder, map_path):
                           line("More", (), [block("act.menushow", menu="help", to="current")]), line("Close", (), [hide])]),
             menu("help", [line("\x13\x03Help"), line("\x13Back to the shop", (), [block("act.menushow", menu="shop", to="current")]), line("\x12Close", (), [hide])]),
             {"kind": "variable", "name": "stock", "type": "number", "size": 8, "initial": "3"}]},
-        {"kind": "category", "id": "map_start", "name": "On map start", "children": []},
+        {"kind": "category", "id": "map_start", "name": "On map start", "children": [
+            {"kind": "trigger", "name": "Title", "conditions": [block("cond.always")], "actions": [
+                block("act.textfx", **{"text": "\x13\x03Shop wars: \x04{stock} medics left", "where": "line3", "to": "all", "in": "sweep", "ms": "800", "colors": "fire",
+                                       "hold": "still", "s": "4", "out": "fade"}),
+                block("act.textfxhide", where="line3", to="all", out="fade", ms="800")]}]},
         {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [
             {"kind": "trigger", "name": "Open the shop with B", "conditions": [block("cond.keydown", player="P1", key="B"), block("cond.menuopen", menu="shop", player="P1")],
              "actions": [block("act.menushow", menu="shop", to="P1")]}]}]}

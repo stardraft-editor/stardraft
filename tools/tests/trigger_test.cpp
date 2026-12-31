@@ -22,6 +22,7 @@
 #include "stardraft/units.h"
 #include "stardraft/trigger_menus.h"
 #include "stardraft/trigger_timers.h"
+#include "stardraft/trigger_text_fx.h"
 #include "stardraft/triggers.h"
 
 using namespace stardraft;
@@ -286,6 +287,69 @@ static void writeTimerCase(const fs::path& file, const std::vector<TimerDecl>& t
             o << comma << "{\"ms\": " << timers[k].ms << ", \"again\": " << (timers[k].again ? "true" : "false") << ", \"start\": "
               << (timers[k].atStart ? "true" : "false") << ", \"counter\": " << (c.counter[k] < 0 ? -1 : c.counter[k] + i) << "}";
     o << "]}\n" << c.declarations << "function onPluginStart() {\n" << c.starts << "}\nfunction afterTriggerExec() {\n" << c.cycle << "}\n";
+}
+
+
+// Show text with an effect (TRG-290 to TRG-296): what a line shows at each time, and the blocks' code.
+void textFxTests() {
+    using Fx = stardraft::TextFx;
+    const auto has = [](const std::string& in, const std::string& what) { return in.find(what) != std::string::npos; };
+    Fx fx;
+    fx.frames = 10, fx.stay = 20, fx.colors = stardraft::textFxColors("fire");
+    const std::string text = "\x13\x07Hello";
+    const auto at = [&](int frame) { return stardraft::textFxFrame(text, fx, frame); };
+    fx.in = Fx::Type, fx.out = Fx::Now;
+    check(at(0) == "\x13\x0BHello" && at(4) == "\x13\x07He\x0Bllo" && at(10) == "\x13\x07Hello", "letter by letter: the letters to come are hidden, in their places");
+    check(at(29) == "\x13\x07Hello" && at(30).empty(), "the text goes at once after its time");
+    fx.in = Fx::Fade, fx.out = Fx::Fade;
+    check(at(0) == "\x13\x08Hello" && at(5) == "\x13\x11Hello" && at(10) == "\x13\x07Hello", "fade in: the far color, the near color, its own");
+    check(at(30) == "\x13\x11Hello" && at(36) == "\x13\x08Hello" && at(40).empty(), "fade out: the other way");
+    fx.in = Fx::Sweep, fx.out = Fx::kStays;
+    check(at(5) == "\x13\x11He\x08ll\x0Bo", "from the left: the far color runs before the near one");
+    check(at(100000) == "\x13\x07Hello", "a text that stays does not go");
+    fx.hold = Fx::Shine;
+    check(at(11) == "\x13\x07H\x17\x65ll\x07o", "shine: three letters in the light");
+    fx.hold = Fx::Pulse;
+    check(at(10) == "\x13\x07Hello" && at(16) == "\x13\x11Hello" && at(22) == "\x13\x08Hello", "pulse: near, far and back");
+    fx.in = Fx::Type, fx.hold = Fx::Still;
+    check(stardraft::textFxFrame("\xEC\x95\x88\xEB\x85\x95", fx, 5) == "\x02\xEC\x95\x88\x0B\xEB\x85\x95", "a letter of three bytes is one letter");
+
+    TriggerSet s;
+    std::vector<TriggerIssue> is;
+    TriggerNode t = TriggerSet::newTrigger("T");
+    t.actions = {timerBlock("act.textfx", {"Gold: {1 + 1}", "line3", "current", "type", "500", "ice", "pulse", "2", "stays"}), timerBlock("act.textfxhide", {"line3", "all", "now", "840"}),
+                 timerBlock("act.showtext", {"Plain", "line3", "all"}), timerBlock("act.clearmessages", {"all"})};
+    TriggerCall each = make("act.foreachplayer");
+    each.lists[0] = {t.actions[0]};
+    t.actions[0] = each;
+    s.roots[2].children = {t};
+    TriggerBuildOptions turbo, slow;
+    slow.turbo = false;
+    const std::string code = s.generate({}, is, turbo);
+    check(is.empty(), "texts with an effect have no problems" + (is.empty() ? std::string() : ": " + is[0].message));
+    check(has(code, "sprintf(sd_fxNew, \"Gold: {}\", 2);") && has(code, "sd_fxShow(sd_fxHere(), 3, 2, 2, 4, 2035231, 12, 48);"), "the block's numbers in the code");
+    check(has(code, "sd_fxHide(1, 3, 3, 20);") && has(code, "sd_fxStop(1, 3);\n") && has(code, "sd_fxStopAll(1);\n"), "another text on the line stops the effect");
+    check(has(code, "    if (sd_fxCount != 0) sd_fxCycle();"), "the effects play after the triggers");
+    check(has(s.text(), "\"version\": 10"), "a set with a text effect saves as version 10");
+    is.clear(), s.generate({}, is, slow);
+    check(hasIssue(is, "needs EUD Turbo"), "a text with an effect needs EUD Turbo");
+    check(has(code, "sd_fxNew = Db(1200);"), "room for a short text");
+    {
+        TriggerSet v = s;
+        TriggerNode story = TriggerSet::newVariable("story", TriggerVariable::Kind::Text);
+        story.variable.size = 2000;
+        v.roots[0].children = {story};
+        v.roots[2].children[0].actions = {timerBlock("act.textfx", {"{story}", "line3", "all", "type", "500", "ice", "pulse", "2", "stays"})};
+        check(has(v.generate({}, is, turbo), "sd_fxNew = Db(8024);"), "room for the longest text variable");
+        TriggerCall off = make("act.ifthen");
+        off.lists[1] = v.roots[2].children[0].actions, off.enabled = false;
+        v.roots[2].children[0].actions = {off};
+        is.clear();
+        check(!has(v.generate({}, is, slow), "sd_fx") && !hasIssue(is, "needs EUD Turbo"), "a text with an effect in a block that is off");
+    }
+    s.roots[2].children[0].actions.erase(s.roots[2].children[0].actions.begin(), s.roots[2].children[0].actions.begin() + 2);
+    is.clear();
+    check(!has(s.generate({}, is, turbo), "sd_fx"), "a set with no text effect has no code for them");
 }
 
 // --- Text menus (TRG-270 to TRG-279) --------------------------------------------------------------------------------------
@@ -3377,6 +3441,7 @@ H1: 00
         check(mapPointText(5, 6) == "5, 6", "a point's text is \"x, y\"");
     }
     timerTests(dir);
+    textFxTests();
     menuTests(dir);
     std::printf("%d failures\n", failures);
     return failures ? 1 : 0;

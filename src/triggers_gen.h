@@ -10,6 +10,7 @@
 #include "stardraft/media.h"
 #include "stardraft/msqc.h"
 #include "stardraft/trigger_menus.h"
+#include "stardraft/trigger_text_fx.h"
 #include "stardraft/trigger_timers.h"
 #include "triggers_parts.h"
 
@@ -253,6 +254,8 @@ struct Gen {
     // text, and the texts that a number is read after (and which number). Each one's number: msqc_Chat<n>, msqc_ChatNum<n>.
     std::map<std::pair<int, std::string>, int> chatTests;
     std::map<std::pair<std::string, std::string>, int> chatNumbers;
+    int fxRoom = 0;                            // the bytes of the longest text with an effect
+    bool textFx = false;                       // a text with an effect (trigger_text_fx.h): a text on a line stops it
     bool menuBlocks = false;                   // a block of the text menus (trigger_menus.h)
     bool music = false;                        // Play music: the music's player in afterTriggerExec
     bool musicTracks = false;                  // Play music track and the others: generated/sdmusic.eps (media.h)
@@ -1668,6 +1671,37 @@ struct Gen {
             helpers.insert("refresh");
             return "sd_refreshButtons();" + tag + "\n";
         }
+        // On the computers of the players who see the text: 1.
+        const std::string fxHere = all ? "1" : "sd_fxHere()";
+        if (id == "act.textfx" || id == "act.textfxhide") {
+            const auto frames = [&](const char* name, int unit) {  // (a number: its frames; a variable or a calculation: in the game)
+                const std::string a = arg(c, *d, name);
+                if (!a.empty() && a.size() < 7 && a.find_first_not_of("0123456789") == std::string::npos) return std::to_string((std::atoi(a.c_str()) * unit + 21) / 42);
+                return "(" + a + ")" + (unit == 1 ? "" : " * " + std::to_string(unit)) + " / 42";
+            };
+            const auto choice = [&](const char* name, int n) {
+                if (n < 0) issue(TriggerIssue::Level::Error, &c, d->param(name), "Select one of the choices");
+                return std::to_string(std::max(0, n));
+            };
+            const std::string where = raw(c, *d, "where");
+            const bool line = where.rfind("line", 0) == 0 && where.size() > 4;
+            if (!line) issue(TriggerIssue::Level::Error, &c, d->param("where"), "Select one of the 11 message lines");
+            const std::string at = fxHere + ", " + (line ? where.substr(4) : "0") + ", ", out = choice("out", textFxOut(raw(c, *d, "out")));
+            if (id == "act.textfxhide") return "sd_fxHide(" + at + out + ", " + frames("ms", 1) + ");" + tag + "\n";
+            std::string fmt, values, before;
+            formatText(c, *d, fmt, values, before);
+            int room = 16;  // (eudplib writes each part in whole groups of 4 bytes; a text variable has 4 for each of its letters)
+            for (const auto& p : triggerTextParts(raw(c, *d, "text"))) {
+                const auto tv = p.kind == TriggerTextPart::Kind::Expression ? vars.find(p.text) : vars.end();
+                room += p.kind == TriggerTextPart::Kind::Words ? 2 * int(p.text.size()) + 8
+                        : tv != vars.end() && tv->second->variable.kind == TriggerVariable::Kind::Text ? 4 * std::clamp(tv->second->variable.size, 1, TriggerVariable::kTextRoomMax) + 8
+                        : p.format == "s" || p.format == "t" ? 1024 : 64;
+            }
+            fxRoom = std::max(fxRoom, room);
+            // (every computer makes the text: a value in it that changes the game, as a random number, does so on all of them)
+            return before + "sprintf(sd_fxNew, " + quote(fmt) + values + ");" + tag + "\nsd_fxShow(" + at + choice("in", textFxIn(raw(c, *d, "in"))) + ", " +
+                   choice("hold", textFxHold(raw(c, *d, "hold"))) + ", " + out + ", " + choice("colors", textFxColors(raw(c, *d, "colors"))) + ", " + frames("ms", 1) + ", " + frames("s", 1000) + ");\n";
+        }
         if (id == "act.menushow" || id == "act.menuhide") {
             const bool show = id == "act.menushow";
             const int n = show ? menuNumber(c, *d) : 0;
@@ -1681,7 +1715,7 @@ struct Gen {
         }
         if (id == "act.clearmessages") {  // a text that shows nothing on each of the 11 message lines (not the center line)
             helpers.insert("clearmsg");
-            return std::string(all ? "sd_clearMessagesAll();" : "sd_clearMessages();") + tag + "\n";
+            return (textFx ? "sd_fxStopAll(" + fxHere + ");\n" : std::string()) + std::string(all ? "sd_clearMessagesAll();" : "sd_clearMessages();") + tag + "\n";
         }
         // A text variable that a block changes (each player has their own text: the block changes the current player's).
         auto textVar = [&](const char* param) -> std::string {
@@ -1840,7 +1874,7 @@ struct Gen {
             formatText(c, *d, fmt, values, before);
             const std::string where = raw(c, *d, "where");
             if (where.rfind("line", 0) == 0)
-                return before + (all ? "printAllAt(" : "printAt(") + where.substr(4) + ", " + shown(quote(fmt)) + values + ");" + tag + "\n";
+                return before + (textFx ? "sd_fxStop(" + fxHere + ", " + where.substr(4) + ");\n" : std::string()) + (all ? "printAllAt(" : "printAt(") + where.substr(4) + ", " + shown(quote(fmt)) + values + ");" + tag + "\n";
             if (where == "middle") return before + (all ? "eprintAll(" : "eprintf(") + quote(fmt) + values + ");" + tag + "\n";
             if (all && values.empty()) {  // printAll with no values shows the text as it is (not as a format): braces are single
                 std::string plain;

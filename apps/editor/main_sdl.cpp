@@ -174,6 +174,7 @@
 #include "stardraft/png_writer.h"  // File > Export map image (core/map_image.inc, sdl_map_image.inc)
 #include "stardraft/portraits.h"  // the portraits' clips (core/data_pictures.inc)
 #include "stardraft/previews.h"  // the terrain and doodad pictures (sdl_pictures.inc)
+#include "stardraft/trigger_text_fx.h"  // a text's effect as it plays (core/views_triggers_pane.inc)
 #include "stardraft/trigger_menus.h"  // the message lines' places (core/views_text_menu.inc)
 #include "stardraft/sprites.h"  // the image player (core/data_pictures.inc)
 #include "stardraft/bullet_sim.h"  // ... and its bullets

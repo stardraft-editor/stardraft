@@ -139,6 +139,22 @@ std::map<std::string, TriggerType> makeTypes() {
     add("TextValues", "text", TriggerPicker::Text, {}, "Text, with values in it: {gold} or {wave + 1} (a variable or sum), or a value from the game (Insert value).");
     add("TextPlace", "where", TriggerPicker::Choice,
         {{"chat", "as a message"}, {"line0", "on line 1"}, {"line1", "on line 2"}, {"line2", "on line 3"}, {"line3", "on line 4"}, {"line4", "on line 5"}, {"line5", "on line 6"}, {"line6", "on line 7"}, {"line7", "on line 8"}, {"line8", "on line 9"}, {"line9", "on line 10"}, {"line10", "on line 11"}, {"middle", "on line 12 (center of screen)"}});
+    add("TextLine", "line", TriggerPicker::Choice,
+        {{"line0", "on line 1"}, {"line1", "on line 2"}, {"line2", "on line 3"}, {"line3", "on line 4"}, {"line4", "on line 5"}, {"line5", "on line 6"}, {"line6", "on line 7"},
+         {"line7", "on line 8"}, {"line8", "on line 9"}, {"line9", "on line 10"}, {"line10", "on line 11"}},
+        "One of the 11 message lines. Line 1 is at the top.");
+    // Show text with an effect (trigger_text_fx.h has the names).
+    add("TextFxIn", "how it comes", TriggerPicker::Choice,
+        {{"fade", "fade in"}, {"sweep", "fade in from the left"}, {"type", "type letter by letter"}, {"now", "appear at once"}});
+    add("TextFxHold", "while it shows", TriggerPicker::Choice, {{"still", "stay"}, {"shine", "shine"}, {"pulse", "pulse"}},
+        "Shine: a light runs over the letters. Pulse: the color gets darker and brighter.");
+    add("TextFxGo", "how it goes", TriggerPicker::Choice,
+        {{"fade", "fade out"}, {"sweep", "fade out from the right"}, {"type", "delete letter by letter"}, {"now", "disappear at once"}});
+    add("TextFxOut", "how it goes", TriggerPicker::Choice,
+        {{"fade", "fade out"}, {"sweep", "fade out from the right"}, {"type", "delete letter by letter"}, {"now", "disappear at once"}, {"stays", "stay on the screen"}});
+    add("TextFxColors", "colors", TriggerPicker::Choice,
+        {{"gray", "gray"}, {"white", "white"}, {"fire", "fire"}, {"ice", "ice"}, {"green", "green"}, {"purple", "purple"}},
+        "The colors of the letters that come or go, and of shine and pulse.");
     add("DisplayTo", "who sees it", TriggerPicker::Choice,
         {{"all", "all players"}, {"current", "the current player"}, {"P1", "Player 1"}, {"P2", "Player 2"}, {"P3", "Player 3"}, {"P4", "Player 4"},
          {"P5", "Player 5"}, {"P6", "Player 6"}, {"P7", "Player 7"}, {"P8", "Player 8"}});
@@ -1833,7 +1849,7 @@ int TriggerSet::formatVersion() const {
             const TriggerDef* d = TriggerDef::find(c.def);
             timer |= d && !d->own && d->param("timer") >= 0;
             typed |= c.def == "act.newvar";
-            menus |= c.def == "act.menushow" || c.def == "act.menuhide" || c.def == "cond.menuopen";
+            menus |= c.def == "act.menushow" || c.def == "act.menuhide" || c.def == "cond.menuopen" || c.def == "act.textfx" || c.def == "act.textfxhide";
         });
     }
     return menus ? kFormatVersion : items ? 9 : units ? 8 : typed ? 7 : params ? 6 : timer ? 5 : 4;

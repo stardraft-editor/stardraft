@@ -944,6 +944,25 @@ Users:
   anything else saves, undoes or builds. Ctrl+Z in a line is the program's undo (a new line and a deleted one are its steps), and the
   caret goes to the line that it changed.
 
+### Texts with an effect
+
+- TRG-290: Show text with an effect (`act.textfx`) runs once and plays by itself on one of the 11 message lines: the text comes, stays for its
+  time, and goes or stays on the screen. It comes by fading in, fading in from the left, letter by letter, or at once. It goes in the same ways, from the
+  right, in the same time as it came.
+- TRG-291: While it shows, the text can shine (a light of three letters runs over it) or pulse (its color goes darker and back, one time a second).
+  One choice of colors sets the letters that come or go, the shine and the pulse. The text keeps its own colors and its alignment, and a
+  centered text does not move while its letters come: code 0B hides letters and keeps their place.
+- TRG-292: The values in the text are those of the moment the block runs, with the current player's. Every computer calculates them; what
+  a line shows is on each player's own computer only and changes nothing in the game (TRG-I2).
+- TRG-293: The last text on a line has it. A Display text on the line, Clear the messages, or another text with an effect stops the one before. An
+  open text menu covers the lines that it writes. When chat moves the lines up, the text stays on its line.
+- TRG-294: Hide text with an effect (`act.textfxhide`) makes the text go now, with its own way and time. A text that was still coming goes from where it was. A line without such a text is cleared
+  at once.
+- TRG-295: The blocks need EUD Turbo (an error without it). A line has room for 196 bytes; a longer text ends at a whole letter. A file
+  with one of the blocks has version 10. A set with none has no code for them.
+- TRG-296: The selected block plays its text with the effect below its sentence, again and again, by the same steps as the game (`textFxFrame`). A value shows
+  as its name, and the text stays for at most 4 seconds.
+
 ## 3. Invariants
 
 - TRG-I1: The same triggers always generate byte-identical epScript.
@@ -1014,6 +1033,8 @@ Classic triggers and settings:
 - `apps/editor/core/views_crigs.inc`: Cosmonarchy command rows (see `mods.md`).
 
 EUD blocks:
+- `include/stardraft/trigger_text_fx.h`, `src/trigger_text_fx.cpp`: the texts with an effect: the game's code and the preview's steps (TRG-290 to TRG-296);
+  cases `textfx-play`, `textfx-play-light`, `textfx-play-small`.
 - `include/stardraft/trigger_menus.h`, `src/trigger_menus.cpp`: the code of the text menus; `apps/editor/core/views_text_menu.inc`: their page.
 - `include/stardraft/trigger_timers.h`, `src/trigger_timers.cpp`: the code of the timer variables (tables, helper functions, the lines of each
   cycle); `tools/timer_check.py` runs that code against an exact model (Python 3.12 and eudplib, by hand)

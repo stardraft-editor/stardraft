@@ -580,6 +580,27 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         for (const auto& r : roots) in(r);
         return shown;
     };
+    const TriggerCall* firstFx = nullptr;
+    const TriggerNode* firstFxNode = nullptr;
+    {
+        std::function<void(const TriggerNode&)> in = [&](const TriggerNode& n) {
+            if (!n.enabled) return;
+            for (const auto& ch : n.children) in(ch);
+            if ((n.kind != TriggerNode::Kind::Trigger && !n.isLine()) || firstFx) return;
+            std::function<void(const std::vector<TriggerCall>&)> inList = [&](const std::vector<TriggerCall>& list) {  // (a block that is off has no code, nor what it holds)
+                for (const TriggerCall& c : list) {
+                    if (!c.enabled) continue;
+                    if (!firstFx && (c.def == "act.textfx" || c.def == "act.textfxhide")) firstFx = &c, firstFxNode = &n;
+                    for (const auto& l : c.lists) inList(l);
+                }
+            };
+            inList(n.actions);
+        };
+        for (const auto& r : roots) in(r);
+        g.textFx = firstFx != nullptr;
+        if (firstFx && !options.turbo)
+            issues.push_back({TriggerIssue::Level::Error, firstFxNode, firstFx, -1, "A text with an effect needs EUD Turbo. Turn it on in the project settings"});
+    }
     std::string textStarts;  // the text variables' default texts, set at the start for every player
     std::set<std::string> seen;
     std::function<void(const TriggerNode&)> declare = [&](const TriggerNode& n) {
@@ -1021,6 +1042,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     if (!constDecls.empty()) out += "// Constants\n" + constDecls + "\n";
     if (!decls.empty()) out += "// Variables\n" + decls + "\n";
     if (!timer.declarations.empty()) out += timer.declarations + "\n";
+    if (g.textFx) out += textFxDeclarations(g.fxRoom) + "\n";
     if (!menuParts.declarations.empty()) out += menuParts.declarations + "\n";
     // Keys and mouse buttons the triggers read: euddraft's MSQC plugin fills these (Build writes its [MSQC] lines).
     if (const std::string inputs = msqcDeclarations(stripMarks(functions + menuParts.functions + calls[1] + calls[2])); !inputs.empty())
@@ -1101,7 +1123,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     out += std::string(g.musicTracks ? "    sd_music.sd_musicLoad();\n" : "") + unitStarts + timer.starts + calls[1] + "}\n\n";
     const bool mouse = (functions + calls[1] + calls[2]).find("msqc_Mouse") != std::string::npos;
     out += "function afterTriggerExec() {\n" + std::string(mouse ? "    msqc_keepMouse();\n" : "") + chatCycle + g.perCycle +
-           (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + timer.cycle + calls[2] + menuParts.cycle + "}\n";
+           (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + timer.cycle + calls[2] + (g.textFx ? textFxCycle() : "") + menuParts.cycle + "}\n";
     if (!g.copies.empty()) {
         mergeCopyIssues(g);
         for (auto& m : g.marks) {

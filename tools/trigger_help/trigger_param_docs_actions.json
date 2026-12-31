@@ -215,6 +215,23 @@
     "where": "Where the text shows: as a chat message, or on one of the lines 1 to 11. Line 12 is the center of the screen.",
     "to": "The players who see the text. All players is the default."
   },
+  "act.textfx": {
+    "text": "The text to show, with colors and values as in Display text.",
+    "where": "The message line, 1 to 11. Line 1 is at the top.",
+    "to": "The players who see the text. All players is the default.",
+    "in": "How the text comes: fade in, fade in from the left, type letter by letter, or appear at once.",
+    "ms": "How long the text takes to come, in milliseconds. It takes the same time to go. 1000 is one second.",
+    "colors": "The colors of the letters that come or go, and of shine and pulse: gray, white, fire, ice, green or purple.",
+    "hold": "What the text does while it shows. Shine: a light runs over the letters. Pulse: the color gets darker and brighter.",
+    "s": "How long the text stays, in seconds.",
+    "out": "How the text goes. Stay on the screen: the text stays until another text or Hide text with an effect."
+  },
+  "act.textfxhide": {
+    "where": "The message line of the text, 1 to 11.",
+    "to": "The players whose text goes. All players is the default.",
+    "out": "How the text goes: fade out, fade out from the right, delete letter by letter, or disappear at once.",
+    "ms": "How long the text takes to go, in milliseconds."
+  },
   "act.text.set": {
     "var": "The text variable to write. Each player has their own copy, so only the current player's copy changes.",
     "text": "The new text, with values as in Display text. A text that is longer than the variable spoils other texts of the map."
