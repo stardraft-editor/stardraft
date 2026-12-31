@@ -12,6 +12,9 @@ and other notes. A push of this file updates the website (the Website workflow).
 1.0 is the next large release (2026-12-30). The Now section is what 1.0 needs. Everything in Next and Later comes after
 1.0. A web version is out of scope, with no date (TRADEOFFS.md, TRD-1).
 
+Not planned, by the owner's decision (2026-12-31): custom terrain export and import as files, a comparison or merge of
+two versions of a map, a signed Windows program, and map templates.
+
 1.0 is ready when each item of the Now section is done and these are true:
 
 - No open crash, lost work or map that the game refuses, where we can reproduce it (FEEDBACK.md, order 1 and 2).
@@ -46,9 +49,10 @@ What 1.0 needs: a stable program, and no work lost.
 
   Done (2026-12-30): each EUD, Classic and Dynamic block ran in the simulator, and the wrong ones are fixed: orders to a
   dead unit, Cloak, Wait and Transmission in EUD triggers, and calculations, comparisons and loops in Dynamic triggers.
-  Open: the parts that only StarCraft shows (T1 to T9 in `docs/dev/in-game-checks.md`), and one error found on 2026-12-31:
-  Change a unit's property with "units in its hangar" or "units out of its hangar" changes only the number, not the
-  units. In the simulator, the game then stops when that Carrier or Reaver dies.
+  Open: the parts that only StarCraft shows (T1 to T9 in `docs/dev/in-game-checks.md`).
+
+  Done (2026-12-31): Change a unit's property does not set the units in or out of a hangar, which stopped the game when
+  the Carrier or Reaver died (TRG-255).
 - [ ] **R75 Reliable Cosmonarchy maps.** *Tag:* Mods, Terrain.
   Cosmonarchy opens every map that StarDraft 2 saves, and the mod's terrain gets the correct blends.
 
@@ -122,17 +126,6 @@ After 1.0: make StarDraft 2 a more powerful creation suite.
 
   Done (2026-12-29): Each tab keeps its display, and the map's file on this computer (map_prefs.inc) keeps it for the next time. A map
   that has none yet starts with the display used last (VIEW-131).
-- [ ] **R66 Custom terrain export and import.** *Tag:* Terrain.
-  Export custom terrain as .scterrain files to share it, and import the files of other mappers. Import finds the
-  duplicates, by the tiles and by the name, and offers to skip, rename or replace them.
-
-  Custom terrain is in the user's folder, one file for each item (TER-60). To share it, mappers must find the files and
-  copy them by hand. A second copy of the same tiles, or different tiles with a name that is already used, gives
-  duplicates.
-
-  Status (2026-12-31): custom terrain can go to another mapper as text (Copy as text, Import from clipboard, Ctrl+V), an
-  import of a name that exists asks Replace?, and files that are added to the folder show at once. Not made: an export and
-  an import of files, and a check for the same tiles.
 - [x] **R68 Middle button in the Tiles list.** *Tag:* UI.
   Hold the middle button to move the Tiles list, as in the map: the tiles follow the mouse (Drag map) or move toward
   it (Pan map), as Program options > Middle button hold says.
@@ -213,7 +206,6 @@ After 1.0: make StarDraft 2 a more powerful creation suite.
 
   Status (2026-12-31): Change a unit's property sets a Vulture's spider mines. Add to hangars adds real Scarabs and
   Interceptors, up to the unit's limit (tried in the simulator). Not made: an exact number, and fewer than the unit has.
-  Change a unit's property must not set a hangar's number (R74).
 - [x] **R65 Map history and versions.** *Tag:* Capability.
   Map properties has a Backup option that keeps each change of the map in the map file. Go back to any time, as in a
   time machine, and keep named versions that you can export one at a time or all together.
@@ -242,15 +234,8 @@ After 1.0: make StarDraft 2 a more powerful creation suite.
   and play, export as a video, together with Immersive mode).
 
   Done (0.9.9): Map properties > Keep history keeps the edits in the map file. Edit > History > Map history goes back to
-  any of them or saves one as a new map, and the Timeline plays them and exports a video. Not made: names for versions,
-  and a tree of branches. They go with R47.
-- [ ] **R47 Version history.** *Tag:* Capability.
-  Compare two versions of a map or project, and merge the changes.
-
-  Mappers cannot see what changed between two versions of a map.
-
-  Status (2026-12-31): Map history (off by default) lists each change with a picture of the map, and can restore a
-  version or save it as a new map. Not made: a comparison of two files, a mark on what is different, and a merge.
+  any of them or saves one as a new map, and the Timeline plays them and exports a video. Not made, and not planned:
+  a tree of branches.
 - [x] **R55 Stacked units.** *Tag:* Capability.
   Place units on top of each other, as in SCMDraft 2, and see a list of all the units under the cursor.
 
@@ -450,13 +435,6 @@ After 1.0: make StarDraft 2 a more powerful creation suite.
 
 Exploring how to enable the next evolution of StarCraft creations.
 
-- [ ] **R56 Signed program.** *Tag:* Platform.
-  StarDraft 2 has a code-signing certificate, so that Windows and antivirus programs trust it.
-
-  Windows shows a warning when users start StarDraft 2 for the first time, and some antivirus programs stop it. Users
-  cannot see that the program comes from the StarDraft 2 team.
-
-  Status (2026-12-31): the macOS disk image has its signing and Apple's check in the release's build. Windows has none.
 - [ ] **R31 Replay preview.** *Tag:* Capability.
   Make a replay of the map with computer players, and watch it in StarCraft.
 
@@ -520,13 +498,6 @@ Exploring how to enable the next evolution of StarCraft creations.
   maps of the mod open, show, edit and save with the mod's own data (units, terrain and triggers). The unit palette
   has the mod's unit sections, Terrain > Custom has its ramps, caves, bridges and trees, and an ISOM terrain editor
   (experimental) makes terrains from the mod's tiles.
-- [ ] **R48 Map templates.** *Tag:* UMS.
-  Start a map from a template, such as a defense map or an RPG, with its layout and triggers.
-
-  Each new map starts empty. Mappers make the same layout and triggers again for each map.
-
-  Status (2026-12-31): a new map can have a made layout (Melee, Scenario or RPG), or the terrain and doodads of another map
-  (Copy a map). Not made: triggers and locations. The made RPG and Scenario maps have none.
 - [x] **R28 macOS port.** *Tag:* Platform.
   StarDraft 2 on macOS.
 

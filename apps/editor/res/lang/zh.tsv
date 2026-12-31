@@ -8032,7 +8032,7 @@ Writes a 4-byte value into StarCraft's memory.	将一个 4 字节值写入 StarC
 If Remastered does not permit an address, the game ends. A wrong value can crash the game. If a block has a name for the value, use that block.	如果重制版不允许某个地址，游戏会结束。错误的值可能使游戏崩溃。请尽可能使用专用的块。
 Code in epScript. Use it when no block does what you need.	epScript 代码。没有合适的块时使用。
 Changes one property of one unit in the game. Examples are hit points, shields, energy, owner, timers such as stim or lockdown, and states such as burrowed or invincible. The Advanced section of the list has the raw properties. Values are the values that players see. For example, 40 hit points is 40.	更改游戏中一个单位的一项属性。例如生命值、护盾、能量、所有者、兴奋剂或锁定等计时器，以及潜地或无敌等状态。列表的“高级”部分包含原始属性。值为玩家看到的数值。例如 40 点生命值就是 40。
-Some properties apply only to some units. For example, resources left applies to mineral fields and geysers, and hangar applies to carriers and reavers. If you set the owner, type or position of a unit directly, StarCraft does not do its usual bookkeeping. Use Give units and Move units.	某些属性只适用于某些单位。例如剩余资源适用于矿区和气矿，机库适用于航母和掠夺者。如果直接设置单位的所有者、类型或位置，StarCraft 不会进行通常的内部记录。请使用“转让单位”和“移动单位”。
+Some properties apply only to some units. For example, resources left applies to mineral fields and geysers, and spider mines applies to vultures. To fill a hangar, use Add to hangars. If you set the owner, type or position of a unit directly, StarCraft does not do its usual bookkeeping. Use Give units and Move units.	某些属性只适用于某些单位。例如剩余资源适用于矿区和气矿，蜘蛛雷适用于秃鹫车。要填充机库，请使用“添加到机库”。如果直接设置单位的所有者、类型或位置，StarCraft 不会进行通常的内部记录。请使用“转让单位”和“移动单位”。
 Compares one property of one unit in the game. Examples are hit points, shields, energy, owner, timers such as stim or lockdown, and states such as burrowed or invincible. The Advanced section of the list has the raw properties. Values are the values that players see. For example, 40 hit points is 40.	比较游戏中一个单位的一项属性。例如生命值、护盾、能量、所有者、兴奋剂或锁定等计时器，以及潜地或无敌等状态。列表的“高级”部分包含原始属性。值为玩家看到的数值。例如 40 点生命值就是 40。
 Changes the values of a unit type from units.dat while the game runs. These are the same values that the Data workspace edits. Examples are hit points, armor, weapons, costs, sight, and flags such as Hero or Detector.	在游戏运行时更改 units.dat 中某单位类型的值。这些值与“数据”工作区编辑的相同。例如生命值、护甲、武器、费用、视野，以及英雄或探测器等标志。
 The change applies to all players for the rest of the game. See Change a unit type's stats.	此更改在游戏剩余时间内适用于所有玩家。参阅“更改单位类型的数值”。
@@ -9830,6 +9830,7 @@ The default value of <1> is a unit on the map. That unit is not on the map now	<
 There is no parameter with the name <1> that says which property	没有名为 <1> 且指定属性的参数
 Compares <t1> as a number	将 <1> 作为数字比较
 The building has at most <1> hit points. With more, the game can stop when it is hit	该建筑最多有 <1> 点生命值。超过时，受到攻击可能使游戏停止
+Setting the units in or out of a hangar crashes the game when the Carrier or Reaver dies. The built map skips this block. Use Add to hangars instead	设置机库内或机库外的单位数量，会在 Carrier 或 Reaver 死亡时使游戏崩溃。构建的地图会跳过此方块。请改用“添加到机库”
 <t1> is not a number. Use set to	<1> 不是数字。请使用设为
 The game does not create this unit type with a trigger: the block makes no unit	游戏不会用触发器创建此单位类型：该块不会创建单位
 <t1> moves one step each time its trigger runs: in On map start, with Run once or in a Sequence it runs once. Put it in a trigger in On every trigger cycle without Run once	<1> 在其触发器每次运行时移动一步：在地图开始时、只运行一次或序列中，它只运行一次。请放入每个触发周期运行且未设为只运行一次的触发器

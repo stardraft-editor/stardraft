@@ -2147,6 +2147,28 @@ int main(int argc, char** argv) {
             for (const auto& i : his) over += i.message.rfind("The building has at most 1500 hit points", 0) == 0;
             check(over == 1, "more hit points than a building's maximum: a warning (" + std::to_string(over) + " of 1)");
         }
+        // A unit's hangar numbers are only read (TRG-255): a project that sets one still loads, with a warning and no code.
+        {
+            TriggerSet hs;
+            TriggerNode ht = TriggerSet::newTrigger("hangar");
+            ht.conditions = {block("cond.unitprop", {"@1", "inHangarCount", "<=", "2"})};
+            ht.actions = {block("act.unitprop", {"@1", "inHangarCount", "SetTo", "5"}), block("act.unitprop", {"@1", "outHangarCount", "Add", "1"}),
+                          block("act.unitprop", {"@1", "spiderMineCount", "SetTo", "2"})};
+            hs.roots[1].children.push_back(ht);
+            TriggerSet back;
+            std::string e;
+            check(hs.save(dir / "hangar.json", e) && back.load(dir / "hangar.json", e) && back.roots[1].children[0].actions[0].args[1] == "inHangarCount", "a block that sets a hangar number loads as it was");
+            TriggerMapInfo bm = map;
+            bm.units = {{1, 72, 0, 0, 0}};
+            std::vector<TriggerIssue> his;
+            const std::string hc = back.generate(bm, his);
+            int skipped = 0;
+            for (const auto& i : his) skipped += i.level == TriggerIssue::Level::Warning && i.message.rfind("Setting the units in or out of a hangar", 0) == 0;
+            check(skipped == 2, "a hangar number set: a warning (" + std::to_string(skipped) + " of 2)");
+            check(hc.find("inHangarCount = ") == std::string::npos && hc.find("outHangarCount") == std::string::npos && hc.find("inHangarCount <= 2") != std::string::npos &&
+                      hc.find("spiderMineCount = 2") != std::string::npos,
+                  "a hangar number is read but not written");
+        }
         // Create units: the game makes no unit of a type that StarEdit does not list (a trap, a larva); a mineral field is made.
         TriggerSet made;
         TriggerNode mt = TriggerSet::newTrigger("not made");

@@ -312,11 +312,13 @@ void trigEditParam(TrigParamHit h) {
         // Grouped as the properties are (Health, State, ... or the .dat's sections), Advanced last; each says its type.
         std::vector<ListPickItem> items, advanced;
         std::vector<std::string> groups;
+        // (Change a unit's property: not the properties that a block only reads, except the one that it has: TRG-255)
+        const auto offered = [&](const TriggerProperty& pr) { return d->id != "act.unitprop" || triggerPropertyWritable(pr) || pr.code == value; };
         for (const auto& pr : triggerProperties(type->of))
             if (!pr.advanced && std::find(groups.begin(), groups.end(), pr.group) == groups.end()) groups.push_back(pr.group);
         for (const auto& g : groups)
             for (const auto& pr : triggerProperties(type->of))
-                if (!pr.advanced && pr.group == g) {
+                if (!pr.advanced && pr.group == g && offered(pr)) {
                     const TriggerType* vt = triggerType(pr.type);
                     items.push_back({trigLabelText(pr.label) + L"   \x2192 " + (vt ? trigLabelText(vt->label) : widen(pr.type)), tr(widen(g)), pr.code});
                 }

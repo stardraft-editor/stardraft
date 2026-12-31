@@ -415,6 +415,9 @@ Users:
 - TRG-186: The generated code reads a unit's address only with the helper `sd_unitPtr`, never with `.ptr`. eudplib keeps
   one address for each unit variable, but each place that reads `.ptr` checks for itself if the unit changed. With two
   places, the address can be the address of another unit. An order on a unit that is gone crashes the game.
+- TRG-255: Change a unit's property does not set the units in or out of a hangar: only the number would change, not the
+  units, and the game then crashes when the Carrier or Reaver dies. The list of properties leaves them out. A block that
+  already has one stays as it is, gets a warning, and makes no code. Conditions and values read them. Unit test: `trigger_test`.
 - TRG-164: Create units, Create units with properties and Create a unit and set a unit variable give a warning for a
   unit type that the game does not create with a trigger: a type without "Unit Listing & Palette" in the Staredit
   Availability Flags of the units.dat that the map runs with: the game's or the mod's, with the project's edits

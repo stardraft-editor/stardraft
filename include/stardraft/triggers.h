@@ -90,6 +90,8 @@ struct TriggerProperty {
 };
 const std::vector<TriggerProperty>& triggerProperties(const std::string& structure);
 const TriggerProperty* triggerProperty(const std::string& structure, const std::string& code);
+// False for a property that a block only reads: the numbers of a unit's hangar, whose units the block cannot change (TRG-255).
+bool triggerPropertyWritable(const TriggerProperty& p);
 std::string triggerStructureLabel(const std::string& structure);  // "unit type"
 
 // --- Blocks --------------------------------------------------------------------------------------------------

@@ -1438,7 +1438,7 @@
 <li><strong>[value]</strong> (a value of the property's type): The new value, as players see it. For example, 40 is 40 hit points.</li>
 </ul>
 <p><strong>Example:</strong> change the unit's hit points: set to 40: inside For each unit, set each hurt unit to 40 hit points.</p>
-<p><strong>Watch out:</strong> Some properties apply only to some units. For example, resources left applies to mineral fields and geysers, and hangar applies to carriers and reavers. If you set the owner, type or position of a unit directly, StarCraft does not do its usual bookkeeping. Use Give units and Move units.</p>
+<p><strong>Watch out:</strong> Some properties apply only to some units. For example, resources left applies to mineral fields and geysers, and spider mines applies to vultures. To fill a hangar, use Add to hangars. If you set the owner, type or position of a unit directly, StarCraft does not do its usual bookkeeping. Use Give units and Move units.</p>
 <h3 id="act-unitcolor">Change a unit's color</h3>
 <p><em>Color <em>[unit]</em> as <em>[player]</em>'s</em></p>
 <p>Shows one unit in the color of a different player. The owner of the unit does not change.</p>
@@ -1912,7 +1912,7 @@
 </ul>
 <p>Only the player on this computer sees or hears it.</p>
 <p><strong>Example:</strong> send transmission from Jim Raynor (Marine) at Base for 3000 milliseconds: play hello.wav, show "Hold the line": a classic message with a portrait.</p>
-<p><strong>Watch out:</strong> The actions after it do not wait for it: in an EUD trigger, they run at once. For a delay, use a timer. Set the time to the sound's length.</p>
+<p><strong>Watch out:</strong> The actions after it do not wait for it: in an EUD trigger, they run immediately. For a delay, use a timer. Set the time to the sound's length.</p>
 <h3 id="act-mute">Mute unit speech</h3>
 <p><em>Mute unit speech</em></p>
 <p>Stops the voices of units, for transmissions and cutscenes.</p>

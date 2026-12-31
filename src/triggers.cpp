@@ -354,6 +354,10 @@ const std::vector<TriggerProperty>& triggerProperties(const std::string& structu
     return it != all.end() ? it->second : none;
 }
 
+bool triggerPropertyWritable(const TriggerProperty& p) {
+    return p.structure != "CUnit" || (p.code != "inHangarCount" && p.code != "outHangarCount");
+}
+
 const TriggerProperty* triggerProperty(const std::string& structure, const std::string& code) {
     for (const auto& p : triggerProperties(structure))
         if (p.code == code) return &p;

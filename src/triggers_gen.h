@@ -1268,6 +1268,12 @@ struct Gen {
             if (!number && cmp != "==" && cmp != "!=") issue(TriggerIssue::Level::Warning, &c, d.param("cmp"), "Compares " + prop->label + " as a number");
             return "(" + member + " " + value(c, d, d.param("cmp")) + " " + v + ")";
         }
+        // Only the number would change, not the units: the game then stops when the Carrier or Reaver dies (TRG-255).
+        if (structure == "CUnit" && !triggerPropertyWritable(*prop)) {
+            issue(TriggerIssue::Level::Warning, &c, d.param("prop"),
+                  "Setting the units in or out of a hangar crashes the game when the Carrier or Reaver dies. The built map skips this block. Use Add to hangars instead");
+            return "";
+        }
         const std::string mod = raw(c, d, "mod");
         // A building with more hit points than its maximum stops the game at the next hit: a warning for a unit on the map.
         if (const std::string u = raw(c, d, "unit"); structure == "CUnit" && prop->code == "hp" && mod == "SetTo" && u.size() > 1 && u[0] == '@' && isNumber(raw(c, d, "value"))) {
