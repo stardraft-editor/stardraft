@@ -3138,7 +3138,8 @@ void IsomGrid::putGroundEdges(Chk& chk, uint16_t cliff, const std::vector<std::p
             for (uint16_t t : c) grounds.insert(table_->dynamicOf(t) == cliff ? table_->ownGround(t) : t);
         for (size_t k = size_t(ry) * mapWidth_ + 2 * size_t(rx), half = 0; half < 2; ++half, ++k) {
             const int mg = tileset_->megatileFor(tile.tiles[k]);
-            const bool bare = std::any_of(grounds.begin(), grounds.end(), [&](uint16_t g) { return groundMegatiles(g).count(mg) != 0; });
+            // (mg 0: no picture, a variant that the set does not have)
+            const bool bare = mg <= 0 || std::any_of(grounds.begin(), grounds.end(), [&](uint16_t g) { return groundMegatiles(g).count(mg) != 0; });
             if (bare) tile.tiles[k] = ut.tiles[k], mtxm.tiles[k] = um.tiles[k];
         }
     }
@@ -3397,10 +3398,12 @@ void IsomGrid::putPieces(Chk& chk, const Chk& work, const std::vector<uint8_t>& 
                     const int par = (rx + ry) & 1;
                     // (only where no other terrain is in the rect: a shore beside it keeps its tiles)
                     const int ay = par ? ry + 1 : ry, by2 = par ? ry : ry + 1;
+                    static const std::vector<uint16_t> kNoJoin;
+                    const auto& joins = table_->dynamicOf(m.id) ? table_->dynamicGrounds(table_->dynamicOf(m.id)) : kNoJoin;  // (the grounds it joins)
                     bool alone = true;
                     for (const auto& [x, y] : std::initializer_list<std::pair<int, int>>{{rx - 1, ay}, {rx, ay - 1}, {rx, ay + 1}, {rx + 1, ay}, {rx, by2}, {rx + 1, by2 - 1}, {rx + 1, by2 + 1}, {rx + 2, by2}}) {
                         const uint16_t c = terrainAt(x, y);
-                        alone = alone && (!c || c == m.id || c == m.ground || table_->linked(m.id, c) || table_->joined(m.id, c));
+                        alone = alone && (!c || c == m.id || c == m.ground || table_->linked(m.id, c) || table_->joined(m.id, c) || std::find(joins.begin(), joins.end(), c) != joins.end());
                     }
                     if (!alone) continue;
                     const auto& theirs = via->groups(par, m.templateGround, m.templateGround);
