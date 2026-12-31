@@ -8362,7 +8362,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-scripts": check_iscript("| wait 7 | playfram 9 | wait 2 | playfram 0xDF", 2),
           "data-entry-removed": check_last_state("data: images 998: no changed values; 2 undo steps"),
           "data-entry-remove-not-last": check_last_state("data: images 999: no changed values; 2 undo steps"),
-          "data-entry-remove-used": check_last_state("data: weapons 131: no changed values; 4 undo steps"),
+          "data-entry-remove-used": check_has("Could not remove the entry: The mod still uses this entry", "Units: Rocket Trooper #261", "state: data: weapons 131: "),
           "mod-fields-unit": check_last_state("units 261: Other Rank Text=1 (stock 0) Cloak Energy Change=65522 (stock 0); 5 undo steps"),
           "mod-fields-image": check_last_state('selected "unit\\terran\\marine.grp" (game,'),
           "mod-scripts-wheel": check_iscript("| setfldirect 1 | playfram 0xDD | wait 13 | playfram 0xDE", 3),

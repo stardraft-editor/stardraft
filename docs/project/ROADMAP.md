@@ -31,6 +31,11 @@ What 1.0 needs: a stable program, and no work lost.
   the reporters), Vulkan flicker on an AMD card (#240), a crash on Qualcomm Adreno (#308), clicks beside the cursor
   after a game (#507; not reproduced, a safeguard is on master), Korean text that shows wrong (#357; a change is on
   master and waits for the reporter), and EUD Freeze on macOS and Linux (#99, in euddraft).
+
+  Done (2026-12-31): each push makes the program open, edit, save and reopen a map and build an EUD project, on Windows,
+  macOS and Linux (`tools/ci/open_save_build.py`). The help, the README and the website's pictures (`website/shots.py`)
+  show the program as it is now. The KPI targets for the code are met; the speed is measured on a Windows PC with the
+  game just before 1.0 (`tools/kpi.py record 1.0`, then `gate 1.0`).
 - [ ] **R74 Triggers you can trust.** *Tag:* EUD, UMS.
   Each condition, action and value does in the game what its text says, in EUD, Classic and Dynamic triggers.
 
