@@ -100,8 +100,8 @@
 <p>Up to 11 lines of text on the screen that a player clicks with the mouse. Each line has its own actions. The project needs EUD Turbo.</p>
 <ul>
 <li>To type a line, click it on the picture of the game screen. Press Enter for the next line. The colors, the alignment and Insert value are below the picture.</li>
-<li>Below the picture, add the actions of the selected line at When it is clicked. The current player is the player who clicked.</li>
-<li>Add conditions at Can be clicked when. While they are false, the line is gray and a click does nothing.</li>
+<li>Below the picture, add the actions of the selected line at Click actions. The current player is the player who clicked.</li>
+<li>Add conditions at Click conditions. While they are false, the line is gray and a click does nothing.</li>
 <li>The text, the conditions and the actions can use all your variables. A number or a flag is the same for all players: a stock that they share. A player array is the value of the player who sees the menu: their own gold.</li>
 <li>A line with no actions only shows its text: a title, a price.</li>
 <li>Show the menu with <a href="eud-triggers.html#act-menushow">Show a text menu</a>, and hide it with <a href="eud-triggers.html#act-menuhide">Hide the text menu</a>. A line can show another menu, for a second page.</li>
@@ -113,13 +113,13 @@
 <ul>
 <li>Click Add unit type to select the units that show the card. All players see it from map start.</li>
 <li>Click an empty place to add a button, and type its tooltip. Drag a button to move it.</li>
-<li>Below the card, add the actions of the selected button at When it is clicked. The current player is the player who clicked.</li>
-<li>Add conditions at Can be clicked when. While they are false, the button is gray. To hide it, change Else to Hidden.</li>
+<li>Below the card, add the actions of the selected button at Click actions. The current player is the player who clicked.</li>
+<li>Add conditions at Click conditions. While they are false, the button is gray. To hide it, change Disabled to Hidden.</li>
 <li>Cost takes minerals, gas or energy from the player before the actions run. The tooltip shows it. A cost can be a number or a variable.</li>
 <li>Target lets the player click a place or a unit before the actions run. For a place, use <a href="eud-triggers.html#act-loctarget">Move a location to the target</a>. For a unit, "the unit" in the actions is the target. A sieged tank, and a building that trains no units, cannot use a button with a target.</li>
 <li>Button puts one of the game's own buttons on the card: Move, Stop, Attack. To start from a unit's buttons, make a card and click Copy buttons of a unit type.</li>
 <li>The tooltip, the conditions and the actions can use all your variables, as in a <a href="#text-menu">text menu</a>.</li>
-<li>For a second page, make another card. A button opens it with <a href="eud-triggers.html#act-cardshow">Show a command card</a>, and a button on it closes it with <a href="eud-triggers.html#act-cardback">Go back to the unit's command card</a>.</li>
+<li>For a second page, make another card. A button opens it with <a href="eud-triggers.html#act-cardshow">Show a command card</a>, and a button on it closes it with <a href="eud-triggers.html#act-cardback">Close the command card</a>.</li>
 <li>To give a unit type other buttons later in the game, use <a href="eud-triggers.html#act-cardset">Set a unit type's command card</a>.</li>
 </ul>
 <p><strong>Example:</strong> a command card hero for Jim Raynor (Marine), with Move, Stop and Attack, and a button "Heal: 30 gold". It can be clicked when gold is at least 30. When it is clicked, subtract 30 from gold and set the hero's hit points.</p>

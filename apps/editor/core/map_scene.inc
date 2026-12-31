@@ -1049,6 +1049,7 @@ render::Scene buildScene() {
                 keepAnim(moved);
                 continue;
             }
+            const PlaceKeys keys(app, ed);  // (as the drop places it: the keys held)
             red = !ed.placeOk(moved, &others);
             addUnitSprites(s, moved, 0, 0, 1, red, true);
             continue;
@@ -1382,7 +1383,7 @@ render::Scene buildScene() {
                         if (ed.tileset().groups[g].megatiles[size_t(c)] && tx + c >= 0 && ty + r0 >= 0 && tx + c < ed.width() && ty + r0 < ed.height())
                             ghostTiles.push_back({(ty + r0) * ed.width() + tx + c, uint16_t(g << 4 | c)});
                 }
-                doodadFitTint(s, ed, *t, tx, ty, ed.doodadCellsFit(*t, tx, ty, without.empty() ? placeDoodadsCheck(app) : app.doodadCheck, without));
+                doodadFitTint(s, ed, *t, tx, ty, ed.doodadCellsFit(*t, tx, ty, placeDoodadsCheck(app), without));
             }
         };
         for (int i : app.selDoodads)

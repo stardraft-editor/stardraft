@@ -784,8 +784,9 @@ public:
     // doodad is the last one of doodads() after the move.
     bool moveDoodad(int index, int x, int y, bool checkTerrain, std::string* reason = nullptr);
     // Several at once (a selection), each one undo step. Doodads: all move by (dx, dy) or none does (the rules as
-    // placing); after the move they are the last doodads(). Placing: each that fits; returns how many.
-    bool moveDoodads(const std::vector<int>& indices, int dx, int dy, bool checkTerrain, std::string* reason = nullptr);
+    // placing); after the move they are the last doodads(). `intoTerrain`: where they go they become placed tiles at once, as
+    // convertDoodadsToTerrain makes them, in the same undo step. Placing: each that fits; returns how many.
+    bool moveDoodads(const std::vector<int>& indices, int dx, int dy, bool checkTerrain, std::string* reason = nullptr, bool intoTerrain = false);
     bool deleteDoodads(const std::vector<int>& indices);
     // A door's or a trap's doodad: its overlay is a unit with an enabled and a disabled state (Set doodad state). The state
     // is its overlay's THG2 flag, and DD2 has it too. Returns how many changed; one undo step (none when 0).
@@ -1580,7 +1581,8 @@ private:
     void markPlacedTilesDirty(const std::vector<CornerValue>& corners);
     bool eachDoodadOverlap(const DoodadType& t, int tileX, int tileY, const std::vector<int>& without, const std::function<bool(int, int)>& at) const;
     void removeDoodads(const std::vector<int>& indices);  // DD2, overlay sprites, tiles back to TILE
-    bool moveDoodadsBy(const std::vector<int>& indices, const std::function<std::pair<int, int>(const Doodad&)>& delta, bool checkTerrain, std::string* reason);
+    bool moveDoodadsBy(const std::vector<int>& indices, const std::function<std::pair<int, int>(const Doodad&)>& delta, bool checkTerrain, std::string* reason,
+                       bool intoTerrain = false);
     std::vector<int> placeableUnitsIn(const Rect& area) const;
     void pruneUnits(const std::vector<int>& wasPlaceable);
     int removedByTerrain_ = 0;

@@ -1895,6 +1895,161 @@ void sdlEdgeDragCheck() {
                 ok(undone), ok(pressStill), ok(back));
 }
 
+// --check dragkeys: Shift and Ctrl pressed while units, sprites, doodads and locations of the map are dragged (OBJ-123): the
+// drag, the drop, the mark at the mouse and the key hints follow them; the press itself keeps its meaning.
+void sdlDragKeysCheck() {
+    if (!gRoot || !gState.ed || !gState.ed->isOpen()) return void(std::printf("dragkeys: no map open\n"));
+    MapView& map = gRoot->map;
+    Editor& ed = *gState.ed;
+    const int cx = map.width() / 2, cy = map.height() / 2;
+    const SDL_Keymod before = SDL_GetModState();
+    auto say = [](const char* what, bool b) { std::printf("dragkeys: %s %s\n", what, b ? "yes" : "(WRONG)"); };
+    auto keys = [](bool shift, bool ctrl) { SDL_SetModState(SDL_Keymod((shift ? SDL_KMOD_LSHIFT : 0) | (ctrl ? SDL_KMOD_LCTRL : 0))); };
+    auto mouse = [&](draw::MouseKind kind, int x, int y) {
+        draw::MouseEvent e;
+        e.kind = kind, e.pt = {x, y}, e.button = 0;
+        e.mods = (shellShiftDown() ? unsigned(draw::kShift) : 0u) | (shellCtrlDown() ? unsigned(draw::kCtrl) : 0u);
+        map.mouse(e);
+    };
+    // The view at 100% with the map point (x, y) in its middle; a drag from there by (dx, dy), with the keys pressed on the way.
+    auto start = [&](int x, int y, int dx, int dy) {
+        keys(false, false);
+        gState.zoom = 1, gState.camX = float(x - cx), gState.camY = float(y - cy);
+        mouse(draw::MouseKind::Down, cx, cy), mouse(draw::MouseKind::Move, cx + dx, cy + dy);
+    };
+    auto drop = [&](int dx, int dy) { mouse(draw::MouseKind::Up, cx + dx, cy + dy), keys(false, false); };
+    auto mark = [&](bool shift, bool ctrl) { return keys(shift, ctrl), mapModMark(gState, gState.mouseX, gState.mouseY, gHost->modifiers()); };
+    auto hints = [&](const std::vector<std::pair<std::wstring, std::wstring>>& want) {  // (the hints are these: the key, what it does)
+        const std::vector<KeyHint> now = mapKeyHints(gState);
+        return std::equal(now.begin(), now.end(), want.begin(), want.end(), [](const KeyHint& h, const auto& w) { return h.keys == w.first && h.what == w.second; });
+    };
+    const int mx = ed.width() * 16 + 16, my = ed.height() * 16 + 16;  // (the map's middle, in a tile's middle)
+    gState.dragObjects = true, gState.dragSnapBack = true, gState.correction = false, gState.allowIllegalUnits = false, gState.allowStacking = false;
+    ed.setAllowIllegalUnits(false), ed.setAllowStacking(false);
+
+    // Units: two Marines apart; one is dragged onto the other one.
+    setMode(Mode::Units), gState.palette = -1;
+    gState.snapUnits = false;
+    const PlaceResult a = ed.placeUnit(0, 0, mx, my), b = ed.placeUnit(0, 0, mx + 64, my + 32);
+    if (!a.placed || !b.placed) return void(std::printf("dragkeys: no place for two units (WRONG)\n"));
+    const size_t ia = ed.units().size() - 2;
+    const int ux = a.unit.x, uy = a.unit.y, tox = int(b.unit.x) - ux, toy = int(b.unit.y) - uy;
+    auto at = [&](int x, int y) { return int(ed.units()[ia].x) == x && int(ed.units()[ia].y) == y; };
+    ed.clearSelection();
+    start(ux, uy, tox, toy), drop(tox, toy);
+    say("units: with no key a unit does not go onto another one", !at(ux + tox, uy + toy));
+    if (!at(ux, uy)) ed.undo();
+    start(ux, uy, tox, toy);
+    say("units: the hints of a drag are its keys", hints({{L"Shift", L"Place anywhere"}, {L"Ctrl", L"Snap to grid"}}));
+    say("units: the marks of Shift, Ctrl and no key", mark(true, false) == UiIcon::Unlock && mark(false, true) == UiIcon::Grid && mark(false, false) == kNoModMark);
+    keys(true, false), drop(tox, toy);
+    say("units: Shift pressed in the drag puts it there", at(ux + tox, uy + toy));
+    ed.undo();
+    say("units: one undo step takes it back", at(ux, uy) && !ed.allowIllegalUnits());
+    start(ux, uy, tox, toy), keys(true, false), mouse(draw::MouseKind::Move, cx + tox, cy + toy), drop(0, 0);  // (back to its place)
+    start(ux, uy, tox, toy), keys(true, false), mouse(draw::MouseKind::Move, cx + tox, cy + toy), keys(false, false), drop(tox, toy);
+    say("units: Shift let go before the drop does not count", !at(ux + tox, uy + toy));
+    if (!at(ux, uy)) ed.undo();
+    gState.snapUnits = true;
+    const int gw = gDock.gridW, gh = gDock.gridH;
+    auto offGrid = [&](int x, int y) { return snapGridX(float(x), true) != float(x) || snapGridY(float(y), true) != float(y); };
+    const int fx = -37, fy = offGrid(ux - 37, uy - 21) ? -21 : -22;
+    start(ux, uy, fx, fy), keys(true, true), drop(fx, fy);
+    say("units: Ctrl and Shift do not snap, with the snap on", at(ux + fx, uy + fy));
+    ed.undo();
+    start(ux, uy, fx, fy), keys(true, false), drop(fx, fy);
+    say("units: Shift alone snaps, with the snap on", !offGrid(ed.units()[ia].x, ed.units()[ia].y) && !at(ux, uy));
+    ed.undo();
+    gState.snapUnits = false;
+    // A press with a key held changes the selection, as before.
+    ed.clearSelection(), ed.select(int(ia), false);
+    keys(false, true), mouse(draw::MouseKind::Down, cx, cy), mouse(draw::MouseKind::Move, cx + 40, cy), drop(40, 0);
+    say("units: a press with Ctrl takes the unit out of the selection and does not move it", !ed.isSelected(int(ia)) && at(ux, uy));
+
+    // A sprite, with the snap on.
+    setMode(Mode::Sprites), gState.palette = -1;
+    gState.snapSprites = true;
+    const size_t is = ed.sprites().size();
+    if (ed.placeSprite(0, mx, my, 0, 0)) {  // (a Marine's sprite)
+        start(mx, my, 37, 21);
+        say("sprites: the hint and the mark", hints({{L"Ctrl", L"Do not snap"}}) && mark(false, true) == UiIcon::Grid && mark(true, false) == kNoModMark);
+        keys(false, true), drop(37, 21);
+        say("sprites: Ctrl does not snap", int(ed.sprites()[is].x) == mx + 37 && int(ed.sprites()[is].y) == my + 21);
+        ed.undo();
+        start(mx, my, 37, 21), drop(37, 21);
+        say("sprites: with no key it snaps", !offGrid(ed.sprites()[is].x, ed.sprites()[is].y));
+    } else say("sprites: a sprite was placed", false);
+
+    // A location, with the snap on.
+    setMode(Mode::Locations);
+    gState.snapLocations = true, gState.pastingItems = false;
+    const int lx = int(snapGridX(float(mx), true)), ly = int(snapGridY(float(my), true));
+    const int loc = ed.createLocation({lx, ly, lx + 2 * gw + 64, ly + 2 * gh + 64}, false);
+    if (loc >= 0) {
+        ed.selectLocation(loc);
+        auto left = [&] { return ed.locationRect(loc).left - lx; };
+        start(lx + 20, ly + 20, 37, 21);
+        say("locations: the hint and the mark", hints({{L"Ctrl", L"Do not snap"}}) && mark(false, true) == UiIcon::Grid && mark(true, false) == kNoModMark);
+        keys(false, true), drop(37, 21);
+        say("locations: Ctrl does not snap", left() == 37 && ed.locationRect(loc).top - ly == 21);
+        ed.undo();
+        ed.selectLocation(loc);
+        start(lx + 20, ly + 20, 37, 21), drop(37, 21);
+        say("locations: with no key it snaps", !offGrid(ed.locationRect(loc).left, ed.locationRect(loc).top));
+        ed.undo();
+        gState.snapLocations = false, ed.selectLocation(loc);
+        start(lx + 20, ly + 20, 37, 21), keys(false, true), drop(37, 21);
+        say("locations: Ctrl snaps, with the snap off", left() != 37 && !offGrid(ed.locationRect(loc).left, ed.locationRect(loc).top));
+    } else say("locations: a location was made", false);
+
+    // A doodad on terrain that it does not fit.
+    setMode(Mode::Doodads), gState.palette = -1;
+    gState.doodadCheck = true, gState.doodadNearest = false, gState.doodadsToTerrain = false;
+    ed.setDoodadsToTerrain(false);
+    for (const DoodadType& t : ed.doodadTypes().all()) {
+        if (t.width < 2 || t.height < 2 || !ed.doodadPutsTile(t, 0, 1)) continue;
+        int tx, ty;
+        ed.doodadOrigin(t, mx + 96, my, tx, ty);
+        const std::vector<uint8_t> there = ed.doodadCellsFit(t, tx, ty, true);
+        if (std::find(there.begin(), there.end(), uint8_t(0)) == there.end() || !ed.placeDoodad(t.id, mx, my, false)) continue;
+        const size_t n = ed.doodads().size();
+        const Doodad d = ed.doodads().back();
+        const int px = (doodadTileOrigin(d, t.width, t.height).first) * 32 + 16, py = (doodadTileOrigin(d, t.width, t.height).second + 1) * 32 + 16;
+        gState.selDoodads.clear();
+        auto x = [&] { return ed.doodads().size() == n ? int(ed.doodads().back().x) - int(d.x) : -1; };
+        start(px, py, 96, 0);
+        if (gState.drag != Drag::MoveDoodad) {  // (another doodad was there)
+            drop(0, 0), ed.undo();
+            continue;
+        }
+        say("doodads: the hints", hints({{L"Shift", L"Place anywhere"}, {L"Ctrl", L"Convert to terrain"}}));
+        say("doodads: the marks", mark(true, false) == UiIcon::Unlock && mark(false, true) == UiIcon::Terrain);
+        keys(false, false), drop(96, 0);
+        say("doodads: with no key it stays", x() == 0);
+        start(px, py, 96, 0), keys(true, false), drop(96, 0);
+        say("doodads: Shift puts it anywhere", x() == 96);
+        ed.undo();
+        gState.selDoodads.clear();
+        const std::vector<uint16_t> tiles = ed.terrain().tiles;
+        const size_t steps = ed.undoSteps();
+        start(px, py, 96, 0), keys(true, true), drop(96, 0);
+        say("doodads: Shift and Ctrl make it terrain there, in one undo step",
+            ed.doodads().size() == n - 1 && ed.terrain().tiles != tiles && ed.undoSteps() == steps + 1 && gState.selDoodads.empty());
+        ed.undo();
+        say("doodads: Undo brings it back", x() == 0 && ed.terrain().tiles == tiles);
+        gState.doodadsToTerrain = true, gState.selDoodads.clear();
+        start(px, py, 96, 0);
+        const bool none = hints({{L"Shift", L"Place anywhere"}}) && mark(false, true) == kNoModMark;
+        keys(true, true), drop(96, 0);
+        say("doodads: with Auto convert to terrain on, a moved one stays a doodad", none && x() == 96);
+        gState.doodadsToTerrain = false;
+        SDL_SetModState(before);
+        return void(std::printf("dragkeys: done\n"));
+    }
+    SDL_SetModState(before);
+    std::printf("dragkeys: no doodad for the check (WRONG)\n");
+}
+
 // --palview in a snapshot: the View menu's items (list, icons, sprites, normal, large, xlarge; the orders: category, name,
 // name-down, number, number-down, tier) on the palette of the mode.
 void sdlPaletteViewShot(const std::string& spec) {

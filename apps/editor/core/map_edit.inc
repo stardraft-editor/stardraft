@@ -89,10 +89,10 @@ float snapGridX(float v, bool on) { return on ? snapRound(v, gDock.gridW, gDock.
 float snapGridY(float v, bool on) { return on ? snapRound(v, gDock.gridH, gDock.gridY) : v; }
 
 // A location's edge (Options > Locations > Snap to the grid): the nearest line from the map's edge to its other edge. A
-// grid larger than the map has no lines to use. A new or pasted location: Ctrl does the opposite (placeLocationsSnap).
+// grid larger than the map has no lines to use. A new, pasted or moved location: Ctrl does the opposite (placeLocationsSnap).
 bool locationSnaps() {
     const AppState& app = appState();
-    return app.drag == Drag::LocCreate || app.pastingItems ? placeLocationsSnap(app) : app.snapLocations;
+    return app.drag == Drag::LocCreate || app.drag == Drag::LocMove || app.pastingItems ? placeLocationsSnap(app) : app.snapLocations;
 }
 int locationEdge(float v, int g, int o, int size) {
     if (!locationSnaps() || g >= size) return int(v);
@@ -121,7 +121,7 @@ Rect previewLocationRect(float wx, float wy) {
         locationSideAtLeastACell(r.top, r.bottom, appState().dragWY, wy, gDock.gridH, appState().ed->height() * 32);
     } else if (appState().drag == Drag::LocMove) {
         // (a line where the whole location stays on the map)
-        auto place = [](int to, int len, int g, int size) { return appState().snapLocations && g < size && to + len > size ? to - (to + len - size + g - 1) / g * g : to; };
+        auto place = [](int to, int len, int g, int size) { return locationSnaps() && g < size && to + len > size ? to - (to + len - size + g - 1) / g * g : to; };
         int mx = place(snx(r.left + dx), r.right - r.left, gDock.gridW, appState().ed->width() * 32) - r.left,
             my = place(sny(r.top + dy), r.bottom - r.top, gDock.gridH, appState().ed->height() * 32) - r.top;
         r = {r.left + mx, r.top + my, r.right + mx, r.bottom + my};
@@ -136,7 +136,7 @@ Rect previewLocationRect(float wx, float wy) {
 }
 
 // Unit snap (Options > Units > Snap units to the grid): the grid of View > Grid. Placement with the unit's origin on the grid
-// lines (Ctrl held: the opposite of the option); a drag puts the first selected unit on the lines, and the others keep their places around it.
+// lines (Ctrl held: the opposite of the option, in a drag too); a drag puts the first selected unit on the lines, and the others keep their places around it.
 // Buildings snap to tile edges (snapToGrid) while Options > Units > Snap buildings to tile edges is on (the default, as in
 // StarEdit); with it off they go where they are placed, as other units (setBuildingSnap: core/views_tabs.inc, the command).
 void snapUnitPoint(float& x, float& y, bool on) {
@@ -172,7 +172,7 @@ void snapPastePoint(float& x, float& y) {
 
 // Options > Sprites > Snap to the grid: where a sprite goes for a point on the map, and how far a drag of the selected
 // sprites goes (the first one ends on the lines, the others keep their places around it). Ctrl held while a sprite is
-// placed: the opposite of the option.
+// placed or dragged: the opposite of the option.
 int spriteSnapX(float x, bool on) { return on ? snapOnMap(x, gDock.gridW, gDock.gridX, appState().ed->width() * 32) : int(x); }
 int spriteSnapY(float y, bool on) { return on ? snapOnMap(y, gDock.gridH, gDock.gridY, appState().ed->height() * 32) : int(y); }
 int spriteSnapX(float x) { return spriteSnapX(x, placeSpritesSnap(appState())); }
@@ -180,7 +180,7 @@ int spriteSnapY(float y) { return spriteSnapY(y, placeSpritesSnap(appState())); 
 void spriteDragDelta(float wx, float wy, int& dx, int& dy) {
     const AppState& app = appState();
     float fx = wx - app.dragWX, fy = wy - app.dragWY;
-    if (app.snapSprites && !app.selSprites.empty() && size_t(app.selSprites.front()) < app.ed->sprites().size()) {
+    if (placeSpritesSnap(app) && !app.selSprites.empty() && size_t(app.selSprites.front()) < app.ed->sprites().size()) {
         const MapSprite& sp = app.ed->sprites()[size_t(app.selSprites.front())];
         fx = float(spriteSnapX(sp.x + fx, true) - sp.x), fy = float(spriteSnapY(sp.y + fy, true) - sp.y);
     }
@@ -248,10 +248,10 @@ bool selectionFitsAt(float dx, float dy) {
 }
 
 // Offset of a unit drag with the cursor at (wx, wy). With "snap back" on, a spot where the units do
-// not fit holds them at the last spot along the drag where they did.
+// not fit holds them at the last spot along the drag where they did (not while Shift puts them anywhere).
 void dragMoveDelta(float wx, float wy, float& dx, float& dy) {
     dx = wx - appState().dragWX, dy = wy - appState().dragWY;
-    if (appState().snapUnits) {  // (the first unit that has no snap of its own: a building on the tile grid has one)
+    if (placeUnitsSnap(appState())) {  // (the first unit that has no snap of its own: a building on the tile grid has one)
         const Editor& ed = *appState().ed;
         const Unit* first = nullptr;
         for (int i : ed.selection()) {
@@ -263,7 +263,7 @@ void dragMoveDelta(float wx, float wy, float& dx, float& dy) {
         }
         if (first) dx = snapGridX(first->x + dx, true) - first->x, dy = snapGridY(first->y + dy, true) - first->y;
     }
-    if (!appState().dragSnapBack || appState().allowIllegalUnits) return;
+    if (!appState().dragSnapBack || placeUnitsAnywhere(appState())) return;
     if (selectionFitsAt(dx, dy)) appState().lastValidDX = dx, appState().lastValidDY = dy;
     else dx = appState().lastValidDX, dy = appState().lastValidDY;
 }
@@ -511,11 +511,15 @@ std::wstring unitLimitText(const Editor& ed) {
 }
 
 // Moves the selected doodads by (dx, dy) by the same rule: with Move to the nearest place where it fits, a move that does
-// not fit goes to the nearest offset (in whole tiles) where all of them fit.
+// not fit goes to the nearest offset (in whole tiles) where all of them fit. A drag: the keys held count (the arrow keys
+// have their own Shift).
 bool moveSelectedDoodads(int dx, int dy, std::string& why) {
-    Editor& ed = *appState().ed;
-    if (ed.moveDoodads(appState().selDoodads, dx, dy, appState().doodadCheck, &why)) return true;
-    if (!appState().doodadNearest) return false;
+    const AppState& app = appState();
+    Editor& ed = *app.ed;
+    const bool drag = movesOnMap(app), check = drag ? placeDoodadsCheck(app) : app.doodadCheck, nearest = drag ? placeDoodadsNearest(app) : app.doodadNearest;
+    const bool intoTerrain = drag && moveDoodadsToTerrain(app);
+    if (ed.moveDoodads(app.selDoodads, dx, dy, check, &why, intoTerrain)) return true;
+    if (!nearest) return false;
     std::vector<std::pair<int, int>> offsets;  // nearest first
     for (int oy = -4; oy <= 4; ++oy)
         for (int ox = -4; ox <= 4; ++ox)
@@ -524,7 +528,7 @@ bool moveSelectedDoodads(int dx, int dy, std::string& why) {
                      [](const auto& a, const auto& b) { return a.first * a.first + a.second * a.second < b.first * b.first + b.second * b.second; });
     std::string ignored;
     for (auto [ox, oy] : offsets)
-        if (ed.moveDoodads(appState().selDoodads, dx + ox * 32, dy + oy * 32, appState().doodadCheck, &ignored)) return true;
+        if (ed.moveDoodads(app.selDoodads, dx + ox * 32, dy + oy * 32, check, &ignored, intoTerrain)) return true;
     return false;
 }
 

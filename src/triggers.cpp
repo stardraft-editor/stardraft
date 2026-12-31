@@ -144,17 +144,17 @@ std::map<std::string, TriggerType> makeTypes() {
          {"line7", "on line 8"}, {"line8", "on line 9"}, {"line9", "on line 10"}, {"line10", "on line 11"}},
         "One of the 11 message lines. Line 1 is at the top.");
     // Show text with an effect (trigger_text_fx.h has the names).
-    add("TextFxIn", "how it comes", TriggerPicker::Choice,
-        {{"fade", "fade in"}, {"sweep", "fade in from the left"}, {"type", "type letter by letter"}, {"now", "appear at once"}});
+    add("TextFxIn", "start effect", TriggerPicker::Choice,
+        {{"fade", "fade in"}, {"sweep", "fade in from the left"}, {"type", "type letter by letter"}, {"now", "appear immediately"}});
     add("TextFxHold", "while it shows", TriggerPicker::Choice, {{"still", "stay"}, {"shine", "shine"}, {"pulse", "pulse"}},
-        "Shine: a light runs over the letters. Pulse: the color gets darker and brighter.");
-    add("TextFxGo", "how it goes", TriggerPicker::Choice,
-        {{"fade", "fade out"}, {"sweep", "fade out from the right"}, {"type", "delete letter by letter"}, {"now", "disappear at once"}});
-    add("TextFxOut", "how it goes", TriggerPicker::Choice,
-        {{"fade", "fade out"}, {"sweep", "fade out from the right"}, {"type", "delete letter by letter"}, {"now", "disappear at once"}, {"stays", "stay on the screen"}});
+        "Shine moves a light over the letters. Pulse makes the color darker and brighter.");
+    add("TextFxGo", "end effect", TriggerPicker::Choice,
+        {{"fade", "fade out"}, {"sweep", "fade out from the right"}, {"type", "delete letter by letter"}, {"now", "disappear immediately"}});
+    add("TextFxOut", "end effect", TriggerPicker::Choice,
+        {{"fade", "fade out"}, {"sweep", "fade out from the right"}, {"type", "delete letter by letter"}, {"now", "disappear immediately"}, {"stays", "stay on the screen"}});
     add("TextFxColors", "colors", TriggerPicker::Choice,
         {{"gray", "gray"}, {"white", "white"}, {"fire", "fire"}, {"ice", "ice"}, {"green", "green"}, {"purple", "purple"}},
-        "The colors of the letters that come or go, and of shine and pulse.");
+        "The colors of the letters in the start effect, the end effect, shine and pulse.");
     add("DisplayTo", "who sees it", TriggerPicker::Choice,
         {{"all", "all players"}, {"current", "the current player"}, {"P1", "Player 1"}, {"P2", "Player 2"}, {"P3", "Player 3"}, {"P4", "Player 4"},
          {"P5", "Player 5"}, {"P6", "Player 6"}, {"P7", "Player 7"}, {"P8", "Player 8"}});
@@ -170,7 +170,7 @@ std::map<std::string, TriggerType> makeTypes() {
     for (const char* n : kAIScripts) ai.push_back({n, n});
     add("AIScript", "AI script", TriggerPicker::Choice, ai, "A built-in computer AI.");
     add("Number", "number", TriggerPicker::Number, {}, "A whole number, or an expression: variables, + - * / %, array[index].");
-    add("Count", "how many (0 = all)", TriggerPicker::Number, {}, "How many units; 0 means all of them.");
+    add("Count", "how many (0 = all)", TriggerPicker::Number, {}, "How many units. 0 means all of them.");
     add("Percent", "percent (0-100)", TriggerPicker::Number);
     add("Seconds", "seconds", TriggerPicker::Number, {}, "Game seconds.");
     add("Milliseconds", "milliseconds", TriggerPicker::Number);
@@ -181,14 +181,14 @@ std::map<std::string, TriggerType> makeTypes() {
     add("MusicTrack", "music track", TriggerPicker::MusicTrack, {}, "A music track of the project (Assets > Music).");
     add("DotImage", "dot image", TriggerPicker::DotImage, {}, "A dot image of the project (Assets > Dot images).");
     add("Picture", "picture", TriggerPicker::Picture, {}, "A picture of the project (Assets > Pictures).");
-    add("PicturePlay", "how it plays", TriggerPicker::Choice, {{"1", "again and again"}, {"2", "one time, then it stays"}, {"3", "one time, then it goes"}},
+    add("PicturePlay", "how it plays", TriggerPicker::Choice, {{"1", "in a loop"}, {"2", "once, then stay"}, {"3", "once, then hide"}},
         "How an animation plays. A picture that does not move always stays.");
     add("Switch", "switch", TriggerPicker::Switch, {}, "One of the 256 switches.");
     add("Location", "location", TriggerPicker::Location, {}, "One of the map's locations.");
     add("UnitType", "unit type", TriggerPicker::UnitType, {}, "A kind of unit (Terran Marine), not one unit.");
     add("UnitFilter", "unit type or group", TriggerPicker::UnitFilter, {}, "A kind of unit, or Any unit / Men / Buildings / Factories.");
     add("UnitRef", "one unit", TriggerPicker::UnitRef, {},
-        "One unit in the game: \"the unit\" inside For each unit, a unit variable, or a unit picked on the map.");
+        "One unit in the game: \"the unit\" inside For each unit, a unit variable, or a unit selected on the map.");
     add("Flag", "flag", TriggerPicker::Variable, {}, "A flag variable.");
     add("FlagTarget", "flag", TriggerPicker::Variable, {}, "A flag variable to change.");
     add("NumberTarget", "number variable", TriggerPicker::Variable, {},
@@ -204,7 +204,7 @@ std::map<std::string, TriggerType> makeTypes() {
     add("TimerTarget", "timer", TriggerPicker::Variable, {}, "A timer (a variable in Definitions).");
     add("MenuTarget", "text menu", TriggerPicker::Variable, {}, "A text menu (made in Definitions).");
     add("CardTarget", "command card", TriggerPicker::Variable, {}, "A command card (made in Definitions).");
-    add("CardOff", "when it cannot be clicked", TriggerPicker::Choice, {{"gray", "gray"}, {"hide", "hidden"}});
+    add("CardOff", "disabled", TriggerPicker::Choice, {{"gray", "gray"}, {"hide", "hidden"}});
     std::vector<TriggerChoice> cardKeys{{"", "none"}, {"esc", "Esc"}};
     for (char k = 'a'; k <= 'z'; ++k) cardKeys.push_back({std::string(1, k), std::string(1, char(k - 32))});
     add("CardKey", "hotkey", TriggerPicker::Choice, cardKeys);

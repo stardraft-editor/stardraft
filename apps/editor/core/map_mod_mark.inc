@@ -63,10 +63,12 @@ bool modeHasSelection(const AppState& app) {
 }
 
 // What Shift and Ctrl do to what is placed (core/app_state.inc: placeUnitsAnywhere and the others): Unlock places it
-// anywhere, Grid is the opposite of its snap, Terrain or Doodads what a doodad becomes. With both keys, Shift's.
+// anywhere, Grid is the opposite of its snap, Terrain or Doodads what a doodad becomes. With both keys, Shift's. The same
+// for what a drag moves on the map (movesOnMap).
 UiIcon placeModMark(const AppState& app, bool shift, bool ctrl) {
     const bool erase = objectEraseOn() && !app.pasting && !app.pastingItems;
-    if (erase || !(app.palette >= 0 || app.pasting || app.pastingItems)) return kNoModMark;
+    const bool moves = movesOnMap(app);
+    if (erase || !(app.palette >= 0 || app.pasting || app.pastingItems || moves)) return kNoModMark;
     const int tool = currentTool(app);
     switch (app.mode) {
     case Mode::Units:
@@ -75,9 +77,10 @@ UiIcon placeModMark(const AppState& app, bool shift, bool ctrl) {
         return ctrl && (tool == UPlace || app.pasting) ? UiIcon::Grid : kNoModMark;
     case Mode::Doodads:
         if (shift && app.doodadCheck) return UiIcon::Unlock;
-        return !ctrl ? kNoModMark : app.doodadsToTerrain ? UiIcon::Doodads : UiIcon::Terrain;
+        if (!ctrl || (moves && !moveDoodadsToTerrain(app))) return kNoModMark;
+        return app.doodadsToTerrain ? UiIcon::Doodads : UiIcon::Terrain;
     case Mode::Sprites: return ctrl ? UiIcon::Grid : kNoModMark;
-    case Mode::Locations: return ctrl && app.pastingItems ? UiIcon::Grid : kNoModMark;
+    case Mode::Locations: return ctrl && (app.pastingItems || moves) ? UiIcon::Grid : kNoModMark;
     default: return kNoModMark;
     }
 }
@@ -89,6 +92,10 @@ UiIcon dragModMark(AppState& app, float wx, float wy, bool shift, bool ctrl) {
         if (!app.hasTerrainSel) return kNoModMark;  // (nothing to add to or take from)
         return app.terrainSelOp == 1 ? UiIcon::Add : app.terrainSelOp == 2 ? UiIcon::Remove : kNoModMark;
     case Drag::BoxSelect: return (shift || ctrl) && modeHasSelection(app) ? UiIcon::Add : kNoModMark;
+    case Drag::MoveUnits:
+    case Drag::MoveDoodad:
+    case Drag::MoveSprite:
+    case Drag::LocMove: return movesOnMap(app) ? placeModMark(app, shift, ctrl) : kNoModMark;
     case Drag::PlaceStroke:
     case Drag::PasteUnitsStroke:
     case Drag::Spray: return app.mode == Mode::Terrain ? kNoModMark : placeModMark(app, shift, ctrl);

@@ -123,7 +123,8 @@ struct AppState {
 
 // The keys held while something is placed (a click, a drag, a paste, a spray, a fill; the ghosts at the mouse show it).
 // Shift: units and doodads go anywhere, and units on other units (also a town hall near resources). Ctrl: the opposite of the Snap to the grid option of
-// units, sprites and locations, and of Auto convert to terrain of doodads. Both keys together do both.
+// units, sprites and locations, and of Auto convert to terrain of doodads. Both keys together do both. A drag of what is on
+// the map (movesOnMap) reads them too, live, once it is under way: at its press they change the selection.
 inline bool placeUnitsAnywhere(const AppState& app) { return app.allowIllegalUnits || shellShiftDown(); }
 inline bool placeResourceDistance(const AppState& app) { return app.resourceDistance && !shellShiftDown(); }  // (also with Allow illegal units)
 inline bool placeUnitsSnap(const AppState& app) { return app.snapUnits != shellCtrlDown(); }
@@ -132,6 +133,13 @@ inline bool placeLocationsSnap(const AppState& app) { return app.snapLocations !
 inline bool placeDoodadsCheck(const AppState& app) { return app.doodadCheck && !shellShiftDown(); }
 inline bool placeDoodadsNearest(const AppState& app) { return app.doodadNearest && !shellShiftDown(); }
 inline bool placeDoodadsToTerrain(const AppState& app) { return app.doodadsToTerrain != shellCtrlDown(); }
+
+// Units, doodads, sprites or locations of the map go along with the mouse now (a press that has not moved yet does not count).
+inline bool movesOnMap(const AppState& app) {
+    return app.dragMoved && (app.drag == Drag::MoveUnits || app.drag == Drag::MoveDoodad || app.drag == Drag::MoveSprite || app.drag == Drag::LocMove);
+}
+// A moved doodad stays a doodad, also with Auto convert to terrain on (that is for new ones); with it off, Ctrl converts it.
+inline bool moveDoodadsToTerrain(const AppState& app) { return !app.doodadsToTerrain && placeDoodadsToTerrain(app); }
 
 // The map's editor has these rules while one of these is there (one placement), then the options' again.
 struct PlaceKeys {

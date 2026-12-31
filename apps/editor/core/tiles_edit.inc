@@ -509,14 +509,22 @@ std::vector<std::pair<int, int>> tilesFootprint(int cx, int cy) {
 int gTilesStrokePlaced = 0;
 
 // The message after tiles went down: how many, and the doodads and units that went with them.
-void tilesPlacedMessage(int n, const wchar_t* verb) {
+// The end of a terrain paste's message when the symmetry pasted copies too: a copy can be out of the view, and then the
+// paste looks like a fault (Discord feedback #513).
+std::wstring pastedCopiesNote() {
+    const std::wstring key = keymapMenuText(ID_MIRROR_KEY);
+    return L" " + std::wstring(tr(L"Symmetry is on, so its copies were pasted too.")) + (key.empty() ? L"" : L" " + std::wstring(tr(L"To turn it off: ")) + key + L".");
+}
+bool gTilesPasteCopied = false;  // the paste stroke changed tiles at a copy of the symmetry
+void tilesPlacedMessage(int n, const wchar_t* verb, bool copies = false) {
     Editor& ed = *appState().ed;
     const int doodads = ed.takeDoodadsRemovedByTerrain(), units = ed.takeUnitsRemovedByTerrain();
     std::wstring m = std::wstring(verb) + (n == 1 ? tr(L" 1 tile") : L" " + std::to_wstring(n) + tr(L" tiles"));
     if (!n) m = !(gTiles->solid ? ed.terrainMask() : ed.tileMask()).empty() ? L"Nothing changed: the mask keeps these tiles" : L"The tiles are the same already";
     if (doodads) m += tr(L". Removed ") + std::to_wstring(doodads) + (doodads == 1 ? tr(L" doodad under them") : tr(L" doodads under them"));
     if (units) m += tr(L". Removed ") + std::to_wstring(units) + (units == 1 ? tr(L" unit that cannot stand there") : tr(L" units that cannot stand there"));
-    if (doodads || units) m += L".";
+    if (doodads || units || (n && copies)) m += L".";
+    if (n && copies) m += pastedCopiesNote();
     setMessage(m);
 }
 
@@ -1035,6 +1043,7 @@ bool tilesMouseDown(float wx, float wy, unsigned mods) {
             // A drag pastes it again along the way, each copy next to the last (on a grid of its size from the first),
             // all in one undo step (GitHub #237).
             ed.beginStroke();
+            gTilesPasteCopied = false;
             gTilesStrokePlaced = tilesPasteWithCopies(ed, tx, ty, false);  // (and the symmetry's copies)
             gTilesPasteDrag = true, gTilesPasteX = tx, gTilesPasteY = ty;
             gTiles->lastX = tx, gTiles->lastY = ty;
@@ -1114,7 +1123,9 @@ int tilesPasteWithCopies(Editor& ed, int tx, int ty, bool noNull) {
     for (int y = 0; y < h; ++y)
         for (int x = 0; x < w; ++x)
             if (const uint16_t v = clip[size_t(y) * size_t(w) + size_t(x)]; v != 0xFFFF && (!noNull || !tileIsNull(v))) cells.push_back({tx + x, ty + y, v});
-    return ed.placeTileValues(tilesMirrored(cells));
+    const std::vector<Editor::TileAt> all = tilesMirrored(cells);
+    gTilesPasteCopied |= all.size() > cells.size();
+    return ed.placeTileValues(all);
 }
 
 // Alt+click on a tile or a custom terrain (and the row's right-click item): its tiles go into the tile mask, or out of it
@@ -1219,7 +1230,7 @@ void tilesMouseMove(float wx, float wy) {
 void tilesMouseUp(float, float) {
     if (!appState().ed) return;
     appState().ed->endStroke();
-    tilesPlacedMessage(gTilesStrokePlaced, gTilesPasteDrag ? L"Pasted" : gTilesErasing ? L"Made Dirt of" : gTilesJumbling ? L"Jumbled" : L"Placed");
+    tilesPlacedMessage(gTilesStrokePlaced, gTilesPasteDrag ? L"Pasted" : gTilesErasing ? L"Made Dirt of" : gTilesJumbling ? L"Jumbled" : L"Placed", gTilesPasteDrag && gTilesPasteCopied);
     if (!gTilesPasteDrag && !gTilesErasing && !gTilesJumbling && currentTool() == TBrush) stampsNextPick();
     gTilesPasteDrag = gTilesErasing = gTilesJumbling = false;
 }

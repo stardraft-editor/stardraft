@@ -18,7 +18,7 @@ public:
           background_(L"Keep background", false, [this](bool on) { edit_.background = on, edited(); }) {
         add_.setTip(L"PNG or GIF files. They go into the project (pictures\\).");
         rename_.setTip(L"Rename the picture (F2). The blocks that show it also use the new name.");
-        background_.setTip(L"Off: a background of one color is left out, and the terrain shows there");
+        background_.setTip(L"Off: a background of one color is transparent");
         background_.setPlainLabel(true);
         look_.movable = false;
         look_.setTabs({{L"HD and SD"}, {L"HD"}, {L"SD"}});
@@ -37,8 +37,8 @@ public:
             sliders_[k].onChange = [this, k](int v) { field(edit_, k) = v, edited(); };
             add(sliders_[k], {0, 0, 0, 0});
         }
-        sliders_[kBalance].setTip(L"Which of the two looks better, when one dot cannot fit both");
-        sliders_[kDots].setTip(L"More dots show more detail. The pictures, the effects and the units of the map share 2500.");
+        sliders_[kBalance].setTip(L"The graphics that look better when a dot cannot fit both");
+        sliders_[kDots].setTip(L"More dots show more detail and use more of the game's 2500 sprites");
         for (draw::View* v : std::initializer_list<draw::View*>{&add_, &rename_, &whole_, &reset_, &background_, &look_, &style_}) add(*v, {0, 0, 0, 0});
     }
 
@@ -325,7 +325,7 @@ int PicturesPane::paintSettings(draw::Canvas& c, draw::Rect side) {
     }
     y += scale(8);
     if (!edit_.pixels) {  // (square pixels are the same in HD and in SD)
-        c.text({x, y, x + w, y + rowH}, L"Best look in", kDim, draw::kMiddle);
+        c.text({x, y, x + w, y + rowH}, L"Best quality", kDim, draw::kMiddle);
         y += rowH;
         place(look_, {x, y, x + w, y + scale(stardraft::kit::kFieldH)});
         y += scale(stardraft::kit::kFieldH) + scale(4);
@@ -369,7 +369,7 @@ void PicturesPane::paint(draw::Canvas& c) {
         off({&rename_, &whole_, &reset_, &background_, &look_, &style_});
         for (auto& s : sliders_) hide(s);
         const int bw = add_.preferredWidth(c), cy = h / 2 - scale(30);
-        c.text({0, cy - scale(34), w, cy - scale(8)}, L"Drop a PNG or GIF here. The map shows it with the game's effects.", kDim, draw::kCenter | draw::kMiddle);
+        c.text({0, cy - scale(34), w, cy - scale(8)}, L"Drop PNG or GIF files here", kDim, draw::kCenter | draw::kMiddle);
         place(add_, {(w - bw) / 2, cy, (w + bw) / 2, cy + scale(28)});
         return;
     }
@@ -491,7 +491,7 @@ void PicturesPane::paint(draw::Canvas& c) {
         } else if (!error.empty()) {
             c.text(status, mediaText(L"Could not make the picture: %s", trMessage(error)), kBad, draw::kMiddle | draw::kEllipsis);
         } else if (total > room) {
-            c.text(status, ofRoom(L"The pictures have %d dots together. The map has room for %s."), kBad, draw::kMiddle | draw::kEllipsis);
+            c.text(status, ofRoom(L"The pictures need %d dots. The map has room for %s."), kBad, draw::kMiddle | draw::kEllipsis);
         } else if (!shown_.empty()) {
             c.text(status, ofRoom(L"%d of the map's %s dots"), kDim, draw::kMiddle | draw::kEllipsis);
         }

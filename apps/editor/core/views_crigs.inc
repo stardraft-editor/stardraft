@@ -203,7 +203,7 @@ inline bool crigEditValue(CtPageHost& h, const draw::View& from, draw::Point at,
         items[0].searchLabel = tr(L"Use value"), items[0].typedNumber = number;
         if (operand) {
             if (operand->canRemove) items.insert(items.begin() + 1, {tr(L"Remove"), L"", "\x01remove"});
-            if (!v.empty() && v.front() != '"') items.insert(items.begin() + 1, {L"( )   " + std::wstring(tr(L"add in parentheses")), L"", "\x01group"});
+            if (!v.empty() && v.front() != '"') items.insert(items.begin() + 1, {L"( )   " + std::wstring(tr(L"Add parentheses")), L"", "\x01group"});
         }
         items[0].fromSearch = [before, kind](const std::string& t) {
             const size_t a = t.find_first_not_of(" \t"), b = t.find_last_not_of(" \t");

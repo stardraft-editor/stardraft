@@ -1092,7 +1092,7 @@ static void effectTests(const fs::path& dir) {
         check(has8() && hasIssue(is, "The effects and pictures take 1300 of the game's 2500 sprites", TriggerIssue::Level::Warning), "pictures alone: the warnings for 8 players and for the sprites");
         check(!hasIssue(is, "EUD Turbo"), "a picture with EUD Turbo");
         is.clear(), s.generate(map, is, slow);
-        check(hasIssue(is, "Show picture needs EUD Turbo"), "a picture without EUD Turbo is an error");
+        check(hasIssue(is, "Show a picture needs EUD Turbo"), "a picture without EUD Turbo is an error");
     }
     {  // TRG-260: the problems
         const auto problems = [&](const TriggerSet& s, const TriggerMapInfo& map, bool turbo = true) {

@@ -279,13 +279,15 @@ A text that names a control uses the control's words. When you change a label, c
 - the snapshot cases and the tests that look for it (`tools/sdl_snapshots.py`, `tools/tests/`).
 
 `python -I tools/ui_text_lint.py` checks the texts that users see against the rules in `docs/dev/PRINCIPLES.md` ("Text"). It
-extracts the strings of `apps/editor/main_sdl.cpp`, the `.inc` files of the editor, the checker messages in
-`src/triggers.cpp`, `src/triggers_gen.h` and `src/triggers_gen.cpp`, and the block texts (in `src/data/trigger_blocks.inc`), and it reads `README.md` and
+extracts the strings of `apps/editor/main_sdl.cpp`, the `.inc` files of the editor, the checker messages and the
+values' names and choices in `src/triggers.cpp`, `src/triggers_gen.h` and `src/triggers_gen.cpp`, and the block texts (in `src/data/trigger_blocks.inc`), and it reads `README.md` and
 `docs/user/CHANGELOG.md`. It needs only Python, and GitHub runs it before the build. A new violation makes it exit with
 1. An accepted exception goes into `tools/ui_text_lint_baseline.txt`, one per line with its reason.
 
-- `--warnings` also shows the heuristic checks (passive voice, lists of three) and the texts that break a criterion
-  (a name over its budget, with an article or a clause; a semicolon; two colons). They do not change the exit code.
+- A name over its budget, with an article or a clause, a semicolon, two colons, and a text with no line in a translation
+  table are violations. The baseline has the texts from before 2026-12-31 that break these rules. Do not add a new text to
+  them: correct the text, or add its translations.
+- `--warnings` also shows the heuristic checks (passive voice, lists of three). They do not change the exit code.
 - `--dump <file>` writes all the extracted strings (file, line, surface, text) to a JSON file.
 
 The tool does not see the kit gallery, log lines and the theme code.

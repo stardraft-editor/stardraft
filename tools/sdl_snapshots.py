@@ -503,6 +503,8 @@ CASES += [("map-locations-paste", ["--mode", "locations", "--drag", "480,280-560
 CASES += [("map-midpan", ["--midpan"], "map")]
 # A drag at the edge of the map view scrolls the map (VIEW-132): --edgedrag writes to the .txt ("(WRONG)" when not).
 CASES += [("map-edge-drag", ["--edgedrag"], "map")]
+# Shift and Ctrl pressed while objects of the map are dragged (OBJ-123): --check dragkeys writes to the .txt.
+CASES += [("map-drag-keys", ["--check", "dragkeys"], "map")]
 # The menu bar (a system menu is not in a picture): --check menus writes its items and keys to the .txt (lines
 # "menubar: File > Save [cmd+S]"). On macOS it is the system's menu bar (the application menu, the program's menus,
 # the Window menu; Cmd keys), and the window has no menu bar of its own (the picture); elsewhere the window's.
@@ -1104,6 +1106,11 @@ CASES += [
                                 "--move", "542,502", "--key", "Ctrl+C", "--key", "Ctrl+V", "--click", "542,502"], "map"),
     ("map-tiles-paste-center-even", ["--rect", "--histbox", "mouse,1,0", "--key", "V", "--drag", "809,301-829,308", "--move", "820,306",
                                      "--move", "540,500", "--key", "Ctrl+C", "--key", "Ctrl+V", "--click", "540,500"], "map"),
+    # The same with a symmetry on: the status bar says that its copies were pasted too (TER-31).
+    ("map-tiles-paste-symmetry", ["--rect", "--key", "V", "--drag", "809,301-835,315", "--key", "Alt+1", "--key", "Ctrl+C", "--key", "Ctrl+V",
+                                  "--click", "542,502"], "map"),
+    ("map-terrain-paste-symmetry", ["--mode", "terrain", "--key", "V", "--drag", "520,640-600,700", "--key", "Alt+1", "--key", "Ctrl+C",
+                                    "--key", "Ctrl+V", "--click", "900,800"], "map"),
     ("map-rect-copy-stamp", ["--mode", "terrain", "--click", "246,427", "--wait", "300", "--key", "V", "--drag", "520,640-600,700",
                              "--key", "Ctrl+C", "--click", "900,800", "--move", "1000,850", "--wait", "200"], "map"),
     # Custom terrain (Terrain's Custom; the files in a new folder: --stamps, never the user's): the square shape, Select
@@ -4261,6 +4268,14 @@ def check_terrain_paste(output):
         ("Cut did not change the terrain", lambda s: s[10]["terrain"] != s[9]["terrain"]),
         ("Undo did not take the cut back", lambda s: s[11]["terrain"] == s[9]["terrain"]),
     ])
+
+
+def check_paste_symmetry(output):
+    """A paste of terrain with a symmetry on says that its copies were pasted too, and how to turn it off (TER-31)."""
+    line = next((l for l in output.splitlines() if l.startswith("click ")), "")
+    if "Pasted" not in line:
+        return f"the click did not paste: {line}"
+    return None if "Symmetry is on, so its copies were pasted too. To turn it off: Alt+0." in line else f"no word on the symmetry: {line}"
 
 
 def check_tiles_paste_center(output):
@@ -8485,6 +8500,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-units-list-pick": lambda o: None if "units=57" in o and re.findall(r"units=(\d+)", o)[-1] == "58"
           else "the picked unit was not deleted, or Ctrl+Z did not give it back (units 57, then 58 expected)",
           "map-view-fog": lambda o: None if "command view.fog: ran (yes)" in o and "Fog of war: " in o else "the fog did not show",
+          "map-tiles-paste-symmetry": check_paste_symmetry, "map-terrain-paste-symmetry": check_paste_symmetry,
           "map-tiles-paste-center": check_tiles_paste_center, "map-tiles-paste-center-even": check_tiles_paste_center,
           "map-overlay-solid": check_overlay_look(True), "map-overlay-invisible": check_overlay_look(False),
           "map-overlay-clear": check_overlay_look(True, one=True), "map-overlay-own-transparency": check_overlay_look(True, one=True),
@@ -9392,6 +9408,7 @@ def check_source_profiles(output):
 CHECKS["symmetry-source-profiles"]=check_source_profiles
 
 CHECKS.update({
+    "map-drag-keys": lambda o: None if "dragkeys: done" in o else "the check did not run to its end",
     "map-place-keys-units": lambda o: expect(o, 4, [
         ("a click placed a unit on another one", lambda s: s[1]["units"] == s[0]["units"] + 1 and s[2]["units"] == s[1]["units"]),
         ("Shift+click placed no unit on the other one", lambda s: s[3]["units"] == s[2]["units"] + 1)]),
