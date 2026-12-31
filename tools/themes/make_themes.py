@@ -185,6 +185,29 @@ def protoss():
     R.face=dict(metal=0,spec=.1,rim=C(3,5,10),line=C(30,150,172),glow=C(60,170,255),sel=C(70,228,240)); R.led=C(40,206,228); R.ledHi=C(214,248,255); R.steel=C(36,150,172); R.grain=lambda x,y: .10*per(en,x,y); R.r=5; R.edgeKind='glass'
     return R
 
+def creep(P,mean):                           # the start screen's ground: purple creep in lobes, with wet creases and pits
+    x,y=grid(P,P); n=P*SS; r=np.random.default_rng(71); W=lambda v:(v+P/2)%P-P/2
+    w1=noise(P,4.3,72,lo=3); w2=noise(P,4.3,73,lo=3); fine=blur(noise(P,2.7,74,lo=8),.8); big=blur(noise(P,3.,75,lo=1),2.); vein=noise(P,4.6,76,lo=11)
+    q=2; X=(x+11*w1)[::q,::q].astype(np.float32); Y=(y+7*w2)[::q,::q].astype(np.float32); d1=np.full(X.shape,1e9,np.float32); d2=d1.copy(); wh=np.zeros(X.shape,np.int32)
+    rows,cols=14,7; pts=[((j+.5*(i%2)+r.uniform(-.3,.3))*P/cols,(i+.5+r.uniform(-.3,.3))*P/rows) for i in range(rows) for j in range(cols)]
+    for k,(cx,cy) in enumerate(pts):
+        d=np.hypot(W(X-cx),W(Y-cy)*1.75); near=d<d1; d2=np.where(near,d1,np.minimum(d2,d)); wh=np.where(near,k,wh); d1=np.where(near,d,d1)
+    up=lambda a:a.repeat(q,0).repeat(q,1).astype(float)
+    cr=blur(up(d2-d1),.5); tint=blur(up(r.standard_normal(len(pts))[wh]),3.)
+    open_=sm(-1.3,.5,big+.5*noise(P,2.6,77,lo=3)); lobe=1-np.exp(-cr/13); vv=np.exp(-(vein/.06)**2)*sm(2,9,cr)      # some creases close up
+    h=4.4*lobe*(.4+.6*open_)+.13*fine+.8*big-1.3*np.exp(-(cr/1.5)**2)*open_-.22*vv
+    # pits: a sunken patch where the skin is only a net; the holes get smaller to its edge
+    pit=np.zeros_like(x); rim=np.zeros_like(x); sunk=np.zeros_like(x); net=per(worley(128,82,79),x,y)
+    for cx,cy,a,b,g in((122,150,40,19,.25),(377,332,33,22,-.4),(318,66,15,10,.2),(52,428,19,12,-.2)):
+        u=W(x-cx)+1.2*w1; v=W(y-cy)+1.2*w2; d=np.hypot((u*np.cos(g)+v*np.sin(g))/a,(-u*np.sin(g)+v*np.cos(g))/b); k=net-1.8-9*d**3
+        pit=np.maximum(pit,sm(0,1.6,k)); rim=np.maximum(rim,bump(k,-.9,1.1)*sm(1.25,.8,d)); sunk=np.maximum(sunk,sm(1.5,.5,d))
+    h=blur(h*(1-.6*sunk)+1.1*rim*(1-pit)-5*pit,.3)
+    a=np.broadcast_to(C(88,70,90),(*x.shape,3))*(1+.035*fine+.09*big+.07*tint)[...,None]; edge=np.exp(-cr/9)
+    a=mix(a,C(118,82,64),edge*sm(-.2,1.5,tint+.7*w1)*.7); a=mix(a,C(92,82,54),edge*sm(.3,1.6,-tint+.6*w2)*.5); a=mix(a,C(34,25,35),np.exp(-(cr/1.9)**2)*open_*.8); a=mix(a,C(58,44,60),vv*.5); a=mix(a,C(84,60,62),sunk*.6)
+    glint=np.exp(-((cr-2.6)/1.6)**2)*sm(-.2,1.2,fine+.6*w1)*(.25+.75*open_)
+    c=shade(h,a,metal=.05,spec=(.10+1.1*glint+.6*rim)*(1-pit),p=36,ao=.6,k=.5,wrap=True,sc=C(206,196,214)); c=c*.8+c.mean((0,1))*.2; c=mix(c,C(6,3,8),pit*.95)      # (muted: text lies on it)
+    return level(c,mean)
+
 def zerg():
     R=Race(); hi=C(214,142,108); midc=C(140,78,52); lo=C(58,22,12); navy=C(40,42,56)
     R.tok=dict(COMMON,bg=(20,13,12),panel=(32,19,16),ctl=(56,46,46),ctlHot=(78,62,58),ctlDown=(8,5,10),field=(6,4,9),text=(240,236,232),dim=(196,176,166),border=(94,58,46),borderHot=(190,122,92),borderStrong=(168,106,80),
@@ -198,6 +221,7 @@ def zerg():
     def pl(c,s):
         a=C(*c)[None,None]*(1+s*(.13*f1+.18*bl+.03*g_))[...,None]+C(22,-1,-6)*(sm(.2,1.8,-bl)*.5*s)[...,None]; t=tone(shade(hh*s*.7,a,metal=.1,spec=.24,p=44,ao=.6,k=.8,wrap=True,sc=C(255,190,150)),C(60,24,14),C(150,86,60),10,70); return level(speck(level(t,c),54,.05,x,y),c)
     R.panel=pl(R.tok['panel'],.62); R.rail=pl(R.tok['rail'],.9); R.menu=pl(R.tok['rail'],1.15); R.bg=pl(R.tok['bg'],.42); R.ground=pl((12,7,7),1.1)
+    R.start=creep(512,(36,28,37))
     en=noise(192,2.2,55,lo=1); eg=noise(96,1.2,56,lo=3); crack=worley(192,46,57)
     def flesh(hh,t,x,y,G,rib): 
         a=mix(np.broadcast_to(lo,(*x.shape,3)),midc,sm(.0,.55,t)); a=mix(a,hi,sm(.45,1.,t)); a=a*(1+.10*G)[...,None]; a=mix(a,C(150,34,16),sm(.8,2.2,per(en,x,y))*.5); return a
@@ -288,6 +312,7 @@ def build(name,race,quiet,dst):
     R=race(); tok=R.tok; L=['density 2']+['token %s %d %d %d'%(a,*c) for a,c in tok.items()]; items=[]
     P=lambda role,im,m,outset=0,stretch=2: items.append(('patch',role,out(*im),m,outset,stretch))
     for r in('panel','bg','rail','ground'): items.append(('tile',r,out(getattr(R,r),1.),(0,)*4,0,0))
+    if hasattr(R,'start'): items.append(('tile','start',out(R.start,1.),(0,)*4,0,0))
     items.append(('tile','menuBar',out(getattr(R,'menu',R.rail),1.),(0,)*4,0,0))
     m=(10,)*4
     P('ctl',raised(R,'ctl'),m); P('hot',raised(R,'ctl'),m); P('ctlHot',raised(R,'ctlHot',hot=True),m); P('sel',raised(R,'sel',sel=True),m); P('selHot',raised(R,'selHot',sel=True,hot=True),m)
