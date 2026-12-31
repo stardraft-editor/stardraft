@@ -85,6 +85,7 @@ TriggerCall blockFromJson(const Json& j) {
     if (const Json* lists = j.get("lists")) {
         for (size_t l = 0; l < lists->items.size() && l < d->lists.size(); ++l) {
             if (c.lists.size() <= l) c.lists.resize(d->lists.size());
+            c.lists[l].clear();  // (the given blocks take the place of the ones a new block has, as an If's Always)
             for (const Json& k : lists->items[l].items) c.lists[l].push_back(blockFromJson(k));
         }
     }

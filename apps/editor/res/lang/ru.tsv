@@ -11242,3 +11242,27 @@ the side bar	боковой панели
 the menu bar	строке меню
 a block of My blocks	блоке из «Мои блоки»
 Section	Раздел
+&Edges only	Только &края
+&Without edges	&Без краёв
+&Invert	&Инвертировать
+&Grow	&Расширить
+&Shrink	&Сузить
+C&hange selection	Изменить в&ыделение
+Edges: click terrain to select its edges and cliffs. Shift+click adds, Ctrl+click removes.	Края: щелкните местность, чтобы выбрать её края и обрывы. Shift+клик добавляет, Ctrl+клик убирает.
+Select terrain first	Сначала выделите местность
+No edges in the selection	В выделении нет краёв
+The selection has only edges	В выделении только края
+The whole map is selected	Выделена вся карта
+The selection is too small to shrink	Выделение слишком мало, чтобы его сузить
+without edges	без краёв
+Gap	Промежуток
+Use value	Использовать значение
+Search or type new name	Найти или ввести новое имя
+a variable of the map, or a new name	переменная карты или новое имя
+The map's strings did not fit. The saved map does not have the unused ones.	Строки карты не поместились. В сохранённой карте нет неиспользуемых строк.
+Change the name that the game shows. An empty name gives the unit its old name back.	Изменить имя, которое показывает игра. Пустое имя возвращает юниту прежнее.
+Runs its actions once, after the given time from when the trigger first reaches this block. Other triggers continue to run.	Выполняет действия один раз, через заданное время после того, как триггер впервые дошёл до этого блока. Другие триггеры продолжают работать.
+Runs its actions once, in order, from when the trigger first reaches this block. A Pause between actions delays the actions after it. Other triggers continue to run.	Выполняет действия один раз по порядку, с момента, когда триггер впервые доходит до этого блока. Пауза между действиями задерживает следующие. Другие триггеры продолжают работать.
+Starts the wait time of the player, as the classic action Wait. In an EUD trigger, the actions after it do not wait for it.	Запускает время ожидания игрока, как классическое действие «Ждать». В EUD-триггере следующие действия его не ждут.
+For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.	Для задержки используйте таймер: запустите его здесь, а следующие действия поместите в триггер с условием «Таймер».
+wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.	ждать 1000 миллисекунд: только для триггеров из других редакторов. Следующее действие выполняется сразу.

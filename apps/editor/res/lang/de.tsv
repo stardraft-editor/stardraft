@@ -11242,3 +11242,27 @@ the side bar	die Seitenleiste
 the menu bar	die Menüleiste
 a block of My blocks	ein Block aus Meine Blöcke
 Section	Abschnitt
+&Edges only	Nur &Ränder
+&Without edges	&Ohne Ränder
+&Invert	&Umkehren
+&Grow	&Vergrößern
+&Shrink	Ver&kleinern
+C&hange selection	Auswahl &ändern
+Edges: click terrain to select its edges and cliffs. Shift+click adds, Ctrl+click removes.	Ränder: auf ein Gelände klicken, um dessen Ränder und Klippen auszuwählen. Umschalt+Klick fügt hinzu, Strg+Klick entfernt.
+Select terrain first	Zuerst Gelände auswählen
+No edges in the selection	Keine Ränder in der Auswahl
+The selection has only edges	Die Auswahl enthält nur Ränder
+The whole map is selected	Die ganze Karte ist ausgewählt
+The selection is too small to shrink	Die Auswahl ist zu klein zum Verkleinern
+without edges	ohne Ränder
+Gap	Abstand
+Use value	Wert verwenden:
+Search or type new name	Suchen oder neuen Namen eingeben
+a variable of the map, or a new name	eine Variable der Karte oder ein neuer Name
+The map's strings did not fit. The saved map does not have the unused ones.	Die Texte der Karte passten nicht hinein. Die gespeicherte Karte enthält die unbenutzten nicht.
+Change the name that the game shows. An empty name gives the unit its old name back.	Ändert den Namen, den das Spiel anzeigt. Ein leerer Name gibt der Einheit ihren alten Namen zurück.
+Runs its actions once, after the given time from when the trigger first reaches this block. Other triggers continue to run.	Führt die Aktionen einmal aus, nach der angegebenen Zeit ab dem ersten Erreichen dieses Blocks. Andere Auslöser laufen weiter.
+Runs its actions once, in order, from when the trigger first reaches this block. A Pause between actions delays the actions after it. Other triggers continue to run.	Führt die Aktionen einmal der Reihe nach aus, ab dem ersten Erreichen dieses Blocks. Eine Pause zwischen Aktionen verzögert die folgenden. Andere Auslöser laufen weiter.
+Starts the wait time of the player, as the classic action Wait. In an EUD trigger, the actions after it do not wait for it.	Startet die Wartezeit des Spielers, wie die klassische Aktion „Warten“. In einem EUD-Auslöser warten die folgenden Aktionen nicht darauf.
+For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.	Verwenden Sie für eine Verzögerung einen Timer: hier starten und die nächsten Aktionen in einen Auslöser mit der Bedingung „Timer“ setzen.
+wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.	1000 Millisekunden warten: nur für Auslöser aus anderen Editoren. Die nächste Aktion läuft sofort.

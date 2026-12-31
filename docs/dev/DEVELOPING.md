@@ -419,7 +419,11 @@ release of a tag. The jobs of build.yml:
 | linux-appimage-run, flatpak, wine | Only when the job extras says so. Each night `.github/workflows/nightly.yml` starts build.yml on `master` (a run by hand) when no run had them for its newest commit. |
 | release-test-macos | Only on `port/kit`, the `port/t-*` branches and runs by hand. |
 
-The tests with the game data do not run on GitHub: each job is on a runner of GitHub, and no runner has the game
+On Windows, macOS and Linux, `tools/ci/open_save_build.py` runs the real program: it opens a map, edits it, saves it and
+opens the saved map again, then it builds a project with the newest euddraft. The game folder for it is made up
+(`tools/ci/fake_game.py`): the right formats, and nothing of the game.
+
+The other tests with the game data do not run on GitHub: each job is on a runner of GitHub, and no runner has the game
 data. Run them on a PC that has the game. `tools/ci/linux_data_tests.sh <build dir> <install dir> <scratch dir>` runs
 them all on Linux.
 

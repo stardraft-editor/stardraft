@@ -49,6 +49,8 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Windows: at the start, StarDraft no longer opens Direct3D 12 on older video cards (for example the GeForce GTX 750 Ti), because this can stop the whole computer.
 - Windows: if the computer stops in the first seconds, the next start uses another graphics driver.
 - Korean text of older maps shows correctly in map titles, unit names, locations, triggers and briefings. Before, it showed as unreadable letters.
+- More of the program is translated: Change selection, the Edges tool and several tooltips and messages were in English in the other languages.
+- Help: how to install StarDraft 2 on Windows, macOS and Linux.
 
 ### Feedback
 

@@ -11242,3 +11242,27 @@ the side bar	a barra lateral
 the menu bar	a barra de menus
 a block of My blocks	um bloco de Meus blocos
 Section	Seção
+&Edges only	Só as &bordas
+&Without edges	&Sem as bordas
+&Invert	&Inverter
+&Grow	&Expandir
+&Shrink	&Reduzir
+C&hange selection	A&lterar seleção
+Edges: click terrain to select its edges and cliffs. Shift+click adds, Ctrl+click removes.	Bordas: clique em um terreno para selecionar suas bordas e penhascos. Shift+clique adiciona, Ctrl+clique remove.
+Select terrain first	Selecione um terreno primeiro
+No edges in the selection	Não há bordas na seleção
+The selection has only edges	A seleção só tem bordas
+The whole map is selected	O mapa inteiro está selecionado
+The selection is too small to shrink	A seleção é pequena demais para reduzir
+without edges	sem as bordas
+Gap	Espaçamento
+Use value	Usar o valor
+Search or type new name	Buscar ou digitar um nome novo
+a variable of the map, or a new name	uma variável do mapa ou um nome novo
+The map's strings did not fit. The saved map does not have the unused ones.	Os textos do mapa não couberam. O mapa salvo não tem os que não são usados.
+Change the name that the game shows. An empty name gives the unit its old name back.	Altera o nome que o jogo mostra. Um nome vazio devolve à unidade o nome antigo.
+Runs its actions once, after the given time from when the trigger first reaches this block. Other triggers continue to run.	Executa suas ações uma vez, depois do tempo indicado a partir de quando o gatilho chega a este bloco pela primeira vez. Os outros gatilhos continuam.
+Runs its actions once, in order, from when the trigger first reaches this block. A Pause between actions delays the actions after it. Other triggers continue to run.	Executa suas ações uma vez, em ordem, a partir de quando o gatilho chega a este bloco pela primeira vez. Uma Pausa entre ações atrasa as seguintes. Os outros gatilhos continuam.
+Starts the wait time of the player, as the classic action Wait. In an EUD trigger, the actions after it do not wait for it.	Inicia o tempo de espera do jogador, como a ação clássica Esperar. Em um gatilho EUD, as ações seguintes não esperam por ele.
+For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.	Para um atraso, use um temporizador: inicie-o aqui e coloque as próximas ações em um gatilho com a condição Temporizador.
+wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.	esperar 1000 milissegundos: só para gatilhos de outros editores. A próxima ação é executada imediatamente.

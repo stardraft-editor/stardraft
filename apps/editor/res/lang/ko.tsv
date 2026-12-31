@@ -11242,3 +11242,27 @@ the side bar	사이드바
 the menu bar	메뉴 모음
 a block of My blocks	내 블록의 블록
 Section	섹션
+&Edges only	가장자리만(&E)
+&Without edges	가장자리 제외(&W)
+&Invert	반전(&I)
+&Grow	확장(&G)
+&Shrink	축소(&S)
+C&hange selection	선택 영역 변경(&H)
+Edges: click terrain to select its edges and cliffs. Shift+click adds, Ctrl+click removes.	가장자리: 지형을 클릭하면 그 가장자리와 절벽을 선택합니다. Shift+클릭은 추가, Ctrl+클릭은 제거합니다.
+Select terrain first	먼저 지형을 선택하세요
+No edges in the selection	선택 영역에 가장자리가 없습니다
+The selection has only edges	선택 영역에 가장자리만 있습니다
+The whole map is selected	맵 전체가 선택되어 있습니다
+The selection is too small to shrink	선택 영역이 너무 작아 축소할 수 없습니다
+without edges	가장자리 제외
+Gap	간격
+Use value	사용할 값:
+Search or type new name	검색하거나 새 이름 입력
+a variable of the map, or a new name	맵의 변수 또는 새 이름
+The map's strings did not fit. The saved map does not have the unused ones.	맵의 문자열이 다 들어가지 않았습니다. 저장한 맵에는 사용하지 않는 문자열이 없습니다.
+Change the name that the game shows. An empty name gives the unit its old name back.	게임이 표시하는 이름을 바꿉니다. 이름을 비우면 유닛이 원래 이름으로 돌아갑니다.
+Runs its actions once, after the given time from when the trigger first reaches this block. Other triggers continue to run.	트리거가 이 블록에 처음 도달한 뒤 정한 시간이 지나면 액션을 한 번 실행합니다. 다른 트리거는 계속 실행됩니다.
+Runs its actions once, in order, from when the trigger first reaches this block. A Pause between actions delays the actions after it. Other triggers continue to run.	트리거가 이 블록에 처음 도달했을 때부터 액션을 순서대로 한 번 실행합니다. 액션 사이의 멈춤은 그 뒤의 액션을 늦춥니다. 다른 트리거는 계속 실행됩니다.
+Starts the wait time of the player, as the classic action Wait. In an EUD trigger, the actions after it do not wait for it.	클래식 액션 '대기'처럼 플레이어의 대기 시간을 시작합니다. EUD 트리거에서는 그 뒤의 액션이 기다리지 않습니다.
+For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.	지연이 필요하면 타이머를 사용하세요. 여기서 타이머를 시작하고, 다음 액션은 타이머 조건이 있는 트리거에 넣습니다.
+wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.	1000밀리초 기다리기: 다른 편집기에서 온 트리거에만 사용합니다. 다음 액션은 바로 실행됩니다.

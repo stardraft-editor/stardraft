@@ -472,7 +472,7 @@ except that layers are flattened into the sections.
 
 ## Code map
 
-- Units: `include/stardraft/units.h`, `src/units.cpp` (types, defaults, placement checks), `src/editor_objects.cpp` (placeUnit,
+- Units: `include/stardraft/units.h`, `src/units.cpp` (types, defaults, placement checks), `src/editor_near.h`, `src/editor_objects.cpp` (placeUnit,
   findValidPosition, replaceUnits, setSelectionOwner, updateUnits, sprayUnits, placeMapRevealers, linkUnits,
   moveUnits), `src/editor_selection.cpp` (selection, move, snap, arrange, copy, paste).
 - Unit UI: `apps/editor/core/views_unit_props.inc`, `units_list.inc`, `unit_hitboxes.inc`, `unit_warnings.inc`, `views_revealers_dialog.inc`,

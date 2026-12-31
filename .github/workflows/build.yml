@@ -234,6 +234,14 @@ jobs:
           mkdir -p "$RUNNER_TEMP/appdata" "$RUNNER_TEMP/localappdata"
           python -I tools/sdl_snapshots.py --exe "build/Release/StarDraft 2.exe" --out sdl-snapshots --jobs 3
 
+      # The program opens, edits, saves and builds a map (tools/ci/open_save_build.py), with a made-up game folder and
+      # the real euddraft: each step is a new run, and the saved maps open again.
+      - name: Open, edit, save and build a map
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -I tools/ci/open_save_build.py --exe "build/Release/StarDraft 2.exe" --out sdl-snapshots/open-save-build
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -533,6 +541,13 @@ jobs:
         env:
           SDL_VIDEODRIVER: offscreen
         run: python3 -I tools/sdl_snapshots.py --exe build-gcc/stardraft --out sdl-snapshots/no-game-files --no-game-files --jobs 3
+
+      # The program opens, edits, saves and builds a map (tools/ci/open_save_build.py), with a made-up game folder and
+      # the real euddraft: each step is a new run, and the saved maps open again.
+      - name: Open, edit, save and build a map
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -I tools/ci/open_save_build.py --exe build-gcc/stardraft --out sdl-snapshots/open-save-build
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -981,6 +996,13 @@ jobs:
       # Each workspace and dialog (tools/sdl_snapshots.py), as on Linux (a failure stops the run: it has passed on GitHub's Metal).
       - name: Snapshot each workspace and dialog (Metal)
         run: python3 -I tools/sdl_snapshots.py --exe build/stardraft.app/Contents/MacOS/stardraft --out sdl-snapshots --jobs 2
+
+      # The program opens, edits, saves and builds a map (tools/ci/open_save_build.py), with a made-up game folder and
+      # the real euddraft: each step is a new run, and the saved maps open again.
+      - name: Open, edit, save and build a map
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -I tools/ci/open_save_build.py --exe build/stardraft.app/Contents/MacOS/stardraft --out sdl-snapshots/open-save-build
 
       - uses: actions/upload-artifact@v4
         if: always()

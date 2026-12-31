@@ -11241,3 +11241,27 @@ the top bar	la barre du haut
 the side bar	la barre latérale
 the menu bar	la barre de menus
 a block of My blocks	un bloc de Mes blocs
+&Edges only	&Bords seulement
+&Without edges	&Sans les bords
+&Invert	&Inverser
+&Grow	&Agrandir
+&Shrink	&Réduire
+C&hange selection	&Modifier la sélection
+Edges: click terrain to select its edges and cliffs. Shift+click adds, Ctrl+click removes.	Bords: cliquez sur un terrain pour sélectionner ses bords et ses falaises. Maj+clic ajoute, Ctrl+clic retire.
+Select terrain first	Sélectionnez d'abord du terrain
+No edges in the selection	Aucun bord dans la sélection
+The selection has only edges	La sélection ne contient que des bords
+The whole map is selected	Toute la carte est sélectionnée
+The selection is too small to shrink	La sélection est trop petite pour être réduite
+without edges	sans les bords
+Gap	Espacement
+Use value	Utiliser la valeur
+Search or type new name	Rechercher ou saisir un nouveau nom
+a variable of the map, or a new name	une variable de la carte ou un nouveau nom
+The map's strings did not fit. The saved map does not have the unused ones.	Les chaînes de la carte ne tenaient pas. La carte enregistrée n'a pas celles qui sont inutilisées.
+Change the name that the game shows. An empty name gives the unit its old name back.	Modifiez le nom affiché par le jeu. Un nom vide rend à l'unité son ancien nom.
+Runs its actions once, after the given time from when the trigger first reaches this block. Other triggers continue to run.	Exécute ses actions une fois, après le temps donné à partir du moment où le déclencheur atteint ce bloc. Les autres déclencheurs continuent.
+Runs its actions once, in order, from when the trigger first reaches this block. A Pause between actions delays the actions after it. Other triggers continue to run.	Exécute ses actions une fois, dans l'ordre, à partir du moment où le déclencheur atteint ce bloc. Une Pause entre des actions retarde les suivantes. Les autres déclencheurs continuent.
+Starts the wait time of the player, as the classic action Wait. In an EUD trigger, the actions after it do not wait for it.	Lance le temps d'attente du joueur, comme l'action classique Attendre. Dans un déclencheur EUD, les actions suivantes ne l'attendent pas.
+For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.	Pour un délai, utilisez un minuteur : lancez-le ici et mettez les actions suivantes dans un déclencheur avec la condition Minuteur.
+wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.	attendre 1000 millisecondes : seulement pour les déclencheurs d'autres éditeurs. L'action suivante s'exécute immédiatement.

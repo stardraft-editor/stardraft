@@ -11242,3 +11242,27 @@ the side bar	侧边栏
 the menu bar	菜单栏
 a block of My blocks	“我的块”中的块
 Section	分区
+&Edges only	仅边缘(&E)
+&Without edges	不含边缘(&W)
+&Invert	反转(&I)
+&Grow	扩大(&G)
+&Shrink	缩小(&S)
+C&hange selection	更改选区(&H)
+Edges: click terrain to select its edges and cliffs. Shift+click adds, Ctrl+click removes.	边缘：单击地形可选择其边缘和悬崖。Shift+单击添加，Ctrl+单击移除。
+Select terrain first	请先选择地形
+No edges in the selection	选区中没有边缘
+The selection has only edges	选区中只有边缘
+The whole map is selected	已选择整个地图
+The selection is too small to shrink	选区太小，无法缩小
+without edges	不含边缘
+Gap	间距
+Use value	使用值
+Search or type new name	搜索或输入新名称
+a variable of the map, or a new name	地图的变量或新名称
+The map's strings did not fit. The saved map does not have the unused ones.	地图的字符串放不下。保存的地图不含未使用的字符串。
+Change the name that the game shows. An empty name gives the unit its old name back.	更改游戏显示的名称。留空则恢复单位原来的名称。
+Runs its actions once, after the given time from when the trigger first reaches this block. Other triggers continue to run.	从触发器首次到达此块起，经过指定时间后运行一次动作。其他触发器继续运行。
+Runs its actions once, in order, from when the trigger first reaches this block. A Pause between actions delays the actions after it. Other triggers continue to run.	从触发器首次到达此块起，按顺序运行一次动作。动作之间的“暂停”会推迟其后的动作。其他触发器继续运行。
+Starts the wait time of the player, as the classic action Wait. In an EUD trigger, the actions after it do not wait for it.	开始玩家的等待时间，与经典动作“等待”相同。在 EUD 触发器中，其后的动作不会等待。
+For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.	需要延迟时请使用计时器：在这里启动计时器，并把后续动作放入带有“计时器”条件的触发器。
+wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.	等待 1000 毫秒：仅用于来自其他编辑器的触发器。下一个动作会立即运行。
