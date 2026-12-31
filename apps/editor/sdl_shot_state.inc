@@ -89,8 +89,11 @@ std::string shotTriggersState() {
     const TriggerNode* n = trigSelectedNode();
     if (!n) return "triggers: nothing selected";
     std::string s = "triggers: \"" + n->name + "\"";
-    if (EffectPageView::effect()) return s + "; " + gSdlEffectPage.state();
-    if (n->kind != TriggerNode::Kind::Trigger) return s + " (" + std::to_string(n->children.size()) + " in it)";
+    if (n->kind != TriggerNode::Kind::Trigger) {
+        s += " (" + std::to_string(n->children.size()) + " in it" + (n->children.empty() ? "" : ":");
+        for (const TriggerNode& c : n->children) s += " " + c.name;
+        return s + ")";
+    }
     auto list = [&](const char* what, const std::vector<TriggerCall>& blocks) {
         s += std::string("; ") + std::to_string(blocks.size()) + " " + what + ":";
         for (const TriggerCall& b : blocks) s += " " + shotBlockText(b);
@@ -552,6 +555,7 @@ std::string sdlShotState() {
     case Workspace::ClassicSettings: return map ? shotMapDataState() : "";
     case Workspace::Files:
         if (activeGameMod()) return gSdlModFiles.state();
+        if (effectsShown()) return gSdlEffects.state();
         return "files: search \"" + narrow(gFilesPage.searchText()) + "\", " + std::to_string(gFilesPage.gameSoundsShown()) + " game sounds; selected \"" +
                gFilesPage.selected() + "\"; " + std::to_string(gSoundAsks) + " plays, last \"" + gSoundAsked + "\"";
     case Workspace::Briefing: return activeGameMod() ? gSdlModCampaign.state() : map ? shotBriefingState() : "";

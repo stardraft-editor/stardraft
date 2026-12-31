@@ -937,7 +937,7 @@ An effect is images of the game, blended in layers and shown at a place. What th
   is the unit's direction); all effects and the map's units together over 2500 sprites; an effect block in Run local block
   (a desync). Warnings: an effect with no image; more than half of the 2500 sprites; a map with 8 players (Player 8 then owns
   the Scourge). The frames are those of the project's images.dat.
-- TRG-261: An effect shows its own page in place of the trigger pane. The stage shows it on the map's terrain, in the map view's
+- TRG-261: An effect has its own page, on the Effects tab of the Assets workspace (TRG-268). The stage shows it on the map's terrain, in the map view's
   graphics (SD, HD2, HD or Carbot), as it plays; an effect that does not repeat plays again after a short pause. A click selects the top
   layer there, a drag moves the selected layer (or, when it is not under the mouse, the top layer there), and the handle sets where it moves. A drag is one undo step, and Esc cancels it. Other keys do nothing during a drag.
   The page is compact, so that the stage gets the room: a layer is one line (its tooltip has the color, the frames and the copies;
@@ -970,6 +970,12 @@ An effect is images of the game, blended in layers and shown at a place. What th
   game has is a warning. The page shows nothing of sounds until the effect has one: Add sound is in the right-click menu (the
   key S), at the playhead or where the timeline was clicked. With sounds, the timeline has a row for them: a drag changes the time,
   a click plays the sound. The preview plays the sounds after the user pressed Play, not when the page opens.
+- TRG-268: Effects are made in the Assets workspace, on its Effects tab (AST-66), and the blocks take them by name. They are in
+  the trigger set's Definitions, but the tree of the Triggers workspace does not show them, and Effect is not a kind of New
+  variable. The list of a block's effects ends with New effect: it makes one, the block takes it, and the tab shows it. Go to
+  definition in a block's menu, and a problem of an effect, show the effect on the tab. Rename also changes the blocks that name
+  it. On the tab, Undo and Redo take the steps of the Triggers workspace. When a step changes only the effects or only the
+  triggers, the workspace that has the change shows.
 
 ## 3. Invariants
 
@@ -1108,7 +1114,7 @@ Other files of this area:
   code for each tier, checker samples (one for each check, T.5), picked units (T.10), cost and fixes (T.8), the line
   map (T.1), the debug build (T.5), container effects (T.11), templates (T.9), renames, the file round trip, older
   versions, unknown content, MSQC lines, the blocks' points, the uses of a location or a unit and the point's text
-  (TRG-137, TRG-139), the effects (TRG-256 to TRG-260, TRG-264, TRG-266, TRG-267). With an install and a map it builds with euddraft.
+  (TRG-137, TRG-139), the effects (TRG-256 to TRG-260, TRG-264, TRG-266 to TRG-268). With an install and a map it builds with euddraft.
 - `tools/tests/classic_trigger_test.cpp`: every map of a corpus reads and writes back the same bytes, every entry has a
   sentence, list operations, batches (R23), the uses of a location (TRG-139), and the project migration (L.4).
 - `tools/tests/dynamic_triggers_test.cpp`: LangUMS's test programs (`tools/tests/data/langums`) with LangUMS's IR,

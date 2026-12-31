@@ -197,7 +197,7 @@ UndoHistory workspaceHistory() {
     if (modPageShows()) return modPageHistory();
     if (gWorkspace == Workspace::Screens) return modScreensHistory();
     if (gWorkspace == Workspace::Briefing && activeGameMod()) return modRowsHistory();
-    if (gWorkspace == Workspace::Triggers) {
+    if (gWorkspace == Workspace::Triggers || effectsShown()) {
         if (!trigCanUndo(false) && !trigCanUndo(true)) return h;
         const auto& st = gTrigHist.steps;
         for (size_t i = gTrigHist.at; i > 0 && h.done.size() < kHistoryShown; --i) h.done.push_back(trigStepName(st[i - 1].first, st[i].first));
@@ -247,7 +247,7 @@ std::wstring workspaceNextStep(bool redo) {
     if (modPageShows()) return modPageStepName(redo);
     if (gWorkspace == Workspace::Screens) return modScreensStepName(redo);
     if (gWorkspace == Workspace::Briefing && activeGameMod()) return modRowsStepName(redo);
-    if (gWorkspace == Workspace::Triggers) {
+    if (gWorkspace == Workspace::Triggers || effectsShown()) {
         if (!trigCanUndo(redo)) return {};
         const auto& st = gTrigHist.steps;
         const size_t at = gTrigHist.at;

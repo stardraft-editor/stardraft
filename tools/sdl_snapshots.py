@@ -2192,7 +2192,7 @@ CASES += [
                             "--pick", "{dotpng}"], "data"),
     # (the All files tab of that project: the map's files only; the music's and dot images' buttons do not show)
     ("assets-media-allfiles", ["--newproject", "{newdir}", "--command", "project.addmusic", "--pick", "{musicwav}", "--command", "project.adddots",
-                               "--pick", "{dotpng}", "--workspace", "files", "--click", "177,124"], "data"),
+                               "--pick", "{dotpng}", "--workspace", "files", "--click", "280,115"], "data"),
     ("assets-media-lists-light", ["--newproject", "{newdir}", "--theme", "light", "--command", "project.addmusic", "--pick", "{musicwav}",
                                   "--command", "project.adddots", "--pick", "{dotpng}"], "data"),
     ("assets-media-lists-scale2", ["--newproject", "{newdir}", "--scale", "2", "--size", "3200x2000", "--command", "project.addmusic", "--pick",
@@ -6214,6 +6214,20 @@ def check_effect_field(output):
     return None if last and " at 50,-10 " in last[-1] and " ring of 12 " in last[-1] else f"the layer: {last[-1:]}"
 
 
+def check_effect_list(*want):
+    """The effects of the Effects tab after each of the last inputs."""
+    def check(output):
+        lists = re.findall(r"state(?: after)?: effects: ([^;\n]*);", output)[-len(want):]
+        return None if lists == list(want) else f"the effects: {lists}"
+    return check
+
+
+def check_effect_rename(output):
+    """The effect has its new name, and the trigger's blocks name it so."""
+    last = re.findall(r"state: .*", output)[-1]
+    return None if last.count("lavaPortal") == 3 and "firePortal" not in last else f"the trigger: {last}"
+
+
 def check_effect_direction(output):
     """A drag to the right on the stage, turned to the right, moves the layer up as the effect is made."""
     last = re.findall(r"image 218 .*", output)
@@ -6633,8 +6647,8 @@ CASES += [("data-triggers-compact", MULTI + ["--command", "view.triggers.compact
 TIMERS = ["--size", "1280x720", "--workspace", "triggers"]
 # The effect page: the handle, a bar of the timeline and its end, the frames, a color, the eye, the order, and a drag that the
 # window's focus ends (check_effect_edit).
-EFFECT_STEPS = [["--drag", "696,246-746,246"], ["--drag", "800,633-740,633"], ["--drag", "949,633-899,633"], ["--drag", "506,555-756,555"],
-                ["--click", "1222,279"], ["--click", "1251,181"], ["--drag", "1031,212-1031,170"], ["--lostdrag", "696,246-746,246"]]
+EFFECT_STEPS = [["--drag", "612,270-662,270"], ["--drag", "700,633-640,633"], ["--drag", "899,633-849,633"], ["--drag", "383,555-633,555"],
+                ["--click", "1205,313"], ["--click", "1240,215"], ["--drag", "988,246-988,204"], ["--lostdrag", "612,270-662,270"]]
 CASES += [("timers-form", TIMERS + ["--trig", "0:0", "--move", "560,230", "{timers}"], "map"),
           ("timers-form-length", TIMERS + ["--trig", "0:0", "--trigpop", "var:2", "{timers}"], "map"),
           ("timers-form-ends", TIMERS + ["--trig", "0:0", "--trigpop", "var:20", "{timers}"], "map"),
@@ -6661,24 +6675,36 @@ CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
           ("effect-page-light", TIMERS + ["--theme", "light", "--trig", "0:0", "{effects}"], "map"),
           ("effect-page-small", TIMERS + ["--size", "1000x640", "--trig", "0:0", "{effects}"], "map"),
           ("effect-empty", TIMERS + ["--trig", "0:1", "{effects}"], "map"),
-          ("effect-pick", TIMERS + ["--size", "1600x1000", "--trig", "0:0", "--popclick", "1575,147", "{effects}"], "map"),
+          ("effect-pick", TIMERS + ["--size", "1600x1000", "--trig", "0:0", "--popclick", "1563,181", "{effects}"], "map"),
           ("effect-blocks", TIMERS + ["--trig", "2:0", "{effects}"], "map"),
           ("effect-edit", TIMERS + ["--trig", "0:0"] + [x for step in EFFECT_STEPS for x in (*step, "--key", "Ctrl+Z")] + ["{effects}"], "map"),
-          ("effect-pattern", TIMERS + ["--trig", "0:0", "--click", "1100,181", "--key", "4", "--key", "+", "{effects}"], "map"),
-          ("effect-pattern-field", TIMERS + ["--trig", "0:0", "--click", "1100,181", "--key", "1", "--click", "1111,466", "--key", "Ctrl+A", "--key", "5", "--type", "5", "--key", "0", "--type", "0", "--key", "Enter",
-                                             "--click", "1111,405", "--key", "Ctrl+A", "--key", "1", "--type", "1", "--key", "2", "--type", "2", "--key", "Enter", "{effects}"], "map"),
-          ("effect-pattern-small", TIMERS + ["--size", "1000x640", "--trig", "0:0", "--click", "850,180", "--key", "2", "--wheel", "850,300,0,-5", "{effects}"], "map"),
-          ("effect-pattern-menu", TIMERS + ["--trig", "0:0", "--rclick", "1100,181", "{effects}"], "map"),
-          ("effect-pattern-pictures", TIMERS + ["--trig", "0:0", "--rclick", "1100,181:2", "{effects}"], "map"),
+          ("effect-pattern", TIMERS + ["--trig", "0:0", "--click", "1100,215", "--key", "4", "--key", "+", "{effects}"], "map"),
+          ("effect-pattern-field", TIMERS + ["--trig", "0:0", "--click", "1100,215", "--key", "1", "--click", "1078,500", "--key", "Ctrl+A", "--key", "5", "--type", "5", "--key", "0", "--type", "0", "--key", "Enter",
+                                             "--click", "1078,439", "--key", "Ctrl+A", "--key", "1", "--type", "1", "--key", "2", "--type", "2", "--key", "Enter", "{effects}"], "map"),
+          ("effect-pattern-small", TIMERS + ["--size", "1000x640", "--trig", "0:0", "--click", "850,215", "--key", "2", "--wheel", "850,300,0,-5", "{effects}"], "map"),
+          ("effect-pattern-menu", TIMERS + ["--trig", "0:0", "--rclick", "1100,215", "{effects}"], "map"),
+          ("effect-pattern-pictures", TIMERS + ["--trig", "0:0", "--rclick", "1100,215:2", "{effects}"], "map"),
           # TRG-265: the Fan tile, 9 of the dots, the delay's handle; the mouse on a color changes only the stage; the dial.
-          ("effect-pattern-tiles", TIMERS + ["--trig", "0:0", "--click", "1100,181", "--key", "1", "--click", "1164,350", "--click", "1087,380", "--drag", "963,633-1053,633", "{effects}"], "map"),
-          ("effect-try", TIMERS + ["--trig", "0:0", "--click", "1100,181", "--key", "1", "--move", "1130,279", "--move", "1205,350", "{effects}"], "map"),
-          ("effect-dial", TIMERS + ["--trig", "0:0", "--click", "1100,181", "--key", ".", "--key", ".", "--drag", "959,178-971,199", "{effects}"], "map"),
+          ("effect-pattern-tiles", TIMERS + ["--trig", "0:0", "--click", "1100,215", "--key", "1", "--click", "1139,384", "--click", "1052,413", "--drag", "913,633-957,633", "{effects}"], "map"),
+          ("effect-try", TIMERS + ["--trig", "0:0", "--click", "1100,215", "--key", "1", "--move", "1100,313", "--move", "1230,384", "{effects}"], "map"),
+          ("effect-dial", TIMERS + ["--trig", "0:0", "--click", "1100,215", "--key", ".", "--key", ".", "--drag", "950,212-928,236", "{effects}"], "map"),
           # TRG-266, TRG-267: a preview turned to the right with a drag, its menu, and an effect with sounds.
-          ("effect-direction", TIMERS + ["--trig", "0:0", "--click", "1100,181", "--key", ".", "--key", ".", "--drag", "723,331-763,331", "{effects}"], "map"),
-          ("effect-sounds", TIMERS + ["--trig", "0:2", "--drag", "594,655-654,655", "{effects}"], "map"),
-          ("effect-sounds-menu", TIMERS + ["--trig", "0:2", "--rclick", "594,655", "{effects}"], "map"),
-          ("effect-ready-made", TIMERS + ["--trig", "0:1", "--click", "480,230", "--key", "Del", "{effects}"], "map"),
+          ("effect-direction", TIMERS + ["--trig", "0:0", "--click", "1100,215", "--key", ".", "--key", ".", "--drag", "612,320-652,320", "{effects}"], "map"),
+          ("effect-sounds", TIMERS + ["--trig", "0:2", "--drag", "491,655-551,655", "{effects}"], "map"),
+          ("effect-sounds-menu", TIMERS + ["--trig", "0:2", "--rclick", "491,655", "{effects}"], "map"),
+          # TRG-268: the list of the Effects tab: a new one and its undo, a click and Del, the menu and its items, a name that a
+          # trigger uses, an undo of a trigger's step (Triggers shows), and a block that takes a new effect or shows its own.
+          ("effect-list-new", TIMERS + ["--trig", "0:0", "--click", "154,155", "--key", "Ctrl+Z", "--key", "Ctrl+Y", "{effects}"], "map"),
+          ("effect-list-delete", TIMERS + ["--trig", "0:0", "--click", "130,221", "--key", "Del", "--key", "Down", "--key", "Ctrl+Z", "{effects}"], "map"),
+          ("effect-list-menu", TIMERS + ["--trig", "0:0", "--rclick", "130,193", "{effects}"], "map"),
+          ("effect-list-duplicate", TIMERS + ["--trig", "0:0", "--rclick", "130,193:1", "--check", "ui", "{effects}"], "map"),
+          ("effect-list-rename", TIMERS + ["--trig", "0:0", "--click", "130,193", "--key", "F2", "--key", "Ctrl+A", "--type", "lavaPortal", "--key", "Enter", "--click", "31,250", "--click", "200,231", "{effects}"], "map"),
+          ("effect-undo-triggers", TIMERS + ["--trig", "2:0", "--click", "700,377", "--key", "Del", "--click", "31,424", "--click", "197,115", "--key", "Ctrl+Z", "{effects}"], "map"),
+          ("effect-undo-delete", TIMERS + ["--trig", "0:4", "--click", "31,424", "--click", "197,115", "--click", "130,193", "--key", "Del", "--key", "Ctrl+Z", "--click", "31,250", "{effects}"], "map"),
+          ("effect-list-focus", TIMERS + ["--trig", "0:0", "--click", "130,221", "--key", "Shift+Tab", "--key", "Tab", "--click", "130,193", "--click", "1100,500", "--key", "Enter", "{effects}"], "map"),
+          ("effect-block-list", TIMERS + ["--trig", "2:0", "--trigsel", "4", "--trigpop", "0", "{effects}"], "map"),
+          ("effect-tree", TIMERS + ["--trig", "0", "--drag", "130,158-130,125", "--click", "130,110", "{effects}"], "map"),
+          ("effect-ready-made", TIMERS + ["--trig", "0:1", "--click", "370,235", "--key", "Del", "{effects}"], "map"),
           ("own-params-order", TIMERS + ["--trig", "0:0", "--script", "{script:trigparams}", "{ownorder}"], "map"),
           ("typed-blocks", TIMERS + ["--trig", "2:0", "{typed}"], "map"),
           ("typed-value", TIMERS + ["--trig", "2:0", "--trigsel", "1", "--trigpop", "2", "{typed}"], "map"),
@@ -8493,6 +8519,14 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "effect-try": lambda output: None if re.search(r" original .* ring of 8 ", re.findall(r"image 218 .*", output)[-1]) else f"the layer: {re.findall(r'image 218 .*', output)[-1]}",
           "effect-dial": lambda output: None if "direction 16" in output else "the dial did not turn the preview down",
           "effect-sounds": lambda output: None if [int(x) for x in re.findall(r"sound sound.*Buzz.wav at (\d+)", output)[-1:]] > [6] else "the sound did not move",
+          "effect-list-new": check_effect_list("firePortal newEffect slash effect", "firePortal newEffect slash", "firePortal newEffect slash effect"),
+          "effect-list-delete": check_effect_list("firePortal newEffect slash", "firePortal slash", "firePortal slash", "firePortal newEffect slash"),
+          "effect-list-duplicate": check_effect_list("firePortal newEffect slash firePortal2"),
+          "effect-list-rename": check_effect_rename,
+          "effect-undo-triggers": lambda output: None if re.findall(r" ws=(\w+)", output)[-2:] == ["files", "triggers"] and "5 actions" in re.findall(r"state: .*", output)[-1] else "Undo in Assets did not show the trigger that it changed",
+          "effect-undo-delete": lambda output: None if 'triggers: "waves"' in re.findall(r"state: .*", output)[-1] else "the tree does not have waves selected after the undo",
+          "effect-list-focus": lambda output: None if "; effect firePortal" in re.findall(r"state: .*", output)[-1] else "Enter on the page pressed a row of the list",
+          "effect-tree": lambda output: None if "5 in it: firePortal newEffect slash waves kills" in output else "waves is not before kills, after the effects that the tree does not show",
           "effect-ready-made": lambda output: None if re.findall(r"effect newEffect.*?\n((?:  image .*\n)*)", output)[-1].count("image") == 1 else "the ready-made effect and Del did not leave one layer",
           "data-triggers-find-uses": lambda o: None if "blocks: own:New action*" in o else "the use is not selected",
           "map-file-watch-tabs": lambda o: None if re.search(r'tab 0 \(open\) "Blood Bath"\s+filewatch: tab 1 "Bottleneck"\s+filewatch: tab 2 "Road War"', o) else "the tabs are not as they were",
@@ -10282,7 +10316,8 @@ def write_effects_project(folder, map_path):
     doc = {"format": "stardraft-triggers", "version": 10, "categories": [
         {"kind": "category", "id": "definitions", "name": "Definitions", "children": [
             effect("firePortal", True, [layer(215, 0, 8, 3, "red", 0, 10, 0, 0, 48), layer(218, 3, 3, 2, "original", 0, -10, -40, 8, 40)]), effect("newEffect", False, []),
-            effect("slash", False, [layer(151, 0, 0, 2, "original", 0, -30, -60, 0, 30)], sounds=[{"sound": "sound\\Misc\\Buzz.wav", "start": 4}])]},
+            effect("slash", False, [layer(151, 0, 0, 2, "original", 0, -30, -60, 0, 30)], sounds=[{"sound": "sound\\Misc\\Buzz.wav", "start": 4}])] +
+            [{"kind": "variable", "name": name, "type": "number", "initial": "0"} for name in ("kills", "waves")]},
         {"kind": "category", "id": "map_start", "name": "On map start", "children": []},
         {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [trigger]}]}
     with open(os.path.join(folder, "triggers.json"), "w", encoding="utf-8") as f:

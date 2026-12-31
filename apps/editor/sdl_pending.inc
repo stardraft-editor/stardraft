@@ -15,6 +15,7 @@ SDL_AudioDeviceID playbackDeviceSdl();  // (sdl_files.inc: the sounds' device, o
 void briefingStopSdl();  // (sdl_briefing.inc: the preview stops when the Briefing workspace is left)
 bool sdlWorkspacePage(Workspace w);  // (sdl_map_pages.inc: the page of a map page workspace opens; false: none does)
 void sdlProjectShown();  // (sdl_project.inc: the Project page reads the project's scripts again)
+void sdlEffectsShown();  // (sdl_triggers.inc: the Assets workspace's Effects tab)
 void sdlTriggersShown();  // (sdl_triggers.inc: the project's triggers, and the tree made again)
 void sdlAiScriptsShown();  // (sdl_ai_scripts.inc: the project's AI scripts read again)
 bool modFilesCommit();  // (sdl_mod_files.inc)
@@ -47,6 +48,7 @@ void setWorkspace(Workspace w) {
         sdlHelpWorkspaceShown();
     }
     if (w == Workspace::Triggers) sdlTriggersShown();
+    if (w == Workspace::Files) sdlEffectsShown();
     shellStatusChanged();  // the map's parts show in Map only
     shellRelayout();
     shellMenusChanged();  // Edit's items follow the workspace (and with them Ctrl+C / X / V)

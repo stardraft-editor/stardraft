@@ -12,10 +12,12 @@ void mapPageFlush() {
 }
 // The texts being typed go into their map now (a Save, a quit, a tab switch, Undo): a map page's field and the
 // Briefing's text box.
+void effectCommitTyping();
 void typingFlush() {
     mapPageFlush();
     gSdlBriefing.commitTyping();
     sdlDataCommitEdit();  // (the Data workspace's box and cell: into the tab they were typed in)
+    effectCommitTyping();  // (sdl_triggers.inc: a number of an effect)
     trigWrite();          // (the triggers' edits: into triggers.json)
 }
 // The Data workspace's Strings text and number entry (sdl_data.inc).

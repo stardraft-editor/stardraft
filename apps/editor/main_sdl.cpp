@@ -1152,6 +1152,7 @@ int main(int argc, char** argv) {
         if (trigCodeArg) gDock.triggerCode = true;
         registerMapCommands();  // the Map workspace's command table (core/map_commands.inc): the menus and keys read it
         registerWorkspaceView(Workspace::Files, gFilesFrame);  // the Assets / Files workspace (sdl_files.inc), with its scroll bar
+        sdlEffectsInit();  // its Effects tab (sdl_triggers.inc)
         registerMapPages();  // the map pages' workspaces (sdl_map_pages.inc)
         registerWorkspaceView(Workspace::Briefing, gSdlBriefing);  // the Briefing workspace (sdl_briefing.inc)
         registerWorkspaceView(Workspace::Data, gSdlData);  // the Data workspace (sdl_data.inc)
@@ -1782,7 +1783,7 @@ int main(int argc, char** argv) {
             if (hasCheck("names")) sdlNamesCheck();  // (after the inputs: a map saved and opened again)
             if (hasCheck("dynamic")) sdlDynamicCheck();  // (after the inputs: the Dynamic triggers page, the map saved and opened again)
             if (hasCheck("clipboard")) std::printf("clipboard: \"%s\"\n", gClipboardArg.c_str());
-            if (hasCheck("ui")) std::printf("ui after: %s\n", sdlShotUi().c_str());  // (after the right clicks: what they opened)  // (after the inputs and right clicks: Copy position, Copy edges)
+            if (hasCheck("ui")) std::printf("ui after: %s\nstate after: %s\n", sdlShotUi().c_str(), sdlShotState().c_str());  // (after the right clicks: what they opened)  // (after the inputs and right clicks: Copy position, Copy edges)
             for (const std::string& c : checkArgs)
                 if (c.rfind("filewatch:", 0) == 0) fileWatchTest(c.substr(10));
                 else if (c.rfind("trigfile:", 0) == 0) trigFileTest(c.substr(9));

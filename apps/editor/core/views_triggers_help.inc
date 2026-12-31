@@ -9,6 +9,7 @@
 
 void setWorkspace(Workspace w);
 void trigRefreshTree(std::vector<int> select);
+void trigGoTo(const std::vector<int>& path);
 void trigPaneRepaint();
 void trigInfoRepaint();
 // The program's part: the pane scrolls so that block `ref` of the selected trigger shows (after the pane's layout; the
@@ -431,7 +432,7 @@ bool trigShowCodeLine(int line) {
     const auto [path, ref] = gTrigCodeMap.lines[size_t(line - 1)];
     if (!gTE.set.at(path)) return false;
     setWorkspace(Workspace::Triggers);
-    trigRefreshTree(path);
+    trigGoTo(path);
     gTP.sel = ref, gTP.focus = {}, gTP.focus.ref.index = -1;
     gTE.scroll = 0;  // then the pane moves to the block, once it is laid out
     trigRevealBlock(ref);

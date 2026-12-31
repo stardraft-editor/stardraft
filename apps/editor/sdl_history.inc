@@ -98,10 +98,16 @@ void sdlUndoSteps(bool redo, size_t steps) {
         if (done > 1 && done < steps) setMessage(historyMessage(redo, done, {}));
         return;
     }
-    if (gWorkspace == Workspace::Triggers) {  // the Triggers workspace's own steps (core/triggers_model.inc)
+    if (gWorkspace == Workspace::Triggers || effectsShown()) {  // the Triggers workspace's own steps (core/triggers_model.inc)
         const std::wstring name = steps == 1 ? workspaceNextStep(redo) : std::wstring();
         const size_t can = redo ? gTrigHist.steps.size() - 1 - gTrigHist.at : gTrigHist.at;
-        if (trigUndo(redo, steps)) setMessage(historyMessage(redo, std::min(steps, can), name));
+        const TriggerSet was = gTE.set;
+        if (!trigUndo(redo, steps)) return;
+        // The effects have the same steps: what the step changed shows (TRG-268).
+        const EffectsChange now = effectsChangeFrom(was);
+        if (effectsShown() ? !now.effects && now.others : now.effects && !now.others) effectsShown() ? setWorkspace(Workspace::Triggers) : effectsShow();
+        gSdlEffects.refresh();
+        setMessage(historyMessage(redo, std::min(steps, can), name));
         return;
     }
     if (gWorkspace == Workspace::AiScripts) {  // the AI scripts workspace's own steps (core/views_ai_scripts.inc)
@@ -156,7 +162,7 @@ void sdlShowUndoHistory() {
     }
     else if (gState.ed && gState.ed->isOpen()) {
         if (gState.ed->inStroke()) return setMessage(L"Release the mouse button to undo or redo");
-        if (gWorkspace != Workspace::Triggers) typingFlush();
+        if (gWorkspace != Workspace::Triggers && !effectsShown()) typingFlush();
     }
     const UndoHistory h = workspaceHistory();
     if (h.done.empty() && h.redo.empty()) return setMessage(L"There are no steps to undo or redo");

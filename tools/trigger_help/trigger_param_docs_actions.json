@@ -713,19 +713,19 @@
     "value": "The result of the condition."
   },
   "act.effectshow": {
-    "effect": "The effect to show: a variable of the kind effect in Definitions.",
+    "effect": "The effect to show, from Assets > Effects.",
     "where": "The location whose center the effect shows at."
   },
   "act.effectface": {
-    "effect": "The effect to show: a variable of the kind effect in Definitions.",
+    "effect": "The effect to show, from Assets > Effects.",
     "where": "The location whose center the effect shows at.",
     "a": "The direction, 0 to 255: 0 is up, 64 is right, 128 is down, 192 is left."
   },
   "act.effectmove": {
-    "effect": "The effect to move: a variable of the kind effect in Definitions.",
+    "effect": "The effect to move, from Assets > Effects.",
     "where": "The location whose center the effect moves to."
   },
   "act.effecthide": {
-    "effect": "The effect to hide: a variable of the kind effect in Definitions."
+    "effect": "The effect to hide, from Assets > Effects."
   }
 }

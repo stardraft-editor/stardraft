@@ -11266,7 +11266,6 @@ constexpr UiText kRows[] = {
     {L"For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.", L"Pour un d\u00E9lai, utilisez un minuteur : lancez-le ici et mettez les actions suivantes dans un d\u00E9clencheur avec la condition Minuteur."},
     {L"wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.", L"attendre 1000 millisecondes : seulement pour les d\u00E9clencheurs d'autres \u00E9diteurs. L'action suivante s'ex\u00E9cute imm\u00E9diatement."},
     {L"On every trigger cycle", L"\u00C0 chaque cycle de d\u00E9clencheurs"},
-    {L"There is no effect. Add one in Definitions.", L"Il n'y a pas d'effet. Ajoutez-en un dans D\u00E9finitions."},
     {L"(an effect)", L"(un effet)"},
     {L"effect", L"effet"},
     {L"Explosions and spells", L"Explosions et sorts"},
@@ -11351,7 +11350,7 @@ constexpr UiText kRows[] = {
     {L"move shield to Hero, in each frame: the effect follows the hero, when the location follows the hero too.", L"d\u00E9placer shield vers Hero \u00E0 chaque trame : l'effet suit le h\u00E9ros, si l'emplacement le suit aussi."},
     {L"Hides the effect. A repeating effect shows until this block hides it.", L"Masque l'effet. Un effet qui se r\u00E9p\u00E8te reste affich\u00E9 jusqu'\u00E0 ce que ce bloc le masque."},
     {L"hide shield: the hero's shield ends.", L"masquer shield : le bouclier du h\u00E9ros prend fin."},
-    {L"An effect (in Definitions).", L"Un effet (dans D\u00E9finitions)."},
+    {L"An effect (in Assets).", L"Un effet (dans Ressources)."},
     {L"<1> is an effect, not a number", L"<1> est un effet, pas un nombre"},
     {L"<1> needs EUD Turbo. Turn it on in the project settings", L"<1> a besoin d'EUD Turbo. Activez-le dans les param\u00E8tres du projet"},
     {L"<1> shows no image. Add a layer, or make one visible", L"<1> n'affiche aucune image. Ajoutez un calque, ou rendez-en un visible"},
@@ -11359,6 +11358,10 @@ constexpr UiText kRows[] = {
     {L"<1>, layer <2>: a flat color shows only the frames 0 to <3>", L"<1>, calque <2> : une couleur unie n'affiche que les trames 0 \u00E0 <3>"},
     {L"The effects take <1> of the game's <2> units, and the map has <3>. Use fewer frames or layers", L"Les effets prennent <1> des <2> unit\u00E9s du jeu, et la carte en a <3>. Utilisez moins de trames ou de calques"},
     {L"The effects take <1> of the game's <2> units, and the map has <3>. Players can have fewer units", L"Les effets prennent <1> des <2> unit\u00E9s du jeu, et la carte en a <3>. Les joueurs peuvent avoir moins d'unit\u00E9s"},
+    {L"New effect", L"Nouvel effet"},
+    {L"Search effects", L"Rechercher des effets"},
+    {L"Rename effect", L"Renommer l'effet"},
+    {L"Renamed the effect and ", L"Effet renomm\u00E9, ainsi que "},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

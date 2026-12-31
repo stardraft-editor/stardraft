@@ -120,7 +120,7 @@ inline std::vector<ListPickItem> trigVariableKindItems(bool groups) {
     for (const bool dat : {false, true}) {
         for (const std::string& type : TriggerSet::variableTypes())
             if (type != "Number" && type != "YesNo" && type != "UnitRef" && (type.rfind("Dat:", 0) == 0) == dat) items.push_back({trigParamTypeName(type), dat ? L"Game data" : L"One value", type});
-        if (!dat) kind(K::Unit, L"One value"), kind(K::Text, L"One value"), kind(K::Constant, L"One value"), kind(K::Timer, L"One value"), kind(K::Effect, L"One value");
+        if (!dat) kind(K::Unit, L"One value"), kind(K::Text, L"One value"), kind(K::Constant, L"One value"), kind(K::Timer, L"One value");
     }
     kind(K::Array, L"More values"), kind(K::PerPlayer, L"More values");
     if (groups) kind(K::UnitGroup, L"More values");

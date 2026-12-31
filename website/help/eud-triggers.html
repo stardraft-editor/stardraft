@@ -34,7 +34,7 @@
 <p><strong>Example:</strong> a timer waveTimer of 30 seconds that repeats. A trigger in On every trigger cycle with the condition timer waveTimer ends creates the next wave of enemies.</p>
 <p><strong>Watch out:</strong> turn on EUD Turbo on the Project page for timers shorter than 31 frames (1.3 seconds) and for frames passed. A project with a timer does not save in older versions of StarDraft.</p>
 <h2 id="effects">Effects</h2>
-<p>An effect is images of the game in layers, for example a red explosion under a rising flame. Select Definitions, then New variable and Effect. Start with one of the ready-made effects or with Add image.</p>
+<p>An effect is images of the game in layers, for example a red explosion under a rising flame. Open Assets, then Effects, and click New effect. Start with one of the ready-made effects or with Add image.</p>
 <ul>
 <li><strong>Layers</strong>: up to 8. The first one in the list is on top. Drag a layer to change the order.</li>
 <li><strong>Color</strong>: the original colors, see-through, a shadow, blue, white, or one flat color.</li>
@@ -46,7 +46,7 @@
 <li><strong>Repeat</strong>: the effect plays until a trigger hides it.</li>
 </ul>
 <p>Make an effect as it looks upward. <a href="#act-effectface">Show an effect in a direction</a> turns it, for example the way that a hero looks. To see another direction in the preview, press the keys , and . (or right-click and select Preview direction).</p>
-<p>The actions <a href="#act-effectshow">Show an effect</a>, <a href="#act-effectmove">Move an effect</a> and <a href="#act-effecthide">Hide an effect</a> use it in the game.</p>
+<p>The actions <a href="#act-effectshow">Show an effect</a>, <a href="#act-effectmove">Move an effect</a> and <a href="#act-effecthide">Hide an effect</a> use it in the game: select it by its name. New effect in that list makes one.</p>
 <p><strong>Watch out:</strong> effects need EUD Turbo, on the Project page. Each frame of each layer, and of each copy in a pattern, takes one of the 2500 sprites that the game has, for the whole game: the number is at the top right. A project with an effect does not open in older versions of StarDraft.</p>
 <h2 id="conditions">Conditions</h2>
 <p>A condition is true or false. A trigger runs its actions when its conditions are true.</p>
@@ -2535,7 +2535,7 @@
 <p>Shows the effect at the center of the location, from its start.</p>
 <p><strong>Values</strong></p>
 <ul>
-<li><strong>[effect]</strong> (effect): The effect to show: a variable of the kind effect in Definitions.</li>
+<li><strong>[effect]</strong> (effect): The effect to show, from Assets &gt; Effects.</li>
 <li><strong>[where]</strong> (location, default: Anywhere): The location whose center the effect shows at.</li>
 </ul>
 <p><strong>Example:</strong> show redBlast at Beacon: an explosion when a player gets to the beacon.</p>
@@ -2545,7 +2545,7 @@
 <p>Shows the effect at the center of the location, turned to a direction. The direction is 0 to 255, as the game counts directions: 0 is up, 64 is right, 128 is down and 192 is left.</p>
 <p><strong>Values</strong></p>
 <ul>
-<li><strong>[effect]</strong> (effect): The effect to show: a variable of the kind effect in Definitions.</li>
+<li><strong>[effect]</strong> (effect): The effect to show, from Assets &gt; Effects.</li>
 <li><strong>[where]</strong> (location, default: Anywhere): The location whose center the effect shows at.</li>
 <li><strong>[a]</strong> (number, default: 64): The direction, 0 to 255: 0 is up, 64 is right, 128 is down, 192 is left.</li>
 </ul>
@@ -2556,7 +2556,7 @@
 <p>Moves the effect to the center of the location. It does not start again.</p>
 <p><strong>Values</strong></p>
 <ul>
-<li><strong>[effect]</strong> (effect): The effect to move: a variable of the kind effect in Definitions.</li>
+<li><strong>[effect]</strong> (effect): The effect to move, from Assets &gt; Effects.</li>
 <li><strong>[where]</strong> (location, default: Anywhere): The location whose center the effect moves to.</li>
 </ul>
 <p><strong>Example:</strong> move shield to Hero, in each frame: the effect follows the hero, when the location follows the hero too.</p>
@@ -2565,7 +2565,7 @@
 <p>Hides the effect. A repeating effect shows until this block hides it.</p>
 <p><strong>Values</strong></p>
 <ul>
-<li><strong>[effect]</strong> (effect): The effect to hide: a variable of the kind effect in Definitions.</li>
+<li><strong>[effect]</strong> (effect): The effect to hide, from Assets &gt; Effects.</li>
 </ul>
 <p><strong>Example:</strong> hide shield: the hero's shield ends.</p>
 <h2 id="values">Values</h2>

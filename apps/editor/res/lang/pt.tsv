@@ -11271,7 +11271,6 @@ Starts the wait time of the player, as the classic action Wait. In an EUD trigge
 For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.	Para um atraso, use um temporizador: inicie-o aqui e coloque as próximas ações em um gatilho com a condição Temporizador.
 wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.	esperar 1000 milissegundos: só para gatilhos de outros editores. A próxima ação é executada imediatamente.
 On every trigger cycle	A cada ciclo de gatilhos
-There is no effect. Add one in Definitions.	Não há efeito. Adicione um em Definições.
 (an effect)	(um efeito)
 effect	efeito
 Explosions and spells	Explosões e feitiços
@@ -11356,7 +11355,7 @@ Moves the effect to the center of the location. It does not start again.	Move o 
 move shield to Hero, in each frame: the effect follows the hero, when the location follows the hero too.	mover shield para Hero a cada quadro: o efeito segue o herói se o local também o seguir.
 Hides the effect. A repeating effect shows until this block hides it.	Oculta o efeito. Um efeito que se repete aparece até que este bloco o oculte.
 hide shield: the hero's shield ends.	ocultar shield: o escudo do herói termina.
-An effect (in Definitions).	Um efeito (em Definições).
+An effect (in Assets).	Um efeito (em Recursos).
 <1> is an effect, not a number	<1> é um efeito, não um número
 <1> needs EUD Turbo. Turn it on in the project settings	<1> precisa do EUD Turbo. Ative-o nas configurações do projeto
 <1> shows no image. Add a layer, or make one visible	<1> não mostra nenhuma imagem. Adicione uma camada ou torne uma visível
@@ -11364,3 +11363,7 @@ An effect (in Definitions).	Um efeito (em Definições).
 <1>, layer <2>: a flat color shows only the frames 0 to <3>	<1>, camada <2>: uma cor lisa só mostra os quadros 0 a <3>
 The effects take <1> of the game's <2> units, and the map has <3>. Use fewer frames or layers	Os efeitos usam <1> das <2> unidades do jogo, e o mapa tem <3>. Use menos quadros ou camadas
 The effects take <1> of the game's <2> units, and the map has <3>. Players can have fewer units	Os efeitos usam <1> das <2> unidades do jogo, e o mapa tem <3>. Os jogadores podem ter menos unidades
+New effect	Novo efeito
+Search effects	Buscar efeitos
+Rename effect	Renomear o efeito
+Renamed the effect and 	O efeito foi renomeado e 

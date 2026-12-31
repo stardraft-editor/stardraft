@@ -21,7 +21,7 @@ The Assets workspace lets a user see these, listen to them, add and remove them,
 ### The workspace
 
 - AST-1: The Assets workspace is in the rail of a classic map and of an EUD project. Its header shows the title "Assets" and
-  two tabs with icons: Sounds and All files.
+  two tabs with icons: Sounds and All files. An EUD project also has Effects, between the two.
 - AST-2: The References panel at the right lists the briefings that use the selected sound. A briefing counts once for each
   group of players. A click on a link shows that action in the Briefing workspace. Names compare without case.
 - AST-3: On the All files tab, a selected file that no briefing uses but the map's text names shows "The map's text names
@@ -104,7 +104,7 @@ The Assets workspace lets a user see these, listen to them, add and remove them,
 - AST-33: A `media.json` that cannot be read gives empty lists. Edits are refused with a message and the file is never saved
   over.
 - AST-34: The same two commands are in File > Project: Add music... and Add dot images....
-- AST-35: In the Assets workspace, Undo takes the newest step: a step of these lists or a step of the map. The list's
+- AST-35: In the Assets workspace (not on the Effects tab: TRG-268), Undo takes the newest step: a step of these lists or a step of the map. The list's
   step comes first when the map has not changed since it, or has nothing to undo.
 
 ### Music and dots in Build
@@ -132,6 +132,13 @@ The Assets workspace lets a user see these, listen to them, add and remove them,
 - AST-44: Play music track with a track that the project does not have is an error. Stop, Pause and Resume the music track
   are errors in a project with no music tracks. A Draw dot image block with an image that the project does not have is an
   error.
+
+### Effects (EUD project only)
+
+- AST-66: The Effects tab has the list of the project's effects at the left and the page of the open one at the right (TRG-261).
+  A row has a small picture of the effect's lowest layer, the name, and an error icon when the effect has a problem. New effect
+  is over the list. A right click gives Rename (F2), Duplicate and Delete (Del). Up and Down go through the list. A block that
+  names a deleted effect has an error.
 
 ### All files
 

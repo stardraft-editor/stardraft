@@ -374,7 +374,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
         if (is((OverlaysPanel*)nullptr)) return "overlays#display-options";
         if (is((AreaMeasureBar*)nullptr)) return "area-measurement";
         if (is((SimMiningPanelView*)nullptr) || is((SimRushPanelView*)nullptr)) return "map-checks#simulation";
-        if (is((FilesPage*)nullptr)) return "assets";
+        if (is((FilesPage*)nullptr)) return effectsShown() ? "eud-triggers#effects" : "assets";
         if (auto* ov = dynamic_cast<OptionsView*>(v)) {  // (its open tab's section: General, Appearance...)
             if (const int t = ov->tab(); t >= 0 && t < optionsview::kTabCount)
                 if (const stardraft::HelpPage* p = stardraft::helpPage("program-options"))
@@ -428,7 +428,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
     case Workspace::ClassicTriggers: return done(sdldyn::gTab == 1 ? "dynamic-triggers" : "classic-triggers");
     case Workspace::Briefing: return done(activeGameMod() ? "files#mod-campaign" : "briefing");
     case Workspace::Assets:
-    case Workspace::Files: return done(activeGameMod() ? "files#mod" : "assets");
+    case Workspace::Files: return done(activeGameMod() ? "files#mod" : effectsShown() ? "eud-triggers#effects" : "assets");
     case Workspace::Project: return done(activeGameMod() ? "files#mod" : "eud-projects#the-project-page");
     case Workspace::AiScripts: return done("ai-scripts");
     case Workspace::Screens: return done("files#mod-screens");

@@ -74,8 +74,12 @@ public:
             // nothing more with them).
             const std::vector<int> from = pathOf(&node), to = pathOf(&parent);
             if (from.size() < 2 || to.empty()) return false;  // categories stay; nothing goes beside them
-            int at = int(index);
-            if (std::vector<int>(from.begin(), from.end() - 1) == to && at >= from.back()) ++at;  // (the index before the removal)
+            // The place in the set, before the removal: the tree does not show each node (an effect).
+            std::vector<int> others;
+            for (const auto& ch : parent.children)
+                if (ch.get() != &node) others.push_back(pathOf(ch.get()).back());
+            const TriggerNode* dest = host_.treeNode(to);
+            const int at = index < others.size() ? others[index] : dest ? int(dest->children.size()) : 0;
             if (marks_.count(from)) host_.treeMoveAll(chosenPaths(), to, at);
             else host_.treeMove(from, to, at);
             return false;
@@ -129,6 +133,7 @@ public:
                 paths_.push_back(path), info_.push_back(inf);
                 if (path == select) selNode = &t;
                 for (size_t i = 0; i < n.children.size(); ++i) {
+                    if (n.children[i].kind == TriggerNode::Kind::Variable && n.children[i].variable.kind == TriggerVariable::Kind::Effect) continue;  // (Assets > Effects)
                     std::vector<int> child = path;
                     child.push_back(int(i));
                     addNode(t, n.children[i], child, key + '\x1f' + n.children[i].name);

@@ -208,6 +208,9 @@ Play music track and Draw dot image select from them.
   click plays a track or renames a dot image. Each edit is one undo step of the lists: in the Assets workspace, Undo
   takes the newest step, the lists' or the map's.
 
+The Effects tab (`core/views_effects.inc`, an EUD project) is a list at the left (`drawListRow` with a small picture, New
+effect as an add row over it, a right-click menu) and the open effect's page at the right (`core/views_effect.inc`).
+
 ## The Project page's scripts
 
 The Scripts section (`project_view.inc`) lists the scripts that Build gives to euddraft, in build order: a

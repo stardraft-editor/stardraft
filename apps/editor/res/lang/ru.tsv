@@ -11271,7 +11271,6 @@ Starts the wait time of the player, as the classic action Wait. In an EUD trigge
 For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.	Для задержки используйте таймер: запустите его здесь, а следующие действия поместите в триггер с условием «Таймер».
 wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.	ждать 1000 миллисекунд: только для триггеров из других редакторов. Следующее действие выполняется сразу.
 On every trigger cycle	В каждом цикле триггеров
-There is no effect. Add one in Definitions.	Эффекта нет. Добавьте его в «Определениях».
 (an effect)	(эффект)
 effect	эффект
 Explosions and spells	Взрывы и заклинания
@@ -11356,7 +11355,7 @@ Moves the effect to the center of the location. It does not start again.	Пер�
 move shield to Hero, in each frame: the effect follows the hero, when the location follows the hero too.	перемещать shield в Hero каждый кадр: эффект следует за героем, если локация тоже следует за ним.
 Hides the effect. A repeating effect shows until this block hides it.	Скрывает эффект. Повторяющийся эффект виден, пока этот блок его не скроет.
 hide shield: the hero's shield ends.	скрыть shield: щит героя исчезает.
-An effect (in Definitions).	Эффект (в «Определениях»).
+An effect (in Assets).	Эффект (в разделе «Ассеты»).
 <1> is an effect, not a number	<1> — это эффект, а не число
 <1> needs EUD Turbo. Turn it on in the project settings	Для <1> нужен EUD Turbo. Включите его в настройках проекта
 <1> shows no image. Add a layer, or make one visible	<1> не показывает изображений. Добавьте слой или сделайте слой видимым
@@ -11364,3 +11363,7 @@ An effect (in Definitions).	Эффект (в «Определениях»).
 <1>, layer <2>: a flat color shows only the frames 0 to <3>	<1>, слой <2>: сплошной цвет показывает только кадры от 0 до <3>
 The effects take <1> of the game's <2> units, and the map has <3>. Use fewer frames or layers	Эффекты занимают <1> из <2> юнитов игры, а на карте их <3>. Возьмите меньше кадров или слоёв
 The effects take <1> of the game's <2> units, and the map has <3>. Players can have fewer units	Эффекты занимают <1> из <2> юнитов игры, а на карте их <3>. У игроков может быть меньше юнитов
+New effect	Новый эффект
+Search effects	Поиск эффектов
+Rename effect	Переименовать эффект
+Renamed the effect and 	Эффект переименован, обновлено ссылок на него: 

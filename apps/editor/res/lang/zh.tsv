@@ -11271,7 +11271,6 @@ Starts the wait time of the player, as the classic action Wait. In an EUD trigge
 For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.	需要延迟时请使用计时器：在这里启动计时器，并把后续动作放入带有“计时器”条件的触发器。
 wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.	等待 1000 毫秒：仅用于来自其他编辑器的触发器。下一个动作会立即运行。
 On every trigger cycle	每个触发周期
-There is no effect. Add one in Definitions.	没有特效。请在定义中添加一个。
 (an effect)	(特效)
 effect	特效
 Explosions and spells	爆炸和法术
@@ -11356,7 +11355,7 @@ Moves the effect to the center of the location. It does not start again.	将特�
 move shield to Hero, in each frame: the effect follows the hero, when the location follows the hero too.	每帧将 shield 移动到 Hero：当位置也跟随英雄时，特效跟随英雄。
 Hides the effect. A repeating effect shows until this block hides it.	隐藏特效。重复的特效会一直显示，直到此积木将其隐藏。
 hide shield: the hero's shield ends.	隐藏 shield：英雄的护盾结束。
-An effect (in Definitions).	特效（在定义中）。
+An effect (in Assets).	特效（在素材中）。
 <1> is an effect, not a number	<1> 是特效，不是数字
 <1> needs EUD Turbo. Turn it on in the project settings	<1> 需要 EUD Turbo。请在项目设置中打开它
 <1> shows no image. Add a layer, or make one visible	<1> 没有显示图像。请添加图层，或让一个图层可见
@@ -11364,3 +11363,7 @@ An effect (in Definitions).	特效（在定义中）。
 <1>, layer <2>: a flat color shows only the frames 0 to <3>	<1>，图层 <2>：纯色只能显示第 0 至 <3> 帧
 The effects take <1> of the game's <2> units, and the map has <3>. Use fewer frames or layers	特效占用游戏 <2> 个单位中的 <1> 个，地图有 <3> 个。请减少帧或图层
 The effects take <1> of the game's <2> units, and the map has <3>. Players can have fewer units	特效占用游戏 <2> 个单位中的 <1> 个，地图有 <3> 个。玩家可拥有的单位会减少
+New effect	新建特效
+Search effects	搜索特效
+Rename effect	重命名特效
+Renamed the effect and 	已重命名特效，并更新了 

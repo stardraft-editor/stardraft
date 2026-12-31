@@ -479,8 +479,19 @@ void trigEditParam(TrigParamHit h) {
     }
     case TriggerPicker::Variable: {
         auto items = trigVariableItems(typeName);
+        if (typeName == "EffectTarget") {  // the effects of the Assets workspace, or a new one
+            for (auto& it : items) it.label = widen(it.value), it.section = tr(L"Effects");
+            items.push_back({tr(L"New effect"), L"", "\x01new"});
+            got = trigPopList(L"Search effects", items, value, at, picked);
+            if (!got || picked != "\x01new") break;
+            const std::string name = effectAdd();
+            if (name.empty()) return;
+            finish(name);
+            if (const EffectAt e = effectNamed(name); e.node && !gTrigEditOverride) trigGoTo(e.path);
+            return;
+        }
         if (items.empty()) {
-            setMessage(typeName == "TimerTarget" ? L"There is no timer. Add one in Definitions." : typeName == "EffectTarget" ? L"There is no effect. Add one in Definitions." : L"There is no variable of this kind. Right-click Definitions, then New variable.");
+            setMessage(typeName == "TimerTarget" ? L"There is no timer. Add one in Definitions." : L"There is no variable of this kind. Right-click Definitions, then New variable.");
             return;
         }
         got = trigPopList(L"Search variables", items, value, at, picked);

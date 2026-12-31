@@ -11267,7 +11267,6 @@ constexpr UiText kRows[] = {
     {L"For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.", L"\u9700\u8981\u5EF6\u8FDF\u65F6\u8BF7\u4F7F\u7528\u8BA1\u65F6\u5668\uFF1A\u5728\u8FD9\u91CC\u542F\u52A8\u8BA1\u65F6\u5668\uFF0C\u5E76\u628A\u540E\u7EED\u52A8\u4F5C\u653E\u5165\u5E26\u6709\u201C\u8BA1\u65F6\u5668\u201D\u6761\u4EF6\u7684\u89E6\u53D1\u5668\u3002"},
     {L"wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.", L"\u7B49\u5F85 1000 \u6BEB\u79D2\uFF1A\u4EC5\u7528\u4E8E\u6765\u81EA\u5176\u4ED6\u7F16\u8F91\u5668\u7684\u89E6\u53D1\u5668\u3002\u4E0B\u4E00\u4E2A\u52A8\u4F5C\u4F1A\u7ACB\u5373\u8FD0\u884C\u3002"},
     {L"On every trigger cycle", L"\u6BCF\u4E2A\u89E6\u53D1\u5468\u671F"},
-    {L"There is no effect. Add one in Definitions.", L"\u6CA1\u6709\u7279\u6548\u3002\u8BF7\u5728\u5B9A\u4E49\u4E2D\u6DFB\u52A0\u4E00\u4E2A\u3002"},
     {L"(an effect)", L"(\u7279\u6548)"},
     {L"effect", L"\u7279\u6548"},
     {L"Explosions and spells", L"\u7206\u70B8\u548C\u6CD5\u672F"},
@@ -11352,7 +11351,7 @@ constexpr UiText kRows[] = {
     {L"move shield to Hero, in each frame: the effect follows the hero, when the location follows the hero too.", L"\u6BCF\u5E27\u5C06 shield \u79FB\u52A8\u5230 Hero\uFF1A\u5F53\u4F4D\u7F6E\u4E5F\u8DDF\u968F\u82F1\u96C4\u65F6\uFF0C\u7279\u6548\u8DDF\u968F\u82F1\u96C4\u3002"},
     {L"Hides the effect. A repeating effect shows until this block hides it.", L"\u9690\u85CF\u7279\u6548\u3002\u91CD\u590D\u7684\u7279\u6548\u4F1A\u4E00\u76F4\u663E\u793A\uFF0C\u76F4\u5230\u6B64\u79EF\u6728\u5C06\u5176\u9690\u85CF\u3002"},
     {L"hide shield: the hero's shield ends.", L"\u9690\u85CF shield\uFF1A\u82F1\u96C4\u7684\u62A4\u76FE\u7ED3\u675F\u3002"},
-    {L"An effect (in Definitions).", L"\u7279\u6548\uFF08\u5728\u5B9A\u4E49\u4E2D\uFF09\u3002"},
+    {L"An effect (in Assets).", L"\u7279\u6548\uFF08\u5728\u7D20\u6750\u4E2D\uFF09\u3002"},
     {L"<1> is an effect, not a number", L"<1> \u662F\u7279\u6548\uFF0C\u4E0D\u662F\u6570\u5B57"},
     {L"<1> needs EUD Turbo. Turn it on in the project settings", L"<1> \u9700\u8981 EUD Turbo\u3002\u8BF7\u5728\u9879\u76EE\u8BBE\u7F6E\u4E2D\u6253\u5F00\u5B83"},
     {L"<1> shows no image. Add a layer, or make one visible", L"<1> \u6CA1\u6709\u663E\u793A\u56FE\u50CF\u3002\u8BF7\u6DFB\u52A0\u56FE\u5C42\uFF0C\u6216\u8BA9\u4E00\u4E2A\u56FE\u5C42\u53EF\u89C1"},
@@ -11360,6 +11359,10 @@ constexpr UiText kRows[] = {
     {L"<1>, layer <2>: a flat color shows only the frames 0 to <3>", L"<1>\uFF0C\u56FE\u5C42 <2>\uFF1A\u7EAF\u8272\u53EA\u80FD\u663E\u793A\u7B2C 0 \u81F3 <3> \u5E27"},
     {L"The effects take <1> of the game's <2> units, and the map has <3>. Use fewer frames or layers", L"\u7279\u6548\u5360\u7528\u6E38\u620F <2> \u4E2A\u5355\u4F4D\u4E2D\u7684 <1> \u4E2A\uFF0C\u5730\u56FE\u6709 <3> \u4E2A\u3002\u8BF7\u51CF\u5C11\u5E27\u6216\u56FE\u5C42"},
     {L"The effects take <1> of the game's <2> units, and the map has <3>. Players can have fewer units", L"\u7279\u6548\u5360\u7528\u6E38\u620F <2> \u4E2A\u5355\u4F4D\u4E2D\u7684 <1> \u4E2A\uFF0C\u5730\u56FE\u6709 <3> \u4E2A\u3002\u73A9\u5BB6\u53EF\u62E5\u6709\u7684\u5355\u4F4D\u4F1A\u51CF\u5C11"},
+    {L"New effect", L"\u65B0\u5EFA\u7279\u6548"},
+    {L"Search effects", L"\u641C\u7D22\u7279\u6548"},
+    {L"Rename effect", L"\u91CD\u547D\u540D\u7279\u6548"},
+    {L"Renamed the effect and ", L"\u5DF2\u91CD\u547D\u540D\u7279\u6548\uFF0C\u5E76\u66F4\u65B0\u4E86 "},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

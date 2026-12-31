@@ -115,10 +115,47 @@ TrigPaneView gSdlTrigPane(gSdlTrigPaneHost);
 TrigInfoView gSdlTrigInfo(gSdlTrigPaneHost);
 TrigCodeView gSdlTrigCode;  // the code pane (View > Show the code, the pane's </> button)
 
-EffectPageView gSdlEffectPage;  // an effect in place of the pane (core/views_effect.inc)
 bool sdlTrigPickAt(const std::wstring& title, std::vector<ListPickItem> items, const std::string& current, draw::Point at, std::string& out,
                    std::function<draw::Bitmap*(const ListPickItem&, int)> pictures = {});
 void sdlTrigPopup(draw::View& from, draw::Point at, const std::vector<kit::MenuItem>& items, const std::wstring& pane);
+
+// --- The effects: the Assets workspace's Effects tab (core/views_effects.inc) ------------------------------------------
+
+EffectPageView gSdlEffectPage;
+EffectsView gSdlEffects(gSdlEffectPage);
+bool effectsShown() { return gWorkspace == Workspace::Files && !activeGameMod() && gFilesPage.effects(); }
+void effectsShow() {
+    gFilesPage.showEffects();
+    if (gWorkspace != Workspace::Files) setWorkspace(Workspace::Files);
+    gSdlEffects.refresh();
+}
+// The tab comes up, or the workspace with it: the project's effects, read when they are not the ones loaded.
+void sdlEffectsShown() {
+    if (!effectsShown()) return;
+    if (trigLoadSet()) trigRefreshTree({1});
+    gSdlEffects.refresh();
+}
+void effectCommitTyping() { gSdlEffectPage.commitTyping(); }
+void sdlEffectsInit() {
+    gFilesPage.setEffectsView(gSdlEffects);
+    gFilesPage.onEffects = sdlEffectsShown;
+    gSdlEffects.askName = [](std::wstring& name) { return prompt(L"Rename effect", name); };
+    gSdlEffects.showMenu = [](draw::Point at, std::vector<kit::MenuItem> items) { sdlTrigPopup(gSdlEffects, at, items, L"the effects"); };
+    gSdlEffectPage.pickImage = [](std::vector<ListPickItem> items, const std::string& current, draw::Point at, std::string& out) {
+        const draw::Point o = gSdlEffectPage.origin();
+        return sdlTrigPickAt(L"Search images", std::move(items), current, {o.x + at.x, o.y + at.y}, out, effectpage::imagePicture);
+    };
+    gSdlEffectPage.pickSound = [](const std::string& current, draw::Point at, std::string& out) {
+        return gSdlBriefingHost.pickSound(gSdlEffectPage, at, current, out, false);
+    };
+    gSdlEffectPage.playSound = [voices = std::deque<int>()](const std::string& sound) mutable {  // (sounds overlap, as in the game; none: silence)
+        while (!voices.empty() && (sound.empty() || voices.size() >= 16)) gSdlBriefingHost.stopSound(voices.front()), voices.pop_front();
+        if (sound.empty()) return;
+        ++gSoundAsks, gSoundAsked = sound;
+        if (const int voice = gSdlBriefingHost.startSound(sound, 0)) voices.push_back(voice);
+    };
+    gSdlEffectPage.showMenu = [](draw::Point at, std::vector<kit::MenuItem> items) { sdlTrigPopup(gSdlEffectPage, at, items, L"the effect"); };
+}
 
 // --- The workspace's view: the tree, the splitter, the pane (with its bar) and the info strip --------------------------
 
@@ -128,22 +165,6 @@ public:
         add(gTrigTree, {0, 0, 0, 0});
         add(paneFrame_, {0, 0, 0, 0});
         add(gSdlTrigInfo, {0, 0, 0, 0});
-        add(gSdlEffectPage, {0, 0, 0, 0});
-        gSdlEffectPage.setVisible(false);
-        gSdlEffectPage.pickImage = [](std::vector<ListPickItem> items, const std::string& current, draw::Point at, std::string& out) {
-            const draw::Point o = gSdlEffectPage.origin();
-            return sdlTrigPickAt(L"Search images", std::move(items), current, {o.x + at.x, o.y + at.y}, out, effectpage::imagePicture);
-        };
-        gSdlEffectPage.pickSound = [](const std::string& current, draw::Point at, std::string& out) {
-            return gSdlBriefingHost.pickSound(gSdlEffectPage, at, current, out, false);
-        };
-        gSdlEffectPage.playSound = [voices = std::deque<int>()](const std::string& sound) mutable {  // (sounds overlap, as in the game; none: silence)
-            while (!voices.empty() && (sound.empty() || voices.size() >= 16)) gSdlBriefingHost.stopSound(voices.front()), voices.pop_front();
-            if (sound.empty()) return;
-            ++gSoundAsks, gSoundAsked = sound;
-            if (const int voice = gSdlBriefingHost.startSound(sound, 0)) voices.push_back(voice);
-        };
-        gSdlEffectPage.showMenu = [](draw::Point at, std::vector<kit::MenuItem> items) { sdlTrigPopup(gSdlEffectPage, at, items, L"the effect"); };
         add(gSdlTrigCode, {0, 0, 0, 0});
         gSdlTrigCode.setVisible(false);
     }
@@ -162,9 +183,6 @@ public:
         paneFrame_.setFrame({tw + gap, top, pr, std::max(top + 1, pb - ih)});
         gSdlTrigInfo.setFrame({tw + gap, std::max(top, pb - ih), pr, pb});
         gSdlTrigInfo.setVisible(ih > 0);
-        const bool effect = EffectPageView::effect() != nullptr;
-        gSdlEffectPage.setFrame({tw + gap, top, pr, std::max(top + 1, pb)});
-        gSdlEffectPage.setVisible(effect), paneFrame_.setVisible(!effect);
         if (below) gSdlTrigCode.setFrame({tw + gap, pb + gap, std::max(tw + gap + 1, w), std::max(pb + gap + 1, h)});  // (a 5 px gap: its splitter)
         else gSdlTrigCode.setFrame({w - cw + gap, top, std::max(w - cw + gap + 1, w), std::max(top + 1, h)});
         gSdlTrigCode.setVisible(code);
@@ -184,11 +202,6 @@ public:
             c.text({scale(36), 0, width() - scale(12), top}, notice_, kDim, draw::kMiddle | draw::kEllipsis);
             c.fill({0, top - 1, width(), top}, kBorder);
         }
-    }
-    // The selection or the set changed: an effect has its own page.
-    void effectChanged() {
-        if ((EffectPageView::effect() != nullptr) != gSdlEffectPage.visible()) place();
-        if (gSdlEffectPage.visible()) gSdlEffectPage.refresh();
     }
     // The session started or ended: the line shows or goes.
     void lockChanged() {
@@ -254,7 +267,7 @@ void sdlTriggersLockChanged() { gSdlTriggers.lockChanged(); }
 
 // --- What the core asks of this program (core/triggers_model.inc) ------------------------------------------------------
 
-void trigPaneRepaint() { gSdlTrigPane.invalidate(), gSdlTriggers.effectChanged(), sdlClassicLayoutChanged(); }  // (also core/dock_prefs.inc: trigZoomReset)
+void trigPaneRepaint() { gSdlTrigPane.invalidate(), gSdlEffects.refresh(), sdlClassicLayoutChanged(); }  // (also core/dock_prefs.inc: trigZoomReset)
 void trigInfoRepaint() {
     gSdlTrigInfo.invalidate();
 }
@@ -505,7 +518,7 @@ void sdlTriggersShown() {
 // --trig <root>:<index>[:<child>...]: that node selected; --trigsel <action>: then that action of the trigger selected
 // with its first value focused and the mouse on its row (the Windows datashots trig: and trigsel:), for a snapshot.
 void sdlTrigSelect(const std::string& node, const std::string& action) {
-    if (gWorkspace != Workspace::Triggers) return;
+    if (gWorkspace != Workspace::Triggers) return;  // (an effect: the Assets workspace shows it then)
     if (!node.empty()) {
         std::vector<int> path;
         for (size_t at = 0; at <= node.size();) {
@@ -513,7 +526,7 @@ void sdlTrigSelect(const std::string& node, const std::string& action) {
             path.push_back(std::atoi(node.substr(at, end - at).c_str()));
             at = end + 1;
         }
-        trigRefreshTree(path);
+        trigGoTo(path);
     }
     if (!action.empty()) {
         gTP.sel = {{{}, 1}, std::atoi(action.c_str())};
@@ -521,7 +534,7 @@ void sdlTrigSelect(const std::string& node, const std::string& action) {
         gTP.focus = {}, gTP.focus.ref.index = -1;
     }
     gSdlTriggers.place();
-    gSdlEffectPage.hold(-1, action.empty() ? -1 : std::atoi(action.c_str()));  // (an effect stands still; --trigsel: its layer)
+    if (effectsShown()) gSdlEffectPage.hold(-1, action.empty() ? -1 : std::atoi(action.c_str()));  // (an effect stands still; --trigsel: its layer)
 }
 // After a frame (the pane's hit areas are made as it paints): the selected block's first value is focused.
 void sdlTrigFocusFirstValue() {

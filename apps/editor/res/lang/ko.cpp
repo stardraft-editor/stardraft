@@ -11267,7 +11267,6 @@ constexpr UiText kRows[] = {
     {L"For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.", L"\uC9C0\uC5F0\uC774 \uD544\uC694\uD558\uBA74 \uD0C0\uC774\uBA38\uB97C \uC0AC\uC6A9\uD558\uC138\uC694. \uC5EC\uAE30\uC11C \uD0C0\uC774\uBA38\uB97C \uC2DC\uC791\uD558\uACE0, \uB2E4\uC74C \uC561\uC158\uC740 \uD0C0\uC774\uBA38 \uC870\uAC74\uC774 \uC788\uB294 \uD2B8\uB9AC\uAC70\uC5D0 \uB123\uC2B5\uB2C8\uB2E4."},
     {L"wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.", L"1000\uBC00\uB9AC\uCD08 \uAE30\uB2E4\uB9AC\uAE30: \uB2E4\uB978 \uD3B8\uC9D1\uAE30\uC5D0\uC11C \uC628 \uD2B8\uB9AC\uAC70\uC5D0\uB9CC \uC0AC\uC6A9\uD569\uB2C8\uB2E4. \uB2E4\uC74C \uC561\uC158\uC740 \uBC14\uB85C \uC2E4\uD589\uB429\uB2C8\uB2E4."},
     {L"On every trigger cycle", L"\uB9E4 \uD2B8\uB9AC\uAC70 \uC8FC\uAE30\uB9C8\uB2E4"},
-    {L"There is no effect. Add one in Definitions.", L"\uD6A8\uACFC\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4. \uC815\uC758\uC5D0\uC11C \uCD94\uAC00\uD558\uC138\uC694."},
     {L"(an effect)", L"(\uD6A8\uACFC)"},
     {L"effect", L"\uD6A8\uACFC"},
     {L"Explosions and spells", L"\uD3ED\uBC1C\uACFC \uB9C8\uBC95"},
@@ -11352,7 +11351,7 @@ constexpr UiText kRows[] = {
     {L"move shield to Hero, in each frame: the effect follows the hero, when the location follows the hero too.", L"\uB9E4 \uD504\uB808\uC784\uB9C8\uB2E4 shield\uB97C Hero\uB85C \uC62E\uAE30\uAE30: \uB85C\uCF00\uC774\uC158\uB3C4 \uC601\uC6C5\uC744 \uB530\uB77C\uAC00\uBA74 \uD6A8\uACFC\uAC00 \uC601\uC6C5\uC744 \uB530\uB77C\uAC11\uB2C8\uB2E4."},
     {L"Hides the effect. A repeating effect shows until this block hides it.", L"\uD6A8\uACFC\uB97C \uC228\uAE41\uB2C8\uB2E4. \uBC18\uBCF5\uB418\uB294 \uD6A8\uACFC\uB294 \uC774 \uBE14\uB85D\uC774 \uC228\uAE38 \uB54C\uAE4C\uC9C0 \uD45C\uC2DC\uB429\uB2C8\uB2E4."},
     {L"hide shield: the hero's shield ends.", L"shield \uC228\uAE30\uAE30: \uC601\uC6C5\uC758 \uBCF4\uD638\uB9C9\uC774 \uB05D\uB0A9\uB2C8\uB2E4."},
-    {L"An effect (in Definitions).", L"\uD6A8\uACFC(\uC815\uC758\uC5D0 \uC788\uC74C)."},
+    {L"An effect (in Assets).", L"\uD6A8\uACFC\uC785\uB2C8\uB2E4(\uC5D0\uC14B\uC5D0 \uC788\uC74C)."},
     {L"<1> is an effect, not a number", L"<1>\uC740(\uB294) \uC22B\uC790\uAC00 \uC544\uB2C8\uB77C \uD6A8\uACFC\uC785\uB2C8\uB2E4"},
     {L"<1> needs EUD Turbo. Turn it on in the project settings", L"<1>\uC5D0\uB294 EUD Turbo\uAC00 \uD544\uC694\uD569\uB2C8\uB2E4. \uD504\uB85C\uC81D\uD2B8 \uC124\uC815\uC5D0\uC11C \uCF1C\uC138\uC694"},
     {L"<1> shows no image. Add a layer, or make one visible", L"<1>\uC5D0 \uD45C\uC2DC\uD560 \uC774\uBBF8\uC9C0\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4. \uB808\uC774\uC5B4\uB97C \uCD94\uAC00\uD558\uAC70\uB098 \uD45C\uC2DC\uD558\uC138\uC694"},
@@ -11360,6 +11359,10 @@ constexpr UiText kRows[] = {
     {L"<1>, layer <2>: a flat color shows only the frames 0 to <3>", L"<1>, \uB808\uC774\uC5B4 <2>: \uB2E8\uC0C9\uC740 \uD504\uB808\uC784 0~<3>\uB9CC \uD45C\uC2DC\uD569\uB2C8\uB2E4"},
     {L"The effects take <1> of the game's <2> units, and the map has <3>. Use fewer frames or layers", L"\uD6A8\uACFC\uAC00 \uAC8C\uC784\uC758 \uC720\uB2DB <2>\uAC1C \uC911 <1>\uAC1C\uB97C \uC4F0\uACE0 \uB9F5\uC5D0\uB294 <3>\uAC1C\uAC00 \uC788\uC2B5\uB2C8\uB2E4. \uD504\uB808\uC784\uC774\uB098 \uB808\uC774\uC5B4\uB97C \uC904\uC774\uC138\uC694"},
     {L"The effects take <1> of the game's <2> units, and the map has <3>. Players can have fewer units", L"\uD6A8\uACFC\uAC00 \uAC8C\uC784\uC758 \uC720\uB2DB <2>\uAC1C \uC911 <1>\uAC1C\uB97C \uC4F0\uACE0 \uB9F5\uC5D0\uB294 <3>\uAC1C\uAC00 \uC788\uC2B5\uB2C8\uB2E4. \uD50C\uB808\uC774\uC5B4\uAC00 \uAC00\uC9C8 \uC218 \uC788\uB294 \uC720\uB2DB\uC774 \uC904\uC5B4\uB4ED\uB2C8\uB2E4"},
+    {L"New effect", L"\uC0C8 \uD6A8\uACFC"},
+    {L"Search effects", L"\uD6A8\uACFC \uAC80\uC0C9"},
+    {L"Rename effect", L"\uD6A8\uACFC \uC774\uB984 \uBC14\uAFB8\uAE30"},
+    {L"Renamed the effect and ", L"\uD6A8\uACFC \uC774\uB984\uC744 \uBC14\uAFE8\uACE0 "},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

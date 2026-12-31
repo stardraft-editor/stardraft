@@ -100,12 +100,16 @@ public:
     // The search box has the keyboard: the message loop leaves the typed keys to it (as to an edit control).
     bool typing() { return search_.field().hasFocus() || mapSearch_.field().hasFocus() || fileSearch_.field().hasFocus(); }
     // The All files tab shows (a dropped file goes into the map whatever it is).
-    bool allFiles() const { return tab_ == 1; }
-    void setAllFiles(bool on) {
-        if ((tab_ == 1) == on) return;
-        tab_ = on ? 1 : 0, scroll_ = 0;
-        invalidate();
+    bool allFiles() const { return tab_ == kAllFiles; }
+    // The Effects tab (an EUD project only): the program's view, under the tabs.
+    bool effects() const { return tab_ == kEffects && activeProject(); }
+    void showEffects() { setTab(kEffects); }
+    void setEffectsView(draw::View& v) {
+        effects_ = &v;
+        add(v, {0, 0, 0, 0});
+        v.setVisible(false);
     }
+    std::function<void()> onEffects;  // the tab comes up
     // The search text, and how many of the game's sounds the list shows for it (the snapshots' input lines).
     const std::wstring& searchText() const { return filter_; }
     int gameSoundsShown() const {
@@ -164,6 +168,16 @@ private:
         draw::Rect r;
         FilesUse use;
     };
+    static constexpr int kSounds = 0, kAllFiles = 1, kEffects = 2, kTabs = 3;  // (tab_; their order in the bar: tabOrder)
+    static constexpr int tabOrder[kTabs] = {kSounds, kEffects, kAllFiles};
+    void setTab(int tab) {
+        if (tab_ == tab) return;
+        tab_ = tab, scroll_ = 0;
+        if (tab == kEffects) svc().previewStop();
+        if (tab == kEffects && onEffects) onEffects();
+        shellMenusChanged();  // (Undo is the shown tab's)
+        invalidate();
+    }
     FilesHost& svc() { return host_; }
     static Editor* mapEditor() { return appState().ed.get(); }
     static std::vector<kitpaint::Column> columns() {
@@ -189,7 +203,7 @@ private:
             if (r.r.contains(pt) || r.play.contains(pt) || (r.over && (r.last.contains(pt) || r.add.contains(pt)))) return true;
         for (const auto& s : side_)
             if (s.r.contains(pt)) return true;
-        return tabs_[0].contains(pt) || tabs_[1].contains(pt);
+        return std::any_of(std::begin(tabs_), std::end(tabs_), [&](const draw::Rect& r) { return r.contains(pt); });
     }
     // What the pointer is over, for the repaint: a row's index, a briefing link's (10000 + index), or none.
     int hoverKey() const {
@@ -198,7 +212,7 @@ private:
             if (rows_[i].r.contains(pointer_)) return int(i);
         for (size_t j = 0; j < side_.size(); ++j)
             if (side_[j].r.contains(pointer_)) return 10000 + int(j);
-        for (int i = 0; i < 2; ++i)
+        for (int i = 0; i < kTabs; ++i)
             if (tabs_[i].contains(pointer_)) return 20000 + i;
         return -2;
     }
@@ -352,8 +366,9 @@ private:
     SearchBox search_, mapSearch_, fileSearch_;  // (the game's sounds, the map's sounds, All files)
     stardraft::kit::Button importBtn_, renameBtn_, addBtn_, extractBtn_, replaceBtn_;
     stardraft::kit::Button addMusicBtn_, renameMusicBtn_, addDotBtn_, renameDotBtn_;  // (the project's music tracks and dot images)
-    int tab_ = 0;                  // 0 Sounds, 1 All files
-    draw::Rect tabs_[2];           // the tabs of the last paint
+    int tab_ = kSounds;
+    draw::Rect tabs_[kTabs];       // the tabs of the last paint
+    draw::View* effects_ = nullptr;
     std::wstring fileFilter_;      // All files' search text
     std::wstring filter_;   // the search text (the game's sounds it keeps)
     std::wstring mapFilter_;  // the map's sounds' search text
@@ -380,6 +395,7 @@ void FilesPage::paint(draw::Canvas& c) {
     const draw::Point hover = pointer_;
     rows_.clear();
     side_.clear();
+    if (tab_ == kEffects && (!activeProject() || !effects_)) tab_ = kSounds, scroll_ = 0;  // (another tab of the program: a map)
     int y = -scroll_;
     auto over = [&](draw::Rect r) { return hovering && r.contains(hover); };
 
@@ -388,9 +404,13 @@ void FilesPage::paint(draw::Canvas& c) {
     {
         const int tabH = kitpaint::pageTabsH(), icon = scale(16);
         int tx = scale(8);
-        const wchar_t* names[] = {L"Sounds", L"All files"};
-        const UiIcon icons[] = {UiIcon::Sound, UiIcon::Folder};
-        for (int i = 0; i < 2; ++i) {
+        const wchar_t* names[] = {L"Sounds", L"All files", L"Effects"};
+        const UiIcon icons[] = {UiIcon::Sound, UiIcon::Folder, UiIcon::Effect};
+        for (int i : tabOrder) {
+            if (i == kEffects && (!activeProject() || !effects_)) {
+                tabs_[i] = {};
+                continue;
+            }
             tabs_[i] = {tx, y, tx + scale(10) + icon + scale(6) + c.measure(names[i]) + scale(12), y + tabH};
             const bool on = tab_ == i, hot = over(tabs_[i]);
             if (hot && !on) c.fill(tabs_[i], kRowHot);
@@ -400,9 +420,16 @@ void FilesPage::paint(draw::Canvas& c) {
             c.text({tabs_[i].left + scale(10) + icon + scale(6), tabs_[i].top, tabs_[i].right, tabs_[i].bottom}, names[i], col, draw::kMiddle);
             tx = tabs_[i].right + scale(2);
         }
-        c.fill({0, y + tabH - 1, w - refsW, y + tabH}, kBorder);
+        c.fill({0, y + tabH - 1, tab_ == kEffects ? w : w - refsW, y + tabH}, kBorder);
         y += tabH + scale(12);
     }
+    if (tab_ == kEffects) {
+        for (draw::View* v : std::initializer_list<draw::View*>{&search_, &mapSearch_, &importBtn_, &renameBtn_, &addMusicBtn_, &renameMusicBtn_, &addDotBtn_, &renameDotBtn_, &fileSearch_, &addBtn_, &extractBtn_, &replaceBtn_}) hide(*v);
+        place(*effects_, {0, kitpaint::pageTabsH(), w, h});
+        contentH_ = 0;
+        return;
+    }
+    if (effects_) hide(*effects_);
     if (tab_ == 1) {
         for (draw::View* v : std::initializer_list<draw::View*>{&search_, &mapSearch_, &importBtn_, &addMusicBtn_, &renameMusicBtn_, &addDotBtn_, &renameDotBtn_}) hide(*v);
         paintAllFiles(c, x0, colRight, y, rowH, h, over);
@@ -780,7 +807,7 @@ bool FilesPage::mouse(const draw::MouseEvent& e) {
     case MouseKind::Leave: {  // the pointer may only have gone into a child (a button): the page keeps its hover then
         if (host()) {
             const draw::Point p = host()->mouse(*this);
-            if (p.x >= 0 && p.y >= 0 && p.x < width() && p.y < height()) return false;
+            if (p.x >= 0 && p.y >= 0 && p.x < width() && p.y < height()) return setPointer(p), false;
         }
         clearPointer();
         return false;
@@ -791,9 +818,9 @@ bool FilesPage::mouse(const draw::MouseEvent& e) {
     case MouseKind::Down: {
         setPointer(e.pt);
         if (e.button != 0) return false;
-        for (int i = 0; i < 2; ++i)
+        for (int i = 0; i < kTabs; ++i)
             if (tabs_[i].contains(e.pt)) {
-                setAllFiles(i == 1);
+                setTab(i);
                 return true;
             }
         for (size_t i = 0; i < rows_.size(); ++i) {
@@ -848,7 +875,7 @@ bool FilesPage::mouse(const draw::MouseEvent& e) {
 }
 
 bool FilesPage::key(const draw::KeyEvent& e) {
-    if (!e.down || selected_.empty() || typing()) return false;
+    if (!e.down || selected_.empty() || typing() || tab_ == kEffects) return false;
     bool track = false;
     size_t at = 0;
     const bool media = mediaItem(selected_, track, at);

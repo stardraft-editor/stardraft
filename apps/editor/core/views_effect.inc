@@ -1,4 +1,4 @@
-// The effect page (docs/spec/triggers.md, TRG-256 on): a variable of the kind Effect, in place of the trigger pane. The
+// The effect page (docs/spec/triggers.md, TRG-256 on): a variable of the kind Effect, on the Assets workspace's Effects tab. The
 // stage shows the effect on the map's terrain as it plays: a layer is dragged to its place, and its arrow says where it
 // moves. Under it the frames of the selected layer's image (one: a still picture, several: an animation) and the
 // timeline; at the right the layers (the top one first), the color and the place. An effect with no layer shows the
@@ -295,21 +295,18 @@ public:
         }
     }
 
-    // The effect that is selected in the tree (null: another node).
-    static TriggerNode* effect() {
-        TriggerNode* n = trigSelectedNode();
-        return n && n->kind == TriggerNode::Kind::Variable && n->variable.kind == TriggerVariable::Kind::Effect ? n : nullptr;
-    }
+    // The effect that is open (null: the project has none).
+    static TriggerNode* effect() { return effectNamed(gEffectOpen).node; }
     // The set or the selection changed: another effect plays from its start.
     void refresh() {
         TriggerNode* n = effect();
-        if (before_ && (!n || shownPath_ != gTE.sel || content(*n) != dragged_)) {  // (Undo in a drag: the drag ends as it is)
+        if (before_ && (!n || shownName_ != gEffectOpen || content(*n) != dragged_)) {  // (Undo in a drag: the drag ends as it is)
             before_.reset(), surface_.endGrab(), span_ = 0;
             if (host()) host()->capture(*this, false);
         }
         if (!n) return;
-        if (shownPath_ != gTE.sel || shownProject_ != gTE.project) {
-            shownPath_ = gTE.sel, shownProject_ = gTE.project;
+        if (shownName_ != gEffectOpen || shownProject_ != gTE.project) {
+            shownName_ = gEffectOpen, shownProject_ = gTE.project;
             layer_ = std::max(0, int(n->variable.layers.size()) - 1), time_ = 0, strip_ = 0, down_ = 0, zoom_ = 0, facing_ = 0, playing_ = true, audible_ = false;
         }
         layer_ = std::clamp(layer_, 0, std::max(0, int(n->variable.layers.size()) - 1));
@@ -325,6 +322,11 @@ public:
         playing_ = false, time_ = time >= 0 ? time : end() / 2;
         if (layer >= 0) layer_ = std::min(layer, std::max(0, int(n->variable.layers.size()) - 1));
         layout(), invalidate();
+    }
+    // A number being typed goes into its effect now (another tab, a Save).
+    void commitTyping() {
+        for (int i = 0; i < kFields; ++i)
+            if (fields_[i].hasFocus()) commit(i);
     }
     std::string state() const {
         const TriggerNode* n = effect();
@@ -448,8 +450,8 @@ private:
     static constexpr int kFields = 7;  // X, Y, Move X, Move Y, Frame time, Copies, Delay
     kitui::Surface surface_;
     StripNumberField fields_[kFields];
-    std::vector<int> shownPath_, fieldsFor_;
-    const void* shownProject_ = nullptr;
+    std::string shownName_, fieldsFor_;
+    const void *shownProject_ = nullptr, *fieldsProject_ = nullptr;
     int layer_ = 0, fieldsLayer_ = 0, owner_ = 7;
     int time_ = 0;
     bool playing_ = true, ticking_ = false;
@@ -647,7 +649,7 @@ private:
         });
     }
     void commit(int i) {
-        if (fieldsFor_ != gTE.sel || fieldsLayer_ != layer_ || !effect()) return;
+        if (fieldsProject_ != gTE.project || fieldsFor_ != gEffectOpen || fieldsLayer_ != layer_ || !effect()) return;
         const std::wstring& t = fields_[i].text();
         if (t.empty() || t == L"-") return fields_[i].setText(std::to_wstring(fieldValue(i)));
         setField(i, int(std::wcstol(t.c_str(), nullptr, 10)));
@@ -733,10 +735,10 @@ private:
             fields_[i].setFrame({fr - fw, fy, fr, fy + scale(stardraft::kit::kFieldH)});
             fields_[i].setVisible(on && fy >= scale(kTop - 6));  // (not over the title)
             at += on;
-            const bool same = fieldsFor_ == gTE.sel && fieldsLayer_ == layer_;
+            const bool same = fieldsProject_ == gTE.project && fieldsFor_ == gEffectOpen && fieldsLayer_ == layer_;
             if (one && (!same || !fields_[i].hasFocus())) fields_[i].setText(std::to_wstring(fieldValue(i)));
         }
-        fieldsFor_ = gTE.sel, fieldsLayer_ = layer_;
+        fieldsProject_ = gTE.project, fieldsFor_ = gEffectOpen, fieldsLayer_ = layer_;
     }
     int colorsTop(int k) const { return side_.top + scale(kHead) + sideRowH() * k + scale(10); }
     int patternTop(int k) const { return colorsTop(k) + scale(kHead + kColors + 10); }

@@ -252,7 +252,7 @@ void trigFind(std::optional<TriggerObjectRef> only, const std::wstring& name) {
         if (v < 0 || v >= int(gTrigFindTargets.size())) return;
         const TrigFindTarget t = gTrigFindTargets[size_t(v)];
         if (!gTE.set.at(t.path)) return;
-        trigRefreshTree(t.path);
+        trigGoTo(t.path);
         gTP.sel = t.ref, gTP.focus = {}, gTP.focus.ref.index = -1;
         gTE.scroll = 0;
         if (t.ref.index >= 0) trigRevealBlock(t.ref);

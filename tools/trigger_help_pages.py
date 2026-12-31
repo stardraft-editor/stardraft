@@ -259,8 +259,8 @@ def eud_page(data, pdocs):
            '<p><strong>Watch out:</strong> turn on EUD Turbo on the Project page for timers shorter than 31 frames (1.3 seconds) and '
            'for frames passed. A project with a timer does not save in older versions of StarDraft.</p>',
            '<h2 id="effects">Effects</h2>',
-           '<p>An effect is images of the game in layers, for example a red explosion under a rising flame. Select Definitions, then '
-           'New variable and Effect. Start with one of the ready-made effects or with Add image.</p>',
+           '<p>An effect is images of the game in layers, for example a red explosion under a rising flame. Open Assets, then '
+           'Effects, and click New effect. Start with one of the ready-made effects or with Add image.</p>',
            '<ul>',
            '<li><strong>Layers</strong>: up to 8. The first one in the list is on top. Drag a layer to change the order.</li>',
            '<li><strong>Color</strong>: the original colors, see-through, a shadow, blue, white, or one flat color.</li>',
@@ -277,7 +277,7 @@ def eud_page(data, pdocs):
            '<p>Make an effect as it looks upward. <a href="#act-effectface">Show an effect in a direction</a> turns it, for example the way '
            'that a hero looks. To see another direction in the preview, press the keys , and . (or right-click and select Preview direction).</p>',
            '<p>The actions <a href="#act-effectshow">Show an effect</a>, <a href="#act-effectmove">Move an effect</a> and '
-           '<a href="#act-effecthide">Hide an effect</a> use it in the game.</p>',
+           '<a href="#act-effecthide">Hide an effect</a> use it in the game: select it by its name. New effect in that list makes one.</p>',
            '<p><strong>Watch out:</strong> effects need EUD Turbo, on the Project page. Each frame of each layer, and of each copy in a pattern, takes one of the 2500 sprites '
            'that the game has, for the whole game: the number is at the top right. A project with an effect does not open in older '
            'versions of StarDraft.</p>']

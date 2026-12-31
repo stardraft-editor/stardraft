@@ -11267,7 +11267,6 @@ constexpr UiText kRows[] = {
     {L"For a delay, use a timer: start it here, and put the next actions in a trigger with the condition Timer.", L"Verwenden Sie f\u00FCr eine Verz\u00F6gerung einen Timer: hier starten und die n\u00E4chsten Aktionen in einen Ausl\u00F6ser mit der Bedingung \u201ETimer\u201C setzen."},
     {L"wait 1000 milliseconds: only for triggers from other editors. The next action runs immediately.", L"1000 Millisekunden warten: nur f\u00FCr Ausl\u00F6ser aus anderen Editoren. Die n\u00E4chste Aktion l\u00E4uft sofort."},
     {L"On every trigger cycle", L"In jedem Ausl\u00F6serzyklus"},
-    {L"There is no effect. Add one in Definitions.", L"Es gibt keinen Effekt. In den Definitionen einen hinzuf\u00FCgen."},
     {L"(an effect)", L"(ein Effekt)"},
     {L"effect", L"Effekt"},
     {L"Explosions and spells", L"Explosionen und Zauber"},
@@ -11352,7 +11351,7 @@ constexpr UiText kRows[] = {
     {L"move shield to Hero, in each frame: the effect follows the hero, when the location follows the hero too.", L"shield in jedem Frame nach Hero versetzen: Der Effekt folgt dem Helden, wenn auch der Ort dem Helden folgt."},
     {L"Hides the effect. A repeating effect shows until this block hides it.", L"Blendet den Effekt aus. Ein Effekt, der sich wiederholt, ist zu sehen, bis dieser Block ihn ausblendet."},
     {L"hide shield: the hero's shield ends.", L"shield ausblenden: Der Schild des Helden endet."},
-    {L"An effect (in Definitions).", L"Ein Effekt (in den Definitionen)."},
+    {L"An effect (in Assets).", L"Ein Effekt (in Assets)."},
     {L"<1> is an effect, not a number", L"<1> ist ein Effekt, keine Zahl"},
     {L"<1> needs EUD Turbo. Turn it on in the project settings", L"<1> braucht EUD Turbo. Schalten Sie es in den Projekteinstellungen ein"},
     {L"<1> shows no image. Add a layer, or make one visible", L"<1> zeigt kein Bild. F\u00FCgen Sie eine Ebene hinzu, oder blenden Sie eine ein"},
@@ -11360,6 +11359,10 @@ constexpr UiText kRows[] = {
     {L"<1>, layer <2>: a flat color shows only the frames 0 to <3>", L"<1>, Ebene <2>: Eine einfarbige Ebene zeigt nur die Einzelbilder 0 bis <3>"},
     {L"The effects take <1> of the game's <2> units, and the map has <3>. Use fewer frames or layers", L"Die Effekte belegen <1> der <2> Einheiten des Spiels, und die Karte hat <3>. Verwenden Sie weniger Einzelbilder oder Ebenen"},
     {L"The effects take <1> of the game's <2> units, and the map has <3>. Players can have fewer units", L"Die Effekte belegen <1> der <2> Einheiten des Spiels, und die Karte hat <3>. Spieler k\u00F6nnen weniger Einheiten haben"},
+    {L"New effect", L"Neuer Effekt"},
+    {L"Search effects", L"Effekte durchsuchen"},
+    {L"Rename effect", L"Effekt umbenennen"},
+    {L"Renamed the effect and ", L"Effekt umbenannt und "},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }
