@@ -249,7 +249,7 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   for the edge of the Mud and the edge of the Snow. A rect with the corners of all three is only right with a piece of the rules, or where the
   ground is the same terrain in the mod terrain's template (`IsomTerrainTable::templateRect`, `IsomGrid::rectTileable`). Else the repair moves the
   terrain apart. A fix for a rect that has no piece never takes the tiles of a rect beside it.
-- MOD-139: Terrains with the same tile groups at their center and the same height, on grounds of one height, have one more entry in the Isometric list:
+- MOD-141: Terrains with the same tile groups at their center and the same height, on grounds of one height, have one more entry in the Isometric list:
   High Dirt (Dynamic) for High Dirt (Dirt), High Dirt (Mud) and High Dirt (Jungle). The program finds these groups from the tiles
   (`IsomTerrainTable::joinedGroups`); a rules file does not list them. Each corner that High Dirt (Dynamic) paints becomes the terrain whose ground is beside
   it, else the one of the nearest corner (`Editor::resolveDynamic`), and the terrains of the group join there: one plateau, with a cliff foot for
