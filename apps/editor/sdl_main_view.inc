@@ -1919,10 +1919,9 @@ void sdlDragKeysCheck() {
     };
     auto drop = [&](int dx, int dy) { mouse(draw::MouseKind::Up, cx + dx, cy + dy), keys(false, false); };
     auto mark = [&](bool shift, bool ctrl) { return keys(shift, ctrl), mapModMark(gState, gState.mouseX, gState.mouseY, gHost->modifiers()); };
-    auto hints = [&] {
-        std::wstring all;
-        for (const KeyHint& h : mapKeyHints(gState)) all += h.keys + L"=" + h.what + L";";
-        return all;
+    auto hints = [&](const std::vector<std::pair<std::wstring, std::wstring>>& want) {  // (the hints are these: the key, what it does)
+        const std::vector<KeyHint> now = mapKeyHints(gState);
+        return std::equal(now.begin(), now.end(), want.begin(), want.end(), [](const KeyHint& h, const auto& w) { return h.keys == w.first && h.what == w.second; });
     };
     const int mx = ed.width() * 16 + 16, my = ed.height() * 16 + 16;  // (the map's middle, in a tile's middle)
     gState.dragObjects = true, gState.dragSnapBack = true, gState.correction = false, gState.allowIllegalUnits = false, gState.allowStacking = false;
@@ -1941,7 +1940,7 @@ void sdlDragKeysCheck() {
     say("units: with no key a unit does not go onto another one", !at(ux + tox, uy + toy));
     if (!at(ux, uy)) ed.undo();
     start(ux, uy, tox, toy);
-    say("units: the hints of a drag are its keys", hints() == L"Shift=Place anywhere;Ctrl=Snap to grid;");
+    say("units: the hints of a drag are its keys", hints({{L"Shift", L"Place anywhere"}, {L"Ctrl", L"Snap to grid"}}));
     say("units: the marks of Shift, Ctrl and no key", mark(true, false) == UiIcon::Unlock && mark(false, true) == UiIcon::Grid && mark(false, false) == kNoModMark);
     keys(true, false), drop(tox, toy);
     say("units: Shift pressed in the drag puts it there", at(ux + tox, uy + toy));
@@ -1973,7 +1972,7 @@ void sdlDragKeysCheck() {
     const size_t is = ed.sprites().size();
     if (ed.placeSprite(0, mx, my, 0, 0)) {  // (a Marine's sprite)
         start(mx, my, 37, 21);
-        say("sprites: the hint and the mark", hints() == L"Ctrl=Do not snap;" && mark(false, true) == UiIcon::Grid && mark(true, false) == kNoModMark);
+        say("sprites: the hint and the mark", hints({{L"Ctrl", L"Do not snap"}}) && mark(false, true) == UiIcon::Grid && mark(true, false) == kNoModMark);
         keys(false, true), drop(37, 21);
         say("sprites: Ctrl does not snap", int(ed.sprites()[is].x) == mx + 37 && int(ed.sprites()[is].y) == my + 21);
         ed.undo();
@@ -1990,7 +1989,7 @@ void sdlDragKeysCheck() {
         ed.selectLocation(loc);
         auto left = [&] { return ed.locationRect(loc).left - lx; };
         start(lx + 20, ly + 20, 37, 21);
-        say("locations: the hint and the mark", hints() == L"Ctrl=Do not snap;" && mark(false, true) == UiIcon::Grid && mark(true, false) == kNoModMark);
+        say("locations: the hint and the mark", hints({{L"Ctrl", L"Do not snap"}}) && mark(false, true) == UiIcon::Grid && mark(true, false) == kNoModMark);
         keys(false, true), drop(37, 21);
         say("locations: Ctrl does not snap", left() == 37 && ed.locationRect(loc).top - ly == 21);
         ed.undo();
@@ -2023,7 +2022,7 @@ void sdlDragKeysCheck() {
             drop(0, 0), ed.undo();
             continue;
         }
-        say("doodads: the hints", hints() == L"Shift=Place anywhere;Ctrl=Convert to terrain;");
+        say("doodads: the hints", hints({{L"Shift", L"Place anywhere"}, {L"Ctrl", L"Convert to terrain"}}));
         say("doodads: the marks", mark(true, false) == UiIcon::Unlock && mark(false, true) == UiIcon::Terrain);
         keys(false, false), drop(96, 0);
         say("doodads: with no key it stays", x() == 0);
@@ -2040,7 +2039,7 @@ void sdlDragKeysCheck() {
         say("doodads: Undo brings it back", x() == 0 && ed.terrain().tiles == tiles);
         gState.doodadsToTerrain = true, gState.selDoodads.clear();
         start(px, py, 96, 0);
-        const bool none = hints() == L"Shift=Place anywhere;" && mark(false, true) == kNoModMark;
+        const bool none = hints({{L"Shift", L"Place anywhere"}}) && mark(false, true) == kNoModMark;
         keys(true, true), drop(96, 0);
         say("doodads: with Auto convert to terrain on, a moved one stays a doodad", none && x() == 96);
         gState.doodadsToTerrain = false;
