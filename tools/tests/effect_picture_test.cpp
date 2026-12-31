@@ -2,6 +2,7 @@
 //
 // usage: effect_picture_test [<install> [<picture> <out folder> [both|hd|sd] [size] [dots] [background]]]
 //        effect_picture_test <install> map <map.scx> <new folder> <picture>...
+//        effect_picture_test <install> draw <file.dots> <out folder>   (each frame in HD and SD, to compare with the game)
 //
 // Without game data: the crop, the size, the background and the colors of a picture, the frames of an animation, and the
 // file of a picture written and read. With an install: a small picture made of effects, twice (the same dots each time).
@@ -109,7 +110,7 @@ void withoutGame() {
 
 // A picture of square pixels: what the game shows is the picture, pixel by pixel.
 void pixelTests(const PictureKit& kit) {
-    const uint32_t colors[] = {0xFFFFFF, 0x820000, 0xBCB834, 0x808080, 0x000000, 0x410000, 0x05073A};
+    const uint32_t colors[] = {0xFFFFFF, 0x820000, 0xBCB834, 0x808080, 0x000000, 0x410000, 0x05073A, 0x249824};
     PictureFrames f;
     f.width = f.height = 24;
     for (int t = 0; t < 2; ++t) {
@@ -117,7 +118,7 @@ void pixelTests(const PictureKit& kit) {
         for (int y = 0; y < 24; ++y)
             for (int x = 0; x < 24; ++x)
                 if ((x - 12) * (x - 12) + (y - 12) * (y - 12) < 140) {
-                    const uint32_t c = colors[(x / 3 * 7 + y / 4 * 5 + (x * y > 200 ? t : 0)) % 7];
+                    const uint32_t c = colors[(x / 3 * 7 + y / 4 * 5 + (x * y > 200 ? t : 0)) % 8];
                     uint8_t* p = &px[size_t(y * 24 + x) * 4];
                     p[0] = uint8_t(c >> 16), p[1] = uint8_t(c >> 8), p[2] = uint8_t(c), p[3] = 255;
                 }
@@ -137,6 +138,21 @@ void pixelTests(const PictureKit& kit) {
         int black = 0;
         for (const auto& d : e.dots) black += d.look == 101;
         check(made && p.block == (side == 1 ? 96 : 5) && black <= 6, "a black edge of " + std::to_string(black) + " dots with pixels of " + std::to_string(p.block));
+    }
+    {  // a small picture: pixels of one map pixel
+        PictureFrames w;
+        w.width = w.height = 32;
+        for (int i = 0; i < 32 * 32; ++i)
+            for (const int v : {i / 32 % 2 ? 0x24 : 255, i / 32 % 2 ? 0x98 : 255, i / 32 % 2 ? 0x24 : 255, 255}) w.rgba.resize(1), w.rgba[0].push_back(uint8_t(v));
+        w.ms.push_back(0);
+        EffectPictureSettings s;
+        s.pixels = s.background = true, s.size = 32, s.dots = 2400;
+        int cycles = 0;
+        const PictureFrames p = preparePicture(w, s, cycles);
+        EffectPicture e;
+        std::string why;
+        const bool made = convertPicture(kit, p, cycles, s, {}, 0, {}, e, why);
+        check(made && e.width == 32 && e.errorSd < 0.03f, "rows of one map pixel, white and green: " + std::to_string(e.dots.size()) + " dots, " + std::to_string(e.errorSd) + " " + why);
     }
     for (const int frames : {1, 2}) {
         PictureFrames of = f;
@@ -249,6 +265,20 @@ int main(int argc, char** argv) {
         std::printf("the effects: %.1f s\n", seconds());
         if (argc > 5 && std::string(argv[2]) == "map") {
             buildMap(data, kit, argc, argv);
+        } else if (argc > 4 && std::string(argv[2]) == "draw") {
+            std::string text = readFile(fs::u8path(argv[3])), why;
+            text.erase(0, text.find("stardraft effect picture"));  // (the settings' line)
+            EffectPicture e;
+            if (!e.parse(text, why)) return std::printf("FAILED %s\n", why.c_str()), 1;
+            const fs::path to = fs::u8path(argv[4]);
+            fs::create_directories(to);
+            for (int t = 0; t < std::max(1, int(e.frames.size()) - 1); ++t)
+                for (const bool hd : {true, false}) {
+                    int w = 0, h = 0;
+                    std::vector<uint8_t> px;
+                    drawEffectPicture(kit, e, t, hd, 80, w, h, px);  // (with what is outside it)
+                    writePngFile(to / ((hd ? "hd" : "sd") + std::to_string(t) + ".png"), w, h, px);
+                }
         } else if (argc < 4) {
             PictureFrames f;
             f.width = f.height = 48;
@@ -262,6 +292,12 @@ int main(int argc, char** argv) {
             check(convertPicture(kit, p, cycles, s, {}, 4, {}, a, error) && convertPicture(kit, p, cycles, s, {}, 4, {}, b, error) && a == b, "the same picture gives the same dots");
             check(int(a.dots.size()) <= s.dots && a.frames.size() == 3 && !a.empty(), "not more dots than the setting");
             check(a.errorHd < 0.25f && a.errorSd < 0.25f, "it looks like the picture: " + std::to_string(a.errorHd) + " HD, " + std::to_string(a.errorSd) + " SD");
+            int w = 0, h = 0, outside = 0;
+            std::vector<uint8_t> px;
+            drawEffectPicture(kit, a, 0, false, 80, w, h, px);
+            for (int y = 0; y < h; ++y)
+                for (int x = 0; x < w; ++x) outside += px[(size_t(y) * w + x) * 4 + 3] > 0 && (x < 60 || y < 60 || x >= w - 60 || y >= h - 60);
+            check(outside == 0, "no paint far from the picture: " + std::to_string(outside) + " pixels");
         } else {
             std::ifstream in(fs::u8path(argv[2]), std::ios::binary);
             const std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());

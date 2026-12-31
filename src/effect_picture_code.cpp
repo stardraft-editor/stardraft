@@ -59,10 +59,10 @@ std::string effectPictureCode(const std::vector<EffectPictureUse>& pictures, boo
         names += "// " + std::to_string(k) + ": " + pictures[k].name + " (" + std::to_string(n) + " dots, " + std::to_string(steps.back()) + (steps.back() == 1 ? " frame)\n" : " frames)\n");
         for (size_t i = n; i-- > 0;) {  // (the front dot first: the game draws the sprite that was made first over the others)
             const EffectPictureDot& d = p.dots[i];
-            const bool flat = d.look >= 100;
+            const bool flat = d.look >= 100 && d.look != 103;  // (script 193 sets the color; the green is the one that draw function 13 has without it)
             const int slot = d.color >= 0 && size_t(d.color) < pictures[k].slots.size() ? pictures[k].slots[size_t(d.color)] : -1;
             const uint32_t owner = uint32_t(slot >= 0 ? slot : 0);
-            dot.push_back(d.image | uint32_t(d.frame) << 10 | uint32_t(flat ? 13 : d.look) << 18 | uint32_t(!flat ? 1 : d.look == 102 ? 0 : d.look - 99) << 23 | owner << 26 | uint32_t(flat) << 29 | uint32_t(d.mirrored) << 30);
+            dot.push_back(d.image | uint32_t(d.frame) << 10 | uint32_t(d.look >= 100 ? 13 : d.look) << 18 | uint32_t(!flat ? 1 : d.look == 102 ? 0 : d.look - 99) << 23 | owner << 26 | uint32_t(flat) << 29 | uint32_t(d.mirrored) << 30);
         }
         for (const auto& f : p.frames) {
             stepAt.push_back(uint32_t(move.size()));

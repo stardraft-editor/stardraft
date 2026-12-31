@@ -143,6 +143,7 @@ DotArt PictureKit::Impl::art(const EffectPictureDot& dot, int64_t rgb, DotSize s
             case 100: r = 130 / 255.0f, g = b = 0; break;
             case 101: r = g = b = 0; break;
             case 102: r = 188 / 255.0f, g = 184 / 255.0f, b = 52 / 255.0f; break;
+            case 103: r = 36 / 255.0f, g = 152 / 255.0f, b = 36 / 255.0f; break;
             default: break;
             }
             out.px[size_t(y) * s.width + x] = {r * a, g * a, b * a, a};

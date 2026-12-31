@@ -42,7 +42,7 @@ std::vector<Base> bases(const PictureKit::Impl& kit) {
     };
     add(kPixelImage, kPixelFrame, 101);
     if (out.empty()) return out;
-    for (const int look : {0, 100, 102, 16}) add(kPixelImage, kPixelFrame, look);
+    for (const int look : {0, 100, 102, 103, 16}) add(kPixelImage, kPixelFrame, look);
     for (const int frame : kPixelTextures) add(kPixelTexture, frame, 0);
     return out;
 }
@@ -52,21 +52,33 @@ struct Color {
     float r = 0, g = 0, b = 0, uneven = 0;
     int base = -1;
     int under = kAny;    // the color without the last of them
-    int look = -1;       // the last one's look: 10 or 6; -1: only the rectangle
-    int then[2] = {kWrong, kWrong};  // the color with one more: a shadow, white
+    int layer = -1;      // the last one (kLayers); -1: only the rectangle
+    std::array<int, 5> then{kWrong, kWrong, kWrong, kWrong, kWrong};  // the color with one more
 };
+// What can lie over a color: a shadow, white, and three frames of the warp texture, each half see-through.
+struct Layer {
+    int image, frame, look;
+};
+constexpr std::array<Layer, 5> kLayers{{{kPixelImage, kPixelFrame, 10}, {kPixelImage, kPixelFrame, 6}, {kPixelTexture, 0, 6}, {kPixelTexture, 10, 6}, {kPixelTexture, 17, 6}}};
+const Base* baseOf(const std::vector<Base>& bases, int image, int frame) {
+    for (const Base& b : bases)
+        if (b.dot.image == image && b.dot.frame == frame && (b.dot.look == 0)) return &b;
+    return nullptr;
+}
 std::vector<Color> palette(const std::vector<Base>& bases) {
     std::vector<Color> out(1);  // (kAny)
     for (size_t i = 0; i < bases.size(); ++i) out.push_back({bases[i].r, bases[i].g, bases[i].b, bases[i].uneven, int(i)});
-    for (size_t i = kBlack, end = out.size(); i < out.size() && i < 200; ++i) {
+    for (size_t i = kBlack, end = out.size(); i < out.size() && i < 400; ++i) {
         int depth = 0;
-        for (int k = int(i); out[size_t(k)].look >= 0; k = out[size_t(k)].under) ++depth;
+        for (int k = int(i); out[size_t(k)].layer >= 0; k = out[size_t(k)].under) ++depth;
         if (depth == 2 || (i < end && i == size_t(kBlack))) continue;  // (black gets no shadow, and gray is white with one)
-        for (const int k : {0, 1}) {
+        for (size_t k = 0; k < kLayers.size(); ++k) {
+            const Base* l = baseOf(bases, kLayers[k].image, kLayers[k].frame);
+            if (!l) continue;
             Color c = out[i];
-            const float add = k ? 0.5f : 0.0f;
-            c.r = c.r * 0.5f + add, c.g = c.g * 0.5f + add, c.b = c.b * 0.5f + add, c.uneven *= 0.25f;
-            c.under = int(i), c.look = k ? 6 : 10, c.then[0] = c.then[1] = kWrong;
+            const float a = k ? 0.5f : 0.0f;  // (the shadow is black)
+            c.r = c.r * 0.5f + l->r * a, c.g = c.g * 0.5f + l->g * a, c.b = c.b * 0.5f + l->b * a, c.uneven = c.uneven * 0.25f + l->uneven * a * a;
+            c.under = int(i), c.layer = int(k), c.then.fill(kWrong);
             // A color that is there already needs no longer way.
             const auto same = [&](const Color& o) { return o.base >= 0 && std::abs(o.r - c.r) + std::abs(o.g - c.g) + std::abs(o.b - c.b) < 0.06f; };
             if (std::any_of(out.begin() + 1, out.end(), same)) continue;
@@ -115,18 +127,19 @@ public:
         const auto fix = [&](int x, int y) {
             const int have = at[size_t(y) * w + x], need = want(x, y);
             if (fine(have, need)) return true;
-            std::vector<int> looks;
+            std::vector<int> layers;
             int from = need == kAny ? kBlack : need;
-            while (from != have && colors_[size_t(from)].look >= 0) looks.push_back(colors_[size_t(from)].look), from = colors_[size_t(from)].under;
+            while (from != have && colors_[size_t(from)].layer >= 0) layers.push_back(colors_[size_t(from)].layer), from = colors_[size_t(from)].under;
             if (from != have || have == kAny) {
                 const Base& b = bases_[size_t(colors_[size_t(from)].base)];
                 put(b.dot, b.w, b.h, x, y, [&](int) { return from; });
             }
-            const Base& p = bases_[0];
-            for (size_t k = looks.size(); k-- > 0;) {
+            for (size_t k = layers.size(); k-- > 0;) {
+                const Layer& l = kLayers[size_t(layers[k])];
+                const Base& p = *baseOf(bases_, l.image, l.frame);
                 EffectPictureDot d = p.dot;
-                d.look = uint8_t(looks[k]);
-                put(d, p.w, p.h, x, y, [&](int c) { return c <= kAny ? kWrong : c == kBlack && looks[k] == 10 ? kBlack : colors_[size_t(c)].then[looks[k] == 6]; });
+                d.look = uint8_t(l.look);
+                put(d, p.w, p.h, x, y, [&](int c) { return c <= kAny ? kWrong : c == kBlack && layers[k] == 0 ? kBlack : colors_[size_t(c)].then[size_t(layers[k])]; });
             }
             return out.size() <= most;
         };
@@ -192,8 +205,9 @@ bool convertPixels(const PictureKit::Impl& kit, const PictureFrames& f, int cycl
     const std::vector<Color> colors = palette(all);
     const int step = f.block > 1 ? f.block : 1, side = std::max(f.width, f.height);
     std::vector<int> sizes;  // of a pixel, the smallest first
-    for (int b = std::max(2, step); b <= std::max(48, step); b += step)
-        if (side / b >= 2 || b == std::max(2, step)) sizes.push_back(b);
+    const int least = f.width * f.height <= most ? step : std::max(2, step);  // (one map pixel: only a small picture has the dots)
+    for (int b = least; b <= std::max(48, step); b += step)
+        if (side / b >= 2 || b == least) sizes.push_back(b);
     for (size_t s = 0; s < sizes.size(); ++s) {
         const int block = sizes[s];
         const bool last = s + 1 == sizes.size();
@@ -223,7 +237,7 @@ bool convertPixels(const PictureKit::Impl& kit, const PictureFrames& f, int cycl
                     for (size_t k = 1; k < colors.size(); ++k) {
                         const Color& c = colors[k];
                         const double dr = c.r - r, dg = c.g - gr, db = c.b - b, light = 0.3 * dr + 0.59 * dg + 0.11 * db;
-                        const double d = dr * dr + dg * dg + db * db + 2 * light * light + c.uneven + (c.look >= 0 ? 0.002 : 0);
+                        const double d = dr * dr + dg * dg + db * db + 2 * light * light + c.uneven + (c.layer >= 0 ? 0.002 : 0);
                         if (d < least) least = d, to = int(k);
                     }
                     const Color& c = colors[size_t(to)];
