@@ -169,6 +169,7 @@ Looked at in Remastered 1.23.10.13515, a map with one player: Installation and J
 | E23 | Hiding the dots that wait in the map's corner with the sprite's flag 0x20 or its image's flag 0x40 | failed, HD and SD: they do nothing. Blocks that wait show above the minimap when a player looks at the bottom left corner with sight there |
 | E24 | A dot whose middle is past the map's edge stays on the edge, and its image's offset (0x0E, 0x0F) shifts it | failed, HD and SD: the offset does nothing |
 | E25 | One map pixel: the image 953, frames 209 to 211 (also 955, frame 213). Blocks of 10 x 10 with the looks 0, 10, 16, 17 and 6 | passed, HD and SD: the same place and size, no gaps. Dark violet, a shadow, blue, white and half see-through. The flat colors of script 193 cannot show these frames |
+| E26 | More images that are the same in HD and SD: 503 (a white disc, 28 x 28) in white, red, yellow, black, light cyan, as a shadow and half see-through; 360 frame 16 (a thin line); 396, 958, 959 (crystals); 426 frame 12; 955 frame 205; 211 frame 7. Red or yellow on 360, 396, 426 and 211 | passed, HD and SD: the same place and size |
 | E11 | What the corner with the hidden pictures looks like | the minimap panel covers it; an explosion of 200 pixels shows its edge |
 
 What stops the game, so the code avoids it: a unit that dies with no sprite (it gets a spare one, which is taken away 3 frames
