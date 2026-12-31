@@ -196,3 +196,4 @@ the game's memory.
 | U9 | Order one unit to a point in the same trigger, after the placement | passed: it moves from its new place. The order 17 clears the order target, so the helper keeps the target until the unit is placed |
 | U10 | Keep a unit beside another unit: a Wraith above a Ghost that walks, and a Marine in front of it that turns with it | passed: at most one step behind, exactly there when the Ghost stands. The two then attack from there |
 | U11 | Keep a location beside a unit | passed: the point is right, and the size stays |
+| U12 | Unit starts an attack: Marine, Siege Tank (both modes), Goliath, Zealot, Hydralisk, Dragoon, Zergling, Wraith, Mutalisk and SCV, against the hits on a target | passed: once for each attack (a Zealot hits two times). It does not see a Reaver's Scarab |

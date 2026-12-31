@@ -434,6 +434,11 @@ Users:
 - TRG-343: Keep a unit beside another unit and Keep a location beside a unit work out the point with eudplib's `lengthdir_256` (0 is
   up). "From its front" adds the direction in which the unit looks (`currentDirection1`). The unit is placed as in TRG-342, and only
   when it is not on the point already, so a unit beside one that stands takes orders and attacks. The location keeps its size.
+- TRG-344: Unit starts an attack is the helper `sd_attacks`: the weapon's cooldown (0x55 and 0x56, of the turret at 0x70 if there is
+  one) is higher than when the helper last looked at the unit. It keeps the last value for each of the 1700 units with the generation,
+  so the first look at a unit is never an attack. A second condition for the same unit in the same cycle gives the same answer (the
+  game's frame counter, 0x57F23C). An error without EUD Turbo, and in Run local block: what the helper keeps must be the same on
+  every computer.
 - TRG-163: A camera block for all players (Center the camera, Center the camera on a unit, Pan, Shake) calls the helper
   `sd_centerViewAll`, not eudplib's `CenterViewAll`: it sets the current player to this computer's player, runs
   `CenterView` as the last action of its own trigger, then sets the current player back in a later trigger. The game

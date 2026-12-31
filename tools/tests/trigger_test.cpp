@@ -2525,6 +2525,19 @@ int main(int argc, char** argv) {
         check(code.find("if (" + heroLives + ") sd_locBeside(1, 48") == std::string::npos && code.find("if (" + heroLives + ") sd_locBeside(1, v_hero, 48, 0, 0);") != std::string::npos && found.empty(),
               "Keep a location beside a unit");
     }
+    {  // Unit starts an attack (TRG-344)
+        std::vector<TriggerIssue> found;
+        const std::string code = unitCode(block("cond.unitattacks", {"hero"}), found, true, true);
+        check(code.find("(" + heroLives + " && sd_attacks(v_hero) == 1)") != std::string::npos && code.find("import .sdlib.f_sd_attacks;") != std::string::npos, "Unit starts an attack: a live unit");
+        check(!hasIssue(found, "EUD Turbo"), "Unit starts an attack has no problems with EUD Turbo");
+        TriggerCall when = make("act.if"), local = make("act.local");
+        when.lists[0] = {block("cond.unitattacks", {"hero"})};
+        local.lists[0] = {when};
+        unitCode(local, found);
+        check(hasIssue(found, "Unit starts an attack here desyncs"), "Unit starts an attack in Run local block is an error");
+        unitCode(block("cond.unitattacks", {"hero"}), found, false, true);
+        check(hasIssue(found, "Unit starts an attack needs EUD Turbo"), "Unit starts an attack without EUD Turbo is an error");
+    }
     {  // an order brings a unit that dies back, and an order on a unit that is gone crashes the game: both are checked first
         const std::string lib = TriggerSet::helperLibrary();
         TriggerSet s;

@@ -57,7 +57,7 @@ checked it. iscript.bin answers the same questions by a search of our own.
 | No collision, and "gathering" to ignore others; air units: the three repulse values 0 each tick | 19, 28 | Pass through other units (not with zeros: they push later units) |
 | Place a unit at a point with order 17 (state 1, queue timer 0, order target x and y); also doors and traps | 69 | Place a unit at a point (the point is at 0xD0, not the order target) |
 | A unit or an effect that keeps its place at another unit's side, by direction (17 or 32 steps) | 20, 36 | Keep a unit beside another unit, Keep a location beside a unit |
-| "The unit starts an attack": the cooldown jumps up | 20 | no block |
+| "The unit starts an attack": the cooldown jumps up | 20 | Unit starts an attack |
 | Take a unit off the list of active units: its picture stops (half a cloak, half a fade), it shows in fog | 72, 79 | no |
 | More than 8 interceptors: write a low count into the hangar | 28 | Change a unit's hangar |
 | Transports: 8 units, state flags of the units inside, unload timer | 36 | properties only |

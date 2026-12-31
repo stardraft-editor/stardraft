@@ -468,6 +468,9 @@
   "cond.unitdead": {
     "unit": "The unit to check. A unit that is dying counts as dead."
   },
+  "cond.unitattacks": {
+    "unit": "The unit to check."
+  },
   "cond.unitalive": {
     "unit": "The unit to check. A unit that is dying or dead is not alive."
   },

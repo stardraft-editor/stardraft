@@ -1196,6 +1196,14 @@ struct Gen {
             const std::string v = raw(c, *d, "unit"), alive = "(" + unitLives(unitRef(c, d->param("unit"), v), v) + ")";
             return d->id == "cond.unitalive" ? alive : "!" + alive;
         }
+        if (d->id == "cond.unitattacks") {
+            helpers.insert("attacks");
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v);
+            if (localDepth)  // (sd_attacks keeps what it saw: one computer would then see other attacks than the others)
+                issue(TriggerIssue::Level::Error, &c, -1, "Run local block: Unit starts an attack here desyncs the game. Check it outside, and put Run local block in Then");
+            if (!turbo) issue(TriggerIssue::Level::Error, &c, -1, "Unit starts an attack needs EUD Turbo. Turn it on in the project settings");
+            return "(" + unitLives(u, v) + " && sd_attacks(" + u + ") == 1)";
+        }
         if (d->id == "cond.unitkilledby") {  // dying, the same unit as kept (a variable), and its last attacker
             const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v), gen = unitGen(v);
             const std::string same = gen.empty() ? "" : u + " != 0 && " + u + ".uniquenessIdentifier == " + gen + " && ";

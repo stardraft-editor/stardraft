@@ -412,6 +412,31 @@ std::string TriggerSet::helperLibrary() {
            "    dwwrite(at + 8, left + w);\n"
            "    dwwrite(at + 12, top + h);\n"
            "}\n";
+    // Unit starts an attack: the time to the next attack (the weapon's cooldown, of the turret if there is one) counts down, and only a
+    // new attack makes it higher. For each unit: its last value, and what this cycle found, for a second condition in the same cycle.
+    out += "const sd_attackGen = EUDArray(1700);\n"
+           "const sd_attackLast = EUDArray(1700);\n"
+           "const sd_attackTime = EUDArray(1700);\n"
+           "const sd_attackNow = EUDArray(1700);\n"
+           "function sd_attacks(u: CUnit) {\n"
+           "    const p = sd_unitPtr(u);\n"
+           "    const i = (p - 0x59CCA8) / 336;\n"
+           "    if (i >= 1700) return 0;\n"
+           "    const gen = bread(p + 0xA5) + 1;\n"
+           "    const time = dwread(0x57F23C) + 1;\n"
+           "    if (sd_attackTime[i] == time && sd_attackGen[i] == gen) return sd_attackNow[i];\n"
+           "    var w = p;\n"
+           "    if (dwread(p + 0x70) != 0) w = dwread(p + 0x70);  // the turret has the weapon\n"
+           "    var wait = bread(w + 0x55);  // against ground units, then against air units\n"
+           "    if (bread(w + 0x56) > wait) wait = bread(w + 0x56);\n"
+           "    var now = 0;\n"
+           "    if (sd_attackGen[i] == gen && wait > sd_attackLast[i]) now = 1;\n"
+           "    sd_attackGen[i] = gen;\n"
+           "    sd_attackLast[i] = wait;\n"
+           "    sd_attackTime[i] = time;\n"
+           "    sd_attackNow[i] = now;\n"
+           "    return now;\n"
+           "}\n";
     // Center the camera for all players: CenterView as this computer's player, the last action of its own trigger (the
     // game can hold a trigger there), and the current player back in a trigger after it.
     out += "function sd_centerViewAll(where) {  // the view of this computer's player\n"
@@ -1445,6 +1470,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             {"cloak", "sd_cloak"},
             {"vital", "sd_vital"},
             {"giveunit", "sd_giveUnit"},
+            {"attacks", "sd_attacks"},
             {"locbeside", "sd_locBeside"},
             {"beside", "sd_beside"},
             {"place", "sd_place sd_placeDone"},
