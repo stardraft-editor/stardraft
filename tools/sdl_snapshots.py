@@ -2213,6 +2213,8 @@ CASES += [
     ("assets-pictures-empty", ["--newproject", "{newdir}", "--workspace", "files", "--click", "284,115"], "data"),
     ("assets-pictures", ["--newproject", "{newdir}", "--workspace", "files", "--click", "284,115", "--pick", "{dotpng}", "--click", "825,526"] +
                         ["--wait", "2000"] * 10, "data"),
+    ("assets-pictures-pixels", ["--newproject", "{newdir}", "--workspace", "files", "--click", "284,115", "--pick", "{dotpng}", "--click", "825,526", "--click", "1510,160"] +
+                               ["--wait", "2000"] * 5, "data"),
     ("assets-pictures-undo", ["--newproject", "{newdir}", "--workspace", "files", "--click", "284,115", "--pick", "{dotpng}", "--click", "825,526",
                               "--wait", "1500", "--key", "Ctrl+Z", "--wait", "500"], "data"),
     ("assets-media-lists", ["--newproject", "{newdir}", "--command", "project.addmusic", "--pick", "{musicwav}", "--command", "project.adddots",
@@ -8822,7 +8824,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-pinch": check_zoom_at("pinch 700,500,1.5", 1.5), "map-brush-pinch": check_brush_pinch, "start-menubar": check_menubar, "map-locations-paste": check_locations_paste,
           "check-window": check_window(False), "check-window-system": check_window(True), "start": check_start,
           "start-trackpad-scroll": check_trackpad_scroll, "map-smartzoom": check_smartzoom, "map-swipe": check_swipe,
-          "assets-pictures": check_pictures("ready"), "assets-pictures-empty": check_pictures("no picture"), "assets-pictures-undo": check_pictures("no picture", "Undo: Add picture"),
+          "assets-pictures": check_pictures("ready"), "assets-pictures-pixels": check_pictures("ready"), "assets-pictures-empty": check_pictures("no picture"), "assets-pictures-undo": check_pictures("no picture", "Undo: Add picture"),
           "assets-media-lists": check_media(["Added the dot image Logo"], ["music:music/Theme.wav", "dots:dots/Logo.png"]),
           "assets-media-korean": check_media(["Added the dot image \ub85c\uace0"], []),
           "assets-media-undo": check_media(["Undo: Add dot image"], []), "assets-media-redo": check_media(["Redo: Add dot image"], []),

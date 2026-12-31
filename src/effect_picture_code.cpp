@@ -62,7 +62,7 @@ std::string effectPictureCode(const std::vector<EffectPictureUse>& pictures, boo
             const bool flat = d.look >= 100;
             const int slot = d.color >= 0 && size_t(d.color) < pictures[k].slots.size() ? pictures[k].slots[size_t(d.color)] : -1;
             const uint32_t owner = uint32_t(slot >= 0 ? slot : 0);
-            dot.push_back(d.image | uint32_t(d.frame) << 10 | uint32_t(flat ? 13 : d.look) << 18 | uint32_t(flat ? d.look - 100 : 0) << 23 | owner << 26 | uint32_t(flat) << 29 | uint32_t(d.mirrored) << 30);
+            dot.push_back(d.image | uint32_t(d.frame) << 10 | uint32_t(flat ? 13 : d.look) << 18 | uint32_t(!flat ? 1 : d.look == 102 ? 0 : d.look - 99) << 23 | owner << 26 | uint32_t(flat) << 29 | uint32_t(d.mirrored) << 30);
         }
         for (const auto& f : p.frames) {
             stepAt.push_back(uint32_t(move.size()));
@@ -192,12 +192,32 @@ function sd_pcMakeAll(now) {
         sd_pcSpare = dwread_epd(EPD(sd_pcSpareUnit) + 0x0C / 4);
         bwrite(sd_pcSpareUnit + 0x4D, 0);
     }
+    // (before the next loop: a flat yellow sprite is taken in the frame that makes it)
+    for (var k = 0; k < 30; k++) {
+        if (sd_pcMade >= )" + N + R"() break;
+        sd_pcMakeDot(sd_pcMade, now);
+        sd_pcMade += 1;
+    }
     for (var i = sd_pcReady; i < sd_pcMade; i++) {
         var state = sd_pcState[i];
         var born = sd_pcBorn[i];
-        const ptr = sd_pcUnit[i];
-        if (state == 0 && now - born >= 1 + ((sd_pcDot[i] >> 23) & 7)) {
-            if (sd_pcLives(ptr, sd_pcAge[i]) == 1) {
+        var ptr = sd_pcUnit[i];
+        const age = (sd_pcDot[i] >> 23) & 7;
+        if (state == 0 && now - born >= age) {
+            var lives = sd_pcLives(ptr, sd_pcAge[i]);
+            if (lives == 0) {
+                if (sd_pcAgain < 500) {  // a trigger removed it, or there was no room: again
+                    sd_pcAgain += 1;
+                    sd_pcMakeDot(i, now);
+                    if (age == 0) {
+                        ptr = sd_pcUnit[i];
+                        if (ptr != 0) lives = 1;
+                    }
+                } else {
+                    sd_pcState[i] = 3;
+                }
+            }
+            if (lives == 1) {
                 // The dot's sprite is taken from its unit, and the unit dies with the spare one.
                 sd_pcSprite[i] = dwread_epd(EPD(ptr) + 0x0C / 4);
                 dwwrite_epd(EPD(ptr) + 0x0C / 4, sd_pcSpare);
@@ -205,11 +225,6 @@ function sd_pcMakeAll(now) {
                 bwrite(ptr + 0x4E, 0);
                 sd_pcState[i] = 1;
                 sd_pcBorn[i] = now;
-            } else if (sd_pcAgain < 500) {  // a trigger removed it, or there was no room: again
-                sd_pcAgain += 1;
-                sd_pcMakeDot(i, now);
-            } else {
-                sd_pcState[i] = 3;
             }
         } else if (state == 1 && now - born >= 3) {
             sd_pcFreeUnit(ptr);
@@ -220,11 +235,6 @@ function sd_pcMakeAll(now) {
         var ready = sd_pcState[sd_pcReady];
         if (ready < 2) break;
         sd_pcReady += 1;
-    }
-    for (var k = 0; k < 30; k++) {
-        if (sd_pcMade >= )" + N + R"() break;
-        sd_pcMakeDot(sd_pcMade, now);
-        sd_pcMade += 1;
     }
     if (sd_pcReady == )" + N + R"() { sd_pcFreeUnit(sd_pcSpareUnit); }
 }
@@ -244,6 +254,10 @@ function sd_pcPut(d, x, y) {
     sd_pcTo(x, y);
     MoveUnit(1, 33, )" + P + R"(, 254, 255);
 }
+function sd_pcAway(d, rest) {
+    sd_pcPut(d, 8, rest);
+    sd_pcShown[d] = 0;
+}
 function sd_pcPutDone() {
     if (sd_pcMoving == 0) return;
     dwwrite_epd(EPD(sd_pcCarrier) + 0x0C / 4, sd_pcOwn);
@@ -259,7 +273,7 @@ function sd_pcHideAll(p) {
     const end = begin + sd_pcCount[p];
     const rest = sd_pcRest();
     for (var d = begin; d < end; d++) {
-        if (sd_pcShown[d] == 1) { sd_pcPut(d, 8, rest); sd_pcShown[d] = 0; }
+        if (sd_pcShown[d] == 1) { sd_pcAway(d, rest); }
     }
 }
 function sd_pcGo(p, step) {
@@ -280,7 +294,7 @@ function sd_pcGo(p, step) {
         const y = y0 + (m >> 22);
         // (past the map's edge it does not show)
         if (mx != 0 && x < w && y < h) { sd_pcPut(d, x, y); sd_pcShown[d] = 1; }
-        else if (sd_pcShown[d] == 1) { sd_pcPut(d, 8, rest); sd_pcShown[d] = 0; }
+        else if (sd_pcShown[d] == 1) { sd_pcAway(d, rest); }
     }
 }
 function sd_pictureShow(p, loc, mode) {

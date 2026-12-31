@@ -107,6 +107,68 @@ void withoutGame() {
     check(code.find("bwrite(sd_pcCarrier + 0x4D, 23);") != std::string::npos, "no order after a move");
 }
 
+// A picture of square pixels: what the game shows is the picture, pixel by pixel.
+void pixelTests(const PictureKit& kit) {
+    const uint32_t colors[] = {0xFFFFFF, 0x820000, 0xBCB834, 0x808080, 0x000000, 0x410000, 0x05073A};
+    PictureFrames f;
+    f.width = f.height = 24;
+    for (int t = 0; t < 2; ++t) {
+        std::vector<uint8_t> px(24 * 24 * 4, 0);
+        for (int y = 0; y < 24; ++y)
+            for (int x = 0; x < 24; ++x)
+                if ((x - 12) * (x - 12) + (y - 12) * (y - 12) < 140) {
+                    const uint32_t c = colors[(x / 3 * 7 + y / 4 * 5 + (x * y > 200 ? t : 0)) % 7];
+                    uint8_t* p = &px[size_t(y * 24 + x) * 4];
+                    p[0] = uint8_t(c >> 16), p[1] = uint8_t(c >> 8), p[2] = uint8_t(c), p[3] = 255;
+                }
+        f.rgba.push_back(px), f.ms.push_back(200);
+    }
+    for (const int side : {38, 1}) {  // plain white: pixels of 5, which 96 and 128 are no multiples of, and one large pixel
+        PictureFrames w;
+        w.width = w.height = side;
+        w.rgba.emplace_back(size_t(side) * side * 4, uint8_t(255)), w.ms.push_back(0);
+        EffectPictureSettings s;
+        s.pixels = s.background = true, s.dots = 2400;
+        int cycles = 0;
+        const PictureFrames p = preparePicture(w, s, cycles);
+        EffectPicture e;
+        std::string why;
+        const bool made = convertPicture(kit, p, cycles, s, {}, 0, {}, e, why);
+        int black = 0;
+        for (const auto& d : e.dots) black += d.look == 101;
+        check(made && p.block == (side == 1 ? 96 : 5) && black <= 6, "a black edge of " + std::to_string(black) + " dots with pixels of " + std::to_string(p.block));
+    }
+    for (const int frames : {1, 2}) {
+        PictureFrames of = f;
+        of.rgba.resize(size_t(frames)), of.ms.resize(size_t(frames));
+        EffectPictureSettings s;
+        s.pixels = true, s.dots = 2400;
+        int cycles = 0;
+        const PictureFrames p = preparePicture(of, s, cycles);
+        check(p.block == 8, "each pixel of a small file has 8 map pixels");
+        EffectPicture e, back;
+        std::string why;
+        const bool made = convertPicture(kit, p, cycles, s, {}, 0, {}, e, why);
+        check(made && e.colors.empty() && e.width == p.width && e.height == p.height, "square pixels: " + std::to_string(e.dots.size()) + " dots, " + std::to_string(e.moves()) + " moves " + why);
+        check(back.parse(e.text(), why) && back == e, "their file, written and read");
+        for (int t = 0; made && t < 2 * frames; ++t) {  // (also after the animation goes back)
+            int w = 0, h = 0, wrong = 0;
+            std::vector<uint8_t> px;
+            drawEffectPicture(kit, e, t, true, 200, w, h, px);
+            for (int y = 0; y < h; ++y)
+                for (int x = 0; x < w; ++x) {
+                    static const uint8_t outside[4] = {};  // (round the picture: nothing, or black)
+                    const int ix = x - 200, iy = y - 200;
+                    const bool in = ix >= 0 && iy >= 0 && ix < p.width && iy < p.height;
+                    const uint8_t *a = &px[(size_t(y) * w + x) * 4], *b = in ? &p.rgba[size_t(t % frames)][(size_t(iy) * p.width + ix) * 4] : outside;
+                    const bool none = b[3] < 128;
+                    for (int k = 0; k < 3; ++k) wrong += std::abs((a[3] ? a[k] : 0) - (none ? 0 : b[k])) > (in && b[2] == 0x3A ? 60 : 6) || (!none && a[3] < 250);
+                }
+            check(w == p.width + 400 && wrong == 0, "frame " + std::to_string(t) + " is the picture: " + std::to_string(wrong) + " wrong");
+        }
+    }
+}
+
 std::string readFile(const fs::path& f) {
     std::ifstream in(f, std::ios::binary);
     return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
@@ -139,7 +201,7 @@ void buildMap(const GameData& data, const PictureKit& kit, int argc, char** argv
         const fs::path from = fs::u8path(argv[5 + i]);
         ProjectPicture p;
         p.name = "Picture " + std::to_string(i + 1), p.file = "pictures/" + std::to_string(i + 1) + from.extension().string();
-        p.settings.size = 192, p.settings.dots = kEffectPictureDots / n;
+        p.settings.size = 192, p.settings.dots = kEffectPictureDots / n, p.settings.pixels = std::getenv("K_PIXELS") != nullptr;
         fs::copy_file(from, pr.folder() / fs::u8path(p.file), fs::copy_options::overwrite_existing);
         PictureFrames f;
         int cycles = 0;
@@ -196,6 +258,7 @@ int main(int argc, char** argv) {
             int cycles = 0;
             const PictureFrames p = preparePicture(f, s, cycles);
             EffectPicture a, b;
+            pixelTests(kit);
             check(convertPicture(kit, p, cycles, s, {}, 4, {}, a, error) && convertPicture(kit, p, cycles, s, {}, 4, {}, b, error) && a == b, "the same picture gives the same dots");
             check(int(a.dots.size()) <= s.dots && a.frames.size() == 3 && !a.empty(), "not more dots than the setting");
             check(a.errorHd < 0.25f && a.errorSd < 0.25f, "it looks like the picture: " + std::to_string(a.errorHd) + " HD, " + std::to_string(a.errorSd) + " SD");
@@ -209,7 +272,7 @@ int main(int argc, char** argv) {
             s.look = look == "hd" ? PictureFor::Hd : look == "sd" ? PictureFor::Sd : PictureFor::Both;
             if (argc > 5) s.size = std::atoi(argv[5]);
             if (argc > 6) s.dots = std::atoi(argv[6]);
-            s.background = argc > 7;
+            s.background = argc > 7, s.pixels = std::getenv("K_PIXELS") != nullptr;
             int cycles = 0;
             const PictureFrames p = preparePicture(f, s, cycles);
             EffectPicture e;

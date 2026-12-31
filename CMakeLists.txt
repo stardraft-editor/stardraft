@@ -318,7 +318,7 @@ add_library(stardraft
     src/import_ee3_macros.cpp
     src/import_ee3_media.cpp
     src/media.cpp
-    src/effect_picture.cpp src/effect_picture_kit.cpp src/effect_picture_code.cpp
+    src/effect_picture.cpp src/effect_picture_kit.cpp src/effect_picture_pixels.cpp src/effect_picture_code.cpp
     src/map_gen.cpp
     src/map_gen_image.cpp
     src/terrain_learn.cpp

@@ -11397,6 +11397,8 @@ constexpr UiText kRows[] = {
     {L"Select a picture", L"\uADF8\uB9BC\uC744 \uC120\uD0DD\uD558\uC138\uC694"},
     {L"Add p&ictures\u2026", L"\uADF8\uB9BC \uCD94\uAC00(&I)\u2026"},
     {L"pictures need the game files of StarCraft: Remastered", L"\uADF8\uB9BC\uC5D0\uB294 \uC2A4\uD0C0\uD06C\uB798\uD504\uD2B8: \uB9AC\uB9C8\uC2A4\uD130\uC758 \uAC8C\uC784 \uD30C\uC77C\uC774 \uD544\uC694\uD569\uB2C8\uB2E4"},
+    {L"Painted", L"\uADF8\uB9BC"},
+    {L"Pixelated", L"\uD53D\uC140"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

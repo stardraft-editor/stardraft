@@ -42,6 +42,13 @@ struct PictureKit::Impl {
 
 // The dots that a picture for `look` can have, without the ones in a player's color; and the frames of those.
 std::vector<EffectPictureDot> pictureDotList(PictureFor look);
+// The two images that are full rectangles, the same in HD and in SD: 96 x 128 (white) and 192 x 192 (the warp texture's
+// frames, from dark blue to light gray). A picture of square pixels has only these.
+inline constexpr int kPixelImage = 192, kPixelFrame = 1, kPixelTexture = 210;
+inline constexpr int kPixelTextures[] = {0, 10, 15, 17, 18, 19};
+inline constexpr int kPixelMoves = 300;  // the most moves in one frame of an animation of square pixels, in the mean
+// (convertPicture calls it: `most` dots; the pixels are as small as these allow)
+bool convertPixels(const PictureKit::Impl& kit, const PictureFrames& prepared, int cycles, int most, const PictureProgress& progress, EffectPicture& out, std::string& why);
 inline constexpr int kColorDotImage = 927, kColorDotFrames = 15;  // lines and curves, almost only player color in HD and SD
 
 }  // namespace stardraft

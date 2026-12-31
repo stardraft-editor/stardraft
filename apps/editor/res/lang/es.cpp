@@ -11397,6 +11397,8 @@ constexpr UiText kRows[] = {
     {L"Select a picture", L"Selecciona una imagen"},
     {L"Add p&ictures\u2026", L"A\u00F1adir &im\u00E1genes\u2026"},
     {L"pictures need the game files of StarCraft: Remastered", L"las im\u00E1genes necesitan los archivos de StarCraft: Remastered"},
+    {L"Painted", L"Pintado"},
+    {L"Pixelated", L"Pixelado"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

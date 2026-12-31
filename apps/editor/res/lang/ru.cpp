@@ -11397,6 +11397,8 @@ constexpr UiText kRows[] = {
     {L"Select a picture", L"\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435"},
     {L"Add p&ictures\u2026", L"\u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C &\u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u044F\u2026"},
     {L"pictures need the game files of StarCraft: Remastered", L"\u0434\u043B\u044F \u0438\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0439 \u043D\u0443\u0436\u043D\u044B \u0444\u0430\u0439\u043B\u044B StarCraft: Remastered"},
+    {L"Painted", L"\u0420\u0438\u0441\u0443\u043D\u043E\u043A"},
+    {L"Pixelated", L"\u041F\u0438\u043A\u0441\u0435\u043B\u0438"},
 };
 }  // namespace
 std::span<const UiText> langTableRu() { return kRows; }

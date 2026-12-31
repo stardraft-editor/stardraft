@@ -213,7 +213,7 @@ effect as an add row over it, a right-click menu) and the open effect's page at 
 
 The Pictures tab (`core/views_pictures.inc`, an EUD project) is a list at the left (Add pictures..., table rows with a small
 picture and the remove cross), the file with its crop frame (handles at the corners and on the edges; a drag inside moves it), the result in HD
-and SD, and the settings (sliders) in a side panel. Remove crop, Reset colors and the HD/SD balance show only when they
+and SD, and the settings (sliders) in a side panel. Painted or Pixelated is a segmented control at its top. Remove crop, Reset colors and the HD/SD balance show only when they
 apply. F2 renames, Del removes, Up and Down select. With no picture, the page is a drop hint and the button.
 
 ## The Project page's scripts

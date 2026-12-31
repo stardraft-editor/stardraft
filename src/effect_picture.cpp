@@ -11,6 +11,7 @@
 #include <condition_variable>
 #include <cstring>
 #include <map>
+#include <tuple>
 #include <mutex>
 #include <numeric>
 #include <thread>
@@ -211,13 +212,21 @@ PictureFrames preparePicture(const PictureFrames& source, const EffectPictureSet
     for (const auto& px : cut)
         for (size_t i = 0; i + 3 < px.size(); i += 4 * 7)
             if (px[i + 3] >= 128) sum += 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2], ++count;
-    const double k = double(s.size) / std::max(r - l, b - t);
+    if (s.pixels && std::max(r - l, b - t) * 2 <= s.size) out.block = std::min(96, s.size / std::max(r - l, b - t));  // (pixel art: its own pixels; one rectangle covers 96 at most)
+    const double k = out.block ? double(out.block) : double(s.size) / std::max(r - l, b - t);
     out.width = std::max(1, int(std::lround((r - l) * k))), out.height = std::max(1, int(std::lround((b - t) * k)));
     for (auto& px : cut) {
         std::vector<uint8_t> part(size_t(r - l) * (b - t) * 4);
         for (int y = t; y < b; ++y) std::memcpy(&part[size_t(y - t) * (r - l) * 4], &px[(size_t(y) * w + l) * 4], size_t(r - l) * 4);
         px = {};
-        std::vector<uint8_t> small = resized(part, r - l, b - t, out.width, out.height);
+        std::vector<uint8_t> small;
+        if (out.block) {
+            small.resize(size_t(out.width) * out.height * 4);
+            for (int y = 0; y < out.height; ++y)
+                for (int x = 0; x < out.width; ++x) std::memcpy(&small[(size_t(y) * out.width + x) * 4], &part[(size_t(y / out.block) * (r - l) + x / out.block) * 4], 4);
+        } else {
+            small = resized(part, r - l, b - t, out.width, out.height);
+        }
         adjustColors(small, s, count > 0 ? float(sum / count) : 128.0f);
         out.rgba.push_back(std::move(small)), out.ms.push_back(cycles * kCycleMs);
     }
@@ -868,6 +877,7 @@ bool convertPicture(const PictureKit& kit, const PictureFrames& f, int cycles, c
     out = {};
     if (!kit.loaded()) return why = "the game's files do not have the effects", false;
     if (f.rgba.empty() || f.width <= 0 || f.height <= 0) return why = "there is nothing to see in the picture", false;
+    if (s.pixels) return convertPixels(kit.impl(), f, cycles, s.dots, progress, out, why);
     Workers workers;
     Search q{kit.impl(), workers};
     q.planes = s.look == PictureFor::Both ? 2 : 1, q.scale = s.look == PictureFor::Hd ? 2 : 1;
@@ -1021,6 +1031,8 @@ bool convertPicture(const PictureKit& kit, const PictureFrames& f, int cycles, c
 }
 
 void drawEffectPicture(const PictureKit& kit, const EffectPicture& p, int frame, bool hd, int margin, int& width, int& height, std::vector<uint8_t>& rgba) {
+    // (square pixels are the same in both: the small art is enough)
+    if (std::any_of(p.dots.begin(), p.dots.end(), [](const auto& d) { return d.image == kPixelImage || d.image == kPixelTexture; })) hd = false;
     const int scale = hd ? 2 : 1;
     width = (p.width + 2 * margin) * scale, height = (p.height + 2 * margin) * scale;
     rgba.assign(size_t(std::max(0, width)) * size_t(std::max(0, height)) * 4, 0);
@@ -1031,10 +1043,13 @@ void drawEffectPicture(const PictureKit& kit, const EffectPicture& p, int frame,
         for (const auto& m : p.frames[t])
             if (m.dot < at.size()) at[m.dot] = m;
     std::vector<DotPixel> c(size_t(width) * height);
+    std::map<std::tuple<int, int, int, int, bool>, DotArt> arts;
     for (size_t i = 0; i < p.dots.size(); ++i) {
         if (at[i].x == EffectPictureMove::kHidden) continue;
         const auto& d = p.dots[i];
-        const DotArt a = kit.impl().art(d, d.color >= 0 && size_t(d.color) < p.colors.size() ? int64_t(p.colors[size_t(d.color)]) : -1, hd ? kDotHd : kDotSd);
+        const auto [found, fresh] = arts.try_emplace({d.image, d.frame, d.look, d.color, d.mirrored});
+        if (fresh) found->second = kit.impl().art(d, d.color >= 0 && size_t(d.color) < p.colors.size() ? int64_t(p.colors[size_t(d.color)]) : -1, hd ? kDotHd : kDotSd);
+        const DotArt& a = found->second;
         const int x0 = (at[i].x + (p.width + 2 * margin) / 2) * scale + a.x, y0 = (at[i].y + (p.height + 2 * margin) / 2) * scale + a.y;
         for (int y = std::max(0, -y0); y < std::min(a.height, height - y0); ++y)
             for (int x = std::max(0, -x0); x < std::min(a.width, width - x0); ++x) {
@@ -1101,7 +1116,7 @@ bool EffectPicture::parse(const std::string& s, std::string& why) {
     word("dots");
     for (long long n = num(0, kEffectPictureDots); ok && n-- > 0;) {
         EffectPictureDot d;
-        d.image = uint16_t(num(0, 998)), d.frame = uint8_t(num(0, 254)), d.look = uint8_t(num(0, 101)), d.color = int8_t(num(-1, (long long)p.colors.size() - 1)), d.mirrored = num(0, 1) != 0;
+        d.image = uint16_t(num(0, 998)), d.frame = uint8_t(num(0, 254)), d.look = uint8_t(num(0, 102)), d.color = int8_t(num(-1, (long long)p.colors.size() - 1)), d.mirrored = num(0, 1) != 0;
         p.dots.push_back(d);
     }
     word("frames");

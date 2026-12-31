@@ -144,7 +144,7 @@ Looked at in Remastered 1.23.10.13515, a map with one player: Installation and J
 | E2 | The flat colors of script 193: 0 yellow, 1 red, 2 black, the same in HD and SD and in each of 8 games. Not used: 3 (white or slate blue), and 6 and more (gold in one game, dark green in another) | passed on two tilesets; the palettes have the same colors on all eight |
 | E3 | An effect plays its frames, repeats, ends by itself, shows again and hides | passed |
 | E4 | A layer that moves; Move an effect while it shows | passed |
-| E5 | The effects stay in sync with two players | open |
+| E5 | The effects stay in sync with two players | passed 2026-12-31, on local UDP: an effect, an animation and a still picture of square pixels, both players in the game after 41 seconds |
 | E6 | An effect at the map's edge, and in the fog of war | the game goes on with an effect on the last pixels of the right and the bottom edge; how it looks there and in the fog: open |
 | E7 | A saved game with effects loads | not needed: maps with EUDs do not support saved games |
 | E8 | Hundreds of pictures: the start of the map and the speed of a cycle | 1,800 pictures are made and show; the speed is not measured |
@@ -160,6 +160,9 @@ Looked at in Remastered 1.23.10.13515, a map with one player: Installation and J
 | E19 | Two pictures together (2,398 and 2,141 dots), one of them an animation; no player free, and a computer as Player 8 | passed, HD. With units of player 12 (before), the game made no units on some maps |
 | E20 | An animated and a still picture and an effect on one map; one still picture and an effect with a computer as Player 8; Hide picture; "one time, then it goes" | passed, HD and SD |
 | E21 | Rectangles: the images 192 (frame 1, 96 x 128) and 210 (192 x 192) are the only full rectangles that are the same in HD and SD. Eight of 192 in flat red and white over each other | passed: the same pixels in HD and SD, a later layer over the ones before it |
+| E22 | A picture of square pixels: a 20 x 22 animation of 4 frames with another animation, and with a still picture, on one map; one direction for all frames | passed, HD and SD: each pixel in its place. The game hides an image whose middle a player cannot see, so a part of the black edge can miss in the fog of war. With sight there, it is complete |
+| E23 | Hiding the dots that wait in the map's corner with the sprite's flag 0x20 or its image's flag 0x40 | failed, HD and SD: they do nothing. Blocks that wait show above the minimap when a player looks at the bottom left corner with sight there |
+| E24 | A dot whose middle is past the map's edge stays on the edge, and its image's offset (0x0E, 0x0F) shifts it | failed, HD and SD: the offset does nothing |
 | E11 | What the corner with the hidden pictures looks like | the minimap panel covers it; an explosion of 200 pixels shows its edge |
 
 What stops the game, so the code avoids it: a unit that dies with no sprite (it gets a spare one, which is taken away 3 frames

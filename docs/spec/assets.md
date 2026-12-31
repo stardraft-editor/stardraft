@@ -160,6 +160,15 @@ The Assets workspace lets a user see these, listen to them, add and remove them,
 - AST-73: The colors that the pictures need go to players that no one plays and that have no units (the CRGB section of the
   built map). With effects in the project, the player whose color the effects have keeps it. A map that uses all players has
   pictures without such colors.
+- AST-74: "Pixelated" makes the picture of square pixels, the same in HD and in SD. They are two images of the game that are full
+  rectangles, painted over each other, so what is not in the picture is black there, with a black edge at two sides: it is made for
+  null tiles or a dark ground. The colors are white, yellow, red, black, light cyan and the warp texture's blues and grays, darker or lighter in
+  steps. The pixels are as small as Dots allows, and in an animation also so that a frame moves 300 dots at most in the mean. A file
+  that is at most half as large as Size keeps its own pixels. "Best look in" does not show.
+  All frames are painted in the same direction, so the black edge stays at the same sides.
+  The game does not show a rectangle whose middle is past the map's edge or in the fog of war. So less than 100 px from the
+  map's edge, parts of the picture are missing or have a wrong color. Dots that do not show wait in the map's bottom left
+  corner, where a player with sight there sees them above the minimap.
 
 ### All files
 
@@ -263,7 +272,7 @@ The Assets workspace lets a user see these, listen to them, add and remove them,
   `include/stardraft/map_file.h` and `src/map_file.cpp` (`archiveNameUsable`, the archive's files),
   `include/stardraft/editor.h` and `src/editor_triggers.cpp` (`setArchiveFiles`, `removeArchiveFile`, `renameArchiveFile`,
   `soundReferences`, `keepInExport`, `exportFlattened`, `moveMapString`), `src/project_build.cpp` (`gameSoundFiles`).
-- Pictures: `include/stardraft/effect_picture.h`, `src/effect_picture.cpp` (the search), `effect_picture_kit.cpp` and `src/effect_picture_kit.h` (the dots' art),
+- Pictures: `include/stardraft/effect_picture.h`, `src/effect_picture.cpp` (the search), `effect_picture_kit.cpp` and `src/effect_picture_kit.h` (the dots' art), `src/effect_picture_pixels.cpp` (square pixels),
   `effect_picture_code.cpp` (the map's code), `src/data/picture_dots.inc`, `apps/editor/core/pictures_model.inc`, `views_pictures.inc`.
 - Core: `apps/editor/core/views_files.inc` (the page), `media_model.inc` (the lists and their undo),
   `sound_lists.inc` (sound names, game sounds, bytes of a sound), `views_map_strings.inc`, `strings.inc`,

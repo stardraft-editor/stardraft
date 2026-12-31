@@ -26,6 +26,9 @@ public:
             edit_.look = i == 1 ? stardraft::PictureFor::Hd : i == 2 ? stardraft::PictureFor::Sd : stardraft::PictureFor::Both;
             edited();
         };
+        style_.movable = false;
+        style_.setTabs({{L"Painted"}, {L"Pixelated"}});
+        style_.onSelect = [this](int i) { edit_.pixels = i == 1, edited(); };
         const int ranges[kSliders][3] = {{stardraft::kEffectPictureMinSize, stardraft::kEffectPictureMaxSize, 8}, {0, 100, 10}, {100, stardraft::kEffectPictureDots, 50},
                                          {1, stardraft::kEffectPictureFrames, 1}, {25, 400, 5}, {-100, 100, 5}, {-100, 100, 5}, {-100, 100, 5}, {-180, 180, 5}};
         for (int k = 0; k < kSliders; ++k) {
@@ -36,7 +39,7 @@ public:
         }
         sliders_[kBalance].setTip(L"Which of the two looks better, when one dot cannot fit both");
         sliders_[kDots].setTip(L"More dots show more detail. The pictures, the effects and the units of the map share 2500.");
-        for (draw::View* v : std::initializer_list<draw::View*>{&add_, &rename_, &whole_, &reset_, &background_, &look_}) add(*v, {0, 0, 0, 0});
+        for (draw::View* v : std::initializer_list<draw::View*>{&add_, &rename_, &whole_, &reset_, &background_, &look_, &style_}) add(*v, {0, 0, 0, 0});
     }
 
     void select(const std::string& file) {
@@ -130,6 +133,7 @@ private:
         for (int k = 0; k < kSliders; ++k) sliders_[k].setValue(field(edit_, k));
         look_.select(edit_.look == stardraft::PictureFor::Hd ? 1 : edit_.look == stardraft::PictureFor::Sd ? 2 : 0);
         background_.setOn(edit_.background);
+        style_.select(edit_.pixels ? 1 : 0);
     }
     void renameSelected() {
         const auto* p = current();
@@ -273,7 +277,7 @@ private:
     FilesHost& files_;
     stardraft::kit::Button add_, rename_, whole_, reset_;
     stardraft::kit::CheckBox background_;
-    stardraft::kit::TabStrip look_{stardraft::kit::TabLook::Segmented};
+    stardraft::kit::TabStrip look_{stardraft::kit::TabLook::Segmented}, style_{stardraft::kit::TabLook::Segmented};
     stardraft::kit::Slider sliders_[kSliders];
     std::string selected_;
     std::string editOf_;                       // the picture whose settings the controls have
@@ -309,6 +313,8 @@ int PicturesPane::paintSettings(draw::Canvas& c, draw::Rect side) {
         y += rowH;
     };
     const auto signedText = [](int v) { return (v > 0 ? L"+" : L"") + std::to_wstring(v); };
+    place(style_, {x, y, x + w, y + scale(stardraft::kit::kFieldH)});
+    y += scale(stardraft::kit::kFieldH) + scale(8);
     slider(kSize, L"Size", std::to_wstring(edit_.size) + L" px");
     slider(kDots, L"Dots", std::to_wstring(edit_.dots));
     if (source_.rgba.size() > 1) {
@@ -318,11 +324,15 @@ int PicturesPane::paintSettings(draw::Canvas& c, draw::Rect side) {
         hide(sliders_[kFrames]), hide(sliders_[kSpeed]);
     }
     y += scale(8);
-    c.text({x, y, x + w, y + rowH}, L"Best look in", kDim, draw::kMiddle);
-    y += rowH;
-    place(look_, {x, y, x + w, y + scale(stardraft::kit::kFieldH)});
-    y += scale(stardraft::kit::kFieldH) + scale(4);
-    if (edit_.look == stardraft::PictureFor::Both) {
+    if (!edit_.pixels) {  // (square pixels are the same in HD and in SD)
+        c.text({x, y, x + w, y + rowH}, L"Best look in", kDim, draw::kMiddle);
+        y += rowH;
+        place(look_, {x, y, x + w, y + scale(stardraft::kit::kFieldH)});
+        y += scale(stardraft::kit::kFieldH) + scale(4);
+    } else {
+        hide(look_);
+    }
+    if (!edit_.pixels && edit_.look == stardraft::PictureFor::Both) {
         c.text({x, y, x + scale(24), y + rowH}, L"SD", kDim, draw::kMiddle);
         const int sh = std::min(rowH, stardraft::kit::Slider::preferredHeight());
         place(sliders_[kBalance], {x + scale(26), y + (rowH - sh) / 2, x + w - scale(26), y + (rowH - sh) / 2 + sh});
@@ -356,7 +366,7 @@ void PicturesPane::paint(draw::Canvas& c) {
         for (draw::View* v : views) hide(*v);
     };
     if (!p) {
-        off({&rename_, &whole_, &reset_, &background_, &look_});
+        off({&rename_, &whole_, &reset_, &background_, &look_, &style_});
         for (auto& s : sliders_) hide(s);
         const int bw = add_.preferredWidth(c), cy = h / 2 - scale(30);
         c.text({0, cy - scale(34), w, cy - scale(8)}, L"Drop a PNG or GIF here. The map shows it with the game's effects.", kDim, draw::kCenter | draw::kMiddle);

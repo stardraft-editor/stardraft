@@ -7,7 +7,7 @@
 //
 //   decodePictureFrames   the frames of a PNG, GIF, BMP or JPEG file
 //   preparePicture        cropped, resized, without its background and with its colors changed
-//   convertPicture        the search for the dots (seconds; for a worker thread)
+//   convertPicture        the search for the dots (seconds; for a worker thread), or the square pixels
 //   drawEffectPicture     the picture as the game shows it, in HD2 or SD art
 //   effectPictureCode     the map's code (epScript)
 
@@ -34,6 +34,7 @@ inline constexpr int kEffectPictureColors = 8;
 
 struct EffectPictureSettings {
     int cropX = 0, cropY = 0, cropWidth = 0, cropHeight = 0;  // pixels of the file (width 0: all of it)
+    bool pixels = false;                                      // made of square pixels, not of dots of many shapes
     int size = 192;                                           // the longer side in the game, map pixels
     PictureFor look = PictureFor::Both;
     int balance = 50;                                         // Both: 0 only SD counts, 100 only HD
@@ -51,6 +52,7 @@ struct PictureFrames {
     int width = 0, height = 0;
     std::vector<std::vector<uint8_t>> rgba;
     std::vector<int> ms;  // each frame's time
+    int block = 0;        // preparePicture: each pixel of a small file is this large (0: not so)
 };
 bool decodePictureFrames(const std::string& bytes, PictureFrames& out, std::string& why);
 // The frames that the conversion gets: size x size at most. The frames that `settings.frames` leaves out are left out evenly.
@@ -60,7 +62,7 @@ PictureFrames preparePicture(const PictureFrames& source, const EffectPictureSet
 struct EffectPictureDot {
     uint16_t image = 0;
     uint8_t frame = 0;
-    uint8_t look = 0;      // 0 own colors, 6 half see-through, 10 shadow, 16 blue, 17 white, 100 flat red, 101 flat black
+    uint8_t look = 0;      // 0 own colors, 6 half see-through, 10 shadow, 16 blue, 17 white, 100 flat red, 101 flat black, 102 flat yellow
     int8_t color = -1;     // an index into EffectPicture::colors (the dot's player color)
     bool mirrored = false;
     bool operator==(const EffectPictureDot&) const = default;

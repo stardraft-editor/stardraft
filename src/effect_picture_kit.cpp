@@ -65,6 +65,8 @@ bool PictureKit::load(const GameData& data, std::string& error, const std::atomi
     for (const PictureFor look : {PictureFor::Both, PictureFor::Hd, PictureFor::Sd})
         for (const auto& d : pictureDotList(look)) want.push_back({d.image, d.frame});
     for (int f = 0; f < kColorDotFrames; ++f) want.push_back({kColorDotImage, f});
+    want.push_back({kPixelImage, kPixelFrame});
+    for (const int f : kPixelTextures) want.push_back({kPixelTexture, f});
     std::sort(want.begin(), want.end());
     want.erase(std::unique(want.begin(), want.end()), want.end());
     Bytes all;
@@ -140,6 +142,7 @@ DotArt PictureKit::Impl::art(const EffectPictureDot& dot, int64_t rgb, DotSize s
             case 17: r = g = b = 1; break;
             case 100: r = 130 / 255.0f, g = b = 0; break;
             case 101: r = g = b = 0; break;
+            case 102: r = 188 / 255.0f, g = 184 / 255.0f, b = 52 / 255.0f; break;
             default: break;
             }
             out.px[size_t(y) * s.width + x] = {r * a, g * a, b * a, a};

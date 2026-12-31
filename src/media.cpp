@@ -156,7 +156,7 @@ bool ProjectMedia::load(const fs::path& file, std::string& error) {
             EffectPictureSettings& s = p.settings;
             const std::string look = e.str("for");
             s.look = look == "hd" ? PictureFor::Hd : look == "sd" ? PictureFor::Sd : PictureFor::Both;
-            s.background = e.boolean("background", false);
+            s.background = e.boolean("background", false), s.pixels = e.str("style") == "pixels";
             for (const auto& [key, value] : pictureNumbers(s)) *value = e.integer(key, *value);
             fixEffectPictureSettings(s);
             pictures.push_back(std::move(p));
@@ -188,6 +188,7 @@ bool ProjectMedia::save(const fs::path& file, std::string& error) const {
             o += std::string(i ? "," : "") + "\n    {\"name\": " + quote(pictures[i].name) + ", \"file\": " + quote(pictures[i].file);
             if (s.look != PictureFor::Both) o += std::string(", \"for\": \"") + (s.look == PictureFor::Hd ? "hd" : "sd") + "\"";
             if (s.background) o += ", \"background\": true";
+            if (s.pixels) o += ", \"style\": \"pixels\"";
             const auto now = pictureNumbers(s), was = pictureNumbers(usual);
             for (size_t k = 0; k < now.size(); ++k)
                 if (*now[k].second != *was[k].second) o += std::string(", \"") + now[k].first + "\": " + std::to_string(*now[k].second);
@@ -226,7 +227,7 @@ std::string pictureKey(const fs::path& project, const ProjectPicture& p) {
     const auto size = fs::file_size(project / text::toPath(p.file), ec);
     EffectPictureSettings s = p.settings;
     fixEffectPictureSettings(s);
-    std::string k = "from " + std::to_string(ec ? 0 : uint64_t(size)) + " " + std::to_string(int(s.look)) + " " + std::to_string(int(s.background));
+    std::string k = "from " + std::to_string(ec ? 0 : uint64_t(size)) + " " + std::to_string(int(s.look)) + " " + std::to_string(int(s.background)) + (s.pixels ? " pixels" : "");
     for (const auto& n : pictureNumbers(s)) k += " " + std::to_string(*n.second);
     return k + "\n";
 }

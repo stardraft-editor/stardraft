@@ -11397,6 +11397,8 @@ constexpr UiText kRows[] = {
     {L"Select a picture", L"\u8BF7\u9009\u62E9\u56FE\u7247"},
     {L"Add p&ictures\u2026", L"\u6DFB\u52A0\u56FE\u7247(&I)\u2026"},
     {L"pictures need the game files of StarCraft: Remastered", L"\u56FE\u7247\u9700\u8981\u300A\u661F\u9645\u4E89\u9738\uFF1A\u91CD\u5236\u7248\u300B\u7684\u6E38\u620F\u6587\u4EF6"},
+    {L"Painted", L"\u7ED8\u753B"},
+    {L"Pixelated", L"\u50CF\u7D20"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }
