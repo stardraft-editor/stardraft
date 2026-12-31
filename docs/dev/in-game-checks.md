@@ -177,3 +177,14 @@ Looked at in Remastered 1.23.10.13515, a map with one player: Installation and J
 What stops the game, so the code avoids it: a unit that dies with no sprite (it gets a spare one, which is taken away 3 frames
 later), and a unit made in the last pixel rows of the map (the pictures are made 64 pixels up). Remastered does not hide a sprite
 when a trigger clears its visibility byte. Move Unit finds the carrier only when it searches the whole map.
+
+## Blocks for one unit (triggers)
+
+Checked in Remastered 1.23.10.13515 with maps built from the blocks (badlands), HD, on 2026-12-31. The numbers were read from
+the game's memory.
+
+| Check | What it answers | Status |
+|---|---|---|
+| U1 | Survive a deadly hit: a Zealot against 6 Zerglings, 2 Zealots and a Ghost | passed: 91 hits survived in 10 seconds, no deaths and no kills counted. With the block off, it dies |
+| U2 | A unit with the block in a Dropship; then Kill this unit | passed: nothing breaks in 11 seconds, and the kill works |
+| U3 | For each new unit with units at the front of the list | with 5 such units, eudplib's usual loop finds 6 of 46 units; with an allowance of 60 it finds all |

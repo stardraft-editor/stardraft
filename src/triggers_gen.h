@@ -264,6 +264,7 @@ struct Gen {
     bool musicTracks = false;                  // Play music track and the others: generated/sdmusic.eps (media.h)
     bool dotImages = false;                    // Draw dot image: generated/sddots.eps
     bool pictures = false;                     // Show picture and Hide picture: generated/sdpictures.eps (effect_picture.h)
+    bool survives = false;                     // Survive a deadly hit: its units are at the front of the list of units
     int musics = 0;
     int shares = 0;                    // shared values (MSQC sends them): msqc_share<n>_...
     std::string perCycle;              // code for afterTriggerExec, every cycle
@@ -1542,6 +1543,13 @@ struct Gen {
             helpers.insert("giveunit");
             return "sd_giveUnit(" + unitRef(c, d->param("unit"), raw(c, *d, "unit")) + ", " + arg(c, *d, "player") + ");" + tag + "\n";
         }
+        if (id == "act.unitsurvive") {  // (a unit that dies has the order 0, so unitLives does not fit)
+            helpers.insert("survive");
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v), gen = unitGen(v);
+            const std::string same = gen.empty() ? "" : u + " != 0 && " + u + ".uniquenessIdentifier == " + gen + " && ";
+            if (!turbo) issue(TriggerIssue::Level::Error, &c, -1, "Survive a deadly hit needs EUD Turbo. Turn it on in the project settings");
+            return "if (" + same + "sd_survive(" + u + ", " + arg(c, *d, "n") + ") == 1) {" + tag + "\n" + body(c, 0) + "}\n";
+        }
         if (id == "act.unitvital") {  // up to the unit's most; down to 0 (no hit points: the unit dies)
             helpers.insert("vital"), helpers.insert("upgrade");
             return "sd_vital(" + unitRef(c, d->param("unit"), raw(c, *d, "unit")) + ", " + raw(c, *d, "vital") + ", " + raw(c, *d, "mod") + ", " +
@@ -2106,7 +2114,8 @@ struct Gen {
             ++loops;
             const std::string b = body(c, 0);
             --loops, --unitLoops;
-            return "foreach (cu" + n + " : EUDLoopNewCUnit()) {" + tag + "\n" + (filter.empty() ? b : "    if (" + filter + ") {\n" + indentLines(b, "    ") + "    }\n") +
+            // The loop goes from the front of the list of units and ends after 2 units that it knows. Survive a deadly hit keeps its units there.
+            return "foreach (cu" + n + " : EUDLoopNewCUnit(" + (survives ? "100" : "") + ")) {" + tag + "\n" + (filter.empty() ? b : "    if (" + filter + ") {\n" + indentLines(b, "    ") + "    }\n") +
                    "}\n";
         }
         if (id == "act.forrange") {  // each number from a to b (EUDLoopRange); the counter is the number

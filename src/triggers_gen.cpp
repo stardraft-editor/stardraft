@@ -199,6 +199,45 @@ std::string TriggerSet::helperLibrary() {
            "    }\n"
            "    if (u.owner != pl) {  // Give units did not take it: the owner and the color only\n"
            "        u.cgive(pl);\n        u.set_color(pl);\n    }\n}\n";
+    // Survive a deadly hit: the game sets the order Die (0) in the hit, and removes the unit when the unit itself is updated next. A
+    // hit from a unit before it in the list of units comes in the same frame, so the unit goes to the front of the list.
+    out += "function sd_unitFirst(p) {  // the unit is updated before all other units\n"
+           "    if (bread(dwread(p + 0x0C) + 0x0E) & 0x20) return;  // hidden (in a bunker, a transport, in training): in the list of hidden units\n"
+           "    const h = dwread(0x628430);\n"
+           "    if (h == p || h == 0) return;\n"
+           "    const a = dwread(p);\n"
+           "    const b = dwread(p + 4);\n"
+           "    if (a == 0) return;\n"
+           "    dwwrite(a + 4, b);\n"
+           "    if (b != 0) dwwrite(b, a);\n"
+           "    dwwrite(p, 0);\n"
+           "    dwwrite(p + 4, h);\n"
+           "    dwwrite(h, p);\n"
+           "    dwwrite(0x628430, p);\n"
+           "}\n"
+           "function sd_survive(u: CUnit, n) {  // 1: a hit would kill the unit, and it stays\n"
+           "    const p = sd_unitPtr(u);\n"
+           "    if (p == 0) return 0;\n"
+           "    if (dwread(p + 0x0C) == 0) return 0;  // no sprite: gone\n"
+           "    var saved = 0;\n"
+           "    if (bread(p + 0x4D) == 0) {\n"
+           "        if (bread(p + 0x4E) != 0 || dwread(p + 8) >= 256) return 0;  // it dies already, or a trigger killed it (with hit points left)\n"
+           "        const type = 48 * wread(p + 0x64);\n"
+           "        const deaths = 0x58A364 + type + 4 * bread(p + 0x4C);  // the game counted the death and the kill in the hit\n"
+           "        if (dwread(deaths) > 0) dwwrite(deaths, dwread(deaths) - 1);\n"
+           "        const by = bread(p + 0x90);\n"
+           "        if (by < 8) {\n"
+           "            const kills = 0x5878A4 + type + 4 * by;\n"
+           "            if (dwread(kills) > 0) dwwrite(kills, dwread(kills) - 1);\n"
+           "        }\n"
+           "        bwrite(p + 0x4D, 1);  // the order Stop\n"
+           "        dwwrite(p + 0xDC, dwread(p + 0xDC) & 0xFFFFEFFF);  // it takes orders again\n"
+           "        saved = 1;\n"
+           "    } else if (dwread(p + 8) < 256) saved = 1;  // less than 1 hit point: the next small damage (Irradiate, a fire) kills it\n"
+           "    if (saved) dwwrite(p + 8, n * 256);\n"
+           "    sd_unitFirst(p);\n"
+           "    return saved;\n"
+           "}\n";
     // Center the camera for all players: CenterView as this computer's player, the last action of its own trigger (the
     // game can hold a trigger there), and the current player back in a trigger after it.
     out += "function sd_centerViewAll(where) {  // the view of this computer's player\n"
@@ -887,6 +926,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     // (before the triggers' code: a unit loop passes over the pictures' units also when a later trigger shows the picture)
     const ActionUse picture = firstUse(roots, {"act.pictureshow", "act.picturehide"}), shown = firstUse(roots, {"act.pictureshow"});
     g.pictures = picture.node != nullptr;
+    g.survives = firstUse(roots, {"act.unitsurvive"}).node != nullptr;
     if (shown.node && !options.turbo) issues.push_back({TriggerIssue::Level::Error, shown.node, shown.call, -1, "Show picture needs EUD Turbo. Turn it on in the project settings"});
     const TimerCode timer = timerCode(timers);
     const EffectCode effect = effectCode(effects, triggerEffectPlayer(map), effectTurnsOf(map));
@@ -1231,6 +1271,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             {"cloak", "sd_cloak"},
             {"vital", "sd_vital"},
             {"giveunit", "sd_giveUnit"},
+            {"survive", "sd_survive"},
             {"centerall", "sd_centerViewAll"},
             {"vision", "sd_sharesVision sd_shareVision"},
             {"selection", "sd_selCount sd_selected"},

@@ -53,7 +53,7 @@ checked it. iscript.bin answers the same questions by a search of our own.
 
 | Technique | Posts | StarDraft |
 |---|---|---|
-| Death prevention: order Die becomes Stop, hit points 1, "cannot receive orders" off | 35 | no block; possible with Change a unit's property |
+| Death prevention: order Die becomes Stop, hit points 1, "cannot receive orders" off | 35 | Survive a deadly hit |
 | No collision, and "gathering" to ignore others; air units: the three repulse values 0 each tick | 19, 28 | properties only |
 | Place a unit at a point with order 17 (state 1, queue timer 0, order target x and y); also doors and traps | 69 | no |
 | A unit or an effect that keeps its place at another unit's side, by direction (17 or 32 steps) | 20, 36 | no block |

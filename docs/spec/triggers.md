@@ -410,6 +410,14 @@ Users:
   not set or the unit is dead or dies: an order brought a dying unit back, and no unit wrote to address 0. The same is
   true for the target. Cloak and Decloak set the unit's secondary order (109, 110), as the buttons do; Decloak changes
   only a unit whose secondary order is Cloak. Cloak does not take the 25 energy. Unit test: `trigger_test`.
+- TRG-340: Survive a deadly hit is the helper `sd_survive`, once in each cycle. The game sets the order Die (0) and the order
+  state 0 in the hit, and removes the unit at the unit's next update (state 1). In between, the helper sets the order Stop and the
+  hit points, clears the flag "takes no orders" (0x1000), and takes 1 from the owner's deaths and the attacker's kills. A unit with
+  less than 1 hit point is also saved, because Irradiate and fires take small parts in the unit's own update. The unit goes to
+  the front of the game's list of units (0x628430): a unit in front of it could hit it and it would die in the same frame. So For
+  each new unit has an allowance of 100 known units when a project uses the block (2 without it). A hidden unit stays where it is:
+  the game has it in another list. A unit that dies with hit points left (Kill this unit, Kill units, timed life) or with order
+  state 1 is not saved. Only one unit can be first, so two such units can still kill each other at close range. An error without EUD Turbo.
 - TRG-163: A camera block for all players (Center the camera, Center the camera on a unit, Pan, Shake) calls the helper
   `sd_centerViewAll`, not eudplib's `CenterViewAll`: it sets the current player to this computer's player, runs
   `CenterView` as the last action of its own trigger, then sets the current player back in a later trigger. The game

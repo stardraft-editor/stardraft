@@ -2459,6 +2459,36 @@ int main(int argc, char** argv) {
               code.find("EncodeUnitOrder(\"Move\"), 512, 640, 0);") != std::string::npos && code.find("EncodeUnitOrder(\"Follow\")") != std::string::npos &&
               code.find("import .sdlib.f_sd_orderAt;") != std::string::npos && TriggerSet::helperLibrary().find("function sd_order(u: CUnit") != std::string::npos,
           "one unit's order: none, at a location, at a point, on a unit");
+    // The blocks for one unit (TRG-340 to TRG-345): the code of a block in a trigger with the unit variable "hero", in a project with
+    // or without EUD Turbo.
+    const auto unitCode = [&](const TriggerCall& c, std::vector<TriggerIssue>& found, bool turbo = true, bool condition = false) {
+        TriggerSet s;
+        s.roots[0].children.push_back(TriggerSet::newVariable("hero", TriggerVariable::Kind::Unit));
+        s.roots[0].children.push_back(TriggerSet::newVariable("pet", TriggerVariable::Kind::Unit));
+        TriggerNode t = TriggerSet::newTrigger("one unit");
+        if (condition) t.conditions = {c};
+        else t.actions = {c, make("act.foreachnewunit")};
+        s.roots[2].children.push_back(t);
+        TriggerBuildOptions options;
+        options.turbo = turbo;
+        found.clear();
+        return s.generate(map, found, options);
+    };
+    const std::string heroHere = "v_hero != 0 && v_hero.uniquenessIdentifier == v_hero_gen", heroLives = "v_hero != 0 && v_hero.order != 0 && v_hero.uniquenessIdentifier == v_hero_gen";
+    {  // Survive a deadly hit (TRG-340)
+        std::vector<TriggerIssue> found;
+        TriggerCall c = block("act.unitsurvive", {"hero", "5"});
+        c.lists[0] = {block("act.setswitch", {})};
+        std::string code = unitCode(c, found);
+        check(code.find("if (" + heroHere + " && sd_survive(v_hero, 5) == 1) {") != std::string::npos && code.find("import .sdlib.f_sd_survive;") != std::string::npos,
+              "Survive a deadly hit: also a unit that has the order Die, but not another unit in its slot");
+        check(code.find("EUDLoopNewCUnit(100)") != std::string::npos, "For each new unit looks past the units that survive");
+        check(found.empty(), "Survive a deadly hit has no problems with EUD Turbo");
+        unitCode(c, found, false);
+        check(hasIssue(found, "Survive a deadly hit needs EUD Turbo"), "Survive a deadly hit without EUD Turbo is an error");
+        code = unitCode(block("act.unitkill", {"hero"}), found);
+        check(code.find("EUDLoopNewCUnit()") != std::string::npos, "For each new unit is as before without it");
+    }
     {  // an order brings a unit that dies back, and an order on a unit that is gone crashes the game: both are checked first
         const std::string lib = TriggerSet::helperLibrary();
         TriggerSet s;

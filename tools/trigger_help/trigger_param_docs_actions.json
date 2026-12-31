@@ -160,6 +160,10 @@
     "unit": "The unit to change.",
     "state": "Make the unit invincible or not invincible. Invincible units take no damage."
   },
+  "act.unitsurvive": {
+    "unit": "The unit that survives.",
+    "n": "The hit points that the unit has after the hit, as whole points."
+  },
   "act.unitlocation": {
     "where": "The location to move. Its center goes to the unit.",
     "unit": "The unit that the center of the location goes to."
