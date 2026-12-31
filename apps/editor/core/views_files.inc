@@ -2,7 +2,7 @@
 // remove; and the game's sounds, to listen to, which the briefings can name without the map holding them. In an EUD
 // project, also the project's music tracks (to add, play, rename and remove) and dot images (to add, rename and remove,
 // with a preview in the dot colors): the lists of core/media_model.inc, which the blocks Play music track and Draw dot
-// image name. Its All files tab: every file of the map, to add, extract, replace, rename and remove, and for each one if
+// image name. Its Pictures tab (an EUD project): core/views_pictures.inc. Its All files tab: every file of the map, to add, extract, replace, rename and remove, and for each one if
 // File > Export keeps it. The References panel on the right lists the briefings that use the selected sound.
 //
 // The page is one view (apps/common/view.h) in a view window; the window's vertical bar is the native one, and the
@@ -34,13 +34,17 @@ public:
     // a track's file to play, as togglePreview (`key`: its name for previewPlaying).
     virtual void addMusic() = 0;
     virtual void addDotImages() = 0;
+    virtual void addPictures() = 0;  // (FilesPage::addPictures)
     virtual void toggleFilePreview(const std::string& key, const std::filesystem::path& file) = 0;
 };
+
+#include "views_pictures.inc"  // (its Pictures tab)
 
 class FilesPage final : public draw::View {
 public:
     explicit FilesPage(FilesHost& host)
         : host_(host),
+          pictures_(host),
           importBtn_(L"Add sounds\x2026", stardraft::kit::Tone::Normal, [this] { importSounds(); }),
           renameBtn_(L"Rename", stardraft::kit::Tone::Quiet, [this] {
               const std::string from = selected_;
@@ -93,6 +97,8 @@ public:
             add(*b, {0, 0, 0, 0});
             b->setVisible(false);
         }
+        add(pictures_, {0, 0, 0, 0});
+        pictures_.setVisible(false);
     }
 
     // The program sets the search text and the selection (the self-tests' "files:" steps).
@@ -102,9 +108,18 @@ public:
     // The All files tab shows (a dropped file goes into the map whatever it is).
     bool allFiles() const { return tab_ == 1; }
     void setAllFiles(bool on) {
-        if ((tab_ == 1) == on) return;
-        tab_ = on ? 1 : 0, scroll_ = 0;
-        invalidate();
+        setTab(on ? 1 : 0);
+    }
+    bool picturesShown() const { return tab_ == 2 && activeProject(); }
+    void showPictures() { setTab(2); }
+    void commitPictures() { pictures_.commit(); }
+    void repaintPictures() { pictures_.invalidate(); }
+    std::string picturesState() { return pictures_.state(); }
+    void addPictures(const std::vector<std::filesystem::path>& files) {
+        const auto added = mediaAddPictures(files);
+        if (added.empty()) return;
+        showPictures();
+        pictures_.select(added.front());
     }
     // The search text, and how many of the game's sounds the list shows for it (the snapshots' input lines).
     const std::wstring& searchText() const { return filter_; }
@@ -137,6 +152,12 @@ public:
     }
 
 private:
+    void setTab(int i) {
+        if (tab_ == i) return;
+        pictures_.commit();
+        tab_ = i, scroll_ = 0;
+        invalidate();
+    }
     // The search: a game sound shows when its name has the text (`lower`: lower case), in any case; no text: all.
     static std::wstring lowerText(std::wstring t) {
         std::transform(t.begin(), t.end(), t.begin(), ::towlower);
@@ -189,7 +210,7 @@ private:
             if (r.r.contains(pt) || r.play.contains(pt) || (r.over && (r.last.contains(pt) || r.add.contains(pt)))) return true;
         for (const auto& s : side_)
             if (s.r.contains(pt)) return true;
-        return tabs_[0].contains(pt) || tabs_[1].contains(pt);
+        return tabs_[0].contains(pt) || tabs_[1].contains(pt) || tabs_[2].contains(pt);
     }
     // What the pointer is over, for the repaint: a row's index, a briefing link's (10000 + index), or none.
     int hoverKey() const {
@@ -198,7 +219,7 @@ private:
             if (rows_[i].r.contains(pointer_)) return int(i);
         for (size_t j = 0; j < side_.size(); ++j)
             if (side_[j].r.contains(pointer_)) return 10000 + int(j);
-        for (int i = 0; i < 2; ++i)
+        for (int i = 0; i < 3; ++i)
             if (tabs_[i].contains(pointer_)) return 20000 + i;
         return -2;
     }
@@ -349,11 +370,12 @@ private:
     }
 
     FilesHost& host_;
+    PicturesPane pictures_;
     SearchBox search_, mapSearch_, fileSearch_;  // (the game's sounds, the map's sounds, All files)
     stardraft::kit::Button importBtn_, renameBtn_, addBtn_, extractBtn_, replaceBtn_;
     stardraft::kit::Button addMusicBtn_, renameMusicBtn_, addDotBtn_, renameDotBtn_;  // (the project's music tracks and dot images)
-    int tab_ = 0;                  // 0 Sounds, 1 All files
-    draw::Rect tabs_[2];           // the tabs of the last paint
+    int tab_ = 0;                  // 0 Sounds, 1 All files, 2 Pictures (an EUD project)
+    draw::Rect tabs_[3];           // the tabs of the last paint
     std::wstring fileFilter_;      // All files' search text
     std::wstring filter_;   // the search text (the game's sounds it keeps)
     std::wstring mapFilter_;  // the map's sounds' search text
@@ -367,6 +389,7 @@ private:
 };
 
 extern FilesPage gFilesPage;  // the Files workspace's instance (files_view.inc)
+void picturesPageRepaint() { gFilesPage.repaintPictures(); }
 
 void FilesPage::paint(draw::Canvas& c) {
     const int w = width(), h = height();
@@ -388,9 +411,13 @@ void FilesPage::paint(draw::Canvas& c) {
     {
         const int tabH = kitpaint::pageTabsH(), icon = scale(16);
         int tx = scale(8);
-        const wchar_t* names[] = {L"Sounds", L"All files"};
-        const UiIcon icons[] = {UiIcon::Sound, UiIcon::Folder};
-        for (int i = 0; i < 2; ++i) {
+        const wchar_t* names[] = {L"Sounds", L"All files", L"Pictures"};
+        const UiIcon icons[] = {UiIcon::Sound, UiIcon::Folder, UiIcon::FilePicture};
+        const bool project = activeProject() != nullptr;
+        if (!project) tabs_[2] = {};
+        if (tab_ == 2 && !project) tab_ = 0;
+        for (const int i : {0, 2, 1}) {
+            if (i == 2 && !project) continue;
             tabs_[i] = {tx, y, tx + scale(10) + icon + scale(6) + c.measure(names[i]) + scale(12), y + tabH};
             const bool on = tab_ == i, hot = over(tabs_[i]);
             if (hot && !on) c.fill(tabs_[i], kRowHot);
@@ -400,9 +427,16 @@ void FilesPage::paint(draw::Canvas& c) {
             c.text({tabs_[i].left + scale(10) + icon + scale(6), tabs_[i].top, tabs_[i].right, tabs_[i].bottom}, names[i], col, draw::kMiddle);
             tx = tabs_[i].right + scale(2);
         }
-        c.fill({0, y + tabH - 1, w - refsW, y + tabH}, kBorder);
+        c.fill({0, y + tabH - 1, tab_ == 2 ? w : w - refsW, y + tabH}, kBorder);
         y += tabH + scale(12);
     }
+    if (tab_ == 2) {
+        for (draw::View* v : std::initializer_list<draw::View*>{&search_, &mapSearch_, &importBtn_, &renameBtn_, &addMusicBtn_, &renameMusicBtn_, &addDotBtn_, &renameDotBtn_, &fileSearch_, &addBtn_, &extractBtn_, &replaceBtn_}) hide(*v);
+        scroll_ = 0, contentH_ = 0;
+        place(pictures_, {0, kitpaint::pageTabsH(), w, h});
+        return;
+    }
+    hide(pictures_);
     if (tab_ == 1) {
         for (draw::View* v : std::initializer_list<draw::View*>{&search_, &mapSearch_, &importBtn_, &addMusicBtn_, &renameMusicBtn_, &addDotBtn_, &renameDotBtn_}) hide(*v);
         paintAllFiles(c, x0, colRight, y, rowH, h, over);
@@ -791,9 +825,9 @@ bool FilesPage::mouse(const draw::MouseEvent& e) {
     case MouseKind::Down: {
         setPointer(e.pt);
         if (e.button != 0) return false;
-        for (int i = 0; i < 2; ++i)
+        for (int i = 0; i < 3; ++i)
             if (tabs_[i].contains(e.pt)) {
-                setAllFiles(i == 1);
+                setTab(i);
                 return true;
             }
         for (size_t i = 0; i < rows_.size(); ++i) {

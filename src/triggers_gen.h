@@ -260,6 +260,7 @@ struct Gen {
     bool music = false;                        // Play music: the music's player in afterTriggerExec
     bool musicTracks = false;                  // Play music track and the others: generated/sdmusic.eps (media.h)
     bool dotImages = false;                    // Draw dot image: generated/sddots.eps
+    bool pictures = false;                     // Show picture and Hide picture: generated/sdpictures.eps (effect_picture.h)
     int musics = 0;
     int shares = 0;                    // shared values (MSQC sends them): msqc_share<n>_...
     std::string perCycle;              // code for afterTriggerExec, every cycle
@@ -760,14 +761,16 @@ struct Gen {
                 issue(TriggerIssue::Level::Warning, &c, i, "The map has no sound " + v);
             return quote(v);
         case TriggerPicker::MusicTrack:
-        case TriggerPicker::DotImage: {  // the item's place in the project's list (the generated modules list them in that order)
+        case TriggerPicker::DotImage:
+        case TriggerPicker::Picture: {  // the item's place in the project's list (the generated modules list them in that order)
             const bool track = t->picker == TriggerPicker::MusicTrack;
-            const std::vector<std::string>& names = track ? map.musicTracks : map.dotImages;
+            const bool picture = t->picker == TriggerPicker::Picture;
+            const std::vector<std::string>& names = track ? map.musicTracks : picture ? map.pictures : map.dotImages;
             const auto it = std::find(names.begin(), names.end(), v);
-            if (v.empty()) issue(TriggerIssue::Level::Error, &c, i, track ? "Select a music track" : "Select a dot image");
+            if (v.empty()) issue(TriggerIssue::Level::Error, &c, i, track ? "Select a music track" : picture ? "Select a picture" : "Select a dot image");
             else if (it == names.end())
                 issue(TriggerIssue::Level::Error, &c, i,
-                      std::string(track ? "The project has no music track \"" : "The project has no dot image \"") + v + "\". Add it in the Assets workspace");
+                      std::string(track ? "The project has no music track \"" : picture ? "The project has no picture \"" : "The project has no dot image \"") + v + "\". Add it in the Assets workspace");
             else return std::to_string(it - names.begin());
             return "0";
         }
@@ -1635,6 +1638,11 @@ struct Gen {
             dotImages = true;
             return "sd_dots.sd_dotDraw(" + arg(c, *d, "image") + ", " + arg(c, *d, "unit") + ", " + arg(c, *d, "player") + ", " + arg(c, *d, "where") +
                    ", " + arg(c, *d, "px") + ");" + tag + "\n";
+        }
+        if (id == "act.pictureshow" || id == "act.picturehide") {  // sprites of the game: every computer has them (effect_picture.h)
+            pictures = true;
+            if (id == "act.picturehide") return "sd_pictures.sd_pictureHide(" + arg(c, *d, "picture") + ");" + tag + "\n";
+            return "sd_pictures.sd_pictureShow(" + arg(c, *d, "picture") + ", " + arg(c, *d, "where") + ", " + arg(c, *d, "play") + ");" + tag + "\n";
         }
         if (id == "act.scrolllock") {  // the scroll speeds of this computer (each computer keeps its own copy)
             helpers.insert("scroll");

@@ -457,10 +457,12 @@ bool sdlProjectCommand(int id) {
     case ID_PROJ_ADDSCRIPT: addProjectScript(); return true;
     case ID_PROJ_ADDMUSIC:  // the Assets workspace's Music and Dot images (core/views_files.inc), then the file dialog
     case ID_PROJ_ADDDOTS:
+    case ID_PROJ_ADDPICTURES:
         if (!activeProject()) return true;
         setWorkspace(Workspace::Files);
         if (id == ID_PROJ_ADDMUSIC) gFilesHost.addMusic();
-        else gFilesHost.addDotImages();
+        else if (id == ID_PROJ_ADDDOTS) gFilesHost.addDotImages();
+        else gFilesPage.showPictures(), gFilesHost.addPictures();
         return true;
     case ID_PROJ_FOLDER:
         if (EudProject* pr = activeProject()) shellOpenFolder(pr->folder());

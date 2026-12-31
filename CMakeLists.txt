@@ -316,6 +316,7 @@ add_library(stardraft
     src/import_ee3_macros.cpp
     src/import_ee3_media.cpp
     src/media.cpp
+    src/effect_picture.cpp src/effect_picture_kit.cpp src/effect_picture_code.cpp
     src/map_gen.cpp
     src/map_gen_image.cpp
     src/terrain_learn.cpp
@@ -410,6 +411,8 @@ add_executable(nrbf_roundtrip_test tools/tests/nrbf_roundtrip_test.cpp)  # reads
 target_link_libraries(nrbf_roundtrip_test PRIVATE stardraft)
 add_executable(media_test tools/tests/media_test.cpp)  # the project's music tracks and dot images (media.h)
 target_link_libraries(media_test PRIVATE stardraft)
+add_executable(effect_picture_test tools/tests/effect_picture_test.cpp)  # pictures made of effects (effect_picture.h)
+target_link_libraries(effect_picture_test PRIVATE stardraft)
 target_compile_definitions(media_test PRIVATE STARDRAFT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
 add_executable(symmetry_copies_test tools/tests/symmetry_copies_test.cpp)

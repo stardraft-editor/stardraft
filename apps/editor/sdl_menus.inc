@@ -171,6 +171,7 @@ bool sdlRuns(int id) {
     case ID_PROJ_ADDSCRIPT:
     case ID_PROJ_ADDMUSIC:
     case ID_PROJ_ADDDOTS:
+    case ID_PROJ_ADDPICTURES:
     case ID_PROJ_FOLDER:
     case ID_PROJ_SETTINGS:
     case ID_GAMEMOD_NEW:  // (sdl_project.inc)
@@ -1524,7 +1525,7 @@ void sdlPinchShot(const std::string& spec) {
 void sdlCommandShot(const std::string& name) {
     static const std::pair<const char*, int> kNames[] = {{"view.towns", ID_VIEW_TOWNS}, {"view.animate", ID_OPT_ANIMATE}, {"view.animateSprites", ID_OPT_ANIMATESPRITES}, {"view.animateWater", ID_OPT_ANIMATEWATER}, {"options.dragobjects", ID_OPT_DRAGOBJECTS}, {"craftmode", ID_OPT_FUNMODE}, {"view.log", ID_VIEW_LOG}, {"scen.check", ID_SCEN_CHECK},
                                                          {"edit.undo", ID_EDIT_UNDO}, {"edit.redo", ID_EDIT_REDO}, {"edit.history", ID_EDIT_HISTORY}, {"edit.mapHistory", ID_MAP_HISTORY},
-                                                         {"project.open", ID_PROJ_OPEN}, {"project.frommap", ID_PROJ_FROMMAP}, {"project.addscript", ID_PROJ_ADDSCRIPT}, {"project.addmusic", ID_PROJ_ADDMUSIC}, {"project.adddots", ID_PROJ_ADDDOTS},
+                                                         {"project.open", ID_PROJ_OPEN}, {"project.frommap", ID_PROJ_FROMMAP}, {"project.addscript", ID_PROJ_ADDSCRIPT}, {"project.addmusic", ID_PROJ_ADDMUSIC}, {"project.adddots", ID_PROJ_ADDDOTS}, {"project.addpictures", ID_PROJ_ADDPICTURES},
                                                          {"file.exit", ID_FILE_EXIT}, {"file.scmscx", ID_FILE_SCMSCX},{"file.save", ID_FILE_SAVE}, {"tab.next", ID_TAB_NEXT}, {"options.restart", ID_OPT_RESTART},
                                                          {"options.unitsnap", ID_SNAP_UNITS},  // (Options > Units > Snap units to the grid)
                                                          {"options.movenull", ID_EDIT_MOVENULL},  // (Options > Terrain move leaves null tiles)

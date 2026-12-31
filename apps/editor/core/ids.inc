@@ -65,7 +65,7 @@ enum : int {
     ID_GAMEMOD_NEW = 680, ID_GAMEMOD_OPEN, ID_GAMEMOD_EXPORT, ID_GAMEMOD_FOLDER, ID_GAMEMOD_START, ID_GAMEMOD_PACK, ID_GAMEMOD_LOADER,
     ID_GAMEMOD_NEWMAP, ID_FILE_REOPEN_MOD, ID_GAMEMOD_SHOW, ID_GAMEMOD_BUILD, ID_GAMEMOD_NEWUNIT,  // File > Mod: a StarCraft: Remastered mod's folder (stardraft/game_mod.h) and maps with it (core/mod_maps.inc)
     ID_PROJ_NEW = 700, ID_PROJ_OPEN, ID_PROJ_COMPILE, ID_PROJ_FOLDER, ID_PROJ_ADDSCRIPT, ID_PROJ_SETTINGS, ID_PROJ_FROMMAP, ID_PROJ_IMPORT,
-    ID_PROJ_ADDMUSIC, ID_PROJ_ADDDOTS,  // File > Project > Add music, Add dot images (the Assets workspace: core/media_model.inc)
+    ID_PROJ_ADDMUSIC, ID_PROJ_ADDDOTS, ID_PROJ_ADDPICTURES,  // File > Project > Add music, Add dot images, Add pictures (the Assets workspace: core/media_model.inc)
     ID_FILE_SCMSCX,  // File > Import from SCMSCX: maps from scmscx.com (sdl_scmscx.inc)
     ID_WS_MAP = 720, ID_WS_DATA, ID_WS_TRIGGERS, ID_WS_ASSETS, ID_WS_PROJECT, ID_WS_BRIEFING, ID_WS_FILES, ID_WS_HELP,
     ID_WS_AISCRIPTS,  // the AI scripts workspace (EUD projects: core/views_ai_scripts.inc); follows the Workspace order

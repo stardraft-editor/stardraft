@@ -6,12 +6,22 @@
 
 std::vector<fs::path> gAssetDrops;  // the files of one drop (SDL gives each file as an event): one import, one undo step
 
+bool pictureFileName(const fs::path& f) {
+    std::wstring ext = f.extension().wstring();
+    std::transform(ext.begin(), ext.end(), ext.begin(), ::towlower);
+    return ext == L".png" || ext == L".gif" || ext == L".bmp" || ext == L".jpg" || ext == L".jpeg";
+}
+
 void sdlFlushAssetDrops() {
     if (gAssetDrops.empty()) return;
     std::vector<fs::path> files;
     files.swap(gAssetDrops);
-    if (gFilesPage.allFiles()) addMapFilesSdl(files, gState.ed.get());  // (any files: the All files tab)
-    else importSoundFilesSdl(files, gState.ed.get());  // (sdl_files.inc: the status bar says what came in)
+    if (gFilesPage.allFiles()) return addMapFilesSdl(files, gState.ed.get());  // (any files: the All files tab)
+    std::vector<fs::path> pictures;  // (an EUD project's: the Pictures tab)
+    std::erase_if(files, [&](const fs::path& f) { return pictureFileName(f) && (pictures.push_back(f), true); });
+    if (!pictures.empty()) gFilesPage.addPictures(pictures);
+    if (files.empty()) return;
+    importSoundFilesSdl(files, gState.ed.get());  // (sdl_files.inc: the status bar says what came in)
 }
 
 // A file dropped while the Assets workspace shows: a sound (WAV, OGG) goes into the map with the other files of the
@@ -22,7 +32,7 @@ bool sdlAssetsDrop(const fs::path& f) {
     std::transform(ext.begin(), ext.end(), ext.begin(), ::towlower);
     std::error_code ec;
     if (ext == L".scm" || ext == L".scx" || ext == L".chk" || ext == L".stardraft" || ext == L".eds" || fs::is_directory(f, ec)) return false;
-    if (ext == L".wav" || ext == L".ogg" || gFilesPage.allFiles()) {
+    if (ext == L".wav" || ext == L".ogg" || gFilesPage.allFiles() || (activeProject() && pictureFileName(f))) {
         if (gAssetDrops.empty()) shellPost(sdlFlushAssetDrops);  // (after the drop's other files)
         gAssetDrops.push_back(f);
         return true;

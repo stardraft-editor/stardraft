@@ -180,6 +180,9 @@ std::map<std::string, TriggerType> makeTypes() {
     add("Sound", "sound file", TriggerPicker::Sound, {}, "A sound file stored in the map.");
     add("MusicTrack", "music track", TriggerPicker::MusicTrack, {}, "A music track of the project (Assets > Music).");
     add("DotImage", "dot image", TriggerPicker::DotImage, {}, "A dot image of the project (Assets > Dot images).");
+    add("Picture", "picture", TriggerPicker::Picture, {}, "A picture of the project (Assets > Pictures).");
+    add("PicturePlay", "how it plays", TriggerPicker::Choice, {{"1", "again and again"}, {"2", "one time, then it stays"}, {"3", "one time, then it goes"}},
+        "How an animation plays. A picture that does not move always stays.");
     add("Switch", "switch", TriggerPicker::Switch, {}, "One of the 256 switches.");
     add("Location", "location", TriggerPicker::Location, {}, "One of the map's locations.");
     add("UnitType", "unit type", TriggerPicker::UnitType, {}, "A kind of unit (Terran Marine), not one unit.");
@@ -353,6 +356,7 @@ std::string triggerTypeDefault(const std::string& name) {
     case TriggerPicker::Sound:
     case TriggerPicker::MusicTrack:
     case TriggerPicker::DotImage:
+    case TriggerPicker::Picture:
     case TriggerPicker::Trigger:
     case TriggerPicker::Variable: return "";
     default: return "0";

@@ -106,6 +106,7 @@
 #include "views_data_entry.inc"
 #include "sound_lists.inc"
 #include "media_model.inc"  // the project's music tracks and dot images (the Assets workspace), with their undo steps
+#include "pictures_model.inc"  // ... and its effect pictures: their dots, made in the background
 #include "views_files.inc"
 #include "views_notes.inc"  // The Notes panel
 #include "views_layers.inc"  // The Layers panel (a prototype)

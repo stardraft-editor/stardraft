@@ -1338,13 +1338,12 @@ void trigStartPointPick(TrigBlockRef ref, int param, std::vector<int> inner = {}
     mapPickStart(std::move(r));
 }
 
-// A music track or a dot image got a new name in the Assets workspace (core/media_model.inc): the blocks that name it
+// A music track, a dot image or a picture (`type`: its parameter type) got a new name in the Assets workspace (core/media_model.inc): the blocks that name it
 // by its old name get the new one. The triggers of the open project change (a step of the Triggers workspace), else
 // its triggers.json.
-void trigRenameMedia(bool track, const std::string& from, const std::string& to) {
+void trigRenameMedia(const std::string& type, const std::string& from, const std::string& to) {
     EudProject* pr = activeProject();
     if (!pr) return;
-    const char* type = track ? "MusicTrack" : "DotImage";
     int changed = 0;
     std::function<void(std::vector<TriggerCall>&)> list;
     std::function<void(TriggerCall&)> call = [&](TriggerCall& c) {

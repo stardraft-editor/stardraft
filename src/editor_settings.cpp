@@ -244,6 +244,16 @@ Editor::Player Editor::player(int p) const {
     return out;
 }
 
+std::array<uint8_t, 32> Editor::colorTable() const {
+    std::array<uint8_t, 32> out{};
+    if (const Section* s = chk_.find("CRGB"); s && s->data.size() >= 32) std::copy_n(s->data.begin(), 32, out.begin());
+    else {
+        const Bytes colr = colorSection(chk_);
+        for (size_t p = 0; p < 8; ++p) out[3 * p + 2] = colr[p], out[24 + p] = PlayerColor::Id;
+    }
+    return out;
+}
+
 Editor::Force Editor::force(int f) const {
     Force out;
     if (f < 0 || f >= 4) return out;

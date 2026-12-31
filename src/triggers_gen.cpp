@@ -1032,10 +1032,11 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                 for (std::string n; in >> n;) imports += "import .sdlib.f_" + n + ";\n";  // a function of the file next to this one (epScript's name: f_ + its name)
             }
         if (!imports.empty()) out += "// Helpers (generated/sdlib.eps)\n" + imports + "\n";
-        if (g.musicTracks || g.dotImages) {  // the project's music tracks and dot images (Assets): Build makes their modules
-            out += "// Music tracks and dot images (the Assets workspace; generated/sdmusic.eps, generated/sddots.eps)\n";
+        if (g.musicTracks || g.dotImages || g.pictures) {  // the project's lists (Assets): Build makes their modules
+            out += "// Music tracks, dot images and pictures (the Assets workspace; generated/sdmusic.eps, generated/sddots.eps, generated/sdpictures.eps)\n";
             if (g.musicTracks) out += "import .sdmusic as sd_music;\n";
             if (g.dotImages) out += "import .sddots as sd_dots;\n";
+            if (g.pictures) out += "import .sdpictures as sd_pictures;\n";
             out += "\n";
         }
     }
@@ -1123,7 +1124,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     out += std::string(g.musicTracks ? "    sd_music.sd_musicLoad();\n" : "") + unitStarts + timer.starts + calls[1] + "}\n\n";
     const bool mouse = (functions + calls[1] + calls[2]).find("msqc_Mouse") != std::string::npos;
     out += "function afterTriggerExec() {\n" + std::string(mouse ? "    msqc_keepMouse();\n" : "") + chatCycle + g.perCycle +
-           (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + timer.cycle + calls[2] + (g.textFx ? textFxCycle() : "") + menuParts.cycle + "}\n";
+           (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + (g.pictures ? "    sd_pictures.sd_pictureCycle();\n" : "") + timer.cycle + calls[2] + (g.textFx ? textFxCycle() : "") + menuParts.cycle + "}\n";
     if (!g.copies.empty()) {
         mergeCopyIssues(g);
         for (auto& m : g.marks) {

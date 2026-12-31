@@ -462,6 +462,16 @@ void trigEditParam(TrigParamHit h) {
         got = trigPopList(L"Search sounds", items, value, at, picked);
         break;
     }
+    case TriggerPicker::Picture: {
+        std::vector<ListPickItem> items;
+        for (const auto& m : projectMedia().pictures) items.push_back({widen(m.name), L"", m.name});
+        if (items.empty()) {
+            setMessage(L"The project has no pictures. Add them in the Assets workspace.");
+            return;
+        }
+        got = trigPopList(L"Search pictures", items, value, at, picked);
+        break;
+    }
     case TriggerPicker::MusicTrack:
     case TriggerPicker::DotImage: {  // the project's music tracks or dot images (the Assets workspace), by name
         const bool track = type->picker == TriggerPicker::MusicTrack;

@@ -19,6 +19,7 @@
 #include "file_write.h"
 #include "json.h"
 #include "text_util.h"
+#include "stardraft/effect_picture.h"
 #include "stardraft/eud_project.h"
 #include "stardraft/png_writer.h"
 
@@ -106,6 +107,14 @@ bool mediaFileSafe(const std::string& file, const char* dir) {
 }
 bool mediaFolderSafe(const std::string& folder) { return folder.size() <= 100 && safePart(folder); }
 
+namespace {
+// The numbers of a picture's settings, by their names in media.json.
+std::vector<std::pair<const char*, int*>> pictureNumbers(EffectPictureSettings& s) {
+    return {{"cropX", &s.cropX}, {"cropY", &s.cropY}, {"cropWidth", &s.cropWidth}, {"cropHeight", &s.cropHeight}, {"size", &s.size}, {"balance", &s.balance},
+            {"brightness", &s.brightness}, {"contrast", &s.contrast}, {"saturation", &s.saturation}, {"hue", &s.hue}, {"dots", &s.dots}, {"frames", &s.frames}, {"speed", &s.speed}};
+}
+}  // namespace
+
 bool ProjectMedia::load(const fs::path& file, std::string& error) {
     *this = {};
     std::error_code ec;
@@ -138,6 +147,20 @@ bool ProjectMedia::load(const fs::path& file, std::string& error) {
             if (!mediaFileSafe(d.file, "dots")) return *this = {}, error = bad + "the file \"" + d.file + "\" is not in the folder dots", false;
             images.push_back(std::move(d));
         }
+    if (const Json* t = j.get("pictures"))
+        for (const Json& e : t->items) {
+            ProjectPicture p;
+            p.name = e.str("name"), p.file = e.str("file");
+            if (p.file.empty()) continue;
+            if (!mediaFileSafe(p.file, "pictures")) return *this = {}, error = bad + "the file \"" + p.file + "\" is not in the folder pictures", false;
+            EffectPictureSettings& s = p.settings;
+            const std::string look = e.str("for");
+            s.look = look == "hd" ? PictureFor::Hd : look == "sd" ? PictureFor::Sd : PictureFor::Both;
+            s.background = e.boolean("background", false);
+            for (const auto& [key, value] : pictureNumbers(s)) *value = e.integer(key, *value);
+            fixEffectPictureSettings(s);
+            pictures.push_back(std::move(p));
+        }
     return true;
 }
 
@@ -157,7 +180,22 @@ bool ProjectMedia::save(const fs::path& file, std::string& error) const {
     for (size_t i = 0; i < images.size(); ++i)
         o += std::string(i ? "," : "") + "\n    {\"name\": " + quote(images[i].name) + ", \"file\": " + quote(images[i].file) +
              ", \"width\": " + std::to_string(images[i].width) + ", \"height\": " + std::to_string(images[i].height) + "}";
-    o += std::string(images.empty() ? "" : "\n  ") + "]\n}\n";
+    o += std::string(images.empty() ? "" : "\n  ") + "]";
+    if (!pictures.empty()) {
+        o += ",\n  \"pictures\": [";
+        for (size_t i = 0; i < pictures.size(); ++i) {
+            EffectPictureSettings s = pictures[i].settings, usual;
+            o += std::string(i ? "," : "") + "\n    {\"name\": " + quote(pictures[i].name) + ", \"file\": " + quote(pictures[i].file);
+            if (s.look != PictureFor::Both) o += std::string(", \"for\": \"") + (s.look == PictureFor::Hd ? "hd" : "sd") + "\"";
+            if (s.background) o += ", \"background\": true";
+            const auto now = pictureNumbers(s), was = pictureNumbers(usual);
+            for (size_t k = 0; k < now.size(); ++k)
+                if (*now[k].second != *was[k].second) o += std::string(", \"") + now[k].first + "\": " + std::to_string(*now[k].second);
+            o += "}";
+        }
+        o += "\n  ]";
+    }
+    o += "\n}\n";
     fs::create_directories(file.parent_path(), ec);
     return writeFile(file, o, error);
 }
@@ -171,6 +209,38 @@ std::string ProjectMedia::freeImageName(const std::string& base) const {
     return freeName(base, [&](const std::string& n) {
         return std::any_of(images.begin(), images.end(), [&](const DotImage& t) { return text::lower(t.name) == text::lower(n); });
     });
+}
+
+std::string ProjectMedia::freePictureName(const std::string& base) const {
+    return freeName(base, [&](const std::string& n) {
+        return std::any_of(pictures.begin(), pictures.end(), [&](const ProjectPicture& t) { return text::lower(t.name) == text::lower(n); });
+    });
+}
+
+// --- Effect pictures -----------------------------------------------------------------------------------------------------
+
+std::string pictureDotsFile(const ProjectPicture& picture) { return picture.file + ".dots"; }
+namespace {
+std::string pictureKey(const fs::path& project, const ProjectPicture& p) {
+    std::error_code ec;
+    const auto size = fs::file_size(project / text::toPath(p.file), ec);
+    EffectPictureSettings s = p.settings;
+    fixEffectPictureSettings(s);
+    std::string k = "from " + std::to_string(ec ? 0 : uint64_t(size)) + " " + std::to_string(int(s.look)) + " " + std::to_string(int(s.background));
+    for (const auto& n : pictureNumbers(s)) k += " " + std::to_string(*n.second);
+    return k + "\n";
+}
+}  // namespace
+bool readPictureDots(const fs::path& project, const ProjectPicture& p, EffectPicture& out, std::string& why) {
+    out = {}, why.clear();
+    std::string text;
+    if (!mediaFileSafe(p.file, "pictures") || !readBytes(project / text::toPath(pictureDotsFile(p)), text)) return false;
+    const std::string key = pictureKey(project, p);
+    return text.rfind(key, 0) == 0 && out.parse(text.substr(key.size()), why) && !out.empty();
+}
+bool writePictureDots(const fs::path& project, const ProjectPicture& p, const EffectPicture& dots, std::string& error) {
+    if (!mediaFileSafe(p.file, "pictures")) return error = "the file \"" + p.file + "\" is not in the folder pictures", false;
+    return writeFile(project / text::toPath(pictureDotsFile(p)), pictureKey(project, p) + dots.text(), error);
 }
 
 // --- Dot images ----------------------------------------------------------------------------------------------------------
@@ -200,6 +270,32 @@ bool decodePicture(const std::string& bytes, int& width, int& height, std::vecto
     if (!px) return false;
     rgba.assign(px, px + size_t(width) * size_t(height) * 4);
     stbi_image_free(px);
+    return true;
+}
+
+// (effect_picture.h; here: the decoder of this file reads GIF files)
+bool decodePictureFrames(const std::string& bytes, PictureFrames& out, std::string& why) {
+    out = {};
+    constexpr int64_t kMost = 400LL * 1024 * 1024;  // of all frames as RGBA
+    const stbi_uc* data = reinterpret_cast<const stbi_uc*>(bytes.data());
+    const int size = int(std::min<size_t>(bytes.size(), 1u << 30));
+    int w = 0, h = 0, n = 0, count = 0, *delays = nullptr;
+    if (bytes.rfind("GIF8", 0) == 0) {
+        // (each frame starts with an image block: ',' after a control block; the decoder makes all of them)
+        int64_t blocks = 0;
+        for (size_t at = bytes.find("\x21\xF9\x04"); at != std::string::npos; at = bytes.find("\x21\xF9\x04", at + 3)) ++blocks;
+        if (!stbi_info_from_memory(data, size, &w, &h, &n) || w <= 0 || h <= 0) return why = "it is not a PNG, BMP, GIF or JPEG picture", false;
+        if (int64_t(w) * h * 4 * std::max<int64_t>(1, blocks) > kMost) return why = "it is too large", false;
+        stbi_uc* px = stbi_load_gif_from_memory(data, size, &delays, &w, &h, &count, &n, 4);
+        if (!px) return why = "it is not a PNG, BMP, GIF or JPEG picture", false;
+        const size_t one = size_t(w) * size_t(h) * 4;
+        for (int i = 0; i < count; ++i) out.rgba.emplace_back(px + one * size_t(i), px + one * size_t(i + 1)), out.ms.push_back(delays && delays[i] > 10 ? delays[i] : 100);
+        stbi_image_free(px), stbi_image_free(delays);
+        out.width = w, out.height = h;
+        return count > 0;
+    }
+    out.rgba.resize(1), out.ms = {100};
+    if (!decodePicture(bytes, out.width, out.height, out.rgba[0])) return out = {}, why = "it is not a PNG, BMP, GIF or JPEG picture", false;
     return true;
 }
 
