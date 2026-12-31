@@ -303,6 +303,8 @@ function sd_fxCarry(x, y) {
     wwrite(sd_fxCarrier + 0x64, 33);
     MoveUnit(1, 33, )" + std::to_string(player) + R"(, 254, 255);
     wwrite(sd_fxCarrier + 0x64, 47);
+    bwrite(sd_fxCarrier + 0x4D, 23);  // no order again: Move Unit gives a computer's unit one, which stops the game when the unit rests
+    bwrite(sd_fxCarrier + 0x4E, 0);
 }
 // Moves a picture: the carrier has its sprite for a moment.
 function sd_fxMove(p, x, y) {

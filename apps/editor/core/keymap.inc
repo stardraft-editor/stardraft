@@ -93,7 +93,7 @@ struct MenuKeyId {
 constexpr MenuKeyId kMenuKeyIds[] = {
     {ID_FILE_NEW, "file.startPage"}, {ID_FILE_OPEN, "file.open"}, {ID_QUICKOPEN, "file.quickOpen"}, {ID_PROJ_NEW, "project.new"},
     {ID_PROJ_OPEN, "project.open"}, {ID_PROJ_FROMMAP, "project.fromMap"}, {ID_PROJ_COMPILE, "project.build"},
-    {ID_PROJ_ADDSCRIPT, "project.addScript"}, {ID_PROJ_ADDMUSIC, "project.addMusic"}, {ID_PROJ_ADDDOTS, "project.addDotImages"},
+    {ID_PROJ_ADDSCRIPT, "project.addScript"}, {ID_PROJ_ADDMUSIC, "project.addMusic"}, {ID_PROJ_ADDDOTS, "project.addDotImages"}, {ID_PROJ_ADDPICTURES, "project.addPictures"},
     {ID_PROJ_FOLDER, "project.openFolder"}, {ID_PROJ_SETTINGS, "project.settings"}, {ID_PROJ_IMPORT, "file.importProject"},
     {ID_GAMEMOD_NEW, "mod.new"}, {ID_GAMEMOD_OPEN, "mod.open"}, {ID_GAMEMOD_EXPORT, "mod.export"}, {ID_GAMEMOD_FOLDER, "mod.openFolder"},
     {ID_GAMEMOD_START, "mod.start"}, {ID_GAMEMOD_BUILD, "mod.build"}, {ID_GAMEMOD_PACK, "mod.makeProgram"}, {ID_GAMEMOD_LOADER, "mod.downloadSamase"},

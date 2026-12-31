@@ -216,6 +216,16 @@ void mediaFilesPicked(void* userdata, const char* const* list, int, bool tracks)
         if (!added.empty()) gFilesPage.setSelected((tracks ? "music:" : "dots:") + added.front());
     });
 }
+void pictureFilesPicked(void* userdata, const char* const* list, int) {
+    std::vector<fs::path> files;
+    for (int i = 0; list && list[i]; ++i) files.push_back(fs::path(widen(list[i])));  // (UTF-8)
+    if (files.empty()) return;
+    const EudProject* target = static_cast<const EudProject*>(userdata);
+    shellPost([files, target] {
+        if (activeProject() != target) return setMessage(L"The project changed while you selected the files: nothing was added");
+        gFilesPage.addPictures(files);
+    });
+}
 void musicFilesPicked(void* userdata, const char* const* list, int filter) { mediaFilesPicked(userdata, list, filter, true); }
 void dotFilesPicked(void* userdata, const char* const* list, int filter) { mediaFilesPicked(userdata, list, filter, false); }
 
@@ -368,6 +378,10 @@ public:
     void addDotImages() override {
         static const SDL_DialogFileFilter kPictures[] = {{"Pictures (PNG)", "png"}, {"Other pictures (BMP, GIF, JPEG)", "bmp;gif;jpg;jpeg"}};
         sdlFileDialog(SDL_FILEDIALOG_OPENFILE, dotFilesPicked, activeProject(), kPictures, 2, "", "", true);
+    }
+    void addPictures() override {
+        static const SDL_DialogFileFilter kPictures[] = {{"Pictures (PNG, GIF)", "png;gif"}, {"Other pictures (BMP, JPEG)", "bmp;jpg;jpeg"}};
+        sdlFileDialog(SDL_FILEDIALOG_OPENFILE, pictureFilesPicked, activeProject(), kPictures, 2, "", "", true);
     }
     void toggleFilePreview(const std::string& key, const std::filesystem::path& file) override { previewToggleFileSdl(key, file); }
 };

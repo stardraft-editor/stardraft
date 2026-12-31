@@ -931,7 +931,8 @@ An effect is images of the game, blended in layers and shown at a place. What th
   with the script 193 (flat colors) or 203 (the other looks), its sprite is taken, and the unit dies with a spare sprite. One
   invisible Scourge moves the pictures: For each unit passes over it, and it is made again when a trigger removes it. Each .dat
   value that a picture needs is put back before the triggers go on, and the two locations used for the moves too. The Scourge
-  belongs to the last player slot that nobody plays. Hidden pictures wait in the map's bottom left corner, behind the minimap
+  belongs to the last player slot that nobody plays. After each move it gets no order again: Move Unit gives a computer's unit
+  an order that stops the game. Hidden pictures wait in the map's bottom left corner, behind the minimap
   panel: a very large one shows its edge there.
 - TRG-260: Errors: an effect without EUD Turbo; a frame that the image does not have; a flat color with a frame past 16 (the frame
   is the unit's direction); all effects and the map's units together over 2500 sprites; an effect block in Run local block
@@ -976,6 +977,12 @@ An effect is images of the game, blended in layers and shown at a place. What th
   definition in a block's menu, and a problem of an effect, show the effect on the tab. Rename also changes the blocks that name
   it. On the tab, Undo and Redo take the steps of the Triggers workspace. When a step changes only the effects or only the
   triggers, the workspace that has the change shows.
+- TRG-321: Show picture (`act.pictureshow`) shows a picture of the project (AST-67) with its middle at a location: again and
+  again, one time and it stays, or one time and it goes. Hide picture (`act.picturehide`) hides it. Every player sees it. A picture has one place at a time: Show
+  picture again moves it and starts it again.
+- TRG-322: The dots of all pictures are made at map start, up to 30 in each frame, by units of the effects' player (TRG-259), which
+  the unit loops pass over. A picture that a trigger shows
+  before its dots are made comes when they are ready (2400 dots take about 80 frames).
 
 ### Text menus
 

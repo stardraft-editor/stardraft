@@ -644,6 +644,7 @@ std::wstring trigValueText(const std::string& type, const std::string& v) {
     case TriggerPicker::Sound: return v.empty() ? tr(L"(a sound)") : widen(fs::path(v).filename().string());
     case TriggerPicker::MusicTrack: return v.empty() ? tr(L"(a music track)") : L"\"" + widen(v) + L"\"";
     case TriggerPicker::DotImage: return v.empty() ? tr(L"(a dot image)") : L"\"" + widen(v) + L"\"";
+    case TriggerPicker::Picture: return v.empty() ? tr(L"(a picture)") : L"\"" + widen(v) + L"\"";
     case TriggerPicker::Trigger: return v.empty() ? tr(L"(a trigger)") : widen(v);
     case TriggerPicker::Code: {  // several lines: on one row, with a mark between them
         if (v.empty()) return tr(L"(code)");

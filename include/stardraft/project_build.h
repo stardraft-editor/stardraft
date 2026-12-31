@@ -65,6 +65,12 @@ const std::vector<std::string>& gameSoundFiles(const GameData& data);
 TriggerMapInfo triggerMapInfo(const Editor& ed);
 // The same, with the project's music tracks and dot images (media.json).
 TriggerMapInfo triggerMapInfo(const Editor& ed, const ProjectMedia& media);
+// The players whose color the effect pictures can have, the last one first: no one plays them, and they have no units.
+// `effects`: the triggers have effects, whose player (triggerEffectPlayer) keeps its color.
+std::vector<int> pictureColorPlayers(const Editor& ed, bool effects = false);
+// The code of the effect pictures (effect_picture.h; generated/sdpictures.eps, generated/sd_piccolors.py). False with
+// `error`: a picture has no dots yet, or the pictures have too many. `triggers`: the project's.
+bool writePictureCode(const EudProject& pr, const Editor& ed, const ProjectMedia& media, const TriggerSet& triggers, std::string& error);
 // The same for a project, as Build checks its triggers: with the project's media (media.json) and AI scripts
 // (aiscripts.json; a file that does not load: none).
 TriggerMapInfo projectTriggerMapInfo(const Editor& ed, const EudProject& pr, const ProjectMedia& media);

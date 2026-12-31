@@ -73,6 +73,7 @@ bool projectOnlyCommand(int id) {
     case ID_PROJ_ADDSCRIPT:
     case ID_PROJ_ADDMUSIC:
     case ID_PROJ_ADDDOTS:
+    case ID_PROJ_ADDPICTURES:
     case ID_PROJ_SETTINGS:
     case ID_WS_DATA:
     case ID_WS_TRIGGERS:

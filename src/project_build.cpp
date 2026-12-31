@@ -15,6 +15,7 @@
 #include "stardraft/msqc.h"
 #include "stardraft/sprites.h"
 #include "stardraft/units.h"
+#include "text_util.h"
 
 namespace stardraft {
 
@@ -295,6 +296,75 @@ bool writeRemakeCode(EudProject& pr, Editor& ed, const GameData& data, const Bui
 
 }  // namespace
 
+std::vector<int> pictureColorPlayers(const Editor& ed, bool effects) {
+    std::array<bool, 8> used{};
+    for (const auto& u : ed.units())
+        if (u.owner < 8) used[u.owner] = true;
+    std::vector<int> out;
+    for (int p = 7; p >= 0; --p) {
+        const auto c = ed.player(p).controller;
+        if (effects && c != Editor::Controller::Human && c != Editor::Controller::Computer) {  // (the last one: triggerEffectPlayer)
+            effects = false;
+            continue;
+        }
+        const bool empty = c == Editor::Controller::Inactive || c == Editor::Controller::Unused || c == Editor::Controller::Closed;
+        if (empty && !used[size_t(p)]) out.push_back(p);
+    }
+    return out;
+}
+
+bool writePictureCode(const EudProject& pr, const Editor& ed, const ProjectMedia& media, const TriggerSet& triggers, std::string& error) {
+    const std::filesystem::path gen = pr.folder() / "generated", code = gen / "sdpictures.eps", colorCode = gen / "sd_piccolors.py";
+    std::error_code ec;
+    if (media.pictures.empty()) return std::filesystem::remove(code, ec), std::filesystem::remove(colorCode, ec), true;
+    std::function<bool(const TriggerNode&)> effect = [&](const TriggerNode& n) {
+        return (n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Effect) || std::any_of(n.children.begin(), n.children.end(), effect);
+    };
+    const std::vector<int> players = pictureColorPlayers(ed, std::any_of(triggers.roots.begin(), triggers.roots.end(), effect));
+    std::vector<EffectPicture> dots(media.pictures.size());
+    std::vector<uint32_t> all, given;
+    size_t count = 0;
+    for (size_t i = 0; i < dots.size(); ++i) {
+        const ProjectPicture& p = media.pictures[i];
+        std::string why;
+        if (!mediaFileSafe(p.file, "pictures")) return error = "Could not use the picture \"" + p.name + "\": its file is not in the folder pictures", false;
+        if (!readPictureDots(pr.folder(), p, dots[i], why)) return error = "The picture \"" + p.name + "\" is not ready. Open it in the Assets workspace, on the Pictures page", false;
+        count += dots[i].dots.size();
+        if (!dots[i].colors.empty() && players.empty())
+            return error = "The picture \"" + p.name + "\" needs a player color, and the map uses all players. Open it in the Assets workspace, on the Pictures page", false;
+        all.insert(all.end(), dots[i].colors.begin(), dots[i].colors.end());
+    }
+    if (count > size_t(kEffectPictureDots))
+        return error = "The pictures have " + std::to_string(count) + " dots together. A map has room for " + std::to_string(kEffectPictureDots) + ". Give them fewer dots in the Assets workspace", false;
+    if (count + ed.units().size() > size_t(kEffectSprites))
+        return error = "The pictures have " + std::to_string(count) + " dots together and the map has " + std::to_string(ed.units().size()) + " units. The game has " + std::to_string(kEffectSprites) +
+                       " sprites for all of them. Give the pictures fewer dots in the Assets workspace", false;
+    const std::vector<int> slots = effectPictureColorSlots(all, players, given);
+    std::vector<EffectPictureUse> uses;
+    size_t at = 0;
+    for (size_t i = 0; i < dots.size(); ++i) {
+        uses.push_back({&dots[i], media.pictures[i].name, {slots.begin() + std::ptrdiff_t(at), slots.begin() + std::ptrdiff_t(at + dots[i].colors.size())}});
+        at += dots[i].colors.size();
+    }
+    const auto put = [&](const std::filesystem::path& f, const std::string& text) {
+        std::filesystem::create_directories(gen, ec);
+        std::ofstream o(f, std::ios::binary);
+        o << text;
+        o.close();
+        return bool(o) || (error = "Could not write " + text::ofPath(f), false);
+    };
+    if (given.empty()) std::filesystem::remove(colorCode, ec);
+    else {
+        std::array<uint8_t, 32> crgb = ed.colorTable();
+        for (size_t i = 0; i < given.size(); ++i) {
+            const size_t p = size_t(players[i]);
+            crgb[3 * p] = uint8_t(given[i] >> 16), crgb[3 * p + 1] = uint8_t(given[i] >> 8), crgb[3 * p + 2] = uint8_t(given[i]), crgb[24 + p] = Editor::PlayerColor::Custom;
+        }
+        if (!put(colorCode, effectPictureColorCode(crgb))) return false;
+    }
+    return put(code, effectPictureCode(uses, !given.empty(), triggerEffectPlayer(triggerMapInfo(ed))));
+}
+
 const std::vector<std::string>& gameSoundFiles(const GameData& data) {
     static std::map<const GameData*, std::vector<std::string>> lists;  // (each game data's: a mod's map has the mod's)
     auto [found, fresh] = lists.try_emplace(&data);
@@ -404,11 +474,17 @@ TriggerMapInfo triggerMapInfo(const Editor& ed, const ProjectMedia& media) {
     TriggerMapInfo m = triggerMapInfo(ed);
     for (const MusicTrack& t : media.tracks) m.musicTracks.push_back(t.name);
     for (const DotImage& d : media.images) m.dotImages.push_back(d.name);
+    for (const ProjectPicture& p : media.pictures) m.pictures.push_back(p.name);
     return m;
 }
 
 TriggerMapInfo projectTriggerMapInfo(const Editor& ed, const EudProject& pr, const ProjectMedia& media) {
     TriggerMapInfo info = triggerMapInfo(ed, media);
+    for (const ProjectPicture& p : media.pictures) {
+        EffectPicture dots;
+        std::string why;
+        if (mediaFileSafe(p.file, "pictures") && readPictureDots(pr.folder(), p, dots, why)) info.pictureDots += int(dots.dots.size());
+    }
     aiscript::Project ais;  // (the project's AI scripts: Run AI script may run them)
     std::string aiErr;
     if (ais.load(aiScriptsFileOf(pr), aiErr))
@@ -500,6 +576,7 @@ bool prepareBuild(EudProject& pr, Editor& ed, const GameData& data, const BuildO
     ProjectMedia media;
     if (!media.load(mediaFileOf(pr), error) || !writeMediaCode(pr, media, report.media, error)) return report.failedStep = "media", false;
     if (!writeTriggerCode(pr, ed, media, open.triggers, open.strings && open.reqs && open.buttons && open.looks ? open.buttons : nullptr, report, error)) return report.failedStep = "triggers", false;
+    if (!writePictureCode(pr, ed, media, report.triggerSet, error)) return report.failedStep = "media", false;
     if (!writeDatEdits(pr, data, open, report, error)) return report.failedStep = "dat", false;
     if (!writeAiScripts(pr, ed, data, error)) return report.failedStep = "aiscripts", false;
     if (!writeRemakeCode(pr, ed, data, open, report, error)) return report.failedStep = "remake", false;

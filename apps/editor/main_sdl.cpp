@@ -1896,6 +1896,7 @@ int main(int argc, char** argv) {
         // The map view's texture and the scene's state go before the device; the views before the host.
         isomRulesShutdown();  // (the isom terrain editor's worker: before the views and the game data go)
         gNewView.stopPreview();  // (the New map page's preview worker: before the ramp planner's caches go at exit)
+        picturesShutdown();  // (the pictures' worker: before the game data go; core/pictures_model.inc)
         remixShutdown();  // (the Remix brush's worker: before the caches it uses go at exit; core/remix_tool.inc)
         releaseMapTexture();
         gRoot = nullptr;

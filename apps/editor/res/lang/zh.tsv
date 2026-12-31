@@ -11367,3 +11367,37 @@ New effect	新建特效
 Search effects	搜索特效
 Rename effect	重命名特效
 Renamed the effect and 	已重命名特效，并更新了 
+%d of the map's %s dots	已用 %d / %s 个点
+A picture of that name is in the project already	项目中已有同名图片
+Add picture	添加图片
+Add pictures	添加图片
+Add pictures…	添加图片…
+Added %d pictures	已添加 %d 张图片
+Added the picture %s	已添加图片 %s
+Best look in	优先效果
+Could not make the picture: %s	无法生成图片：%s
+Could not save the picture: %s	无法保存图片：%s
+Dots	点数
+Drop a PNG or GIF here. The map shows it with the game's effects.	将 PNG 或 GIF 拖到此处。地图会用游戏效果显示它。
+HD and SD	HD 和 SD
+Keep background	保留背景
+More dots show more detail. The pictures, the effects and the units of the map share 2500.	点数越多，细节越多。地图的图片、效果和单位共用 2500 个。
+Off: a background of one color is left out, and the terrain shows there	关闭：去除单色背景，该处显示地形
+Open an EUD project first: the pictures go into the project	请先打开 EUD 项目：图片会放入项目
+PNG or GIF files. They go into the project (pictures\\).	PNG 或 GIF 文件。它们会放入项目（pictures\\）。
+Pictures	图片
+Remove crop	取消裁剪
+Remove picture	移除图片
+Remove the picture (Del)	移除图片 (Del)
+Removed the picture %s	已移除图片 %s
+Rename picture	重命名图片
+Rename the picture (F2). The blocks that show it also use the new name.	重命名图片 (F2)。显示它的块也会使用新名称。
+Renamed the picture to %s	图片已重命名为 %s
+Reset colors	重置颜色
+Search pictures	搜索图片
+The pictures have %d dots together. The map has room for %s.	图片共有 %d 个点。地图可容纳 %s 个。
+The project has no pictures. Add them in the Assets workspace.	项目中没有图片。请在 Assets 工作区添加。
+Which of the two looks better, when one dot cannot fit both	当一个点无法兼顾两者时，优先哪一个
+Select a picture	请选择图片
+Add p&ictures…	添加图片(&I)…
+pictures need the game files of StarCraft: Remastered	图片需要《星际争霸：重制版》的游戏文件

@@ -1,8 +1,8 @@
 #pragma once
 
-// The project's music tracks and dot images (the Assets workspace's Music and Dot images lists). The lists are in
-// media.json beside project.stardraft; each track's sound file is in the project's folder music/, each picture in
-// dots/. Build makes the code that the trigger blocks use from them (writeMediaCode):
+// The project's music tracks, dot images and effect pictures (the Assets workspace's lists). The lists are in
+// media.json beside project.stardraft; each track's sound file is in the project's folder music/, each dot image in
+// dots/, each effect picture in pictures/, with its dots in a file beside it (effect_picture.h). Build makes the code that the trigger blocks use from them (writeMediaCode):
 //
 //   generated/BGMFlexible.eps   EUD Editor 3's BGM data (BuildData.GetBGMEps): the parts' names and the number of the
 //                               last part of each track, PlayOGG and loadSound, which puts the parts into the map
@@ -12,6 +12,8 @@
 //   generated/sdmusic.eps       the player of Play music track, Stop, Pause and Resume (each player hears its own)
 //   generated/dotData.eps       EUD Editor 3's dot data (BuildData.GetDotEps): each picture in its 21 dot colors
 //   generated/sddots.eps        Draw dot image: EUD Editor 3's dotTool.eps, and the block's function
+//   generated/sdpictures.eps, generated/sd_piccolors.py   the effect pictures (effect_picture.h; writePictureCode in
+//                               project_build.cpp, which has the map)
 //
 // The trigger code (generated/triggers.eps) imports sdmusic and sddots when a block uses them. An imported EUD Editor 3
 // project whose scripts call EUD Editor 3's BGMPlayer or dotTool by name keeps its module names: `ee3Folder` (its
@@ -21,6 +23,8 @@
 #include <filesystem>
 #include <string>
 #include <vector>
+
+#include "stardraft/effect_picture.h"
 
 namespace stardraft {
 
@@ -40,11 +44,20 @@ struct DotImage {
     bool operator==(const DotImage&) const = default;
 };
 
+// A PNG or GIF that the map shows with the game's effects.
+struct ProjectPicture {
+    std::string name;
+    std::string file;  // "pictures/Fox.gif"
+    EffectPictureSettings settings;
+    bool operator==(const ProjectPicture&) const = default;
+};
+
 struct ProjectMedia {
     std::vector<MusicTrack> tracks;
     std::vector<DotImage> images;
+    std::vector<ProjectPicture> pictures;
     std::string ee3Folder;  // "": none; else the folder that also gets EUD Editor 3's module names (see above)
-    bool empty() const { return tracks.empty() && images.empty(); }
+    bool empty() const { return tracks.empty() && images.empty() && pictures.empty(); }
     bool operator==(const ProjectMedia&) const = default;
     // No file: empty lists, and true. False with `error` when the file cannot be read.
     bool load(const std::filesystem::path& file, std::string& error);
@@ -53,11 +66,12 @@ struct ProjectMedia {
     // A name that no track (no image) has: `base`, else "base 2", "base 3", ...
     std::string freeTrackName(const std::string& base) const;
     std::string freeImageName(const std::string& base) const;
+    std::string freePictureName(const std::string& base) const;
 };
 
 std::filesystem::path mediaFileOf(const EudProject& pr);  // <project>/media.json
-// A list's file as media.json may name it: a path relative to the project folder, in the folder `dir` ("music" or
-// "dots"), with "/" between its parts, no part "." or "..", no root, drive or "\\". The file is not trusted: load
+// A list's file as media.json may name it: a path relative to the project folder, in the folder `dir` ("music",
+// "dots" or "pictures"), with "/" between its parts, no part "." or "..", no root, drive or "\\". The file is not trusted: load
 // refuses others, and Build and the editor check again where they use the path.
 bool mediaFileSafe(const std::string& file, const char* dir);
 // ee3Folder: one plain folder name in the project folder ("TriggerEditor"): no "/", "\\", ":", "." or "..".
@@ -81,6 +95,14 @@ bool decodePicture(const std::string& bytes, int& width, int& height, std::vecto
 bool dotPixels(const std::string& bytes, int& width, int& height, std::vector<uint8_t>& colors, std::string& why);
 // Writes RGBA as a PNG file.
 bool writePngFile(const std::filesystem::path& file, int width, int height, const std::vector<uint8_t>& rgba);
+
+// --- Effect pictures -----------------------------------------------------------------------------------------------------
+
+// The dots of a picture are in the file "<its file>.dots", with the settings and the size of the file that they were made
+// from. False with `why`: there are none, or the picture changed after it ("": then they must be made again).
+std::string pictureDotsFile(const ProjectPicture& picture);
+bool readPictureDots(const std::filesystem::path& project, const ProjectPicture& picture, EffectPicture& out, std::string& why);
+bool writePictureDots(const std::filesystem::path& project, const ProjectPicture& picture, const EffectPicture& dots, std::string& error);
 
 // --- Sounds ------------------------------------------------------------------------------------------------------------
 

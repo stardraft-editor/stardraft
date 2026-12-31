@@ -11367,3 +11367,37 @@ New effect	Новый эффект
 Search effects	Поиск эффектов
 Rename effect	Переименовать эффект
 Renamed the effect and 	Эффект переименован, обновлено ссылок на него: 
+%d of the map's %s dots	%d из %s точек карты
+A picture of that name is in the project already	В проекте уже есть изображение с таким именем
+Add picture	Добавить изображение
+Add pictures	Добавить изображения
+Add pictures…	Добавить изображения…
+Added %d pictures	Добавлено изображений: %d
+Added the picture %s	Добавлено изображение %s
+Best look in	Лучший вид в
+Could not make the picture: %s	Не удалось создать изображение: %s
+Could not save the picture: %s	Не удалось сохранить изображение: %s
+Dots	Точки
+Drop a PNG or GIF here. The map shows it with the game's effects.	Перетащите сюда PNG или GIF. Карта покажет его эффектами игры.
+HD and SD	HD и SD
+Keep background	Сохранить фон
+More dots show more detail. The pictures, the effects and the units of the map share 2500.	Чем больше точек, тем больше деталей. Изображения, эффекты и юниты карты делят 2500.
+Off: a background of one color is left out, and the terrain shows there	Выкл.: одноцветный фон убирается, и там видна местность
+Open an EUD project first: the pictures go into the project	Сначала откройте проект EUD: изображения добавляются в проект
+PNG or GIF files. They go into the project (pictures\\).	Файлы PNG или GIF. Они добавляются в проект (pictures\\).
+Pictures	Изображения
+Remove crop	Убрать обрезку
+Remove picture	Удалить изображение
+Remove the picture (Del)	Удалить изображение (Del)
+Removed the picture %s	Удалено изображение %s
+Rename picture	Переименовать изображение
+Rename the picture (F2). The blocks that show it also use the new name.	Переименовать изображение (F2). Блоки, которые его показывают, тоже получат новое имя.
+Renamed the picture to %s	Изображение переименовано в %s
+Reset colors	Сбросить цвета
+Search pictures	Поиск изображений
+The pictures have %d dots together. The map has room for %s.	В изображениях всего %d точек. На карте помещается %s.
+The project has no pictures. Add them in the Assets workspace.	В проекте нет изображений. Добавьте их в рабочей области Assets.
+Which of the two looks better, when one dot cannot fit both	Что выглядит лучше, если точка не подходит обоим
+Select a picture	Выберите изображение
+Add p&ictures…	Добавить &изображения…
+pictures need the game files of StarCraft: Remastered	для изображений нужны файлы StarCraft: Remastered

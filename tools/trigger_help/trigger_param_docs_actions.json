@@ -708,6 +708,14 @@
     "unit": "The unit type for the dots. Use a type that is only for drawing.",
     "px": "The distance between the dots, in pixels, 1 to 64."
   },
+  "act.pictureshow": {
+    "picture": "The picture of the project to show.",
+    "where": "The location. The middle of the picture is in the middle of it.",
+    "play": "How an animation plays. A picture that does not move always stays."
+  },
+  "act.picturehide": {
+    "picture": "The picture to hide."
+  },
   "act.setunitvartarget": {
     "unit": "The unit whose order target is kept.",
     "var": "The unit variable that keeps the target. It gets no unit when the order has no unit target."

@@ -11367,3 +11367,37 @@ New effect	Neuer Effekt
 Search effects	Effekte durchsuchen
 Rename effect	Effekt umbenennen
 Renamed the effect and 	Effekt umbenannt und 
+%d of the map's %s dots	%d von %s Punkten der Karte
+A picture of that name is in the project already	Ein Bild mit diesem Namen ist bereits im Projekt
+Add picture	Bild hinzufügen
+Add pictures	Bilder hinzufügen
+Add pictures…	Bilder hinzufügen…
+Added %d pictures	%d Bilder hinzugefügt
+Added the picture %s	Bild %s hinzugefügt
+Best look in	Am besten in
+Could not make the picture: %s	Bild konnte nicht erstellt werden: %s
+Could not save the picture: %s	Bild konnte nicht gespeichert werden: %s
+Dots	Punkte
+Drop a PNG or GIF here. The map shows it with the game's effects.	Ziehen Sie ein PNG oder GIF hierher. Die Karte zeigt es mit den Effekten des Spiels.
+HD and SD	HD und SD
+Keep background	Hintergrund behalten
+More dots show more detail. The pictures, the effects and the units of the map share 2500.	Mehr Punkte zeigen mehr Details. Bilder, Effekte und Einheiten der Karte teilen sich 2500.
+Off: a background of one color is left out, and the terrain shows there	Aus: Ein einfarbiger Hintergrund fällt weg, dort ist das Gelände zu sehen
+Open an EUD project first: the pictures go into the project	Öffnen Sie zuerst ein EUD-Projekt: Die Bilder kommen in das Projekt
+PNG or GIF files. They go into the project (pictures\\).	PNG- oder GIF-Dateien. Sie kommen in das Projekt (pictures\\).
+Pictures	Bilder
+Remove crop	Zuschnitt entfernen
+Remove picture	Bild entfernen
+Remove the picture (Del)	Bild entfernen (Entf)
+Removed the picture %s	Bild %s entfernt
+Rename picture	Bild umbenennen
+Rename the picture (F2). The blocks that show it also use the new name.	Bild umbenennen (F2). Die Blöcke, die es zeigen, nutzen auch den neuen Namen.
+Renamed the picture to %s	Bild in %s umbenannt
+Reset colors	Farben zurücksetzen
+Search pictures	Bilder suchen
+The pictures have %d dots together. The map has room for %s.	Die Bilder haben zusammen %d Punkte. Die Karte hat Platz für %s.
+The project has no pictures. Add them in the Assets workspace.	Das Projekt hat keine Bilder. Fügen Sie sie im Arbeitsbereich Assets hinzu.
+Which of the two looks better, when one dot cannot fit both	Was besser aussieht, wenn ein Punkt nicht zu beiden passt
+Select a picture	Wählen Sie ein Bild
+Add p&ictures…	Bil&der hinzufügen…
+pictures need the game files of StarCraft: Remastered	Bilder brauchen die Spieldateien von StarCraft: Remastered

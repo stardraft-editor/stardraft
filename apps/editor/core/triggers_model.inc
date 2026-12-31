@@ -59,6 +59,7 @@ TriggerMapInfo trigMapInfo() {
     AppState& st = appState();
     if (!st.ed || !st.ed->isOpen()) return TriggerMapInfo{};
     TriggerMapInfo m = stardraft::triggerMapInfo(*st.ed, projectMedia());  // (with the project's music tracks and dot images)
+    m.pictureDots = picturesDotCount();
     for (const auto& [name, id] : aiProjectScripts()) m.aiScripts.push_back(id);  // (Run AI script may run them)
     m.aiKeep = aiProjectKeep();
     // (the unit list flags of the project's units.dat: the Data workspace saves each change to that file)
@@ -66,7 +67,10 @@ TriggerMapInfo trigMapInfo() {
     return m;
 }
 
+int gEffectSprites = -1, gEffectsHas = -1;  // effectSprites() and hasEffects(); -1: the triggers changed since
+
 void trigRecheck() {
+    gEffectSprites = gEffectsHas = -1;
     gTE.set.publishBlocks();  // (the own blocks: the pickers list them)
     gTE.set.fitCalls();       // (a block that is back, or a pasted use: its values by their names)
     gTE.issues = gTE.set.check(trigMapInfo(), {.turbo = !gTE.project || gTE.project->turbo()});
@@ -295,6 +299,26 @@ std::vector<EffectAt> effectNodes(TriggerSet& set) {
     if (!set.roots.empty()) walk(set.roots[0], {0});
     return out;
 }
+// (The Pictures page asks at each paint: counted again after a change of the triggers only.)
+bool hasEffects() {
+    if (gEffectsHas < 0) gEffectsHas = !effectNodes(gTE.set).empty();
+    return gEffectsHas == 1;
+}
+int effectSprites() {
+    if (gEffectSprites >= 0) return gEffectSprites;
+    const auto all = effectNodes(gTE.set);
+    if (all.empty()) return gEffectSprites = 0;
+    const TriggerMapInfo map = trigMapInfo();  // (`turns` reads it)
+    const stardraft::EffectTurns turns = stardraft::effectTurnsOf(map);
+    int n = 0;
+    for (const EffectAt& e : all) n += stardraft::effectPieces(e.node->variable.layers, stardraft::effectShowsInDirection(gTE.set.roots, e.node->name) ? turns : stardraft::EffectTurns{});
+    return gEffectSprites = n;
+}
+bool trigLoadSet();
+void trigRefreshTree(std::vector<int> select);
+void picturesTriggersLoad() {
+    if (activeProject() != gTE.project && trigLoadSet()) trigRefreshTree({1});
+}
 EffectAt effectNamed(const std::string& name) {
     for (EffectAt& e : effectNodes(gTE.set))
         if (e.node->name == name) return e;
@@ -397,6 +421,7 @@ bool trigLoadSet() {
     const bool told = gTrigFile.told && gTE.project == pr;  // (a file that did not load is read again: one message)
     gTE.project = pr;
     gTE.set = TriggerSet();
+    gEffectSprites = gEffectsHas = -1;
     gTE.sel.clear();
     trigFileRead();
     gTrigFile.told = told;
@@ -409,6 +434,7 @@ bool trigLoadSet() {
         else trigFileRead(), shellLogLine(tr(L"triggers.json is now in the current format (version ") + std::to_wstring(gTE.set.formatVersion()) + L")");
     }
     trigHistoryReset();
+    gEffectSprites = gEffectsHas = -1;
     return true;
 }
 
@@ -1483,13 +1509,12 @@ void trigStartPointPick(TrigBlockRef ref, int param, std::vector<int> inner = {}
     mapPickStart(std::move(r));
 }
 
-// A music track or a dot image got a new name in the Assets workspace (core/media_model.inc): the blocks that name it
+// A music track, a dot image or a picture (`type`: its parameter type) got a new name in the Assets workspace (core/media_model.inc): the blocks that name it
 // by its old name get the new one. The triggers of the open project change (a step of the Triggers workspace), else
 // its triggers.json.
-void trigRenameMedia(bool track, const std::string& from, const std::string& to) {
+void trigRenameMedia(const std::string& type, const std::string& from, const std::string& to) {
     EudProject* pr = activeProject();
     if (!pr) return;
-    const char* type = track ? "MusicTrack" : "DotImage";
     int changed = 0;
     std::function<void(std::vector<TriggerCall>&)> list;
     std::function<void(TriggerCall&)> call = [&](TriggerCall& c) {

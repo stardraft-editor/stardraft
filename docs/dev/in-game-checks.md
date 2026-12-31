@@ -138,6 +138,10 @@ Looked at in Remastered 1.23.10.13515, a map with one player: Installation and J
 | E15 | An effect with a sound goes on and repeats | the game goes on; that the sound is heard: open |
 | E16 | Animated images of spells: Recall, Stasis Field, Maelstrom, EMP, Irradiate, Ensnare, Psionic Storm | passed, HD |
 | E17 | A map that uses all 8 players, with a computer as Player 8, who then owns the units of the effects | passed, HD: 576 pictures (1 run) and 1,728 (2 runs), 14 seconds each |
+| E18 | A still effect with a computer as Player 8 | failed: the game stopped. Passed after the unit that moves the images got no order again after Move Unit |
+| E19 | Two pictures together (2,398 and 2,141 dots), one of them an animation; no player free, and a computer as Player 8 | passed, HD. With units of player 12 (before), the game made no units on some maps |
+| E20 | An animated and a still picture and an effect on one map; one still picture and an effect with a computer as Player 8; Hide picture; "one time, then it goes" | passed, HD and SD |
+| E21 | Rectangles: the images 192 (frame 1, 96 x 128) and 210 (192 x 192) are the only full rectangles that are the same in HD and SD. Eight of 192 in flat red and white over each other | passed: the same pixels in HD and SD, a later layer over the ones before it |
 | E11 | What the corner with the hidden pictures looks like | the minimap panel covers it; an explosion of 200 pixels shows its edge |
 
 What stops the game, so the code avoids it: a unit that dies with no sprite (it gets a spare one, which is taken away 3 frames

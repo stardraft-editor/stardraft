@@ -7,7 +7,7 @@
 
 std::wstring historyMessage(bool redo, size_t steps, const std::wstring& name);  // (core/undo_history.inc)
 // The triggers' blocks that name a music track (a dot image) by its old name get the new one (core/triggers_model.inc).
-void trigRenameMedia(bool track, const std::string& from, const std::string& to);
+void trigRenameMedia(const std::string& type, const std::string& from, const std::string& to);
 
 // A text translated, then `a` put in for its %s (a file's or an item's name).
 std::wstring mediaText(const wchar_t* english, const std::wstring& a) {
@@ -24,7 +24,7 @@ struct MediaStep {
     std::map<std::string, std::filesystem::path> removed, added;
     // A rename: the blocks that name the item get its name back on Undo, and the new one again on Redo.
     std::string renamedFrom, renamedTo;
-    bool renamedTrack = false;
+    std::string renamedType;  // "MusicTrack", "DotImage" or "Picture"
     uint64_t mapState = 0;  // the map's stateId when the step was made (0: no map)
 };
 
@@ -59,7 +59,7 @@ const stardraft::ProjectMedia& projectMedia() { return mediaModel().media; }
 
 // A list's file in the project folder; empty when the path is not one that a list can have (media.h: mediaFileSafe).
 std::filesystem::path mediaPath(const std::string& file) {
-    if (!stardraft::mediaFileSafe(file, "music") && !stardraft::mediaFileSafe(file, "dots")) return {};
+    if (!stardraft::mediaFileSafe(file, "music") && !stardraft::mediaFileSafe(file, "dots") && !stardraft::mediaFileSafe(file, "pictures")) return {};
     return mediaModel().folder / std::filesystem::path(std::u8string(file.begin(), file.end()));
 }
 bool mediaReadFile(const std::filesystem::path& f, std::string& bytes) {
@@ -101,6 +101,7 @@ std::set<std::string> mediaFiles(const stardraft::ProjectMedia& m) {
     std::set<std::string> s;
     for (const auto& t : m.tracks) s.insert(t.file);
     for (const auto& d : m.images) s.insert(d.file);
+    for (const auto& p : m.pictures) s.insert(p.file), s.insert(stardraft::pictureDotsFile(p));
     return s;
 }
 
@@ -173,7 +174,7 @@ bool mediaUndo(bool redo) {
     for (const auto& [f, t] : s.removed) redo ? mediaMoveFile(mediaPath(f), t) : mediaMoveFile(t, mediaPath(f));
     for (const auto& [f, t] : s.added) redo ? mediaMoveFile(t, mediaPath(f)) : mediaMoveFile(mediaPath(f), t);
     const bool ok = mediaSave(redo ? s.after : s.before);
-    if (ok && !s.renamedFrom.empty()) trigRenameMedia(s.renamedTrack, redo ? s.renamedFrom : s.renamedTo, redo ? s.renamedTo : s.renamedFrom);
+    if (ok && !s.renamedFrom.empty()) trigRenameMedia(s.renamedType, redo ? s.renamedFrom : s.renamedTo, redo ? s.renamedTo : s.renamedFrom);
     const AppState& app = appState();
     s.mapState = app.ed && app.ed->isOpen() ? app.ed->stateId() : 0;
     const std::wstring name = s.name;
@@ -329,8 +330,8 @@ bool mediaRename(bool track, size_t i, const std::string& name) {
     const std::string old = cur;
     cur = name;
     if (!mediaEdit(track ? L"Rename music track" : L"Rename dot image", next)) return false;
-    m.undo.back().renamedFrom = old, m.undo.back().renamedTo = name, m.undo.back().renamedTrack = track;
-    trigRenameMedia(track, old, name);
+    m.undo.back().renamedFrom = old, m.undo.back().renamedTo = name, m.undo.back().renamedType = track ? "MusicTrack" : "DotImage";
+    trigRenameMedia(m.undo.back().renamedType, old, name);
     setMessage(mediaText(track ? L"Renamed the music track to %s" : L"Renamed the dot image to %s", widen(name)));
     return true;
 }

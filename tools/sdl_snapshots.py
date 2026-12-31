@@ -2195,6 +2195,14 @@ CASES += [
     # images bring in, the same in the light theme and at 200 %; then Edit > Undo takes the dot image out again (the lists'
     # own undo step), and Edit > Redo puts it back.
     ("assets-media-empty", ["--newproject", "{newdir}", "--workspace", "files"], "data"),
+    # The Pictures tab: with no picture (Assets, then its tab), and with {dotpng} from its Add pictures button: the dots are
+    # made in the background (with the art of StarCraft: Remastered; without it, the page says why not). Undo takes the
+    # picture out again.
+    ("assets-pictures-empty", ["--newproject", "{newdir}", "--workspace", "files", "--click", "284,115"], "data"),
+    ("assets-pictures", ["--newproject", "{newdir}", "--workspace", "files", "--click", "284,115", "--pick", "{dotpng}", "--click", "825,526"] +
+                        ["--wait", "2000"] * 10, "data"),
+    ("assets-pictures-undo", ["--newproject", "{newdir}", "--workspace", "files", "--click", "284,115", "--pick", "{dotpng}", "--click", "825,526",
+                              "--wait", "1500", "--key", "Ctrl+Z", "--wait", "500"], "data"),
     ("assets-media-lists", ["--newproject", "{newdir}", "--command", "project.addmusic", "--pick", "{musicwav}", "--command", "project.adddots",
                             "--pick", "{dotpng}"], "data"),
     # (the All files tab of that project: the map's files only; the music's and dot images' buttons do not show)
@@ -5829,6 +5837,21 @@ def check_menubar(output):
     return None
 
 
+def check_pictures(want, *messages):
+    """The Pictures tab's state line: the selected picture has its dots ("ready"; or, with an install that has no
+    Remastered art, the page says why not), or `want`. The output has each of `messages` (the status bar)."""
+    def check(output):
+        for m in messages:
+            if m not in output:
+                return f"no \"{m}\" in the output"
+        states = re.findall(r"state: pictures: (.*?)\r?$", output, re.M)
+        if not states:
+            return "the Pictures tab does not show"
+        good = re.search(r": \d+ dots, 1 frames", states[-1]) or ": error: pictures need the game files of StarCraft: Remastered" in states[-1] if want == "ready" else states[-1] == want
+        return None if good else f"the Pictures tab has {states[-1]!r}, not {want!r}"
+    return check
+
+
 def check_media(messages, _selected):
     """The Assets workspace's music tracks and dot images: the dialogs' answers came in (two open dialogs, for music and
     for pictures), and the output has each of `messages` (the status bar)."""
@@ -8758,6 +8781,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-pinch": check_zoom_at("pinch 700,500,1.5", 1.5), "map-brush-pinch": check_brush_pinch, "start-menubar": check_menubar, "map-locations-paste": check_locations_paste,
           "check-window": check_window(False), "check-window-system": check_window(True), "start": check_start,
           "start-trackpad-scroll": check_trackpad_scroll, "map-smartzoom": check_smartzoom, "map-swipe": check_swipe,
+          "assets-pictures": check_pictures("ready"), "assets-pictures-empty": check_pictures("no picture"), "assets-pictures-undo": check_pictures("no picture", "Undo: Add picture"),
           "assets-media-lists": check_media(["Added the dot image Logo"], ["music:music/Theme.wav", "dots:dots/Logo.png"]),
           "assets-media-korean": check_media(["Added the dot image \ub85c\uace0"], []),
           "assets-media-undo": check_media(["Undo: Add dot image"], []), "assets-media-redo": check_media(["Redo: Add dot image"], []),

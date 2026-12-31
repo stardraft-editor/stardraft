@@ -11367,3 +11367,37 @@ New effect	새 효과
 Search effects	효과 검색
 Rename effect	효과 이름 바꾸기
 Renamed the effect and 	효과 이름을 바꿨고 
+%d of the map's %s dots	맵의 점 %s개 중 %d개
+A picture of that name is in the project already	이 이름의 그림이 이미 프로젝트에 있습니다
+Add picture	그림 추가
+Add pictures	그림 추가
+Add pictures…	그림 추가…
+Added %d pictures	그림 %d개를 추가했습니다
+Added the picture %s	그림 %s 추가됨
+Best look in	우선 화질
+Could not make the picture: %s	그림을 만들지 못했습니다: %s
+Could not save the picture: %s	그림을 저장하지 못했습니다: %s
+Dots	점
+Drop a PNG or GIF here. The map shows it with the game's effects.	PNG 또는 GIF를 여기에 놓으세요. 맵이 게임의 효과로 보여 줍니다.
+HD and SD	HD와 SD
+Keep background	배경 유지
+More dots show more detail. The pictures, the effects and the units of the map share 2500.	점이 많을수록 더 자세합니다. 맵의 그림, 효과, 유닛이 2500개를 함께 씁니다.
+Off: a background of one color is left out, and the terrain shows there	끔: 한 가지 색의 배경을 빼고 그 자리에 지형이 보입니다
+Open an EUD project first: the pictures go into the project	먼저 EUD 프로젝트를 여세요. 그림은 프로젝트에 들어갑니다
+PNG or GIF files. They go into the project (pictures\\).	PNG 또는 GIF 파일. 프로젝트에 들어갑니다(pictures\\).
+Pictures	그림
+Remove crop	자르기 제거
+Remove picture	그림 제거
+Remove the picture (Del)	그림 제거(Del)
+Removed the picture %s	그림 %s 제거됨
+Rename picture	그림 이름 바꾸기
+Rename the picture (F2). The blocks that show it also use the new name.	그림 이름 바꾸기(F2). 그림을 보여 주는 블록도 새 이름을 씁니다.
+Renamed the picture to %s	그림 이름을 %s(으)로 바꿨습니다
+Reset colors	색 초기화
+Search pictures	그림 검색
+The pictures have %d dots together. The map has room for %s.	그림의 점이 모두 %d개입니다. 맵에는 %s개까지 들어갑니다.
+The project has no pictures. Add them in the Assets workspace.	프로젝트에 그림이 없습니다. Assets 작업 공간에서 추가하세요.
+Which of the two looks better, when one dot cannot fit both	점 하나가 둘 다에 맞지 않을 때 더 잘 보일 쪽
+Select a picture	그림을 선택하세요
+Add p&ictures…	그림 추가(&I)…
+pictures need the game files of StarCraft: Remastered	그림에는 스타크래프트: 리마스터의 게임 파일이 필요합니다

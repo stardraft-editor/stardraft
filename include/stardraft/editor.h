@@ -970,6 +970,7 @@ public:
         bool operator==(const Force&) const = default;
     };
     Player player(int p) const;  // p 0 to 11 (8-11: the controller and the race)
+    std::array<uint8_t, 32> colorTable() const;  // the players' colors as a CRGB section (a map with COLR alone: made from it)
     Force force(int f) const;
     void setPlayer(int p, const Player& player);  // p 0 to 11; one undo step
     void setForce(int f, const Force& force);     // one undo step

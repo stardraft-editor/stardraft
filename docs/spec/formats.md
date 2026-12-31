@@ -406,7 +406,7 @@ then a format may change in one commit, and the files of alpha builds may stop w
 | `project.stardraft` | the project (FMT-68) | `format` in `[project]`; none: 1 | does not open |
 | `triggers.json` | the EUD triggers | `version`, 11 | opens; edits are not saved (PRJ-128) |
 | `dat/strings.json`, `requirements.json`, `buttons.json`, `unit_display.json` | the Data workspace's edits | `version`, 1 | is not read and not written |
-| `media.json` | music tracks and dot images | `version`, 1 | is not read and not written |
+| `media.json` | music tracks, dot images and pictures (`pictures/<file>`, its dots in `pictures/<file>.dots`) | `version`, 1 | is not read and not written |
 | `aiscripts.json` (project, mod, Cosmonarchy map) | the blocks of the AI scripts | `version`, 1 | is not read and not written |
 | `stardraft\map.json` | the map's data (FMT-93) | none: names | values that are not known stay |
 | `stardraft\map-notes.json` | the notes (FMT-95) | `version`, 1 or 2 | is not read and not written |

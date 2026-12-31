@@ -2,7 +2,7 @@
 // remove; and the game's sounds, to listen to, which the briefings can name without the map holding them. In an EUD
 // project, also the project's music tracks (to add, play, rename and remove) and dot images (to add, rename and remove,
 // with a preview in the dot colors): the lists of core/media_model.inc, which the blocks Play music track and Draw dot
-// image name. Its All files tab: every file of the map, to add, extract, replace, rename and remove, and for each one if
+// image name. Its Pictures tab (an EUD project): core/views_pictures.inc. Its All files tab: every file of the map, to add, extract, replace, rename and remove, and for each one if
 // File > Export keeps it. The References panel on the right lists the briefings that use the selected sound.
 //
 // The page is one view (apps/common/view.h) in a view window; the window's vertical bar is the native one, and the
@@ -34,13 +34,17 @@ public:
     // a track's file to play, as togglePreview (`key`: its name for previewPlaying).
     virtual void addMusic() = 0;
     virtual void addDotImages() = 0;
+    virtual void addPictures() = 0;  // (FilesPage::addPictures)
     virtual void toggleFilePreview(const std::string& key, const std::filesystem::path& file) = 0;
 };
+
+#include "views_pictures.inc"  // (its Pictures tab)
 
 class FilesPage final : public draw::View {
 public:
     explicit FilesPage(FilesHost& host)
         : host_(host),
+          pictures_(host),
           importBtn_(L"Add sounds\x2026", stardraft::kit::Tone::Normal, [this] { importSounds(); }),
           renameBtn_(L"Rename", stardraft::kit::Tone::Quiet, [this] {
               const std::string from = selected_;
@@ -93,6 +97,8 @@ public:
             add(*b, {0, 0, 0, 0});
             b->setVisible(false);
         }
+        add(pictures_, {0, 0, 0, 0});
+        pictures_.setVisible(false);
     }
 
     // The program sets the search text and the selection (the self-tests' "files:" steps).
@@ -110,6 +116,19 @@ public:
         v.setVisible(false);
     }
     std::function<void()> onEffects;  // the tab comes up
+    // The Pictures tab (an EUD project only).
+    bool picturesShown() const { return tab_ == kPictures && activeProject(); }
+    void showPictures() { setTab(kPictures); }
+    void commitPictures() { pictures_.commit(); }
+    void repaintPictures() { pictures_.invalidate(); }
+    std::string picturesState() { return pictures_.state(); }
+    void addPictures(const std::vector<std::filesystem::path>& files) {
+        const auto added = mediaAddPictures(files);
+        if (added.empty()) return;
+        showPictures();
+        pictures_.reload();
+        pictures_.select(added.front());
+    }
     // The search text, and how many of the game's sounds the list shows for it (the snapshots' input lines).
     const std::wstring& searchText() const { return filter_; }
     int gameSoundsShown() const {
@@ -168,10 +187,11 @@ private:
         draw::Rect r;
         FilesUse use;
     };
-    static constexpr int kSounds = 0, kAllFiles = 1, kEffects = 2, kTabs = 3;  // (tab_; their order in the bar: tabOrder)
-    static constexpr int tabOrder[kTabs] = {kSounds, kEffects, kAllFiles};
+    static constexpr int kSounds = 0, kAllFiles = 1, kEffects = 2, kPictures = 3, kTabs = 4;  // (tab_; their order in the bar: tabOrder)
+    static constexpr int tabOrder[kTabs] = {kSounds, kEffects, kPictures, kAllFiles};
     void setTab(int tab) {
         if (tab_ == tab) return;
+        pictures_.commit();
         tab_ = tab, scroll_ = 0;
         if (tab == kEffects) svc().previewStop();
         if (tab == kEffects && onEffects) onEffects();
@@ -363,6 +383,7 @@ private:
     }
 
     FilesHost& host_;
+    PicturesPane pictures_;
     SearchBox search_, mapSearch_, fileSearch_;  // (the game's sounds, the map's sounds, All files)
     stardraft::kit::Button importBtn_, renameBtn_, addBtn_, extractBtn_, replaceBtn_;
     stardraft::kit::Button addMusicBtn_, renameMusicBtn_, addDotBtn_, renameDotBtn_;  // (the project's music tracks and dot images)
@@ -382,6 +403,7 @@ private:
 };
 
 extern FilesPage gFilesPage;  // the Files workspace's instance (files_view.inc)
+void picturesPageRepaint() { gFilesPage.repaintPictures(); }
 
 void FilesPage::paint(draw::Canvas& c) {
     const int w = width(), h = height();
@@ -404,10 +426,11 @@ void FilesPage::paint(draw::Canvas& c) {
     {
         const int tabH = kitpaint::pageTabsH(), icon = scale(16);
         int tx = scale(8);
-        const wchar_t* names[] = {L"Sounds", L"All files", L"Effects"};
-        const UiIcon icons[] = {UiIcon::Sound, UiIcon::Folder, UiIcon::Effect};
+        const wchar_t* names[] = {L"Sounds", L"All files", L"Effects", L"Pictures"};
+        const UiIcon icons[] = {UiIcon::Sound, UiIcon::Folder, UiIcon::Effect, UiIcon::FilePicture};
+        if (tab_ == kPictures && !activeProject()) tab_ = kSounds;
         for (int i : tabOrder) {
-            if (i == kEffects && (!activeProject() || !effects_)) {
+            if ((i == kEffects && !effects_) || ((i == kEffects || i == kPictures) && !activeProject())) {
                 tabs_[i] = {};
                 continue;
             }
@@ -420,16 +443,24 @@ void FilesPage::paint(draw::Canvas& c) {
             c.text({tabs_[i].left + scale(10) + icon + scale(6), tabs_[i].top, tabs_[i].right, tabs_[i].bottom}, names[i], col, draw::kMiddle);
             tx = tabs_[i].right + scale(2);
         }
-        c.fill({0, y + tabH - 1, tab_ == kEffects ? w : w - refsW, y + tabH}, kBorder);
+        c.fill({0, y + tabH - 1, tab_ == kEffects || tab_ == kPictures ? w : w - refsW, y + tabH}, kBorder);
         y += tabH + scale(12);
     }
     if (tab_ == kEffects) {
         for (draw::View* v : std::initializer_list<draw::View*>{&search_, &mapSearch_, &importBtn_, &renameBtn_, &addMusicBtn_, &renameMusicBtn_, &addDotBtn_, &renameDotBtn_, &fileSearch_, &addBtn_, &extractBtn_, &replaceBtn_}) hide(*v);
+        hide(pictures_);
         place(*effects_, {0, kitpaint::pageTabsH(), w, h});
         contentH_ = 0;
         return;
     }
     if (effects_) hide(*effects_);
+    if (tab_ == kPictures) {
+        for (draw::View* v : std::initializer_list<draw::View*>{&search_, &mapSearch_, &importBtn_, &renameBtn_, &addMusicBtn_, &renameMusicBtn_, &addDotBtn_, &renameDotBtn_, &fileSearch_, &addBtn_, &extractBtn_, &replaceBtn_}) hide(*v);
+        scroll_ = 0, contentH_ = 0;
+        place(pictures_, {0, kitpaint::pageTabsH(), w, h});
+        return;
+    }
+    hide(pictures_);
     if (tab_ == 1) {
         for (draw::View* v : std::initializer_list<draw::View*>{&search_, &mapSearch_, &importBtn_, &addMusicBtn_, &renameMusicBtn_, &addDotBtn_, &renameDotBtn_}) hide(*v);
         paintAllFiles(c, x0, colRight, y, rowH, h, over);
