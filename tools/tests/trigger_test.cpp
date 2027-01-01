@@ -2358,8 +2358,8 @@ int main(int argc, char** argv) {
               "Clear the messages: each line gets a text that is not empty");
         // Give this unit: the game's Give units on the one unit (cgive changes the owner only).
         const TriggerDef* give = TriggerDef::find("act.unitgive");
-        check(give && give->code.empty() && lib.find("function sd_giveUnit(u: CUnit, pl)") != std::string::npos &&
-                  lib.find("if (Bring(old, Exactly, 1, t, 255)) GiveUnits(1, t, old, 255, pl);") != std::string::npos &&
+        check(give && give->code.empty() && lib.find("function sd_giveUnit(u: CUnit, pl, keep)") != std::string::npos &&
+                  lib.find("            GiveUnits(1, t, old, 255, pl);") != std::string::npos &&
                   lib.find("if (pl == 13) pl = getcurpl();") != std::string::npos && lib.find("if (u.owner != pl) {") != std::string::npos,
               "Give this unit: Give units at the unit's place, the owner only for a unit that is not taken");
         // The camera for all players: CenterView is the last action of its trigger, and the current player comes back after it.
@@ -2575,6 +2575,70 @@ int main(int argc, char** argv) {
         unitCode(block("cond.unitattacks", {"hero"}), found, false, true);
         check(hasIssue(found, "Turn on EUD Turbo for Unit attack started"), "Unit attack started without EUD Turbo is an error");
     }
+    {  // Keep orders, speed, attacks, push, color, and the blocks for players (TRG-347 to TRG-356)
+        std::vector<TriggerIssue> found;
+        const auto has = [&](const TriggerCall& c, const std::string& line, const char* what, bool condition = false) {
+            const std::string code = unitCode(c, found, true, condition);
+            check(code.find(line) != std::string::npos && found.empty(), what);
+            return code;
+        };
+        const std::string live = "if (" + heroLives + ") ";
+        has(block("act.unitgive", {"hero", "P2", "1"}), "sd_giveUnit(v_hero, P2, 1);", "Give this unit keeps the orders");
+        has(block("act.unitgive", {"hero", "P2"}), "sd_giveUnit(v_hero, P2, 0);", "Give this unit from an older project stops the unit");
+        std::string code = has(block("act.unitmove", {"hero", "1", "1"}), live + "sd_unitMove(v_hero, 1, 1);", "Move this unit keeps the orders");
+        check(code.find("    sd_placeDone();") != std::string::npos, "Move this unit: the exact place needs its step in each cycle");
+        code = has(block("act.unitspeed", {"hero", "50"}), live + "sd_unitSpeed(v_hero, 50);", "Change a unit's speed");
+        check(code.find("    sd_speedAll();") != std::string::npos, "the speed is kept in each cycle");
+        code = has(block("act.unitblock", {"hero", "1"}), live + "sd_unitBlock(v_hero, 1);", "Block unit attacks");
+        check(code.find("    sd_blockAll();") != std::string::npos, "the block is kept in each cycle");
+        unitCode(block("act.unitblock", {"hero", "1"}), found, false);
+        check(hasIssue(found, "can still attack at times", TriggerIssue::Level::Warning), "Block unit attacks without EUD Turbo is a warning");
+        code = has(block("act.unitpush", {"hero", "96", "64", "12"}), live + "sd_unitPush(v_hero, 96, 64, 12);", "Push this unit");
+        check(code.find("    sd_pushAll();") < code.find("    sd_speedAll();"), "the push moves on in each cycle");
+        unitCode(block("act.unitpush", {"hero", "96", "64", "12"}), found, false);
+        check(hasIssue(found, "Turn on EUD Turbo for Push this unit"), "Push this unit without EUD Turbo is an error");
+        code = has(block("act.unitpaint", {"hero", "111"}), live + "sd_unitPaint(v_hero, 111);", "Custom unit color");
+        check(changesPlayerColors(code), "Custom unit color: the map's CRGB section goes out");
+        {
+            const auto colors = [&](std::vector<const char*> list) {
+                TriggerSet s;
+                s.roots[0].children.push_back(TriggerSet::newVariable("hero", TriggerVariable::Kind::Unit));
+                TriggerNode t = TriggerSet::newTrigger("colors");
+                for (const char* c : list) t.actions.push_back(block("act.unitpaint", {"hero", c}));
+                s.roots[2].children.push_back(t);
+                std::vector<TriggerIssue> is;
+                s.generate(map, is);
+                return hasIssue(is, "can use 3 colors", TriggerIssue::Level::Warning);
+            };
+            check(!colors({"111", "117", "135", "111"}) && colors({"111", "117", "135", "128"}), "Custom unit color: a warning for a 4th color");
+        }
+        code = has(block("act.civilwar", {"Toggle", "P2"}), "sd_civilWar(1, 2);", "Civil war");
+        check(code.find("    sd_civilAll();") != std::string::npos, "Civil war is kept in each cycle");
+        has(block("act.aitarget", {"34", "first"}), "sd_aiTarget($U(\"Terran Medic\"), 30000);", "Computer target priority: first");
+        has(block("act.aitarget", {"34", "last"}), "sd_aiTarget($U(\"Terran Medic\"), 1);", "Computer target priority: last");
+        has(block("act.aitarget", {"34", "normal"}), "sd_aiTarget($U(\"Terran Medic\"), 0);", "Computer target priority: as usual");
+        has(block("act.victoryone", {"P3"}), "sd_victoryOne(2);", "Single victory");
+        unitCode(block("act.victoryone", {"P9"}), found);
+        check(hasIssue(found, "accepts Player 1 to Player 8"), "Single victory: only Players 1 to 8");
+        code = has(block("act.lb.resources", {"Gold", "Ore", "P2"}), "if (IsUserCP()) sd_board(19, EncodeResource(Ore), 0, $T(\"Gold\"));", "A leaderboard for one player");
+        check(code.find("setcurpl(1);") != std::string::npos && code.find("LeaderBoardResources") == std::string::npos, "only that player's computer shows it");
+        has(block("act.lb.goalkills", {"Kills", "229", "50", "P1"}), "sd_board(36, $U(\"Any unit\"), 50, $T(\"Kills\"));", "A leaderboard with a goal for one player");
+        has(block("act.lb.greed", {"5000", "P1"}), "sd_board(40, 0, 5000, 0);", "The greed leaderboard for one player");
+        has(block("act.lb.kills", {"Kills", "229", "all"}), "LeaderBoardKills($U(\"Any unit\"), \"Kills\");", "A leaderboard for all players is the game's action");
+        has(block("act.lb.kills", {"Kills", "229"}), "LeaderBoardKills($U(\"Any unit\"), \"Kills\");", "a leaderboard from an older project too");
+        TriggerMapInfo tiles = map;
+        tiles.tileBits = [](bool build) { return build ? std::vector<uint32_t>{5} : std::vector<uint32_t>{7, 4294967295u}; };
+        TriggerSet s;
+        TriggerNode t = TriggerSet::newTrigger("tiles");
+        t.conditions = {block("cond.tilestate", {"1", "walk"}), block("cond.tilestatexy", {"10", "20", "walk"}), block("cond.tilestatexy", {"10", "20", "build"})};
+        s.roots[2].children.push_back(t);
+        found.clear();
+        code = s.generate(tiles, found);
+        check(code.find("const sd_tilesWalk = EUDArray(list(7, 4294967295));") != std::string::npos && code.find("const sd_tilesBuild = EUDArray(list(5));") != std::string::npos &&
+                  code.find("const sd_tilesWalk", code.find("const sd_tilesWalk") + 1) == std::string::npos,
+              "Tile state: one table of the map for each state");
+        check(code.find("(sd_tileStateLoc(sd_tilesWalk, 1) == 1)") != std::string::npos && code.find("(sd_tileState(sd_tilesBuild, 10, 20) == 1)") != std::string::npos, "Tile state at a location and a point");
+    }
     {  // Change player color (TRG-346), and the colors that are the same on every tileset (VIEW-58)
         std::vector<TriggerIssue> found;
         check(unitCode(block("act.playercolor", {"P2", "111"}), found).find("sd_playerColor(1, 111);") != std::string::npos && found.empty(), "Change player color");
@@ -2653,7 +2717,7 @@ int main(int argc, char** argv) {
               code.find("TrgPlayer(getcurpl()).mineral += bread(sd_upgradeAddr(getcurpl(), 50));") != std::string::npos &&
               code.find("(TrgPlayer(getcurpl()).gas >= 100)") != std::string::npos,
           "a player's properties (supply as players see it), from a value and as a condition");
-    check(code.find("addloc(1, -32, 64);") != std::string::npos && code.find("cu1.set_color(P2);") != std::string::npos &&
+    check(code.find("addloc(1, -32, 64);") != std::string::npos && code.find("sd_unitColor(cu1, P2);") != std::string::npos &&
               code.find("(sd_unitIn(cu1, 1) != 0)") != std::string::npos,
           "locations shifted (negative numbers), a unit colored, a unit in a location");
     check(code.find("sd_distance(cu1, v_boss)") != std::string::npos &&
@@ -2918,7 +2982,7 @@ int main(int argc, char** argv) {
     check(code.find("v_boss_gen = v_boss.uniquenessIdentifier;") != std::string::npos && code.find("var v_boss: CUnit = 0;") != std::string::npos,
           "a kept unit keeps its slot's generation");
     check(code.find("v_boss = CUnit.from_next();\n") != std::string::npos && code.find("CreateUnit(1, $U(\"Jim Raynor (Marine)\"), 64, P1);  // Create a unit and set a unit variable") != std::string::npos &&
-              code.find("CUnit.from_next().set_color(P3);") != std::string::npos,
+              code.find("sd_unitColor(CUnit.from_next(), P3);") != std::string::npos,
           "create a unit and keep it in a variable; the next created unit as a value");
     check(code.find("function onPluginStart()") != std::string::npos && code.find("function afterTriggerExec()") != std::string::npos,
           "categories become epScript hooks");
@@ -3819,11 +3883,11 @@ H1: 00
                 check(d.pointX >= 0 && d.pointY >= 0 && d.params[size_t(d.pointX)].name == "x" && d.params[size_t(d.pointY)].name == "y",
                       d.id + ": a point has its x and its y");
         }
-        for (const char* id : {"act.unitorderxy", "act.unitplace", "act.setloc", "act.qgc.rightclick", "act.qgc.ping", "val.tileatxy"})
+        for (const char* id : {"act.unitorderxy", "act.unitplace", "act.setloc", "act.qgc.rightclick", "act.qgc.ping", "val.tileatxy", "cond.tilestatexy"})
             check(TriggerDef::find(id) && TriggerDef::find(id)->pointX >= 0, std::string(id) + " has a point");
         for (const char* id : {"act.addloc", "act.dilateloc"})  // (distances, not points)
             check(TriggerDef::find(id) && TriggerDef::find(id)->pointX < 0, std::string(id) + " has no point");
-        check(points == 6, "six blocks have a point (" + std::to_string(points) + ")");
+        check(points == 7, "seven blocks have a point (" + std::to_string(points) + ")");
 
         TriggerSet set;
         TriggerNode t = TriggerSet::newTrigger("Uses");

@@ -154,7 +154,13 @@
   },
   "act.unitgive": {
     "unit": "The unit to give.",
-    "player": "The player who receives the unit."
+    "player": "The player who receives the unit.",
+    "orders": "The unit stops, or it keeps its orders."
+  },
+  "act.unitmove": {
+    "unit": "The unit to move.",
+    "where": "The location that the unit moves to.",
+    "orders": "The unit stops at the new place, or it keeps its orders."
   },
   "act.unitinvincible": {
     "unit": "The unit to change.",
@@ -175,6 +181,20 @@
   "act.unitpass": {
     "unit": "The unit to change.",
     "state": "Remove the collision, or restore it."
+  },
+  "act.unitspeed": {
+    "unit": "The unit to change.",
+    "pct": "The speed, in percent of the normal speed, 10 to 800. 50 is half as fast, and 200 is two times as fast."
+  },
+  "act.unitblock": {
+    "unit": "The unit to change.",
+    "state": "Block the attacks and spells, or allow them."
+  },
+  "act.unitpush": {
+    "unit": "The unit to push.",
+    "d": "The distance, in pixels. One tile is 32 pixels.",
+    "a": "The direction, 0 to 255: 0 is up, 64 is right, 128 is down and 192 is left.",
+    "v": "The speed of the push, 1 to 32 pixels for each frame. A Terran Marine walks 4."
   },
   "act.unitsurvive": {
     "unit": "The unit to keep alive.",
@@ -217,6 +237,10 @@
     "player": "The group of players that the stance is set toward. Foes is the default.",
     "status": "The stance: ally, enemy or allied victory.",
     "who": "The player whose stance changes. The current player is the default."
+  },
+  "act.civilwar": {
+    "state": "Start the fights, stop them, or change to the other state.",
+    "player": "The player whose units fight each other."
   },
   "act.unitallow": {
     "player": "The player who can or cannot make the unit type. The current player is the default.",
@@ -367,28 +391,34 @@
   },
   "act.lb.kills": {
     "label": "The title of the leaderboard.",
-    "unit": "The unit type whose kills are counted."
+    "unit": "The unit type whose kills are counted.",
+    "to": "The players who see this leaderboard."
   },
   "act.lb.resources": {
     "label": "The title of the leaderboard.",
-    "res": "The resource that players are ranked by: minerals, gas or both."
+    "res": "The resource that players are ranked by: minerals, gas or both.",
+    "to": "The players who see this leaderboard."
   },
   "act.lb.score": {
     "label": "The title of the leaderboard.",
-    "score": "The score that players are ranked by."
+    "score": "The score that players are ranked by.",
+    "to": "The players who see this leaderboard."
   },
   "act.lb.greed": {
-    "n": "The goal, in minerals plus gas, that the leaderboard shows the progress toward."
+    "n": "The goal, in minerals plus gas, that the leaderboard shows the progress toward.",
+    "to": "The players who see this leaderboard."
   },
   "act.lb.goalkills": {
     "label": "The title of the leaderboard.",
     "unit": "The unit type whose kills are counted.",
-    "n": "The goal number of kills. The leaderboard counts down to it."
+    "n": "The goal number of kills. The leaderboard counts down to it.",
+    "to": "The players who see this leaderboard."
   },
   "act.lb.goalscore": {
     "label": "The title of the leaderboard.",
     "score": "The score that players are ranked by.",
-    "n": "The goal score. The leaderboard counts down to it."
+    "n": "The goal score. The leaderboard counts down to it.",
+    "to": "The players who see this leaderboard."
   },
   "act.lb.computers": {
     "state": "Show computer players on the leaderboard (on) or hide them (off)."
@@ -456,11 +486,18 @@
     "where": "The location that the AI script uses.",
     "who": "The computer player that runs the AI. The current player is the default."
   },
+  "act.aitarget": {
+    "unit": "The unit type that computer players attack first or last.",
+    "priority": "Attack the type first, last, or as in the normal game."
+  },
   "act.comment": {
     "text": "The note for the people who read the trigger. It does nothing in the game."
   },
   "act.victory": {
     "who": "The player who wins. The current player is the default. You can also select Player 1 to Player 8, all players, or a force."
+  },
+  "act.victoryone": {
+    "player": "The player who wins."
   },
   "act.defeat": {
     "who": "The player who loses. The current player is the default. You can also select Player 1 to Player 8, all players, or a force."
@@ -553,7 +590,8 @@
   "act.lb.goalresources": {
     "label": "The title of the leaderboard.",
     "res": "The resource that players are ranked by: minerals, gas or both.",
-    "n": "The goal amount of the resource for the leaderboard."
+    "n": "The goal amount of the resource for the leaderboard.",
+    "to": "The players who see this leaderboard."
   },
   "act.nextscenario": {
     "text": "The name of the map that loads after this map ends, as in a campaign."
@@ -569,6 +607,10 @@
   "act.unitcolor": {
     "unit": "The unit to color.",
     "player": "The player whose color the unit shows. The owner of the unit does not change."
+  },
+  "act.unitpaint": {
+    "unit": "The unit to color.",
+    "color": "The color of the unit. The list shows the standard colors first."
   },
   "act.setloc": {
     "where": "The location to move.",

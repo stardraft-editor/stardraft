@@ -251,6 +251,7 @@ struct Gen {
     int whileDepth = 0;       // inside a While loop, or its conditions
     bool turbo = true;        // the project has EUD Turbo (TriggerBuildOptions)
     bool unlimiter = false;   // the project has More units and sprites
+    std::set<std::string> unitPaints;  // the colors of Custom unit color (the game has room for 3)
     int localDepth = 0;   // inside Run local block, or an action only this computer sees (text, sound)
     std::set<uint32_t> pickedUnits;
     // The chat blocks: how a line is compared (0 the whole line, 1 its start, 2 its end, 3 anywhere, 4 any line) with a
@@ -1057,6 +1058,23 @@ struct Gen {
     }
 
     std::string arg(const TriggerCall& c, const TriggerDef& d, const char* name) { return value(c, d, d.param(name)); }
+
+    // A leaderboard for one player: its settings (0x58D70C), on this player's computer only. Not the leaderboards of units owned:
+    // the game counts the units for them again, in the table that conditions read.
+    std::string boardFor(const TriggerCall& c, const TriggerDef& d, const std::string& label) {
+        helpers.insert("board");
+        if (raw(c, d, "to") == "current" && noCurrentPlayer())
+            issue(TriggerIssue::Level::Warning, &c, d.param("to"), "\"the current player\" has a value only in For each player");
+        const bool goal = d.id.rfind("act.lb.goal", 0) == 0;
+        const std::string kind = d.id.substr(goal ? 11 : 7);
+        const int type = kind == "greed" ? 40 : (kind == "resources" ? 19 : kind == "kills" ? 20 : 21) + (goal ? 16 : 0);
+        std::string what = "0";
+        if (kind == "resources") what = "EncodeResource(" + arg(c, d, "res") + ")";
+        else if (kind == "kills") what = arg(c, d, "unit");
+        else if (kind == "score") what = "EncodeScore(" + arg(c, d, "score") + ")";
+        return "if (IsUserCP()) sd_board(" + std::to_string(type) + ", " + what + ", " + (d.param("n") >= 0 ? arg(c, d, "n") : std::string("0")) + ", " +
+               (!label.empty() && label[0] == '"' ? "$T(" + label + ")" : label) + ");";
+    }
     static std::string raw(const TriggerCall& c, const TriggerDef& d, const char* name) {
         const int pi = d.param(name);
         return pi >= 0 && pi < int(c.args.size()) ? c.args[size_t(pi)] : std::string();
@@ -1204,6 +1222,19 @@ struct Gen {
                 issue(TriggerIssue::Level::Error, &c, -1, "Run local block: Unit attack started desyncs the game here. Check it outside the block");
             if (!turbo) issue(TriggerIssue::Level::Error, &c, -1, "Turn on EUD Turbo for Unit attack started");
             return "(" + unitLives(u, v) + " && sd_attacks(" + u + ") == 1)";
+        }
+        if (d->id == "cond.tilestate" || d->id == "cond.tilestatexy") {
+            helpers.insert("tilestate");
+            const bool build = raw(c, *d, "state") == "build";
+            const std::string bits = build ? "sd_tilesBuild" : "sd_tilesWalk";
+            if (globals.find("const " + bits + " =") == std::string::npos) {  // a bit for each tile of the map
+                const std::vector<uint32_t> all = map.tileBits ? map.tileBits(build) : std::vector<uint32_t>{};
+                globals += "const " + bits + " = EUDArray(list(";
+                for (size_t i = 0; i < all.size(); ++i) globals += (i ? ", " : "") + std::to_string(all[i]);
+                globals += all.empty() ? "0));\n" : "));\n";
+            }
+            if (d->id == "cond.tilestate") return "(sd_tileStateLoc(" + bits + ", " + arg(c, *d, "where") + ") == 1)";
+            return "(sd_tileState(" + bits + ", " + arg(c, *d, "x") + ", " + arg(c, *d, "y") + ") == 1)";
         }
         if (d->id == "cond.unitkilledby") {  // dying, the same unit as kept (a variable), and its last attacker
             const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v), gen = unitGen(v);
@@ -1552,7 +1583,54 @@ struct Gen {
         }
         if (id == "act.unitgive") {  // the game's Give units on this one unit (counts, supply and color follow)
             helpers.insert("giveunit");
-            return "sd_giveUnit(" + unitRef(c, d->param("unit"), raw(c, *d, "unit")) + ", " + arg(c, *d, "player") + ");" + tag + "\n";
+            return "sd_giveUnit(" + unitRef(c, d->param("unit"), raw(c, *d, "unit")) + ", " + arg(c, *d, "player") + ", " + (raw(c, *d, "orders") == "1" ? "1" : "0") + ");" + tag + "\n";
+        }
+        if (id == "act.unitmove") {
+            helpers.insert("unitmove"), helpers.insert("place");
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v);
+            return "if (" + unitLives(u, v) + ") sd_unitMove(" + u + ", " + arg(c, *d, "where") + ", " + (raw(c, *d, "orders") == "1" ? "1" : "0") + ");" + tag + "\n";
+        }
+        if (id == "act.unitspeed") {
+            helpers.insert("unitspeed");
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v);
+            return "if (" + unitLives(u, v) + ") sd_unitSpeed(" + u + ", " + arg(c, *d, "pct") + ");" + tag + "\n";
+        }
+        if (id == "act.unitblock") {
+            helpers.insert("unitblock");
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v), state = raw(c, *d, "state");
+            if (!turbo && state != "0") issue(TriggerIssue::Level::Warning, &c, -1, "The unit can still attack at times. Turn on EUD Turbo");
+            return "if (" + unitLives(u, v) + ") sd_unitBlock(" + u + ", " + (state == "0" ? "0" : "1") + ");" + tag + "\n";
+        }
+        if (id == "act.unitpush") {
+            helpers.insert("unitpush");
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v);
+            if (!turbo) issue(TriggerIssue::Level::Error, &c, -1, "Turn on EUD Turbo for Push this unit");
+            return "if (" + unitLives(u, v) + ") sd_unitPush(" + u + ", " + arg(c, *d, "d") + ", " + arg(c, *d, "a") + ", " + arg(c, *d, "v") + ");" + tag + "\n";
+        }
+        if (id == "act.unitcolor") {  // (set_color leaves out the turret of a tank or a Goliath)
+            helpers.insert("unitcolor");
+            return "sd_unitColor(" + unitRef(c, d->param("unit"), raw(c, *d, "unit")) + ", " + arg(c, *d, "player") + ");" + tag + "\n";
+        }
+        if (id == "act.unitpaint") {
+            helpers.insert("unitpaint");
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v), color = raw(c, *d, "color");
+            if (unitPaints.insert(color).second && unitPaints.size() > 3)
+                issue(TriggerIssue::Level::Warning, &c, d->param("color"), "A map can use 3 colors with Custom unit color. Select a color that it uses already");
+            return "if (" + unitLives(u, v) + ") sd_unitPaint(" + u + ", " + color + ");" + tag + "\n";
+        }
+        if (id == "act.civilwar") {
+            helpers.insert("civilwar");
+            const std::string state = raw(c, *d, "state");
+            return "sd_civilWar(" + player8(c, *d) + ", " + (state == "Disable" ? "0" : state == "Toggle" ? "2" : "1") + ");" + tag + "\n";
+        }
+        if (id == "act.aitarget") {
+            helpers.insert("aitarget");
+            const std::string how = raw(c, *d, "priority");
+            return "sd_aiTarget(" + arg(c, *d, "unit") + ", " + (how == "normal" ? "0" : how == "last" ? "1" : "30000") + ");" + tag + "\n";
+        }
+        if (id == "act.victoryone") {
+            helpers.insert("victoryone");
+            return "sd_victoryOne(" + player8(c, *d) + ");" + tag + "\n";
         }
         if (id == "act.unitsurvive") {  // (a unit that dies has the order 0, so unitLives does not fit)
             helpers.insert("survive");
@@ -1862,12 +1940,14 @@ struct Gen {
                 }
                 label = words.empty() ? "0" : quote(words);  // (string 0: no text)
             }
+            if (const std::string to = raw(c, *d, "to"); !to.empty() && to != "all") return boardFor(c, *d, label) + tag + "\n";
             std::string code = d->code;
             const size_t at = code.find("{label}");
             code.replace(at, 7, "{}");  // (fill leaves {}: the label is not one of its values)
             code = fill(c, *d, code);
             return code.replace(code.find("{}"), 2, label) + ";" + tag + "\n";
         }
+        if (id == "act.lb.greed" && !raw(c, *d, "to").empty() && raw(c, *d, "to") != "all") return boardFor(c, *d, "0") + tag + "\n";
         if (id == "act.text.clear") {
             const std::string v = textVar("var");
             return v.empty() ? std::string() : v + ".insert(0, \"\");" + tag + "\n" + v + ".append(\"\");\n";

@@ -188,7 +188,15 @@ std::string TriggerSet::helperLibrary() {
     // The game's Give units does all of it, so the helper puts location 255 on the unit and gives one unit of its type there.
     // That is this unit only when no other unit of the type and owner is on the point. (To move the others to another
     // player with cgive for that moment does not work: Bring and Give units still find them for the old player.)
-    out += "function sd_giveUnit(u: CUnit, pl) {  // the game's Give units for this one unit\n"
+    out += "function sd_keepsOrders(p, pl) {  // whether the unit can keep its orders when it goes to another player\n"
+           "    const t = wread(p + 0x64);\n"
+           "    if (dwread(0x664080 + 4 * t) & 1) return 0;  // a building\n"
+           "    if (t == 72 || t == 82 || t == 81 || t == 83) return 0;  // Carrier, Gantrithor, Warbringer, Reaver: the units in them\n"
+           "    const to = dwread(p + 0x5C);\n"
+           "    if (to != 0 && bread(to + 0x4C) == pl) return 0;  // its target is the new player's\n"
+           "    return 1;\n"
+           "}\n";
+    out += "function sd_giveUnit(u: CUnit, pl, keep) {  // the game's Give units for this one unit\n"
            "    if (pl == 13) pl = getcurpl();  // the current player, as a number\n"
            "    var old = u.owner;\n    if (old == pl) return;\n"
            "    if ((u.statusFlags & 0x60) == 0) {  // not in a bunker or a transport (Give units does not find a unit there)\n"
@@ -199,7 +207,13 @@ std::string TriggerSet::helperLibrary() {
            "        var x = u.posX;\n        var y = u.posY;\n"
            "        dwwrite_epd(la, x);\n        dwwrite_epd(la + 1, y);\n        dwwrite_epd(la + 2, x);\n        dwwrite_epd(la + 3, y);\n"
            "        dwwrite_epd(la + 4, l4 & 0xFFFF);  // every elevation\n"
-           "        if (Bring(old, Exactly, 1, t, 255)) GiveUnits(1, t, old, 255, pl);  // one unit on the point: this one\n"
+           "        if (Bring(old, Exactly, 1, t, 255)) {  // one unit on the point: this one\n"
+           "            const p = sd_unitPtr(u);\n"
+           "            if (keep == 1) keep = sd_keepsOrders(p, pl);\n"
+           "            if (keep) dwwrite(p + 0xDC, dwread(p + 0xDC) | 0x40);  // the game does not stop a unit in a transport\n"
+           "            GiveUnits(1, t, old, 255, pl);\n"
+           "            if (keep) dwwrite(p + 0xDC, dwread(p + 0xDC) & 0xFFFFFFBF);\n"
+           "        }\n"
            "        dwwrite_epd(la, l0);\n        dwwrite_epd(la + 1, l1);\n        dwwrite_epd(la + 2, l2);\n        dwwrite_epd(la + 3, l3);\n        dwwrite_epd(la + 4, l4);\n"
            "    }\n"
            "    if (u.owner != pl) {  // Give units did not take it: the owner and the color only\n"
@@ -343,7 +357,7 @@ std::string TriggerSet::helperLibrary() {
            "        }\n"
            "    }\n"
            "}\n"
-           "function sd_placeMove(u: CUnit, x, y) {\n"
+           "function sd_placeMove(u: CUnit, x, y, keep) {  // 1: moved\n"
            "    const la = EPD(0x58DC60) + 5 * 253;  // locations 254 and 255: kept here, put back below\n"
            "    const kept = EUDArray(10);\n"
            "    for (var k = 0; k < 10; k++) kept[k] = dwread_epd(la + k);\n"
@@ -353,8 +367,19 @@ std::string TriggerSet::helperLibrary() {
            "    dwwrite_epd(la + 9, kept[9] & 0xFFFF);\n"
            "    const t = u.unitType;\n"
            "    const pl = u.owner;\n"
-           "    if (Bring(pl, Exactly, 1, t, 255)) MoveUnit(1, t, pl, 255, 254);  // one unit on the point: this one\n"
+           "    var moved = 0;\n"
+           "    if (Bring(pl, Exactly, 1, t, 255)) {  // one unit on the point: this one\n"
+           "        moved = 1;\n"
+           "        const p = sd_unitPtr(u);\n"
+           "        if (keep) dwwrite(p + 0xDC, dwread(p + 0xDC) & 0xFFFFFFFE);  // the game does not stop an unfinished unit\n"
+           "        MoveUnit(1, t, pl, 255, 254);\n"
+           "        if (keep) {\n"
+           "            dwwrite(p + 0xDC, dwread(p + 0xDC) | 1);\n"
+           "            if (bread(p + 0x4D) == 6 || bread(p + 0x4D) == 14) bwrite(p + 0x4E, 0);  // move, attack move: a new path\n"
+           "        }\n"
+           "    }\n"
            "    for (var k = 0; k < 10; k++) dwwrite_epd(la + k, kept[k]);\n"
+           "    return moved;\n"
            "}\n"
            "function sd_place(u: CUnit, x, y) {\n"
            "    const p = sd_unitPtr(u);\n"
@@ -376,7 +401,7 @@ std::string TriggerSet::helperLibrary() {
            "    if (t == 7 || t == 41 || t == 64) moves = 1;  // workers\n"
            "    if (t == 1 || t == 16 || t == 99 || t == 100 || t == 104) moves = 1;  // ghosts: Ghost, Kerrigan, Duran, Stukov, Infested Duran\n"
            "    if (moves) {\n"
-           "        if (wread(p + 0x28) != x || wread(p + 0x2A) != y) sd_placeMove(u, x, y);\n"
+           "        if (wread(p + 0x28) != x || wread(p + 0x2A) != y) sd_placeMove(u, x, y, 0);\n"
            "        return;\n"
            "    }\n"
            "    var i = 0;\n"
@@ -633,6 +658,320 @@ std::string TriggerSet::helperLibrary() {
            "    if (group) return v / 16;\n    return v;\n}\n"
            "function sd_tileAtLoc(loc, group) {\n    const a = sd_locAddr(loc);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n"
            "    return sd_tileAt((dwread(a) + dwread(a + 8)) / 2, (dwread(a + 4) + dwread(a + 12)) / 2, group);\n}\n";
+    // The units that a block changes for a time, with their generation: what is in each list is done again in each cycle.
+    const auto unitList = [&](const std::string& n, const std::vector<std::string>& fields) {
+        const std::string l = "sd_" + n;
+        out += "const " + l + "Unit = EUDArray(1700);\nconst " + l + "Gen = EUDArray(1700);\n";
+        for (const std::string& f : fields) out += "const " + l + f + " = EUDArray(1700);\n";
+        out += "var " + l + "Count = 0;\n"
+               "function " + l + "Find(p) {  // its place in the list; the count: it is not there\n"
+               "    var i = 0;\n"
+               "    while (i < " + l + "Count) {\n"
+               "        if (" + l + "Unit[i] == p) break;\n"
+               "        i += 1;\n"
+               "    }\n"
+               "    return i;\n"
+               "}\n"
+               "function " + l + "Add(p) {\n"
+               "    const i = " + l + "Find(p);\n"
+               "    if (i >= 1700) return i;\n"
+               "    " + l + "Unit[i] = p;\n"
+               "    " + l + "Gen[i] = bread(p + 0xA5);\n"
+               "    if (i == " + l + "Count) " + l + "Count += 1;\n"
+               "    return i;\n"
+               "}\n"
+               "function " + l + "Drop(i) {\n"
+               "    " + l + "Count -= 1;\n"
+               "    " + l + "Unit[i] = " + l + "Unit[" + l + "Count];\n"
+               "    " + l + "Gen[i] = " + l + "Gen[" + l + "Count];\n";
+        for (const std::string& f : fields) out += "    " + l + f + "[i] = " + l + f + "[" + l + "Count];\n";
+        out += "}\n"
+               "function " + l + "Gone(i) {\n"
+               "    const p = " + l + "Unit[i];\n"
+               "    if (dwread(p + 0x0C) == 0 || bread(p + 0xA5) != " + l + "Gen[i]) return 1;\n"
+               "    if (bread(p + 0x4D) == 0 && bread(p + 0x4E) != 0) return 1;  // (state 0: Survive deadly hit can still save it)\n"
+               "    return 0;\n"
+               "}\n";
+    };
+    // Move this unit: the game's Move Unit, or the exact point when more units of its type are on its place.
+    out += "function sd_unitMove(u: CUnit, loc, keep) {\n"
+           "    const p = sd_unitPtr(u);\n"
+           "    const f = dwread(p + 0xDC);\n"
+           "    if ((f & 1) == 0 || (f & 0x60) != 0) return;  // not finished, or in a bunker or a transport\n"
+           "    if (dwread(0x664080 + 4 * wread(p + 0x64)) & 1) return;  // a building\n"
+           "    const now = bread(p + 0x4D);\n"
+           "    if (now >= 125 && now <= 128) keep = 0;  // a nuclear strike\n"
+           "    const a = sd_locAddr(loc);\n"
+           "    const x = (dwread(a) + dwread(a + 8)) / 2;\n"
+           "    const y = (dwread(a + 4) + dwread(a + 12)) / 2;\n"
+           "    if (sd_placeMove(u, x, y, keep)) return;\n"
+           "    const at = dwread(p + 0x58);\n"
+           "    const to = dwread(p + 0x5C);\n"
+           "    sd_place(u, x, y);\n"
+           "    if (keep) sd_order(u, now, at & 0xFFFF, at / 65536, to);\n"
+           "}\n";
+    // Change a unit's speed: a walking unit (flingy.dat's movement control 2) moves by the steps of its animation. With
+    // control 1 and the most acceleration, the game moves it by its top speed, as a flying unit. flingy.dat has no speed for those types,
+    // so their speeds are here (pixels in a frame x 256, what the game gives a new unit).
+    unitList("speed", {"Pct"});
+    out += "function sd_walkSpeed(t) {\n"
+           "    if (t == 3 || t == 17) return 1200;  // Goliath, Alan Schezar\n"
+           "    if (t == 37 || t == 54) return 1440;  // Zergling, Devouring One\n"
+           "    if (t == 38 || t == 53) return 928;  // Hydralisk, Hunter Killer\n"
+           "    if (t == 39 || t == 48) return 1360;  // Ultralisk, Torrasque\n"
+           "    if (t == 40) return 2048;  // Broodling\n"
+           "    if (t == 50) return 1536;  // Infested Terran\n"
+           "    if (t == 59 || t == 61) return 1280;  // Dark Templar\n"
+           "    if (t == 66 || t == 78) return 1344;  // Dragoon, Fenix\n"
+           "    if (t == 81 || t == 83) return 416;  // Warbringer, Reaver\n"
+           "    return 1024;\n"
+           "}\n"
+           "function sd_speedKeep(p, pct) {\n"
+           "    if (bread(p + 0x27) == 3) return;  // Push this unit moves it now\n"
+           "    const t = wread(p + 0x64);\n"
+           "    const fl = bread(0x6644F8 + t);\n"
+           "    var v = dwread(0x6C9EF8 + 4 * fl);\n"
+           "    if (bread(0x6C9858 + fl) == 2) {\n"
+           "        v = sd_walkSpeed(t);\n"
+           "        bwrite(p + 0x27, 1);\n"
+           "        wwrite(p + 0x48, 0x7FFF);\n"
+           "    }\n"
+           "    var up = 0;  // as the game: half more with an upgrade or Stim Packs, half with Ensnare, the normal speed with both\n"
+           "    if ((dwread(p + 0xDC) & 0x10000000) != 0 || bread(p + 0x113) != 0) up = 1;\n"
+           "    const slow = bread(p + 0x115);\n"
+           "    if (up == 1 && slow == 0) v = v * 3 / 2;\n"
+           "    if (up == 0 && slow != 0) v = v / 2;\n"
+           "    v = v * pct / 100;\n"
+           "    if (v > 0x2000) v = 0x2000;\n"
+           "    if (dwread(p + 0x34) != v) dwwrite(p + 0x34, v);\n"
+           "}\n"
+           "function sd_moveBack(p) {  // the unit type's own movement\n"
+           "    const t = wread(p + 0x64);\n"
+           "    const fl = bread(0x6644F8 + t);\n"
+           "    sd_speedKeep(p, 100);\n"
+           "    bwrite(p + 0x27, bread(0x6C9858 + fl));\n"
+           "    wwrite(p + 0x48, wread(0x6C9C78 + 2 * fl));\n"
+           "}\n"
+           "function sd_unitSpeed(u: CUnit, pct) {\n"
+           "    const p = sd_unitPtr(u);\n"
+           "    if (pct >= 0x80000000) pct = 1;\n"
+           "    if (pct > 800) pct = 800;\n"
+           "    if (pct == 100) {\n"
+           "        const i = sd_speedFind(p);\n"
+           "        if (i == sd_speedCount) return;\n"
+           "        sd_speedDrop(i);\n"
+           "        if (bread(p + 0x27) != 3) sd_moveBack(p);\n"
+           "        return;\n"
+           "    }\n"
+           "    const k = sd_speedAdd(p);\n"
+           "    if (k >= 1700) return;\n"
+           "    sd_speedPct[k] = pct;\n"
+           "    sd_speedKeep(p, pct);\n"
+           "}\n"
+           "function sd_speedAll() {\n"
+           "    var i = 0;\n"
+           "    while (i < sd_speedCount) {\n"
+           "        if (sd_speedGone(i)) sd_speedDrop(i);\n"
+           "        else {\n"
+           "            sd_speedKeep(sd_speedUnit[i], sd_speedPct[i]);\n"
+           "            i += 1;\n"
+           "        }\n"
+           "    }\n"
+           "}\n";
+    // Block unit attacks: the pathing flag 0x02 of the unit, and of its turret. The game clears it after some orders, so it
+    // is set in each cycle. A unit with the order Hold Position attacks without the check of the flag: it gets the order Guard.
+    unitList("block", {});
+    out += "function sd_blockSet(p, on) {\n"
+           "    const turret = dwread(p + 0x70);\n"
+           "    if (on) {\n"
+           "        bwrite(p + 0x105, (bread(p + 0x105) & 0xFB) | 2);\n"
+           "        if (turret != 0) bwrite(turret + 0x105, (bread(turret + 0x105) & 0xFB) | 2);\n"
+           "        if (bread(p + 0x4D) == 107) {\n"
+           "            bwrite(p + 0x4D, 2);\n"
+           "            bwrite(p + 0x4E, 0);\n"
+           "        }\n"
+           "    } else {\n"
+           "        bwrite(p + 0x105, bread(p + 0x105) & 0xF9);\n"
+           "        if (turret != 0) bwrite(turret + 0x105, bread(turret + 0x105) & 0xF9);\n"
+           "    }\n"
+           "}\n"
+           "function sd_unitBlock(u: CUnit, on) {\n"
+           "    const p = sd_unitPtr(u);\n"
+           "    if (on) {\n"
+           "        if (sd_blockAdd(p) < 1700) sd_blockSet(p, 1);\n"
+           "        return;\n"
+           "    }\n"
+           "    const i = sd_blockFind(p);\n"
+           "    if (i == sd_blockCount) return;\n"
+           "    sd_blockDrop(i);\n"
+           "    sd_blockSet(p, 0);\n"
+           "}\n"
+           "function sd_blockAll() {\n"
+           "    var i = 0;\n"
+           "    while (i < sd_blockCount) {\n"
+           "        if (sd_blockGone(i)) sd_blockDrop(i);\n"
+           "        else {\n"
+           "            sd_blockSet(sd_blockUnit[i], 1);\n"
+           "            i += 1;\n"
+           "        }\n"
+           "    }\n"
+           "}\n";
+    // Push this unit: the order Hold Position stops it, then the game moves it in a straight line by the speeds written here
+    // (movement state 9, movement control 3), with its own checks of terrain and buildings. A hit sets the speed to 0. The turn
+    // radius is 1: with 0 the game divides by zero.
+    unitList("push", {"Left", "Dir", "Speed", "Wait"});
+    out += "function sd_pushGo(p, a, v) {\n"
+           "    const x, y = lengthdir_256(v * 256, a);\n"
+           "    bwrite(p + 0x27, 3);\n"
+           "    bwrite(p + 0x22, 1);\n"
+           "    wwrite(p + 0x48, 0);\n"
+           "    dwwrite(p + 0x34, 0x2000);\n"
+           "    var far = 16;  // a target that it does not reach\n"
+           "    if (wread(p + 0x28) < 300) far = wread(0x57F1D4) * 32 - 16;\n"
+           "    dwwrite(p + 0x10, far + 16 * 65536);\n"
+           "    dwwrite(p + 0x18, far + 16 * 65536);\n"
+           "    bwrite(p + 0x23, a);\n"
+           "    bwrite(p + 0x4A, a);\n"
+           "    dwwrite(p + 0x38, v * 256);\n"
+           "    dwwrite(p + 0x3C, v * 256);\n"
+           "    dwwrite(p + 0x40, x);\n"
+           "    dwwrite(p + 0x44, y);\n"
+           "    bwrite(p + 0x20, (bread(p + 0x20) & 8) | 6);\n"
+           "    bwrite(p + 0x97, 9);\n"
+           "}\n"
+           "function sd_pushEnd(p) {\n"
+           "    const turn = bread(0x6C9E20 + bread(0x6644F8 + wread(p + 0x64)));\n"
+           "    if (turn == 0) bwrite(p + 0x22, 1);\n"
+           "    else bwrite(p + 0x22, turn);\n"
+           "    bwrite(p + 0x27, 0);\n"
+           "    sd_moveBack(p);\n"
+           "    bwrite(p + 0x20, 0);\n"
+           "    dwwrite(p + 0x38, 0);\n"
+           "    dwwrite(p + 0x3C, 0);\n"
+           "    dwwrite(p + 0x40, 0);\n"
+           "    dwwrite(p + 0x44, 0);\n"
+           "    dwwrite(p + 0x10, dwread(p + 0x28));\n"
+           "    dwwrite(p + 0x18, dwread(p + 0x28));\n"
+           "    bwrite(p + 0x97, 11);\n"
+           "    if (bread(p + 0x4D) == 107) bwrite(p + 0x4D, 1);  // Stop; an order that the player gave in the push stays\n"
+           "    bwrite(p + 0x4E, 0);\n"
+           "}\n"
+           "function sd_unitPush(u: CUnit, d, a, v) {\n"
+           "    const p = sd_unitPtr(u);\n"
+           "    const t = wread(p + 0x64);\n"
+           "    if ((dwread(p + 0xDC) & 0x71) != 1) return;  // not finished, burrowed, or in a bunker or a transport\n"
+           "    if (dwread(0x664080 + 4 * t) & 1) return;  // a building\n"
+           "    if (dwread(0x6C9EF8 + 4 * bread(0x6644F8 + t)) == 0) return;  // it cannot move (siege mode)\n"
+           "    if (d == 0 || d >= 0x80000000 || v == 0 || v >= 0x80000000) return;\n"
+           "    if (v > 32) v = 32;\n"
+           "    const i = sd_pushAdd(p);\n"
+           "    if (i >= 1700) return;\n"
+           "    sd_pushLeft[i] = (d + v / 2) / v;\n"
+           "    if (d < v) sd_pushLeft[i] = 1;\n"
+           "    sd_pushDir[i] = a & 0xFF;\n"
+           "    sd_pushSpeed[i] = v;\n"
+           "    sd_pushWait[i] = 4;  // the cycles that it can take to stop its steps\n"
+           "    bwrite(p + 0x4D, 107);\n"
+           "    bwrite(p + 0x4E, 0);\n"
+           "    bwrite(p + 0x85, 0);\n"
+           "}\n"
+           "function sd_pushAll() {\n"
+           "    var i = 0;\n"
+           "    while (i < sd_pushCount) {\n"
+           "        const p = sd_pushUnit[i];\n"
+           "        var done = 0;\n"
+           "        if (sd_pushGone(i)) done = 2;\n"
+           "        else if (sd_pushWait[i] > 0) {\n"
+           "            sd_pushWait[i] -= 1;\n"
+           "            if ((bread(p + 0x20) & 2) == 0) sd_pushWait[i] = 0;  // it stands\n"
+           "            if (sd_pushWait[i] == 0) sd_pushGo(p, sd_pushDir[i], sd_pushSpeed[i]);\n"
+           "        } else {\n"
+           "            sd_pushLeft[i] -= 1;\n"
+           "            if (sd_pushLeft[i] == 0 || dwread(p + 0x38) == 0) done = 1;  // the distance, or a wall\n"
+           "        }\n"
+           "        if (done == 1) sd_pushEnd(p);\n"
+           "        if (done) sd_pushDrop(i);\n"
+           "        else i += 1;\n"
+           "    }\n"
+           "}\n";
+    // The color of one unit is the player in its sprite, and a turret has its own. Custom unit color uses the numbers 8 to 10 there:
+    // Players 9 to 11, whose colors a map does not need. Player 12 has the neutral units.
+    out += "function sd_unitColor(u: CUnit, pl) {\n"
+           "    u.set_color(pl);\n"
+           "    const p = sd_unitPtr(u);\n"
+           "    const turret = dwread(p + 0x70);\n"
+           "    if (turret == 0) return;\n"
+           "    if (dwread(turret + 0x70) != p || dwread(turret + 0x0C) == 0) return;  // (a turret has its tank there)\n"
+           "    bwrite(dwread(turret + 0x0C) + 0x0A, bread(dwread(p + 0x0C) + 0x0A));\n"
+           "}\n"
+           "const sd_paintColor = EUDArray(3);\n"
+           "function sd_unitPaint(u: CUnit, color) {\n"
+           "    for (var i = 0; i < 3; i++) {\n"
+           "        if (sd_paintColor[i] == 0) {\n"
+           "            sd_paintColor[i] = color;\n"
+           "            bwrite(0x581D76 + 8 * (8 + i), color);\n"
+           "        }\n"
+           "        if (sd_paintColor[i] == color) {\n"
+           "            sd_unitColor(u, 8 + i);\n"
+           "            return;\n"
+           "        }\n"
+           "    }\n"
+           "}\n";
+    // Civil war: a player's own place in the table of alliances (12 x 12 bytes at 0x58D634). Set alliance does not change that one.
+    // The alliance window writes it back, so it is set in each cycle. Units keep a target that they have, so the end is a Set alliance
+    // of the player to itself: it changes no alliance, and the game takes the targets away.
+    out += "const sd_civil = EUDArray(8);\n"
+           "function sd_civilWar(pl, on) {\n"
+           "    if (pl > 7) return;\n"
+           "    if (bread(0x57EEE8 + 36 * pl) != 2) return;  // not a human player\n"
+           "    if (on == 2) on = 1 - sd_civil[pl];\n"
+           "    if (on == sd_civil[pl]) return;\n"
+           "    sd_civil[pl] = on;\n"
+           "    bwrite(0x58D634 + 13 * pl, 1 - on);\n"
+           "    if (on) return;\n"
+           "    const cp = getcurpl();\n"
+           "    setcurpl(pl);\n"
+           "    SetAllianceStatus(CurrentPlayer, Enemy);\n"
+           "    setcurpl(cp);\n"
+           "}\n"
+           "function sd_civilAll() {\n"
+           "    for (var i = 0; i < 8; i++) {\n"
+           "        if (sd_civil[i]) bwrite(0x58D634 + 13 * i, 0);\n"
+           "    }\n"
+           "}\n";
+    // Computer target priority: how strong a unit type is for a computer player's units in the air (0x6BB210) and on the ground
+    // (0x6BB5A0). Never 0: an AI script's search for help then has no end, and the game stops.
+    out += "const sd_aiKept = EUDArray(456);  // the game's own values + 1\n"
+           "function sd_aiTarget(t, v) {  // 0: the game's own value\n"
+           "    if (t >= 228) return;\n"
+           "    for (var k = 0; k < 2; k++) {\n"
+           "        const a = 0x6BB210 + 0x390 * k + 4 * t;\n"
+           "        const i = 228 * k + t;\n"
+           "        if (sd_aiKept[i] == 0) sd_aiKept[i] = dwread(a) + 1;\n"
+           "        if (v == 0) dwwrite(a, sd_aiKept[i] - 1);\n"
+           "        else dwwrite(a, v);\n"
+           "    }\n"
+           "}\n"
+           "function sd_victoryOne(pl) {  // the end of the game for one player: 3 is victory\n"
+           "    if (pl < 8) bwrite(0x58D700 + pl, 3);\n"
+           "}\n"
+           "function sd_board(type, what, goal, label) {  // this computer's leaderboard; the type is last, it shows the board\n"
+           "    wwrite(0x58D70E, what);\n"
+           "    dwwrite(0x58D710, goal);\n"
+           "    dwwrite(0x58D714, label);\n"
+           "    bwrite(0x58D70C, type);\n"
+           "}\n";
+    out += "function sd_tileState(bits, x, y) {  // a bit for each tile of the map, row by row\n"
+           "    const w = wread(0x57F1D4);\n"
+           "    if (x >= 32 * w || y >= 32 * wread(0x57F1D6)) return 0;  // (also below 0)\n"
+           "    const i = y / 32 * w + x / 32;\n"
+           "    const all = EUDArray.cast(bits);\n"
+           "    return (all[i / 32] >> (i % 32)) & 1;\n"
+           "}\n"
+           "function sd_tileStateLoc(bits, loc) {\n"
+           "    const a = sd_locAddr(loc);\n"
+           "    return sd_tileState(bits, (dwread(a) + dwread(a + 8)) / 2, (dwread(a + 4) + dwread(a + 12)) / 2);\n"
+           "}\n";
     // The camera's pan and shake: they move the location `where` (its four sides to one point), then the block centers
     // the view on it. The pan: t / n of the way from the center of `src` to the center of `dst` (no negative numbers:
     // the two ways apart). The shake: the center of `center` and an offset of `px` that changes with the cycle k.
@@ -1488,6 +1827,16 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             {"locbeside", "sd_locBeside"},
             {"beside", "sd_beside"},
             {"place", "sd_place sd_placeDone"},
+            {"unitmove", "sd_unitMove"},
+            {"unitspeed", "sd_unitSpeed sd_speedAll"},
+            {"unitblock", "sd_unitBlock sd_blockAll"},
+            {"unitpush", "sd_unitPush sd_pushAll"},
+            {"unitcolor", "sd_unitColor"},
+            {"unitpaint", "sd_unitPaint"},
+            {"civilwar", "sd_civilWar sd_civilAll"},
+            {"aitarget", "sd_aiTarget"},
+            {"victoryone", "sd_victoryOne"},
+            {"board", "sd_board"},
             {"playercolor", "sd_playerColor"},
             {"pass", "sd_pass sd_passAll"},
             {"survive", "sd_survive"},
@@ -1515,6 +1864,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             {"camerasmooth", "sd_camUnit sd_camGo sd_camGoalX sd_camGoalY"},
             {"locpoint", "sd_locPoint"},
             {"tile", "sd_tileAt sd_tileAtLoc"},
+            {"tilestate", "sd_tileState sd_tileStateLoc"},
             {"chat", "sd_chatLine sd_chatHas sd_chatNumber"},
             {"refresh", "sd_refreshButtons"},
             {"clearmsg", "sd_clearMessages sd_clearMessagesAll"},
@@ -1638,6 +1988,10 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     out += "function afterTriggerExec() {\n" + std::string(mouse ? "    msqc_keepMouse();\n" : "") + chatCycle + g.perCycle +
            (g.helpers.count("place") ? "    sd_placeDone();\n" : "") +
            (g.helpers.count("pass") ? "    sd_passAll();\n" : "") +
+           (g.helpers.count("unitpush") ? "    sd_pushAll();\n" : "") +
+           (g.helpers.count("unitspeed") ? "    sd_speedAll();\n" : "") +
+           (g.helpers.count("unitblock") ? "    sd_blockAll();\n" : "") +
+           (g.helpers.count("civilwar") ? "    sd_civilAll();\n" : "") +
            (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + (g.pictures ? "    sd_pictures.sd_pictureCycle();\n" : "") + timer.cycle + calls[2] + (g.textFx ? textFxCycle() : "") + menuParts.cycle + cardParts.cycle + effect.cycle + "}\n";
     if (!g.copies.empty()) {
         mergeCopyIssues(g);

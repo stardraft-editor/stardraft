@@ -322,6 +322,8 @@ struct TriggerMapInfo {
     bool playerActive[8] = {};           // human or computer
     std::function<int(int)> imageFrames;  // how many frames an image has (0: not known; empty: no game data)
     std::function<bool(int)> imageTurns;  // whether the game turns an image (images.dat; empty: no game data)
+    // For each tile, row by row, a bit: units can walk on it (false) or players can build on it (true). Empty: no game data.
+    std::function<std::vector<uint32_t>(bool)> tileBits;
     bool known = false;                  // false: no map to check names against
     std::vector<std::string> aiScripts;  // the IDs of the project's AI scripts (aiscripts.json)
     // The AI scripts that need Run an AI script at a location (a town script, ...): the game's by name, the project's by ID.

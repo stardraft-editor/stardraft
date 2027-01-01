@@ -102,7 +102,7 @@ const PaletteColor& nearestPaletteColor(uint32_t rgb) {
 }
 
 bool changesPlayerColors(const std::string& code) {
-    if (code.find("sd_playerColor(") != std::string::npos) return true;
+    if (code.find("sd_playerColor(") != std::string::npos || code.find("sd_unitPaint(") != std::string::npos) return true;
     static const std::regex property(R"(\.(unitColor|minimapColor)\s*([-+*/%&|^]|<<|>>)?=(?!=))");
     if (std::regex_search(code, property)) return true;
     static const std::regex address(R"((\w+)\s*\(\s*(?:EPD\s*\(\s*)?0x0*(581d[0-9a-f]{2})\b)", std::regex::icase);

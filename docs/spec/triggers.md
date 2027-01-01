@@ -449,6 +449,39 @@ Users:
 - TRG-346: Change player color writes a player's color for the units and the minimap (PRJ-130), for players 1 to 12. It offers
   the colors of More colors (VIEW-58) in the same pop-out. All units of the player change at once, also units that show this
   player's color by Change a unit's color. It is the same on all computers.
+- TRG-347: Give this unit and Move this unit can keep a unit's orders. Without it, the game's Give Units and Move Unit give the unit
+  its first order. For Give Units, the unit has the flag "in a transport" (0x40 at 0xDC) for that moment only: the game then leaves
+  its orders and their queue as they are. Buildings, Carriers and Reavers, and a unit whose target belongs to the new player,
+  stop as before. For Move Unit, the flag "finished" (0x01) is off for that moment; then a move or an attack move starts again from
+  state 0, which looks for a new path. A Ghost with a nuclear strike stops. Move this unit uses the locations 254 and 255, as TRG-342
+  does for workers. When more units of the same type and owner are on the same point, it puts the unit exactly on the center (TRG-342).
+- TRG-348: Change a unit's speed keeps a list of units with their percent, and `sd_speedAll` writes the top speed (0x34) in each cycle,
+  because the game sets it again after Stim Packs, Ensnare and upgrades. Those still count: half more, or half. A walking unit (flingy.dat
+  movement control 2) moves by the steps of its animation, so it gets movement control 1 (0x27) and the most acceleration
+  (0x48), and its normal speed comes from a table in the helper: flingy.dat has none. 100% puts the type's own values back. At most 32 pixels in a frame.
+- TRG-349: Block unit attacks sets the bit 0x02 of the pathing flags (0x105) and clears 0x04, of the unit and its turret, in each
+  cycle: the game clears it after burrow, siege mode and other changes. A unit with Hold Position gets the order Guard, because that
+  order attacks without the check. A warning without EUD Turbo.
+- TRG-350: Push this unit gives the order Hold Position, waits until the unit stands (at most 4 cycles), then writes its speeds on x and
+  y with movement state 9 and movement control 3. The game moves it and checks terrain, buildings and units itself; the speed 0 tells of a hit.
+  The turn radius is 1, never 0: the game divides by it. At the end the type's own values are back and the unit gets Stop, or goes on with an
+  order that it got in the push. A building, a burrowed or unfinished unit, a unit that cannot move, and one in a bunker or a transport stay. An error without EUD Turbo.
+- TRG-351: Custom unit color writes the number of Player 9, 10 or 11 into the unit's sprite, and that player's color (0x581D76).
+  The helper keeps the three colors; units with the same color share one. A warning for more than 3 colors. Build takes the map's
+  CRGB section out, as for Change player color (PRJ-130). This block and Change a unit's color also color a turret.
+- TRG-352: The leaderboards of kills, resources, score and greed can be for one player. The block then writes the board's settings
+  (0x58D70C to 0x58D717) on that player's computer only, the type last. The leaderboards of units owned are always for all
+  players: the game counts the units for them again, in the table that conditions read, and another board on one computer could desync.
+- TRG-353: Civil war writes 0 to the player's own place in the table of alliances (0x58D634 + 13 x player), in each cycle, because the alliance
+  window writes it back. Off writes 1 and runs Set alliance of the player to itself: it changes no alliance, and the units
+  lose their targets. Only a human player (0x57EEE8): the units of a computer player would attack their own base.
+- TRG-354: Single victory writes 3 to the player's result (0x58D700), for Players 1 to 8. The action Victory ends the game for all.
+- TRG-355: Computer target priority writes a type's strength for computer players, for attackers in the air (0x6BB210) and on the ground (0x6BB5A0):
+  30000 for first, 1 for last, and the game's own value, which the helper keeps before its first change. Never 0: an AI script's search
+  for help then does not end.
+- TRG-356: Tile state reads a table that Build makes from the map's tiles (MTXM) and tileset, a bit for each tile. Walkable: more than 12 of the 16
+  parts of the tile, as in the game's pathing. Buildable: the tile group has no flag 0x80. Remastered does not give maps the game's
+  own table (0x6D1260 leads to zeros), so buildings, units and creep do not count.
 - TRG-163: A camera block for all players (Center the camera, Center the camera on a unit, Pan, Shake) calls the helper
   `sd_centerViewAll`, not eudplib's `CenterViewAll`: it sets the current player to this computer's player, runs
   `CenterView` as the last action of its own trigger, then sets the current player back in a later trigger. The game

@@ -89,3 +89,14 @@ For checks in the data editor and in Build:
 - Rain: image 35 for the drops and 213 for the splashes [70]. Slower, it is snow.
 - Light and shade: image 318, frame 25, is very large and faint; some of them change the color of a place [79].
 - Draw functions 3 and 8 bend what is behind them: 3 only what is below, 8 all that is drawn before it [72].
+
+## Tricks from the Mad Science Facility
+
+Source: https://eudtrg.github.io/mad-science-facility/ (read 2027-01-01; no code or map of it is used).
+
+- Built (TRG-347 to TRG-356): keep orders, speed of a walking unit, push, block attacks, a palette color for one unit,
+  leaderboard per player, civil war, victory for one player, computer target priority.
+- Left out, because they need helper units, change the game's lists of units or can crash: a faster attack for one unit, a unit
+  that one player does not see, painted creep, frozen units, casts without the caster.
+- Left out as too narrow: cast bar, unit layers, instant siege mode, longer order queues, units that explode on defeat.
+- The speech flag (0x64086C) is not checked: the tests make no sound.

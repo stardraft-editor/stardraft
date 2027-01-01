@@ -204,3 +204,14 @@ the game's memory.
 | U17 | The same on a map with a CRGB section, one and two players | the game does not use the EUD colors, for any player |
 | U18 | A project with custom colors for Players 1 to 3, built (CRGB is out), one and two players, HD and SD | passed: the colors show from the start |
 | U19 | Change player color for Players 1, 3 and 4 during the game, with units that have Player 1's and 3's color by Change a unit's color, HD and SD | passed: units, these units too, and the minimap change at once |
+| U20 | Move this unit and Give this unit, keeping orders: Marine, Siege Tank, Wraith, SCV, Ghost and two Wraiths on one point, on the way to a point | passed: each one goes on to the same point (order 6), and the owner changes. Without it, the unit stops |
+| U21 | Change a unit's speed: Marine, Zealot, Zergling, Vulture, Wraith and Siege Tank at 50% or 200%, then 100% | passed: the distances are half or double, also back in the other direction; at 100% the type's own values are back. A walking unit's top speed alone changes nothing |
+| U22 | Push this unit: 200 pixels at speed 10 in several directions, standing and walking, toward a Supply Depot, the map's edge and another unit | passed: the distance is right; the depot, the edge and the other unit stop it. The units then follow orders as before |
+| U23 | Block unit attacks: Marine (also with Hold Position), Siege Tank, Goliath, Wraith and Zergling at a Supply Depot for 3 seconds, then allowed | passed: no damage while it is on, damage again after it |
+| U24 | Custom unit color on Marine, Siege Tank, Goliath and Bunker, and Change a unit's color on a Siege Tank, HD and SD | passed: body and turret have the color |
+| U25 | Leaderboard for one player, two players with other boards (resources, resources with a goal, kills, greed) | passed: each computer shows its own board |
+| U26 | Civil war on and off | passed: the units shoot each other, and stop when it is off |
+| U27 | Single victory for one player, two players | passed: the winner gets the victory window, the other one plays on, and can win later |
+| U28 | Computer target priority for the Medic: first and last | passed: computer Hydralisks hit the Medic, or do not |
+| U29 | Tile state on a map with water and cliffs, 232 places against where a Marine can walk away | passed: 229 are the same; at 3 walkable ones the Marine was held. The game's own table (0x6D1260) leads to zeros |
+| U30 | All of these at the same time with two players, 20 seconds | passed on local UDP: position, hit points, order and owner of all units are the same on both computers at 3 times; the leaderboards are different |

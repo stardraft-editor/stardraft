@@ -120,6 +120,7 @@ std::map<std::string, TriggerType> makeTypes() {
     add("VarName", "name", TriggerPicker::Text, {}, "The variable's name: letters, digits and _.");
     add("VarModifier", "change", TriggerPicker::Choice, {{"SetTo", "set to"}, {"Add", "add"}, {"Subtract", "subtract"}});
     add("TilePart", "tile part", TriggerPicker::Choice, {{"tile", "tile"}, {"group", "tile group"}});  // (val.tileat: roadmap R58)
+    add("TileState", "tile state", TriggerPicker::Choice, {{"walk", "walkable"}, {"build", "buildable"}});
     add("Resource", "resource", TriggerPicker::Choice, {{"Ore", "minerals"}, {"Gas", "gas"}, {"OreAndGas", "minerals and gas"}});
     add("Score", "score", TriggerPicker::Choice,
         {{"Total", "total"}, {"Units", "units"}, {"Buildings", "buildings"}, {"UnitsAndBuildings", "units and buildings"},
@@ -175,6 +176,9 @@ std::map<std::string, TriggerType> makeTypes() {
     add("BesideFrom", "direction from", TriggerPicker::Choice, {{"0", "of the map"}, {"1", "from its front"}},
         "What the direction counts from: up on the map, or where the unit looks. From its front, the place turns with the unit.");
     add("PassUnits", "unit collision", TriggerPicker::Choice, {{"1", "remove"}, {"0", "restore"}});
+    add("KeepOrders", "orders", TriggerPicker::Choice, {{"0", "it stops"}, {"1", "it keeps its orders"}});
+    add("BlockAttacks", "attacks", TriggerPicker::Choice, {{"1", "block"}, {"0", "allow"}});
+    add("TargetPriority", "priority", TriggerPicker::Choice, {{"first", "first"}, {"normal", "as usual"}, {"last", "last"}});
     std::vector<TriggerChoice> ai;
     for (const char* n : kAIScripts) ai.push_back({n, n});
     add("AIScript", "AI script", TriggerPicker::Choice, ai, "A built-in computer AI.");

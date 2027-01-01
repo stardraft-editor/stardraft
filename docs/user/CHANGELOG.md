@@ -22,6 +22,16 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - EUD triggers: Keep unit beside unit and Keep location beside unit hold a distance and a direction from a unit that moves, for example to show an effect in front of a hero.
 - EUD triggers: Unit attack started, a new condition, is true once for each shot or hit of a unit.
 - EUD triggers: Selection circle color makes the circles of one player's units green, yellow or red.
+- EUD triggers: Move this unit teleports one unit to a location. With Move this unit and Give this unit, a unit can keep its orders, so a portal does not stop an army.
+- EUD triggers: Change a unit's speed makes one unit slower or faster, from 10% to 800%, also units that walk.
+- EUD triggers: Push this unit throws a unit back or lets it dash. Walls, cliffs, buildings and other units stop it.
+- EUD triggers: Block unit attacks stops the attacks and spells of one unit, for a stun or a safe zone. The unit can still move.
+- EUD triggers: Custom unit color gives one unit any of the player colors, for example to show a hero. Change a unit's color now also colors the turret of tanks and Goliaths.
+- EUD triggers: each player can see another leaderboard of kills, resources or score.
+- EUD triggers: Civil war makes the units of one player fight each other, and stops the fights again.
+- EUD triggers: Single victory ends the game for one player who wins, and the others play on, for example in a race.
+- EUD triggers: Computer target priority sets which unit type computer players attack first or last.
+- EUD triggers: Tile state, a new condition, checks if the ground at a location or a point is walkable or buildable.
 - EUD projects: many more player colors. In Map properties > Players and forces, select More colors at a player's color. The colors look the same on every tileset, in HD and SD.
 - EUD triggers: Change player color gives a player one of these colors during the game. Change a unit's color then shows one unit in any player's color.
 - Briefing: a sound of Play sound or Transmission has a play button, as in triggers.

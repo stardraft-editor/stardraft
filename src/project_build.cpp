@@ -466,6 +466,25 @@ TriggerMapInfo triggerMapInfo(const Editor& ed) {
         if (of != data->generation()) dat.clear(), data->readFile("arr\\images.dat", dat, error), of = data->generation();
         return image >= 0 && image < 999 && size_t(3996 + image) < dat.size() && dat[size_t(3996 + image)] != 0;
     };
+    m.tileBits = [&ed](bool build) {  // (walkable as the game's regions have it: more than 12 of the tile's 16 parts)
+        const TerrainLayer terrain = readTerrain(ed.chk());
+        const Tileset& set = ed.tileset();
+        std::vector<uint32_t> bits((terrain.tiles.size() + 31) / 32);
+        for (size_t i = 0; i < terrain.tiles.size(); ++i) {
+            const size_t g = terrain.tiles[i] >> 4;
+            if (g >= set.groups.size()) continue;
+            const size_t mega = set.groups[g].megatiles[terrain.tiles[i] & 15];
+            bool yes = (set.groups[g].buildability & Tileset::kUnbuildable) == 0;
+            if (!build) {
+                int walk = 0;
+                if (mega < set.minitileFlags.size())
+                    for (const uint16_t f : set.minitileFlags[mega]) walk += (f & Tileset::kWalkable) != 0;
+                yes = walk > 12;
+            }
+            if (yes) bits[i / 32] |= 1u << (i % 32);
+        }
+        return bits;
+    };
     for (uint16_t i = 0; i < ed.unitTypes().size(); ++i) m.unitNames.push_back(ed.unitTypes()[i].name);
     // Create units makes only a type with "Unit Listing & Palette" (2) in its Staredit Availability Flags.
     for (uint16_t i = 0; i < ed.unitTypes().size(); ++i) m.unitNotMade.push_back((ed.unitTypes()[i].availability & UnitAvail::Palette) == 0);
