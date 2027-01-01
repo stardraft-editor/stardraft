@@ -6973,6 +6973,11 @@ CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
           ("typed-local-value", TIMERS + ["--trig", "2:0", "--trigsel", "4", "--trigpop", "0", "{typed}"], "map"),
           # TRG-355: the item of a list that Change a variable changes: the pop-out suggests the current player and the variables.
           ("typed-list-item-set", TIMERS + ["--trig", "2:0", "--trigsel", "4", "--trigpop", "0", "--listpick", "scores", "{typed}"], "map"),
+          # Every block asks in the same way: an item of a list in the value's pop-out, a player of a player array in a list.
+          ("typed-item-list", TIMERS + ["--trig", "2:3", "--trigsel", "0", "--trigpop", "0", "{typed}"], "map"),
+          ("typed-item-players", TIMERS + ["--trig", "2:3", "--trigsel", "1", "--trigpop", "0", "{typed}"], "map"),
+          ("typed-item-players-set", TIMERS + ["--trig", "2:3", "--trigsel", "2", "--trigpop", "0", "--listpick", "gold", "{typed}"], "map"),
+          ("typed-item-players-text", TIMERS + ["--trig", "2:3", "--trigsel", "3", "--trigpop", "0", "--listpick", "item", "{typed}"], "map"),
           ("typed-local-type", TIMERS + ["--trig", "2:0", "--trigsel", "2", "--trigpop", "0", "{typed}"], "map"),
           ("typed-text-item", TIMERS + ["--trig", "2:0", "--trigsel", "5", "--trigpop", "0", "{typed}"], "map"),
           ("typed-menu", TIMERS + ["--trig", "0:0", "--rclick", "200,110", "{typed}"], "map"),
@@ -10299,6 +10304,9 @@ CHECKS.update({
     "map-sim-mining": check_sim_step(False),
     "map-sim-overlays": lambda o: check_sim_step(False)(o) or (None if "overlays: opened" in o else "the eye did not open the Display card during the simulation"),
     "map-display-card": lambda o: None if "overlays: opened" in o and "options tab 4" in o else "the eye or the card's settings button did not work",
+    **dict.fromkeys(["typed-item-list"], lambda o: None if re.search(r"value pop: Item of scores[^\n]*: Players \| current player \|[^\n]* waveType \|", o) else "Change a list item does not ask as Change a variable"),
+    **{name: (lambda now: lambda o: None if f"list pop: Which player of gold: 10 items, now {now}: the current player | Player 1 |" in o else "the block does not ask which player as the others")(now)
+       for name, now in [("typed-item-players", "1"), ("typed-item-players-set", "current player"), ("typed-item-players-text", "1")]},
     "typed-list-item-set": lambda o: None if re.search(r"value pop: Item of scores[^\n]*: Players \| current player \|[^\n]* waveType \|", o) else "the item's pop-out does not suggest the current player and the variables",
     "map-check-starts": lambda o: None if "StarCraft can start this map" in o else "Check map did not accept the StarCraft map",
     "cmbw-check-starts": lambda o: None if re.search(r"box text: Cosmonarchy can stop [^\n]*\r?\n\r?\nPlayer 9\r?\nPlayer 12\b", o) else "Check map did not warn about the start locations of Players 9 and 12",
@@ -10609,15 +10617,18 @@ def write_typed_project(folder, map_path, here="spawn"):
         block("act.showtext", text="Score: {scores[2]}", where="line1", to="all"),
         block("act.createunit", n="count", unit="waveType", where="here", player="owner")]}
     noted = {"kind": "trigger", "name": "Noted", "conditions": [], "actions": [block("act.setvar", var="waveType", mod="SetTo", value="1")]}
+    items = {"kind": "trigger", "name": "Items", "conditions": [], "actions": [  # (an item of a list, and a player's value: TRG-355)
+        block("act.listset", list="scores", index="1", mod="Add", value="1"), block("act.listset", list="gold", index="1", mod="Add", value="1"),
+        block("act.setvar", var="gold", mod="Add", value="1"), block("act.showtext", text="Gold: {gold[1]}", where="line1", to="all")]}
     doc = {"format": "stardraft-triggers", "version": 9, "categories": [
         {"kind": "category", "id": "definitions", "name": "Definitions", "children": [
             variable("waveType", "number", "UnitType", "37"), variable("spawn", "number", "Location", "64"),
             variable("waves", "array", "UnitType", "37", size=4), variable("owner", "number", "Player", "P2"),
             variable("gun", "number", "Dat:weapons", "0"), variable("scores", "array", "", "0", size=8),
-            variable("wave_units", "array", "UnitType", "228", size=5, values=["40", "0", "3"]), variable("long_list", "array", "", "7", size=4096, values=["5", "", "20"])]},
+            variable("wave_units", "array", "UnitType", "228", size=5, values=["40", "0", "3"]), variable("long_list", "array", "", "7", size=4096, values=["5", "", "20"]), variable("gold", "perplayer", "", "0")]},
         {"kind": "category", "id": "map_start", "name": "On map start", "children": []},
         {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [
-            trigger, {**noted, "comment": "The first line\nand the second"}, {"kind": "folder", "name": "Again", "children": [noted]}]}]}
+            trigger, {**noted, "comment": "The first line\nand the second"}, {"kind": "folder", "name": "Again", "children": [noted]}, items]}]}
     with open(os.path.join(folder, "triggers.json"), "w", encoding="utf-8") as f:
         json.dump(doc, f, indent=1)
 

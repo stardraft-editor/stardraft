@@ -729,13 +729,7 @@ Raw	源码
 From the game…	来自游戏…
 Insert value ▾	插入值 ▾
 No clear type yet (	尚无明确的类型 (
-Which item of 	哪一项属于 
-  (0 to 	  (0 至 
-Other…	其他…
-A variable or number	变量或数字
-Which player	哪个玩家
 Which player of 	哪个玩家属于 
-  (0 to 7: Player 1 is 0)	  (0 至 7: 玩家 1 为 0)
 Text   @ puts in a value. Click a value to change it.	文本   @ 插入一个值。单击值即可更改。
 Name   letters, digits and _	名称   字母、数字和 _
 Templates	模板

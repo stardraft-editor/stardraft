@@ -54,26 +54,27 @@ std::vector<ListPickItem> trigPerPlayerItems(const std::string& holds) {
     return items;
 }
 
-// A list's item as a unit type, a location or a switch: the picker's rows (the lists of it, and of numbers), and then which
-// item ("types[wave]").
+// A list's item as a unit type, a location or a switch: the picker's rows (the lists of it, and of numbers, and the player
+// arrays of it), and then which item ("types[wave]").
 std::vector<ListPickItem> trigListItems(const std::string& type) {
     std::vector<ListPickItem> items;
     for (const auto& [name, node] : trigVariables())
         if (node->variable.kind == TriggerVariable::Kind::Array && (node->variable.holds.empty() ? type != "Switch" : node->variable.holds == type)) items.push_back({widen(name) + L"[\x2026]", L"Lists", "\x01list:" + name});
+        else if (node->variable.kind == TriggerVariable::Kind::PerPlayer && node->variable.holds == type) items.push_back({widen(name) + L"[\x2026]", L"Player arrays", "\x01list:" + name});
     return items;
+}
+// Asks for the item, or the player, of `list`; `index`: the one of now, then the new one.
+bool trigAskListItem(TriggerNode& t, const TrigListRef& ref, const std::string& list, draw::Point at, std::string& index) {
+    ValuePopSpec loops;
+    loops.inRepeat = trigInsideEffect(t, ref, "counter"), loops.inPlayerLoop = trigInsideEffect(t, ref, "curplayer");
+    return askListItem(list, index, loops, [&](const std::wstring& title, std::vector<ListPickItem> items, const std::string& now, std::string& to) { return trigPopList(title, std::move(items), now, at, to); },
+                       [&](const ValuePopSpec& ask, std::string& to) { return trigPopValue(ask, at, to); });
 }
 bool trigPickListItem(TriggerNode& t, const TrigListRef& ref, const std::string& now, draw::Point at, std::string& picked) {
     const std::string name = picked.substr(6);
-    const auto vars = trigVariables();
-    const auto it = vars.find(name);
-    if (it == vars.end()) return false;
-    ValuePopSpec spec;
-    spec.type = "Number", spec.min = 0, spec.max = triggerListSize(it->second->variable, vars) - 1;
-    spec.title = tr(L"Item of ") + widen(name) + L"   0\x2013" + std::to_wstring(spec.max);
-    spec.inRepeat = trigInsideEffect(t, ref, "counter"), spec.inPlayerLoop = trigInsideEffect(t, ref, "curplayer"), spec.listItem = spec.max >= 7;
-    spec.initial = now.rfind(name + "[", 0) == 0 && now.back() == ']' ? now.substr(name.size() + 1, now.size() - name.size() - 2) : "0";
-    std::string index;
-    if (!trigPopValue(spec, at, index)) return false;
+    std::string index = textListOfPlayers(name) ? "current player" : "0";
+    if (now.rfind(name + "[", 0) == 0 && now.back() == ']') index = now.substr(name.size() + 1, now.size() - name.size() - 2);
+    if (!trigAskListItem(t, ref, name, at, index)) return false;
     picked = name + "[" + index + "]";
     return true;
 }
@@ -434,16 +435,10 @@ void trigEditParam(TrigParamHit h) {
         if (type->picker == TriggerPicker::UnitFilter)
             for (int g = 229; g <= 232; ++g) items.push_back({trigUnitGroupName(g), L"Groups", std::to_string(g)});
         for (auto& it : trigPerPlayerItems("UnitType")) items.push_back(it);
-        // Each player's value of a player array of unit types, and the number variables (GitHub #140).
+        // The number variables (GitHub #140; each player's value of a player array: trigListItems).
         for (const auto& [name, node] : trigVariables()) {
             const auto k = node->variable.kind;
-            if (k == TriggerVariable::Kind::PerPlayer && node->variable.holds == "UnitType")
-                for (int p = 0; p < 8; ++p) {
-                    wchar_t label[160];
-                    std::swprintf(label, 160, tr(L"%ls of Player %d"), widen(name).c_str(), p + 1);
-                    items.push_back({label, L"Player arrays", name + "[" + std::to_string(p) + "]"});
-                }
-            else if ((k == TriggerVariable::Kind::Number || k == TriggerVariable::Kind::Constant) && node->variable.holds.empty())
+            if ((k == TriggerVariable::Kind::Number || k == TriggerVariable::Kind::Constant) && node->variable.holds.empty())
                 items.push_back({widen(name), trigVariableSection(*node), name});
         }
         for (auto& it : trigListItems("UnitType")) items.push_back(it);
@@ -530,9 +525,9 @@ void trigEditParam(TrigParamHit h) {
             return;
         }
         got = trigPopList(L"Search variables", items, value, at, picked);
-        // A list: then which item (trigPickListItem below).
+        // A list or a player array: then which item (trigPickListItem below).
         if (got && p.type == "NumberTarget")
-            if (const auto vars = trigVariables(); vars.count(picked) && vars.at(picked)->variable.kind == TriggerVariable::Kind::Array) picked = "\x01list:" + picked;
+            if (const auto vars = trigVariables(); vars.count(picked) && (vars.at(picked)->variable.kind == TriggerVariable::Kind::Array || textListOfPlayers(picked))) picked = "\x01list:" + picked;
         break;
     }
     case TriggerPicker::Trigger: {
@@ -674,26 +669,12 @@ void trigEditText(TrigParamHit h, const std::string& value, bool, bool) {
             setMessage(L"Select the list first. Then the index can be 0 to the number of items minus 1.");
             return;
         }
-        const int size = triggerListSize(list->variable, trigVariables());
-        spec.min = 0, spec.max = size - 1, spec.listItem = size >= 8;
-        spec.title = tr(L"Which item of ") + widen(list->name) + tr(L"  (0 to ") + std::to_wstring(size - 1) + L")";
-        spec.help.clear();
-        if (list->variable.kind == TriggerVariable::Kind::PerPlayer) {
-            // One per player: say which player.
-            std::vector<ListPickItem> items;
-            for (int pl = 0; pl < 8; ++pl) items.push_back(playerRow(pl));
-            items.push_back({L"the current player", L"", "current player"});
-            items.push_back({L"Other\x2026", L"A variable or number", "\x01other"});
-            std::string pick;
-            if (!trigPopList(L"Which player", items, value, at, pick)) return;
-            if (pick != "\x01other") {
-                if (TriggerCall* c = trigHitCall(h)) c->args[size_t(hp)] = pick, trigChanged();
-                return;
-            }
-            spec.title = tr(L"Which player of ") + widen(list->name) + tr(L"  (0 to 7: Player 1 is 0)");
-        }
+        std::string index = value;
+        if (!trigAskListItem(*t, h.ref.list, list->name, at, index)) return;
+        if (TriggerCall* c = trigHitCall(h); c && hp < int(c->args.size()) && c->args[size_t(hp)] != index) c->args[size_t(hp)] = index, trigChanged();
+        return;
     }
-    if (spec.max >= spec.min && spec.title.find(L"(0 to") == std::wstring::npos)
+    if (spec.max >= spec.min)
         spec.title += L"   " + std::to_wstring(spec.min) + L"\x2013" + std::to_wstring(spec.max);
     std::string out;
     if (!trigPopValue(spec, at, out)) {
@@ -752,7 +733,7 @@ void trigEditTextPart(TrigParamHit h) {
         std::string choice;
         if (!trigPopList(L"Value", {textItemRow(list), {L"Change value\x2026", L"", "value"}, {L"Remove", L"", "remove"}}, "", at, choice)) return;
         if (choice == "item") {
-            if (!askTextItem(list, index, spec, [&](const std::wstring& title, std::vector<ListPickItem> items, const std::string& now, std::string& to) { return trigPopList(title, std::move(items), now, at, to); },
+            if (!askListItem(list, index, spec, [&](const std::wstring& title, std::vector<ListPickItem> items, const std::string& now, std::string& to) { return trigPopList(title, std::move(items), now, at, to); },
                              [&](const ValuePopSpec& ask, std::string& to) { return trigPopValue(ask, at, to); }))
                 return;
             part.text = list + "[" + index + "]";

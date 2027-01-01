@@ -428,6 +428,9 @@ bool sdlTrigPickAt(const std::wstring& title, std::vector<ListPickItem> items, c
         return found;
     }
     if (gPopShot.wanted) {  // (a snapshot: the picker shows in the picture, sdl_popshot.inc)
+        std::printf("list pop: %s: %d items, now %s:", narrow(title).c_str(), int(items.size()), current.c_str());
+        for (size_t i = 0; i < items.size() && i < 12; ++i) std::printf(" %s |", narrow(items[i].label).c_str());
+        std::printf("\n");
         auto v = std::make_unique<ListPickView>(title, std::move(items), current);
         v->pictureOf = std::move(pictures);
         const draw::Point size = v->outerSize();

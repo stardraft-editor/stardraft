@@ -754,13 +754,7 @@ From the game…	게임에서…
 Insert value ▾	값 삽입 ▾
 No clear type yet (	아직 명확한 종류 없음 (
 Select the list first. Then the index can be 0 to the number of items minus 1.	먼저 목록을 선택합니다. 그러면 인덱스는 0부터 항목 수보다 1 작은 값까지입니다.
-Which item of 	어느 항목: 
-  (0 to 	  (0 ~ 
-Other…	기타…
-A variable or number	변수 또는 숫자
-Which player	어느 플레이어
 Which player of 	어느 플레이어: 
-  (0 to 7: Player 1 is 0)	  (0 ~ 7: 플레이어 1은 0)
 Text   @ puts in a value. Click a value to change it.	텍스트   @ 는 값을 넣습니다. 값을 클릭하면 변경할 수 있습니다.
 Name   letters, digits and _	이름   문자, 숫자, _
 Templates	템플릿

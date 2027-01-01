@@ -727,13 +727,7 @@ Raw	Исходный
 From the game…	Из игры…
 Insert value ▾	Вставить значение ▾
 No clear type yet (	Тип пока не определён (
-Which item of 	Какой элемент в 
-  (0 to 	  (от 0 до 
-Other…	Другое…
-A variable or number	Переменная или число
-Which player	Какой игрок
 Which player of 	Какой игрок в 
-  (0 to 7: Player 1 is 0)	  (от 0 до 7: игрок 1 — это 0)
 Text   @ puts in a value. Click a value to change it.	Текст   @ вставляет значение. Щёлкните значение, чтобы его изменить.
 Name   letters, digits and _	Имя   буквы, цифры и _
 Templates	Шаблоны

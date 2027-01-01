@@ -754,13 +754,7 @@ From the game…	Do jogo…
 Insert value ▾	Inserir valor ▾
 No clear type yet (	Ainda sem um tipo claro (
 Select the list first. Then the index can be 0 to the number of items minus 1.	Selecione a lista primeiro. Depois o índice pode ir de 0 ao número de elementos menos 1.
-Which item of 	Qual elemento de 
-  (0 to 	  (0 a 
-Other…	Outro…
-A variable or number	Uma variável ou um número
-Which player	Qual jogador
 Which player of 	Qual jogador de 
-  (0 to 7: Player 1 is 0)	  (0 a 7: o Jogador 1 é 0)
 Text   @ puts in a value. Click a value to change it.	Texto   @ insere um valor. Clique em um valor para alterá-lo.
 Name   letters, digits and _	Nome   letras, dígitos e _
 Templates	Modelos

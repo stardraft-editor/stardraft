@@ -151,9 +151,10 @@ inline bool textListOfPlayers(const std::string& list) {
     return it != vars.end() && it->second->variable.kind == TriggerVariable::Kind::PerPlayer;
 }
 inline ListPickItem textItemRow(const std::string& list) { return {textListOfPlayers(list) ? tr(L"Which player\x2026") : tr(L"Item number\x2026"), L"", "item"}; }
-// Asks which item of the list a text shows (`loops`: the loops around the block). `pick` and `type` open the pop-outs.
+// Asks which item of a list, or which player's value of a player array: the one way for every block, value and text (TRG-355).
+// `index`: the item of now; `loops`: the loops around the block. `pick` and `type` open the pop-outs.
 template <class Pick, class Type>
-bool askTextItem(const std::string& list, std::string& index, const ValuePopSpec& loops, Pick pick, Type type) {
+bool askListItem(const std::string& list, std::string& index, const ValuePopSpec& loops, Pick pick, Type type) {
     const auto vars = trigVariables();
     const auto it = vars.find(list);
     if (it == vars.end()) return false;
@@ -162,13 +163,13 @@ bool askTextItem(const std::string& list, std::string& index, const ValuePopSpec
         std::vector<ListPickItem> items{{tr(L"the current player"), L"", "current player"}};
         for (int p = 0; p < 8; ++p) items.push_back(playerRow(p));
         items.push_back({L"Type number or expression\x2026", L"Other", "\x01type"});
-        if (!pick(widen(list), std::move(items), index, out) || out.empty()) return false;
+        if (!pick(tr(L"Which player of ") + widen(list), std::move(items), index, out) || out.empty()) return false;
         if (out != "\x01type") return index = out, true;
     }
     ValuePopSpec spec;
     spec.type = "Number", spec.min = 0, spec.max = triggerListSize(it->second->variable, vars) - 1;
     spec.title = tr(L"Item of ") + widen(list) + L"   0\x2013" + std::to_wstring(spec.max);
-    spec.inRepeat = loops.inRepeat, spec.inPlayerLoop = loops.inPlayerLoop, spec.initial = index;
+    spec.inRepeat = loops.inRepeat, spec.inPlayerLoop = loops.inPlayerLoop, spec.listItem = spec.max >= 7, spec.initial = index;
     if (!type(spec, out) || out.empty()) return false;
     return index = out, true;
 }
@@ -185,8 +186,10 @@ inline std::vector<ValueSuggestion> valuePopSuggestions(const ValuePopSpec& spec
     const std::wstring word = text.substr(start, std::min(caret, text.size()) - start);
     auto fits = [&](const std::wstring& name) { return name.rfind(word, 0) == 0; };
     std::vector<ValueSuggestion> rows, loop, vars;
+    int open = 0;  // (between the [ ] of a list: as in the item's own pop-out)
+    for (size_t k = 0; k < start; ++k) open += text[k] == L'[' ? 1 : text[k] == L']' ? -1 : 0;
     if (spec.inRepeat && fits(L"counter")) loop.push_back({ValueSuggestion::Kind::Item, L"counter", L"0, 1, 2 \x2026", L"", L"counter"});
-    if ((spec.inPlayerLoop || spec.listItem) && fits(L"current")) loop.push_back({ValueSuggestion::Kind::Item, L"current player", L"0\x2013" L"7", L"", L"current player"});
+    if ((spec.inPlayerLoop || spec.listItem || open > 0) && fits(L"current")) loop.push_back({ValueSuggestion::Kind::Item, L"current player", L"0\x2013" L"7", L"", L"current player"});
     if (!loop.empty()) {
         rows.push_back({ValueSuggestion::Kind::Heading, spec.inRepeat || spec.inPlayerLoop ? L"Loop" : L"Players"});
         rows.insert(rows.end(), loop.begin(), loop.end());
@@ -574,7 +577,7 @@ struct TextValueEdit {
     }
     // Which item of a list the text shows, under `box`.
     bool askItem(const std::string& list, std::string& index, draw::Rect box) {
-        return askTextItem(list, index, loops,
+        return askListItem(list, index, loops,
                            [&](const std::wstring& title, std::vector<ListPickItem> items, const std::string& now, std::string& to) { return to = pick(title, std::move(items), now, box), !to.empty(); },
                            [&](const ValuePopSpec& spec, std::string& to) { return nested(spec, box, to); });
     }
