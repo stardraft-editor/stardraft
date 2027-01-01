@@ -35,7 +35,7 @@ extern "C" void* dlsym(void* handle, const char* name) noexcept {
 }
 
 int main() {
-    SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "x11");
+    SDL_SetHintWithPriority(SDL_HINT_VIDEO_DRIVER, "x11", SDL_HINT_OVERRIDE);  // (also when SDL_VIDEODRIVER says offscreen, as in CI)
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         std::printf("sdl_wakeup_test: no X11 display, not run (%s)\n", SDL_GetError());
         return 0;
