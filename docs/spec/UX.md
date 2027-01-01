@@ -59,7 +59,9 @@ list is shorter than those documents, they give the details; where they do not a
 - UX-20: To make a surface easier, show fewer controls, group them, and show a control only when it applies. Do not
   add hint lines, descriptions in menu items or labels that explain. Users explore and click; they do not read.
 - UX-21: If a text must explain how to use a control, change the control.
-- UX-22: Empty states stay empty: an empty list or value shows "None" (dim, no full stop).
+- UX-22: Empty states stay empty: an empty list or value shows "None" (dim, no full stop). Elements are different: while
+  a project has none, the Elements workspace and the Elements panel of the map show the ready-made ones as cards and say in a few words how elements work, with
+  a link to the help page.
 - UX-23: A tooltip says what a control does, with its shortcut at the end in parentheses (the user's key: `tipKey`,
   SHL-115). The first tooltip in a row
   shows after a short delay; while one is open, the next one shows at once.
@@ -122,7 +124,7 @@ list is shorter than those documents, they give the details; where they do not a
 - UX-66: Status messages start with a past-tense verb and have no full stop: "Saved the project".
 - UX-67: No "we", "I", praise, jokes or exclamation marks. The program does not talk about itself.
 - UX-68: Each UI text is translated in every language table (`apps/editor/res/lang/*.tsv`, made into `.cpp` by
-  `tools/ui_lang_gen.py`).
+  `tools/ui_lang_gen.py`). `tools/ui_text_lint.py` stops at a new text that a table does not have.
 
 ## Agree with the game
 

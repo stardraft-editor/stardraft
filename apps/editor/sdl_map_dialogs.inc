@@ -141,6 +141,7 @@ bool mapDoubleClickSdl(int x, int y) {
     if (shapeDoubleClick()) return true;  // (Terrain's Polygon: it closes and is filled)
     float wx, wy;
     toWorld(x, y, wx, wy);
+    if (gState.mode == Mode::Elements) return elementsDoubleClick(wx, wy);
     if (gState.mode == Mode::Notes) return !modeLayerHidden() && notesDoubleClick(wx, wy);  // (a polygon closes, a text opens)
     Editor& ed = *gState.ed;
     if (gState.mode == Mode::Locations) {
@@ -165,6 +166,7 @@ bool mapDoubleClickSdl(int x, int y) {
 bool mapEnterSdl() {
     if (areaMeasurePolyClose()) return true;  // (Measure polygon: it closes)
     if (!gState.ed || !gState.ed->isOpen() || gState.drag != Drag::None) return false;
+    if (gState.mode == Mode::Elements) return elementsEnter();
     if (gState.mode == Mode::Notes) return !modeLayerHidden() && notesEnter();
     Editor& ed = *gState.ed;
     if (gState.mode == Mode::Locations && ed.locationUsed(ed.selectedLocation())) {

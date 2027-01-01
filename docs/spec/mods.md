@@ -142,7 +142,7 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   An operator that is picked for a quota (`>= 3`) stays when Esc closes the number after it. Test: `cmbw-crig-operator-kept`.
 - MOD-140: In a command's details, a calculation (the value of `var`, `bank_link_var` and `campaign_link_var`, the values of `format`, the final value of the unit commands
   of MOD-126) is a chip for each operand, operator and comparison, with its parentheses as text (`crigParts`). An operand's list has the values of the game,
-  the variables, a typed value, "add in parentheses" (`($n + 1)`) and Remove (its operator goes too, and the parentheses that have only it); the button after the last chip adds an operand. An operand that is a
+  the variables, a typed value, "Add parentheses" (`($n + 1)`) and Remove (its operator goes too, and the parentheses that have only it); the button after the last chip adds an operand. An operand that is a
   calculation itself gets parentheses. A long calculation takes more lines, as many as the width of the details needs (`crigPartLines`); the add button is always there. `random`, a time, and a value that is no calculation stay one chip. A typed text without quotes
   gets them (`crigTypedValue`): in a calculation when the game cannot read it as a value, in a text when it has more than one word.
   Marked too (from the code of the mod's 0.12.0-dev.1): a `{:...}` of a `format` that does not fit its value (a number has only `f` and `.2f`, a text a width, a side and a precision), a division by 0, a number of
@@ -275,6 +275,9 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   Where the edge between two grounds comes to the cliff, the tiles that have only ground there are those of the grounds' own border
   (`IsomGrid::putGroundEdges`), so the edge has no straight cut. Where the edge runs along the cliff, the ground at the cliff's foot grows by one
   corner at most three corners from the cliff (`IsomGrid::easeGroundEdges`), as a cliff piece has one ground.
+- MOD-142: Check map warns on a Cosmonarchy map that has start locations of Players 9 to 12, and lists these players (`Editor::startLocationsPastPlayer8`).
+  The mod's version of 2026-12-31 stops when a multiplayer lobby is made with such a map; versions before it do not. The warning comes only when the
+  map has no other problem, and changes nothing. A StarCraft map has no such warning. Tests: `cmbw-check-starts`, `map-check-starts`, editor_test.
 - MOD-136: A terrain whose template is another tileset's needs only that tileset's tile groups (`Tileset::loadGroups`, CV5): the program does not
   read that tileset's pictures or terrain rules when a map opens.
 - MOD-132: New variants during a stroke (TER-22) take only whole pieces of the terrain's own set, also for a terrain whose template is another

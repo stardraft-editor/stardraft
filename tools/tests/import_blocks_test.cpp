@@ -67,6 +67,8 @@ void testMapped() {
     c = m.action("Victory();");
     check(c.def == "act.victory", "Victory");
     check(m.stats.mapped == 5 && m.stats.raw == 0, "counted as blocks");
+    c = m.action("setloc(97, 320, 640);");
+    check(c.def == "act.setloc" && arg(c, "where") == "97" && arg(c, "size") == "point", "setloc: Move a location to a point, which shrinks it as setloc does (" + c.def + ")");
 }
 
 void testRaw() {

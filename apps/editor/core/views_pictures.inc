@@ -1,24 +1,19 @@
-// The Assets workspace's Pictures tab (portable, core.inc; an EUD project only): the project's pictures (PNG, GIF) that
-// the map shows with the game's effects. At the left the list; in the middle the file with its crop frame, and what the
-// game shows in HD and in SD, which plays; at the right the settings. There is no command to make a picture: each change
-// makes it again in the background (core/pictures_model.inc). The page is a child of FilesPage (core/views_files.inc),
-// whose host has the file dialog.
+// A picture of the Elements workspace (portable, core.inc; core/views_elements.inc has the list): a PNG or GIF of the project
+// that the map shows with the game's effects. In the middle the file with its crop frame, and what the game shows in HD and
+// in SD, which plays; at the right the settings. There is no command to make a picture: each change makes it again in the
+// background (core/pictures_model.inc).
 
 class PicturesPane final : public draw::View {
 public:
     explicit PicturesPane(FilesHost& host)
         : files_(host),
-          add_(L"Add pictures\x2026", stardraft::kit::Tone::Normal, [this] { files_.addPictures(); }),
-          rename_(L"Rename", stardraft::kit::Tone::Quiet, [this] { renameSelected(); }),
           whole_(L"Remove crop", stardraft::kit::Tone::Quiet, [this] { edit_.cropX = edit_.cropY = edit_.cropWidth = edit_.cropHeight = 0, edited(); }),
           reset_(L"Reset colors", stardraft::kit::Tone::Quiet, [this] {
               edit_.brightness = edit_.contrast = edit_.saturation = edit_.hue = 0;
               load(), edited();
           }),
           background_(L"Keep background", false, [this](bool on) { edit_.background = on, edited(); }) {
-        add_.setTip(L"PNG or GIF files. They go into the project (pictures\\).");
-        rename_.setTip(L"Rename the picture (F2). The blocks that show it also use the new name.");
-        background_.setTip(L"Off: a background of one color is left out, and the terrain shows there");
+        background_.setTip(L"Off: a background of one color is transparent");
         background_.setPlainLabel(true);
         look_.movable = false;
         look_.setTabs({{L"HD and SD"}, {L"HD"}, {L"SD"}});
@@ -37,9 +32,9 @@ public:
             sliders_[k].onChange = [this, k](int v) { field(edit_, k) = v, edited(); };
             add(sliders_[k], {0, 0, 0, 0});
         }
-        sliders_[kBalance].setTip(L"Which of the two looks better, when one dot cannot fit both");
-        sliders_[kDots].setTip(L"More dots show more detail. The pictures, the effects and the units of the map share 2500.");
-        for (draw::View* v : std::initializer_list<draw::View*>{&add_, &rename_, &whole_, &reset_, &background_, &look_, &style_}) add(*v, {0, 0, 0, 0});
+        sliders_[kBalance].setTip(L"The graphics that look better when a dot cannot fit both");
+        sliders_[kDots].setTip(L"More dots show more detail and use more of the game's 2500 sprites");
+        for (draw::View* v : std::initializer_list<draw::View*>{&whole_, &reset_, &background_, &look_, &style_}) add(*v, {0, 0, 0, 0});
     }
 
     void select(const std::string& file) {
@@ -48,8 +43,28 @@ public:
         picturesCheck();
         invalidate();
     }
-    void reload() { sourceOf_.clear(), thumbs_.clear(); }  // (files came in: one can have the name of a removed one)
+    void reload() { sourceOf_.clear(); }  // (files came in: one can have the name of a removed one)
     const std::string& selected() const { return selected_; }
+    void renameSelected() {
+        const auto* p = current();
+        if (!p) return;
+        const size_t i = currentIndex();
+        std::wstring name = widen(p->name);
+        if (!files_.askName(L"Rename picture", name) || name.empty()) return;
+        mediaRenamePicture(i, narrow(name));
+        invalidate();
+    }
+    void removeAt(const std::string& file) {
+        const auto& list = projectMedia().pictures;
+        for (size_t i = 0; i < list.size(); ++i) {
+            if (list[i].file != file) continue;
+            const std::string next = i + 1 < list.size() ? list[i + 1].file : i ? list[i - 1].file : std::string();
+            if (file == editOf_) changed_ = false;
+            if (mediaRemovePicture(i) && selected_ == file) select(next);
+            break;
+        }
+        invalidate();
+    }
     std::string state() {  // (the snapshots' input lines)
         const auto* p = current();
         if (!p) return "no picture";
@@ -67,18 +82,13 @@ public:
 
     void paint(draw::Canvas& c) override;
     bool mouse(const draw::MouseEvent& e) override;
-    bool key(const draw::KeyEvent& e) override;
     void captureLost() override { drag_ = Drag::None; }
     bool focusable() const override { return true; }
     bool hoverTip() const override { return true; }
     std::wstring tip(draw::Point pt) override {
-        for (const Row& r : rows_)
-            if (r.close.contains(pt)) return L"Remove the picture (Del)";
         return {};
     }
     draw::Cursor cursor(draw::Point pt) override {
-        for (const Row& r : rows_)
-            if (r.r.contains(pt)) return draw::Cursor::Hand;
         switch (dragAt(pt)) {
         case Drag::None: return draw::Cursor::Arrow;
         case Drag::Move: return draw::Cursor::SizeAll;
@@ -94,10 +104,6 @@ public:
 private:
     enum { kSize, kBalance, kDots, kFrames, kSpeed, kBrightness, kContrast, kSaturation, kHue, kSliders };
     enum class Drag { None, New, Move, Left, Right, Top, Bottom, LeftTop, RightTop, LeftBottom, RightBottom };
-    struct Row {
-        draw::Rect r, close;
-        std::string file;
-    };
     static int& field(stardraft::EffectPictureSettings& s, int k) {
         int* const f[kSliders] = {&s.size, &s.balance, &s.dots, &s.frames, &s.speed, &s.brightness, &s.contrast, &s.saturation, &s.hue};
         return *f[k];
@@ -135,27 +141,6 @@ private:
         background_.setOn(edit_.background);
         style_.select(edit_.pixels ? 1 : 0);
     }
-    void renameSelected() {
-        const auto* p = current();
-        if (!p) return;
-        const size_t i = currentIndex();
-        std::wstring name = widen(p->name);
-        if (!files_.askName(L"Rename picture", name) || name.empty()) return;
-        mediaRenamePicture(i, narrow(name));
-        invalidate();
-    }
-    void removeAt(const std::string& file) {
-        const auto& list = projectMedia().pictures;
-        for (size_t i = 0; i < list.size(); ++i) {
-            if (list[i].file != file) continue;
-            const std::string next = i + 1 < list.size() ? list[i + 1].file : i ? list[i - 1].file : std::string();
-            if (file == editOf_) changed_ = false;
-            if (mediaRemovePicture(i) && selected_ == file) select(next);
-            break;
-        }
-        invalidate();
-    }
-
     static void toBitmap(draw::Bitmap& b, int w, int h, const std::vector<uint8_t>& rgba) {
         b.resize(std::max(1, w), std::max(1, h));
         if (!rgba.empty()) std::memcpy(b.pixels(), rgba.data(), std::min(rgba.size(), size_t(b.width()) * size_t(b.height()) * 4));
@@ -275,7 +260,7 @@ private:
 
     static constexpr int kMargin = 10;  // map pixels round a result: dots reach past the picture
     FilesHost& files_;
-    stardraft::kit::Button add_, rename_, whole_, reset_;
+    stardraft::kit::Button whole_, reset_;
     stardraft::kit::CheckBox background_;
     stardraft::kit::TabStrip look_{stardraft::kit::TabLook::Segmented}, style_{stardraft::kit::TabLook::Segmented};
     stardraft::kit::Slider sliders_[kSliders];
@@ -293,8 +278,6 @@ private:
     const PictureJob* jobShown_ = nullptr;
     int stepShown_ = 0;
     float progress_ = -1;  // of the selected picture's work; -1: none
-    std::map<std::filesystem::path, std::pair<stardraft::EffectPictureSettings, draw::Bitmap>> thumbs_;
-    std::vector<Row> rows_;
     draw::Point pointer_{-1, -1}, down_;
     Drag drag_ = Drag::None;
     draw::Rect start_;  // the crop when the drag began (pixels of the file)
@@ -325,7 +308,7 @@ int PicturesPane::paintSettings(draw::Canvas& c, draw::Rect side) {
     }
     y += scale(8);
     if (!edit_.pixels) {  // (square pixels are the same in HD and in SD)
-        c.text({x, y, x + w, y + rowH}, L"Best look in", kDim, draw::kMiddle);
+        c.text({x, y, x + w, y + rowH}, L"Best quality", kDim, draw::kMiddle);
         y += rowH;
         place(look_, {x, y, x + w, y + scale(stardraft::kit::kFieldH)});
         y += scale(stardraft::kit::kFieldH) + scale(4);
@@ -356,21 +339,15 @@ int PicturesPane::paintSettings(draw::Canvas& c, draw::Rect side) {
 void PicturesPane::paint(draw::Canvas& c) {
     const int w = width(), h = height(), pad = scale(stardraft::kit::kDialogPad);
     c.fill({0, 0, w, h}, kBg);
-    const auto& list = projectMedia().pictures;
-    rows_.clear();
     sourceBox_ = {};
-    if (!list.empty() && !current()) selected_ = list.front().file, gPictureFirst = selected_;
     picturesCheck();  // (an undo, another project)
     const stardraft::ProjectPicture* p = current();
     const auto off = [&](std::initializer_list<draw::View*> views) {
         for (draw::View* v : views) hide(*v);
     };
     if (!p) {
-        off({&rename_, &whole_, &reset_, &background_, &look_, &style_});
+        off({&whole_, &reset_, &background_, &look_, &style_});
         for (auto& s : sliders_) hide(s);
-        const int bw = add_.preferredWidth(c), cy = h / 2 - scale(30);
-        c.text({0, cy - scale(34), w, cy - scale(8)}, L"Drop a PNG or GIF here. The map shows it with the game's effects.", kDim, draw::kCenter | draw::kMiddle);
-        place(add_, {(w - bw) / 2, cy, (w + bw) / 2, cy + scale(28)});
         return;
     }
     if (const auto path = mediaPath(p->file); path != sourceOf_) {
@@ -385,44 +362,9 @@ void PicturesPane::paint(draw::Canvas& c) {
         load();
     }
 
-    // The list.
-    const int listW = std::clamp(w / 6, scale(150), scale(230)), sideW = scale(280);
-    int y = scale(12);
-    place(add_, {pad, y, pad + add_.preferredWidth(c), y + scale(26)});
-    y += scale(36);
-    const int thumb = scale(40);
-    for (const auto& q : list) {
-        Row r;
-        r.r = {scale(8), y, listW, y + thumb + scale(4)}, r.file = q.file;
-        y += thumb + scale(4);
-        if (r.r.top > h) break;
-        const bool on = q.file == selected_, over = r.r.contains(pointer_);
-        kitpaint::drawTableRow(c, r.r, on, over);
-        const draw::Rect tr0{r.r.left + scale(6), r.r.top + scale(4), r.r.left + scale(6) + thumb - scale(4), r.r.bottom - scale(4)};
-        const stardraft::EffectPicture* d = pictureDots(q);
-        if (d && picturesModel().kit) {
-            auto [at, fresh] = thumbs_.try_emplace(mediaPath(q.file));
-            auto& [of, b] = at->second;
-            if (fresh || of != q.settings) {
-                int tw = 0, th = 0;
-                std::vector<uint8_t> px;
-                stardraft::drawEffectPicture(*picturesModel().kit, *d, 0, false, 0, tw, th, px);
-                toBitmap(b, tw, th, px), of = q.settings;
-            }
-            c.bitmap(b, {0, 0, b.width(), b.height()}, fit(tr0, b.width(), b.height()), true);
-        } else {
-            c.icon(tr0, int(UiIcon::FilePicture), kDim, scale(16));
-        }
-        if (over) {
-            r.close = kitpaint::square({r.r.right - scale(30), r.r.top, r.r.right - scale(4), r.r.bottom});
-            kitpaint::drawIconFace(c, r.close, UiIcon::Close, kitpaint::Tone::Danger, false, r.close.contains(pointer_));
-        }
-        c.text({tr0.right + scale(8), r.r.top, over ? r.close.left : r.r.right - scale(4), r.r.bottom}, widen(q.name), on ? kAccent : kText, draw::kMiddle | draw::kEllipsis | draw::kAsIs);
-        rows_.push_back(r);
-    }
-
     // The pictures: the file, HD and SD.
-    const draw::Rect mid{listW + pad, scale(12), w - sideW - pad, h - scale(12)};
+    const int sideW = scale(280);
+    const draw::Rect mid{pad, scale(4), w - sideW - pad, h - scale(12)};
     lookAtDots(*p);
     const int cycles = std::max(1, shown_.cycles);
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began_).count();
@@ -491,15 +433,14 @@ void PicturesPane::paint(draw::Canvas& c) {
         } else if (!error.empty()) {
             c.text(status, mediaText(L"Could not make the picture: %s", trMessage(error)), kBad, draw::kMiddle | draw::kEllipsis);
         } else if (total > room) {
-            c.text(status, ofRoom(L"The pictures have %d dots together. The map has room for %s."), kBad, draw::kMiddle | draw::kEllipsis);
+            c.text(status, ofRoom(L"The pictures need %d dots. The map has room for %s."), kBad, draw::kMiddle | draw::kEllipsis);
         } else if (!shown_.empty()) {
             c.text(status, ofRoom(L"%d of the map's %s dots"), kDim, draw::kMiddle | draw::kEllipsis);
         }
     }
 
     const draw::Rect side{w - sideW, 0, w, h};
-    const int end = paintSettings(c, side);
-    place(rename_, {side.right - scale(14) - rename_.preferredWidth(c), end, side.right - scale(14), end + scale(24)});
+    paintSettings(c, side);
 
     // The next picture of the animation, or of the work's progress.
     if (host() && (moves || progress_ >= 0 || (source_.rgba.size() > 1 && shown_.empty()))) {
@@ -522,13 +463,6 @@ bool PicturesPane::mouse(const draw::MouseEvent& e) {
     case MouseKind::Leave: pointer_ = {-1, -1}, invalidate(); return false;
     case MouseKind::Down: {
         if (e.button != 0) return false;
-        for (const Row& r : rows_)
-            if (r.r.contains(e.pt)) {
-                const std::string file = r.file;
-                if (r.close.contains(e.pt)) removeAt(file);
-                else if (file != selected_) select(file);
-                return true;
-            }
         drag_ = dragAt(e.pt), down_ = e.pt;
         if (drag_ == Drag::None) return false;
         start_ = edit_.cropWidth < 1 ? draw::Rect{0, 0, source_.width, source_.height} : draw::Rect{edit_.cropX, edit_.cropY, edit_.cropX + edit_.cropWidth, edit_.cropY + edit_.cropHeight};
@@ -542,27 +476,7 @@ bool PicturesPane::mouse(const draw::MouseEvent& e) {
         commit();
         invalidate();
         return true;
-    case MouseKind::DoubleClick:
-        for (const Row& r : rows_)
-            if (r.r.contains(e.pt)) return renameSelected(), true;
-        return false;
     default: return false;
     }
 }
 
-bool PicturesPane::key(const draw::KeyEvent& e) {
-    if (!e.down || !current()) return false;
-    const auto& list = projectMedia().pictures;
-    const size_t i = currentIndex();
-    switch (e.key) {
-    case draw::Key::F2: renameSelected(); return true;
-    case draw::Key::Delete: removeAt(std::string(selected_)); return true;
-    case draw::Key::Up:
-        if (i > 0) select(std::string(list[i - 1].file));
-        return true;
-    case draw::Key::Down:
-        if (i + 1 < list.size()) select(std::string(list[i + 1].file));
-        return true;
-    default: return false;
-    }
-}

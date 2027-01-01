@@ -258,9 +258,22 @@ def eud_page(data, pdocs):
            'condition timer waveTimer ends creates the next wave of enemies.</p>',
            '<p><strong>Watch out:</strong> turn on EUD Turbo on the Project page for timers shorter than 31 frames (1.3 seconds) and '
            'for frames passed. A project with a timer does not save in older versions of StarDraft.</p>',
+           '<h2 id="elements">Elements</h2>',
+           '<p>The Elements tab has everything that your map shows over the game: texts, icons, menus with buttons, <a href="assets.html#pictures">pictures</a> and <a href="#effects">effects</a>. Define an element there one time. Then triggers show it, hide it, and say what a click does.</p>',
+           '<ul>',
+           '<li><strong>New element</strong>: a ready-made menu, question, shop, resources or title, or only a text or an icon. Add part adds more labels, icons, boxes and buttons to it. Drag a part in the preview to move it.</li>',
+           '<li><strong>Add triggers</strong>: makes a trigger that shows the element at map start, and one for each button. Put your actions in them. Later, the button lists the triggers that use the element.</li>',
+           '<li><strong>Buttons</strong>: a click or the hotkey makes the condition <a href="#cond-drawclick">Button clicked</a> true. <a href="#act-drawturn">Turn a button on or off</a> sets if players can click it.</li>',
+           '<li><strong>Labels</strong>: a text can have values, which stay up to date. <a href="#act-drawsettext">Set the text of a label</a> changes the text.</li>',
+           "<li><strong>Sprites</strong>: the bar at the top shows how many of the game's 2500 sprites the elements take. Units and shots use the others. Outlines and filled boxes take the most.</li>",
+           '<li><strong>Share sprites</strong>: drag a menu on another one in the list. Then a player sees one of them at a time, and only the larger one counts. Use it for submenus.</li>',
+           '</ul>',
+           '<p><strong>On the map</strong>: in the <a href="map-objects.html#elements">Elements mode of the map</a>, you put elements directly on the map. They show there at map start, or when <a href="#act-drawshowhere">Show an element at its place</a> shows them.</p>',
+           '<p>The actions <a href="#act-drawshow">Show an element on the screen</a>, <a href="#act-drawshowat">Show an element on the map</a> and <a href="#act-drawhide">Hide an element</a> use texts, icons and menus. Each player can see a different one.</p>',
+           '<p><strong>Watch out:</strong> elements need EUD Turbo, on the Project page. The fog of war hides them.</p>',
            '<h2 id="effects">Effects</h2>',
-           '<p>An effect is images of the game in layers, for example a red explosion under a rising flame. Open Assets, then '
-           'Effects, and click New effect. Start with one of the ready-made effects or with Add image.</p>',
+           '<p>An effect is images of the game in layers, for example a red explosion under a rising flame. Open Elements, and '
+           'click New element, then Effect. Start with one of the ready-made effects or with Add image.</p>',
            '<ul>',
            '<li><strong>Layers</strong>: up to 8. The first one in the list is on top. Drag a layer to change the order.</li>',
            '<li><strong>Color</strong>: the original colors, see-through, a shadow, blue, white, or one flat color.</li>',
@@ -279,7 +292,7 @@ def eud_page(data, pdocs):
            '<p>The actions <a href="#act-effectshow">Show an effect</a>, <a href="#act-effectmove">Move an effect</a> and '
            '<a href="#act-effecthide">Hide an effect</a> use it in the game: select it by its name. New effect in that list makes one.</p>',
            '<p><strong>Watch out:</strong> effects need EUD Turbo, on the Project page. Each frame of each layer, and of each copy in a pattern, takes one of the 2500 sprites '
-           'that the game has, for the whole game: the number is at the top right. A project with an effect does not open in older '
+           'that the game has, for the whole game. A project with an effect does not open in older '
            'versions of StarDraft.</p>']
     for kind, title, intro in KINDS:
         cats = [c["category"] for c in data["categories"] if c["kind"] == kind]

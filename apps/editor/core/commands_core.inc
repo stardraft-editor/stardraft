@@ -32,6 +32,7 @@ bool workspaceEditCommand(int id) {
     return id == ID_EDIT_CUT || id == ID_EDIT_COPY || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_EDIT_DELETE ||
            id == ID_EDIT_SELECTALL || id == ID_EDIT_RENAME || id == ID_QUICKPICK || (id >= ID_PLAYER_1 && id < ID_PLAYER_1 + 12);
 }
+bool drawingOpen();  // (the Elements workspace has a text, an icon or a menu open: core/triggers_model.inc)
 bool editInWorkspace(int id) {
     if (!workspaceEditCommand(id)) return true;
     switch (gWorkspace) {
@@ -40,6 +41,7 @@ bool editInWorkspace(int id) {
     case Workspace::ClassicSettings: return id == ID_EDIT_COPY || id == ID_EDIT_PASTE || id == ID_QUICKPICK;  // (Map data: the selected entry's values; Q: go to an entry)
     case Workspace::ClassicTriggers: return id == ID_QUICKPICK;  // (Q: Quick add, core/views_trigger_quick.inc)
     case Workspace::Help: return id == ID_QUICKPICK;  // (Q: the help's sections, sdl_help.inc)
+    case Workspace::Elements: return drawingOpen() && (id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE);
     case Workspace::Triggers: return id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_QUICKPICK;
     case Workspace::Project: return modValuesTakes(id);  // (the saved values on the Mod page)
     case Workspace::AiScripts:
@@ -85,7 +87,7 @@ bool commandPortable(AppState& app, int id) {
     if (gWorkspace == Workspace::Briefing && (id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE || id == ID_EDIT_DELETE ||
                                               id == ID_EDIT_SELECTALL))
         return briefCommand(id), true;  // (nothing for the map, also when the page has nothing to do)
-    if (gWorkspace == Workspace::Triggers && (id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE)) {
+    if ((gWorkspace == Workspace::Triggers || drawingOpen()) && (id == ID_EDIT_COPY || id == ID_EDIT_CUT || id == ID_EDIT_PASTE || id == ID_EDIT_DUPLICATE)) {
         if (id == ID_EDIT_PASTE) trigPaste();
         else if (id == ID_EDIT_DUPLICATE) trigDuplicate();
         else trigCopy(id == ID_EDIT_CUT);
@@ -130,9 +132,9 @@ bool mapCommand(int id) {
     if (id == ID_WS_HELP) return false;  // (Help: also with no map open, in its window: sdl_help.inc sdlShowHelp)
     if (id == ID_CREATE_MIRRORED) return true;
     return id == ID_FILE_SAVE || id == ID_FILE_SAVEAS || id == ID_FILE_EXPORTIMAGE || id == ID_FILE_EXPORTMAP || id == ID_MAP_HISTORY || id == ID_VIEW_TIMELINE || (id >= ID_EDIT_UNDO && id <= ID_EDIT_DUPLICATE) || id == ID_EDIT_SNAPGRID ||
-           (id >= ID_EDIT_ARRANGE && id < ID_EDIT_ARRANGE + 12) || id == ID_SYMMETRY_OPTIONS || (id >= ID_VIEW_LOCATIONS && id <= ID_PATHSIZE_LARGE) || (id >= ID_MODE_TERRAIN && id <= ID_MODE_NOTES) ||
+           (id >= ID_EDIT_ARRANGE && id < ID_EDIT_ARRANGE + 12) || id == ID_SYMMETRY_OPTIONS || (id >= ID_VIEW_LOCATIONS && id <= ID_PATHSIZE_LARGE) || (id >= ID_MODE_TERRAIN && id <= ID_MODE_ELEMENTS) ||
            (id >= ID_TERRAIN_KIND && id < ID_TERRAIN_KIND + kTerrainKinds) || id == ID_TERRAIN_KIND_NEXT || (id >= ID_PLAYER_1 && id < ID_PLAYER_1 + 12) || id == ID_QUICKPICK || id == ID_PIE_PALETTE || (id >= ID_PROJ_COMPILE && id <= ID_PROJ_FROMMAP) ||
-           (id >= ID_WS_MAP && id <= ID_WS_SCREENS) || (id >= ID_DOCK_MINI_LEFT && id <= ID_DOCK_TOOLS_RIGHT) || id == ID_SCEN_PLAYERS ||
+           (id >= ID_WS_MAP && id <= ID_WS_ELEMENTS) || (id >= ID_DOCK_MINI_LEFT && id <= ID_DOCK_TOOLS_RIGHT) || id == ID_SCEN_PLAYERS ||
            (id >= ID_MEASURE_AREA && id <= ID_MEASURE_AREA_CLEAR) || id == ID_SCEN_CHECK || id == ID_SCEN_PATHCHECK || id == ID_SCEN_PROPS || id == ID_SCEN_CLASSIC || id == ID_SCEN_CLASSICTRIG || id == ID_VIEW_TRIGCODE || id == ID_VIEW_TRIGCOMPACT || id == ID_DATA_TABLE || id == ID_DATA_ENTRY ||
            id == ID_REVEAL_PLACE || id == ID_REVEAL_REMOVE || id == ID_SIM_MINING || id == ID_SIM_COMBAT || id == ID_SIM_RUSH || id == ID_SIM_RUSHPOINTS || (id >= ID_DECORATE && id < ID_DECORATE + 3);
 }

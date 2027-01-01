@@ -69,6 +69,7 @@ std::vector<RailItem> railItems() {
         {ID_WS_TRIGGERS, UiIcon::Triggers, L"Triggers", L"the Triggers workspace", false, Workspace::Triggers},
         {trigWs ? ID_SCEN_CLASSICTRIG : 0, UiIcon::Log, L"Classic", L"Classic triggers (the map's own triggers)", true},
         {activeGameMod() ? 0 : ID_WS_BRIEFING, UiIcon::Briefing, L"Briefing", L"the Briefing workspace", false, Workspace::Briefing},
+        {activeGameMod() ? 0 : ID_WS_ELEMENTS, UiIcon::Effect, L"Elements", L"the Elements workspace: texts, icons, menus, pictures and effects", false, Workspace::Elements},
         {ID_WS_FILES, activeGameMod() ? UiIcon::Folder : UiIcon::Assets, activeGameMod() ? L"Files" : L"Assets", activeGameMod() ? L"the Files page: game and mod files" : L"the Assets workspace", false, Workspace::Files},
         {ID_WS_SCREENS, UiIcon::Screens, L"Screens", L"the Screens page: game menus, briefing rooms and panels", false, Workspace::Screens},
         {ID_SCEN_PROPS, UiIcon::Tag, L"Properties", L"Map properties: the title, size and tileset, players and forces", true},

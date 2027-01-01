@@ -202,8 +202,8 @@ public:
         mapLayers_.setLabel(L"Show for all maps");
         mapLayers_.setTip(L"Off: only a map that has layers shows Map layers");
         mapLayers_.onChange = [this](bool) { host_.command(ID_OPT_MAPLAYERS); };
-        unitWarnings_.setLabel(L"Show on the map");
-        unitWarnings_.setTip(L"Off: no map shows a triangle on units that the game does not create");
+        unitWarnings_.setLabel(L"Show on map");
+        unitWarnings_.setTip(L"Show a triangle on units that the game does not create");
         unitWarnings_.onChange = [this](bool) { host_.command(ID_OPT_UNITWARNINGS); };
         keyHints_.setLabel(L"Show key hints");
         keyHints_.setTip(L"Show the active tool's keys in the status bar");
@@ -254,7 +254,7 @@ public:
                 it.swatch = optionsview::overlaySwatch(rgb);
                 items.push_back(it);
             }
-            items.push_back({L"Clear (no color)"});
+            items.push_back({L"No color"});
             overlayColor_[k].setItems(items);
             overlayColor_[k].onChange = [this, k](int i) {
                 if (i <= 0) setOverlayRgb(k, kOverlayColors[k].rgb);
@@ -266,7 +266,7 @@ public:
             stardraft::kit::Slider& t = overlayTransparency_[k];
             t.setRange(0, 100), t.setStep(kOverlayTransparencyStep);
             t.onChange = [this, k](int v) { setOverlayTransparency(k, v), invalidate(); };
-            t.setTip(L"Transparency of this color. It follows the slider above until you set a different value.");
+            t.setTip(L"Transparency of this color (default: the slider above)");
             add(t, {0, 0, 0, 0}), t.setVisible(false);
         }
         std::vector<stardraft::kit::DropdownItem> forms;

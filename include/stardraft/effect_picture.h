@@ -117,13 +117,19 @@ struct EffectPictureUse {
     const EffectPicture* picture = nullptr;
     std::string name;
     std::vector<int> slots;  // for each of the picture's colors: the player who has it (0 to 7)
+    bool pixels = false;     // it has the black edge of the square pixels
+    std::vector<std::array<int, 2>> places;  // where the map shows it (its middle, map pixels), as far as Build knows
 };
+// The order to make the pictures in: the game draws what was made first over the others. A picture of square pixels has a
+// black edge at the right and below, so a picture that is there is made before it.
+std::vector<size_t> effectPictureOrder(const std::vector<EffectPictureUse>& pictures);
 // Gives colors to players: for each color its player. More colors than players: a color gets the player with the most
 // similar one. `used`: the colors that `players` get, in their order.
 std::vector<int> effectPictureColorSlots(const std::vector<uint32_t>& colors, const std::vector<int>& players, std::vector<uint32_t>& used);
 // generated/sdpictures.eps. `colorModule`: it imports sd_piccolors.py. `player`: 0 to 7, who owns the units that make and
-// move the dots (triggerEffectPlayer; on some maps the game makes no units for player 12).
-std::string effectPictureCode(const std::vector<EffectPictureUse>& pictures, bool colorModule, int player);
+// move the dots (triggerEffectPlayer; on some maps the game makes no units for player 12). `pool`: dots that the map makes
+// before the pictures' dots, for the drawings (drawing.h).
+std::string effectPictureCode(const std::vector<EffectPictureUse>& pictures, bool colorModule, int player, const std::vector<EffectPictureDot>& pool = {});
 // generated/sd_piccolors.py: the map gets this CRGB section.
 std::string effectPictureColorCode(const std::array<uint8_t, 32>& crgb);
 

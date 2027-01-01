@@ -109,7 +109,7 @@ struct StatusView final : stardraft::draw::View {
             if (!st.statusText[4].empty()) left = std::min(right, x + c.measure(st.statusText[4]) + 2 * pad);
         }
         if (map && st.keyHints && right - left > 2 * pad)
-            paintKeyHints(c, st, {left + pad, 1, right - pad, h}, st.drag == Drag::None && host() ? host()->modifiers() : 0);
+            paintKeyHints(c, st, {left + pad, 1, right - pad, h}, (st.drag == Drag::None || movesOnMap(st)) && host() ? host()->modifiers() : 0);
     }
     bool sizeGrip(stardraft::draw::Point p) override { return p.x >= width() - scale(16) && p.y >= height() - scale(16); }
     stardraft::draw::Rect collabRc{};  // (the session's part at the last paint)

@@ -1086,10 +1086,10 @@ void drawEffectPicture(const PictureKit& kit, const EffectPicture& p, int frame,
 }
 
 // --- The file --------------------------------------------------------------------------------------------------------------
-// "stardraft effect picture 1", then lines: size, colors, dots (image frame look color mirrored), and one line of moves a frame.
+// "stardraft effect picture 2" (1: before the black edge had fixed sides), then lines: size, colors, dots (image frame look color mirrored), and one line of moves a frame.
 
 std::string EffectPicture::text() const {
-    std::string o = "stardraft effect picture 1\n";
+    std::string o = "stardraft effect picture 2\n";
     const auto num = [&](long long v) { o += std::to_string(v), o += ' '; };
     o += "size ", num(width), num(height), num(cycles), num(std::lround(errorHd * 10000)), num(std::lround(errorSd * 10000));
     o += "\ncolors ", num((long long)colors.size());
@@ -1129,7 +1129,7 @@ bool EffectPicture::parse(const std::string& s, std::string& why) {
         if (v < lo || v > hi) ok = false;
         return ok ? v : lo;
     };
-    word("stardraft effect picture 1"), word("size");
+    word("stardraft effect picture 2"), word("size");
     p.width = int(num(1, 1000)), p.height = int(num(1, 1000)), p.cycles = int(num(1, 1000)), p.errorHd = num(0, 100000) / 10000.0f, p.errorSd = num(0, 100000) / 10000.0f;
     word("colors");
     for (long long n = num(0, kEffectPictureColors); ok && n-- > 0;) p.colors.push_back(uint32_t(num(0, 0xFFFFFF)));

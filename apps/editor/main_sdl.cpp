@@ -175,6 +175,7 @@
 #include "stardraft/png_writer.h"  // File > Export map image (core/map_image.inc, sdl_map_image.inc)
 #include "stardraft/portraits.h"  // the portraits' clips (core/data_pictures.inc)
 #include "stardraft/previews.h"  // the terrain and doodad pictures (sdl_pictures.inc)
+#include "stardraft/drawing.h"
 #include "stardraft/trigger_text_fx.h"  // a text's effect as it plays (core/views_triggers_pane.inc)
 #include "stardraft/trigger_cards.h"  // the button sets of the command cards (core/views_command_card.inc)
 #include "stardraft/trigger_menus.h"  // the message lines' places (core/views_text_menu.inc)
@@ -409,7 +410,7 @@ void dropFile(const std::string& utf8, const fs::path& mod) {
     // A stardraft:// invite link that macOS gives (SDL's URL handler sends it as a drop): it is not a file.
     if (utf8.rfind("stardraft:", 0) == 0) return openAny(fs::path(widen(utf8)));
     if (sdlModMapsDrop(fs::path(widen(utf8)))) return;
-    if (sdlAssetsDrop(fs::path(widen(utf8))) || sdlWiresDrop(fs::path(widen(utf8))) || sdlInterfaceDrop(fs::path(widen(utf8))) || sdlArtDrop(fs::path(widen(utf8))) || sdlNotesDrop(fs::path(widen(utf8)))) return;
+    if (sdlAssetsDrop(fs::path(widen(utf8))) || sdlWiresDrop(fs::path(widen(utf8))) || sdlInterfaceDrop(fs::path(widen(utf8))) || sdlArtDrop(fs::path(widen(utf8))) || sdlNotesDrop(fs::path(widen(utf8))) || sdlElementsDrop(fs::path(widen(utf8)))) return;
     openDropped({fs::path(widen(utf8))}, [&](const fs::path& f) { openAny(f, mod); });
 }
 void dropFile(const std::string& utf8) { dropFile(utf8, openModHere()); }
@@ -1159,7 +1160,8 @@ int main(int argc, char** argv) {
         if (trigCodeArg) gDock.triggerCode = true;
         registerMapCommands();  // the Map workspace's command table (core/map_commands.inc): the menus and keys read it
         registerWorkspaceView(Workspace::Files, gFilesFrame);  // the Assets / Files workspace (sdl_files.inc), with its scroll bar
-        sdlEffectsInit();  // its Effects tab (sdl_triggers.inc)
+        sdlElementsInit();
+        registerWorkspaceView(Workspace::Elements, gSdlElements);  // the Elements workspace (sdl_triggers.inc)
         registerMapPages();  // the map pages' workspaces (sdl_map_pages.inc)
         registerWorkspaceView(Workspace::Briefing, gSdlBriefing);  // the Briefing workspace (sdl_briefing.inc)
         registerWorkspaceView(Workspace::Data, gSdlData);  // the Data workspace (sdl_data.inc)
@@ -1313,7 +1315,7 @@ int main(int argc, char** argv) {
             std::string out;
             if(areaMeasureControlsCheck(c,out)){std::printf("%s",out.c_str());continue;}
             if (editedGraphicsCheck(c, out) || outlinesCheck(c, out)) { std::printf("%s", out.c_str()); continue; }  // (core/map_scene.inc)
-            const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "screenshot" || c == "windowpicture" || c == "recolor" || c == "devfeatures" || c == "maphistory" || c == "timeline" || c == "timelineway" || c == "players" || c == "est" || c == "classicrows" || c == "unitsearch" || c == "classictext" || c == "protect" || c == "dynamic" || c == "clipboard" || c == "ui" || c == "mapsettings" || c == "overlaynames" || c == "trignames" || c == "hiddenlocs" || c == "noteimages" || c.rfind("filewatch:", 0) == 0 || c.rfind("trigfile:", 0) == 0 || c.rfind("agentsetup:", 0) == 0 || c == "trigblocks" || c == "codepane" || c == "triggerslocked" || c == "keymap" || c == "shortcuts" || c.rfind("drawfuncs:", 0) == 0;
+            const bool afterSnapshot = c == "window" || c == "menus" || c == "dock" || c == "dragkeys" || c == "names" || c == "caret" || c == "dataform" || c == "datatable" || c == "resize" || c == "screenshot" || c == "windowpicture" || c == "recolor" || c == "devfeatures" || c == "maphistory" || c == "timeline" || c == "timelineway" || c == "players" || c == "est" || c == "classicrows" || c == "unitsearch" || c == "classictext" || c == "protect" || c == "dynamic" || c == "clipboard" || c == "ui" || c == "mapsettings" || c == "overlaynames" || c == "trignames" || c == "hiddenlocs" || c == "noteimages" || c.rfind("filewatch:", 0) == 0 || c.rfind("trigfile:", 0) == 0 || c.rfind("agentsetup:", 0) == 0 || c == "trigblocks" || c == "codepane" || c == "triggerslocked" || c == "keymap" || c == "shortcuts" || c.rfind("drawfuncs:", 0) == 0;
             if(symmetryCopiesCheck(c,out)||symmetryOptionsCheck(c,out)||symmetrySourceProfilesCheck(c,out)){std::printf("%s",out.c_str());continue;}
             if (!(scmscxStartCheck(c, out) || sdlDistCheck(c, out) || sdlXdgCheck(c, out) || sdlFloatPaletteCheck(c, out) || sdlUpdateCheck(c, out) || sdlDataCheck(c, out) || sdlHelpCheck(c, out) || creepCheck(c, out) || afterSnapshot)) out = "check: no check \"" + c + "\" (WRONG)\n";
             {std::string mirrored;if(mirroredCopyCheck(c,mirrored))out=std::move(mirrored);}
@@ -1718,7 +1720,7 @@ int main(int argc, char** argv) {
                 simMeasurementInputEnd(measurement);  // (and the movable measurement windows)
             }
             if (!commandArgs.empty()) {  // the menu commands after the first frame, then a frame more
-                for (const std::string& c : commandArgs) sdlCommandShot(c);
+                for (const std::string& c : commandArgs) popShotOpen([&c] { sdlCommandShot(c); });  // (a box that it opens and a --box answers shows)
                 host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
             }
             if (shown == &root && (!gState.ed || !gState.ed->isOpen())) {
@@ -1782,6 +1784,7 @@ int main(int argc, char** argv) {
             }
             if (hasCheck("dock")) sdlDockCheck("dock");
             if (edgeDragArg) sdlEdgeDragCheck();  // (after the picture: it moves the camera and makes a location)
+            if (hasCheck("dragkeys")) sdlDragKeysCheck();  // (after the picture: it changes the map)
             if (midPanArg) sdlMidPanCheck();  // (after the picture: it moves the camera)
             if (hasCheck("window")) sdlWindowCheck(mapArg.empty() ? snapshot : mapArg);  // (no map: the picture is the file)
             if (cursorsArg) sdlCursorChecks();  // (after the picture: it changes the mode and the camera)

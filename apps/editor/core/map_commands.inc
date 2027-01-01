@@ -458,6 +458,7 @@ void registerMapCommands() {
     addCommand(ID_MODE_SPRITES, "mode.sprites", L"&Sprites", "Mode", [] { setMode(Mode::Sprites); });
     addCommand(ID_MODE_LOCATIONS, "mode.locations", L"&Locations", "Mode", [] { setMode(Mode::Locations); });
     addCommand(ID_MODE_NOTES, "mode.notes", L"&Notes", "Mode", [] { setMode(Mode::Notes); });
+    addCommand(ID_MODE_ELEMENTS, "mode.elements", L"&Elements", "Mode", [] { setMode(Mode::Elements); });
     addCommand(ID_MODE_LAYERS, "mode.layers", L"&Map layers", "Mode", [] { setMode(Mode::Layers); });
     addCommand(ID_LAYER_CMD, "layer.new", L"&New layer", "Mode/Layer", [] { mapLayersNew(); });
     addCommand(ID_LAYER_CMD + 1, "layer.hide", L"&Hide or show", "Mode/Layer", [] { mapLayersCurrentHide(); });

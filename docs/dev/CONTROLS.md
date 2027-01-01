@@ -208,13 +208,18 @@ Play music track and Draw dot image select from them.
   click plays a track or renames a dot image. Each edit is one undo step of the lists: in the Assets workspace, Undo
   takes the newest step, the lists' or the map's.
 
-The Effects tab (`core/views_effects.inc`, an EUD project) is a list at the left (`drawListRow` with a small picture, New
-effect as an add row over it, a right-click menu) and the open effect's page at the right (`core/views_effect.inc`).
+The Elements workspace (`core/views_elements.inc`, an EUD project) is a list at the left (`drawListRow` with a small picture or an icon and the number of
+sprites, New element as an add row over it with a menu, a right-click menu, a drag on another row to share sprites), a bar of the sprites over the page with
+the button Add triggers or Triggers (n), and the open element's page: the trigger pane with the parts, the effect's page (`core/views_effect.inc`), or the picture's page.
 
-The Pictures tab (`core/views_pictures.inc`, an EUD project) is a list at the left (Add pictures..., table rows with a small
-picture and the remove cross), the file with its crop frame (handles at the corners and on the edges; a drag inside moves it), the result in HD
+The Elements panel of the map (`core/views_elements_panel.inc`, the Elements mode) has the order of the other modes' panels: a dropdown for the view (the preview), a search box with the button New element,
+the list of the elements (`drawListRow`: an icon, the name, the sprites; a name that is not on the map is dim), and the sprites in use at the bottom as a text and a bar. With no elements the list has a
+text, the help link and the ready-made elements as cards (`elementsPaintReadyCard`: a picture on the dark ground and the name; the Elements workspace has the same cards). The values of the selected
+element are in the Inspector (`ElementsLookView`), in the look of its form: a dim label and a field. Position and Size are one row with two fields, and the part has its own section heading.
+
+The picture's page (`core/views_pictures.inc`) has the file with its crop frame (handles at the corners and on the edges; a drag inside moves it), the result in HD
 and SD, and the settings (sliders) in a side panel. Painted or Pixelated is a segmented control at its top. Remove crop, Reset colors and the HD/SD balance show only when they
-apply. F2 renames, Del removes, Up and Down select. With no picture, the page is a drop hint and the button.
+apply.
 
 ## The Project page's scripts
 
@@ -415,7 +420,7 @@ A snap puts a click in the middle of a grid cell and moves a drag in whole cells
 a new location, a move, a resize and a paste. Spray scatters at random and does not snap. The place rule of units
 applies to placing, paste, duplicate, drag, the arrow keys and terrain paste (docs/project/ROADMAP.md N.2); the rule of
 doodads applies to placing, paste, drag, spray and Replace with. Options > Doodads > Auto convert to terrain (default:
-off) makes each placed doodad terrain. Enforce resource distance also holds with Place anywhere. While something is placed, Shift held is Place anywhere (units also on units and near resources), and
+off) makes each placed doodad terrain. Enforce resource distance also holds with Place anywhere. While something is placed, or dragged to a new place on the map, Shift held is Place anywhere (units also on units and near resources), and
 Ctrl held is the opposite of the snap, or of Auto convert to terrain (OBJ-123). The options are not kept after StarDraft closes.
 
 **The Program options window** (`apps/editor/options_window.inc`, a `ui::Surface`) has the dialog metrics: 16 px

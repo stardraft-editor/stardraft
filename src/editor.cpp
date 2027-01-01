@@ -2239,8 +2239,8 @@ bool Editor::moveDoodad(int index, int x, int y, bool checkTerrain, std::string*
     return true;
 }
 
-bool Editor::moveDoodads(const std::vector<int>& indices, int dx, int dy, bool checkTerrain, std::string* reason) {
-    return moveDoodadsBy(indices, [dx, dy](const Doodad&) { return std::pair(dx, dy); }, checkTerrain, reason);
+bool Editor::moveDoodads(const std::vector<int>& indices, int dx, int dy, bool checkTerrain, std::string* reason, bool intoTerrain) {
+    return moveDoodadsBy(indices, [dx, dy](const Doodad&) { return std::pair(dx, dy); }, checkTerrain, reason, intoTerrain);
 }
 
 int Editor::snapDoodads(const std::vector<int>& indices, int gw, int gh, int ox, int oy, bool checkTerrain, std::string* reason) {
@@ -2262,7 +2262,8 @@ int Editor::snapDoodads(const std::vector<int>& indices, int gw, int gh, int ox,
     return count;
 }
 
-bool Editor::moveDoodadsBy(const std::vector<int>& indices, const std::function<std::pair<int, int>(const Doodad&)>& delta, bool checkTerrain, std::string* reason) {
+bool Editor::moveDoodadsBy(const std::vector<int>& indices, const std::function<std::pair<int, int>(const Doodad&)>& delta, bool checkTerrain, std::string* reason,
+                           bool intoTerrain) {
     std::vector<int> idx;
     for (int i : indices)
         if (i >= 0 && i < int(doodads_.size())) idx.push_back(i);
@@ -2276,6 +2277,7 @@ bool Editor::moveDoodadsBy(const std::vector<int>& indices, const std::function<
     std::vector<bool> off;  // (the doors and traps that are disabled: they stay so)
     for (int i : idx) off.push_back(doodadDisabled(i));
     removeDoodads(idx);
+    const size_t stay = doodads_.size();
     std::string why;
     for (size_t k = 0; k < moving.size(); ++k) {
         const Doodad& d = moving[k];
@@ -2303,6 +2305,11 @@ bool Editor::moveDoodadsBy(const std::vector<int>& indices, const std::function<
     pushUndo(before);
     doodads_ = readDoodads(chk_);
     sprites_ = readSprites(chk_);
+    if (intoTerrain && doodads_.size() > stay) {
+        std::vector<int> moved(doodads_.size() - stay);
+        std::iota(moved.begin(), moved.end(), int(stay));
+        doodadsIntoTerrain(std::move(moved));
+    }
     commit(true);
     return true;
 }

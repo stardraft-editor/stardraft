@@ -40,7 +40,7 @@ inline InspectorMap inspectorMapOf(const Editor& ed) {
 
 class InspectorView final : public draw::View {
 public:
-    enum class Kind { None, Map, Units, Locations, Sprites, Doodads, Terrain };
+    enum class Kind { None, Map, Units, Locations, Sprites, Doodads, Terrain, Elements };
 
     // The picture of what is selected (the palette's), and the type's page in Data or Map data. The program sets them.
     std::function<void(draw::Canvas&, draw::Rect, Mode, int value, int owner)> paintPicture;
@@ -55,8 +55,12 @@ public:
         edit_.setVisible(false);
         edit_.setText(tr(L"Edit properties")), edit_.onClick = [this] {
             flush();
-            if (openProperties && hasProperties()) openProperties();
+            if (kind_ == Kind::Elements) elementsDo(ElementsDo::Open);
+            else if (openProperties && hasProperties()) openProperties();
         };
+        add(gElementsLook, {}), gElementsLook.setVisible(false);  // (Elements mode: core/views_elements_panel.inc)
+        add(triggers_, {}), triggers_.setVisible(false);
+        triggers_.setText(tr(L"Add triggers")), triggers_.onClick = [this] { flush(), elementsDo(ElementsDo::Triggers); };
         body_.owner = this;
         body_.add(form_, {});
         form_.setLabelWidth(92);
@@ -86,6 +90,7 @@ public:
         };
     }
     ~InspectorView() override {
+        remove(gElementsLook);
         form_.clear();
         scroll_.setContent(nullptr);
     }
@@ -104,6 +109,7 @@ public:
     Kind kind() const { return kind_; }
     // A value that is being typed goes into the map now (the mode changes, the map is saved, another tab shows).
     void flush() {
+        if (kind_ == Kind::Elements) return gElementsLook.flush();
         for (const Row& r : rows_)
             if (auto* f = dynamic_cast<stardraft::kit::TextField*>(r.field); f && f->hasFocus()) return commit(*f);
     }
@@ -142,10 +148,11 @@ private:
         std::vector<int> things;
         Rect box{};
         bool held = false, mod = false;
+        std::string elements;  // (Elements mode: elementsInspected())
         bool operator==(const Key& o) const { return sameThings(o) && revision == o.revision && past == o.past; }
         bool sameThings(const Key& o) const {
             return ed == o.ed && mode == o.mode && things == o.things && box.left == o.box.left && box.top == o.box.top && box.right == o.box.right &&
-                   box.bottom == o.box.bottom && held == o.held && mod == o.mod;
+                   box.bottom == o.box.bottom && held == o.held && mod == o.mod && elements == o.elements;
         }
     };
     // The content that scrolls: the header, the rows and, for the map, the painted lines.
@@ -181,6 +188,7 @@ private:
         case Mode::Terrain:
             if (app.hasTerrainSel) k.box = app.terrainSel, k.things = {int(terrainSelCount())};
             break;
+        case Mode::Elements: k.elements = elementsInspected(); break;
         default: break;
         }
         return k;
@@ -199,6 +207,7 @@ private:
         case Kind::Map:
         case Kind::Units:
         case Kind::Sprites: return true;
+        case Kind::Elements: return gElem.selected.size() == 1;
         case Kind::Locations: return location_ >= 0;
         default: return false;
         }
@@ -229,6 +238,7 @@ private:
         else if (app.mode == Mode::Sprites && !key_.things.empty()) showSprites(*ed);
         else if (app.mode == Mode::Doodads && !key_.things.empty()) showDoodads(*ed);
         else if (app.mode == Mode::Terrain && !key_.things.empty()) showTerrain(*ed);
+        else if (!key_.elements.empty()) kind_ = Kind::Elements, std::tie(headline_, subline_) = elementsInspectedHead();
         else {
             kind_ = Kind::Map;
             map_ = inspectorMapOf(*ed);
@@ -558,6 +568,16 @@ private:
         // Edit properties is under the content, and stays at the panel's bottom when the content scrolls.
         const int top = std::min(std::max(h, 1), room);
         edit_.setVisible(edit);
+        const bool element = kind_ == Kind::Elements;
+        gElementsLook.setVisible(element && edit), triggers_.setVisible(element && edit);
+        edit_.setText(tr(element ? L"Open element" : L"Edit properties"));
+        if (element && edit) {  // (its rows scroll between the head and the buttons)
+            const int y = std::max(headerH() + 1, height() - foot), right = std::max(pad + 2, width() - pad), mid = (pad + right) / 2;
+            scroll_.setFrame({0, 0, width(), headerH()});
+            gElementsLook.setFrame({pad, headerH(), right, y - scale(4)});
+            triggers_.setFrame({pad, y, mid - scale(3), y + scale(stardraft::kit::kButtonH)}), edit_.setFrame({mid + scale(3), y, right, y + scale(stardraft::kit::kButtonH)});
+            return scroll_.refresh();
+        }
         if (edit) scroll_.setFrame({0, 0, width(), top}), edit_.setFrame({pad, top, std::max(pad + 1, width() - pad), top + scale(stardraft::kit::kButtonH)});
         scroll_.refresh();
     }
@@ -574,6 +594,7 @@ private:
             paintPicture(c, box, m, picture_.first, picture_.second);
             left = box.right + pad;
         }
+        if (kind_ == Kind::Elements && hasProperties()) elementsPaintInspected(c, {pad, pad, pad + scale(kIcon), pad + scale(kIcon)}), left = pad + scale(kIcon) + pad;
         paintHead(c, left, w);
     }
     void paintHead(draw::Canvas& c, int left, int right) {
@@ -649,7 +670,7 @@ private:
     stardraft::kit::TextField hp_, shields_, energy_, resources_, hangar_, x_, y_, name_, edge_[4];
     stardraft::kit::CheckBox state_[5], elev_[6], disabled_;
     stardraft::kit::Label info_[2];
-    stardraft::kit::Button link_, jump_, type_, edit_;
+    stardraft::kit::Button link_, jump_, type_, edit_, triggers_;
 
     Key key_;
     Kind kind_ = Kind::None;

@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <climits>
+#include <cstdint>
 
 #include "stardraft/effect_picture.h"
 
@@ -19,7 +20,42 @@ std::string joined(const std::vector<uint32_t>& v) {
     for (const uint32_t x : v) s += (s.empty() ? "" : ", ") + std::to_string(x);
     return s.empty() ? "0" : s;
 }
+// Whether the black edge of `a` can cover `b`: `b` goes on past its right side or its lower side.
+bool edgeCovers(const EffectPictureUse& a, const EffectPictureUse& b) {
+    constexpr int kReach = 400;  // (more than the largest rectangle, twice)
+    const auto over = [](const EffectPictureUse& a, const std::array<int, 2>& p, const EffectPictureUse& b, const std::array<int, 2>& q) {
+        const int r = p[0] - a.picture->width / 2 + a.picture->width, u = p[1] - a.picture->height / 2 + a.picture->height;
+        const int l2 = q[0] - b.picture->width / 2, t2 = q[1] - b.picture->height / 2, r2 = l2 + b.picture->width, u2 = t2 + b.picture->height;
+        return a.pixels && r2 > r - a.picture->width && u2 > u - a.picture->height && (r2 > r || u2 > u) && l2 < r + kReach && t2 < u + kReach;
+    };
+    for (const auto& p : a.places)
+        for (const auto& q : b.places)  // (two that lie partly over each other: the one whose middle is more to the right and below wins)
+            if (over(a, p, b, q) && (!over(b, q, a, p) || p[0] + p[1] < q[0] + q[1])) return true;
+    return false;
+}
 }  // namespace
+
+std::vector<size_t> effectPictureOrder(const std::vector<EffectPictureUse>& pictures) {
+    std::vector<size_t> out, left;
+    for (size_t i = 0; i < pictures.size(); ++i) left.push_back(i);
+    while (!left.empty()) {
+        // The first one whose edge covers none of the others. Pictures shown at many places can go round in a circle: then one
+        // that others cover too, with the fewest under its edge.
+        size_t next = 0, least = SIZE_MAX;
+        for (size_t i = 0; i < left.size() && least; ++i) {
+            size_t covers = 0;
+            bool covered = false;
+            for (const size_t b : left) {
+                if (b == left[i]) continue;
+                covers += edgeCovers(pictures[left[i]], pictures[b]);
+                covered = covered || edgeCovers(pictures[b], pictures[left[i]]);
+            }
+            if (covers < least && (!covers || covered)) next = i, least = covers;
+        }
+        out.push_back(left[next]), left.erase(left.begin() + std::ptrdiff_t(next));
+    }
+    return out;
+}
 
 std::vector<int> effectPictureColorSlots(const std::vector<uint32_t>& colors, const std::vector<int>& players, std::vector<uint32_t>& used) {
     used.clear();
@@ -47,23 +83,16 @@ std::string effectPictureColorCode(const std::array<uint8_t, 32>& crgb) {
            "from eudplib import GetChkTokenized\n\nGetChkTokenized().setsection(\"CRGB\", bytes([" + s + "]))\n";
 }
 
-std::string effectPictureCode(const std::vector<EffectPictureUse>& pictures, bool colorModule, int player) {
+std::string effectPictureCode(const std::vector<EffectPictureUse>& pictures, bool colorModule, int player, const std::vector<EffectPictureDot>& pool) {
     const std::string P = std::to_string(player);
-    std::vector<uint32_t> dot, move, stepAt, first, count, steps, stepFrom, cycles;
+    std::vector<uint32_t> dot, move, stepAt, first(pictures.size()), count, steps, stepFrom, cycles;
     std::string names;
     for (size_t k = 0; k < pictures.size(); ++k) {
         const EffectPicture& p = *pictures[k].picture;
         const size_t n = p.dots.size();
-        first.push_back(uint32_t(dot.size())), count.push_back(uint32_t(n)), cycles.push_back(uint32_t(std::max(1, p.cycles)));
+        count.push_back(uint32_t(n)), cycles.push_back(uint32_t(std::max(1, p.cycles)));
         steps.push_back(uint32_t(p.frames.size() > 1 ? p.frames.size() - 1 : p.frames.size())), stepFrom.push_back(uint32_t(stepAt.size()));
         names += "// " + std::to_string(k) + ": " + pictures[k].name + " (" + std::to_string(n) + " dots, " + std::to_string(steps.back()) + (steps.back() == 1 ? " frame)\n" : " frames)\n");
-        for (size_t i = n; i-- > 0;) {  // (the front dot first: the game draws the sprite that was made first over the others)
-            const EffectPictureDot& d = p.dots[i];
-            const bool flat = d.look >= 100 && d.look != 103;  // (script 193 sets the color; the green is the one that draw function 13 has without it)
-            const int slot = d.color >= 0 && size_t(d.color) < pictures[k].slots.size() ? pictures[k].slots[size_t(d.color)] : -1;
-            const uint32_t owner = uint32_t(slot >= 0 ? slot : 0);
-            dot.push_back(d.image | uint32_t(d.frame) << 10 | uint32_t(d.look >= 100 ? 13 : d.look) << 18 | uint32_t(!flat ? 1 : d.look == 102 ? 0 : d.look - 99) << 23 | owner << 26 | uint32_t(flat) << 29 | uint32_t(d.mirrored) << 30);
-        }
         for (const auto& f : p.frames) {
             stepAt.push_back(uint32_t(move.size()));
             for (const auto& m : f) {
@@ -74,8 +103,20 @@ std::string effectPictureCode(const std::vector<EffectPictureUse>& pictures, boo
         }
         stepAt.push_back(uint32_t(move.size()));  // (the end of the picture's last step)
     }
+    for (const EffectPictureDot& d : pool) dot.push_back(d.image | uint32_t(d.frame) << 10 | uint32_t(d.look) << 18 | 1u << 23);  // (the drawings' pixels are the first: over the pictures)
+    for (const size_t k : effectPictureOrder(pictures)) {
+        const EffectPicture& p = *pictures[k].picture;
+        first[k] = uint32_t(dot.size());
+        for (size_t i = p.dots.size(); i-- > 0;) {  // (the front dot first: the game draws the sprite that was made first over the others)
+            const EffectPictureDot& d = p.dots[i];
+            const bool flat = d.look >= 100 && d.look != 103;  // (script 193 sets the color; the green is the one that draw function 13 has without it)
+            const int slot = d.color >= 0 && size_t(d.color) < pictures[k].slots.size() ? pictures[k].slots[size_t(d.color)] : -1;
+            const uint32_t owner = uint32_t(slot >= 0 ? slot : 0);
+            dot.push_back(d.image | uint32_t(d.frame) << 10 | uint32_t(d.look >= 100 ? 13 : d.look) << 18 | uint32_t(!flat ? 1 : d.look == 102 ? 0 : d.look - 99) << 23 | owner << 26 | uint32_t(flat) << 29 | uint32_t(d.mirrored) << 30);
+        }
+    }
     const std::string N = std::to_string(std::max<size_t>(1, dot.size())), K = std::to_string(std::max<size_t>(1, pictures.size()));
-    std::string c = "// Generated by StarDraft from the project's effect pictures (Assets > Pictures). Do not edit: it is rewritten on every build.\n"
+    std::string c = "// Generated by StarDraft from the project's effect pictures (the Elements tab). Do not edit: it is rewritten on every build.\n"
                     "// Each dot is a sprite with no unit, made at map start.\n" + names;
     if (colorModule) c += "import .sd_piccolors as sd_piccolors;\n";
     c += "// image | frame << 10 | draw function << 18 | frames before its sprite is taken << 23 | player << 26 | flat color << 29 | mirrored << 30\n"
@@ -297,12 +338,15 @@ function sd_pcGo(p, step) {
         else if (sd_pcShown[d] == 1) { sd_pcAway(d, rest); }
     }
 }
-function sd_pictureShow(p, loc, mode) {
-    const l = EPD(0x58DC60) + 5 * (loc - 1);
-    sd_pcX[p] = (dwread_epd(l) + dwread_epd(l + 2)) / 2;
-    sd_pcY[p] = (dwread_epd(l + 1) + dwread_epd(l + 3)) / 2;
+function sd_pictureShowAt(p, x, y, mode) {  // (a point of the map: a picture that was put on the map)
+    sd_pcX[p] = x;
+    sd_pcY[p] = y;
     sd_pcWant[p] = mode;
     sd_pcNew[p] = 1;
+}
+function sd_pictureShow(p, loc, mode) {
+    const l = EPD(0x58DC60) + 5 * (loc - 1);
+    sd_pictureShowAt(p, (dwread_epd(l) + dwread_epd(l + 2)) / 2, (dwread_epd(l + 1) + dwread_epd(l + 3)) / 2, mode);
 }
 function sd_pictureHide(p) { sd_pcWant[p] = 0; sd_pcNew[p] = 0; }
 function sd_pictureCycle() {
@@ -310,7 +354,7 @@ function sd_pictureCycle() {
     var busy = 0;
     if (sd_pcReady < )" + N + R"() busy = 1;
     for (var p = 0; p < )" + K + R"(; p++) { if (sd_pcOn[p] == 1 || sd_pcNew[p] == 1) busy = 1; }
-    if (busy == 0) return;
+)" + std::string(pool.empty() ? "" : "    if (sd_pcLives(sd_pcCarrier, sd_pcCarrierAge) == 0) busy = 1;  // (the drawings use it too: drawing.h)\n") + R"(    if (busy == 0) return;
     sd_pcBorrow();
     if (sd_pcReady < )" + N + R"() { sd_pcMakeAll(now); }
     if (sd_pcLives(sd_pcCarrier, sd_pcCarrierAge) == 0) {

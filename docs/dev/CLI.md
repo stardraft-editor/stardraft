@@ -232,7 +232,7 @@ triggers and variables. A trigger has its `conditions` and `actions`, each a blo
 gives one node. The block ids are in the block library (`src/data/trigger_blocks.inc`).
 
 `project-triggers-apply <p> <ops>`: `add_folder` and `add_trigger` (`parent`: a category name or number, or a node path;
-`name`), `add_variable` (`kind`: number, flag, per player, array, unit, constant, text, unit group, timer, text menu, command card, effect; `holds`: what a
+`name`), `add_variable` (`kind`: number, flag, per player, array, unit, constant, text, unit group, timer, text menu, command card, effect, drawing (its parts in `actions`); `holds`: what a
 number, a constant, an array or a per player variable holds: Number, UnitType, Location, Player, Switch or Dat:weapons and the
 other .dat files; `initial`: the default value, as a block writes it; `per`: player for a unit variable with one unit for each player; `lines`: a text menu's lines, each a text or
 `{"text", "conditions", "actions"}`; `units`: the numbers of the unit types that show a command card (0 to 209); `buttons`: its buttons, each `{"place": 1 to 9, "icon", "text", "key", "off": gray or hide,

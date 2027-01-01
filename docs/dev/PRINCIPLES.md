@@ -264,7 +264,8 @@ UI text is plain American English that a mapper reads at a glance. It is not a m
 this folder, the help pages and code comments follow ASD-STE100 (Simplified Technical English); UI text takes only the
 parts of it that are in the criteria below.
 
-`tools/ui_text_lint.py` checks most of these rules (docs/dev/DEVELOPING.md, "UI text").
+`tools/ui_text_lint.py` checks most of these rules (docs/dev/DEVELOPING.md, "UI text"). It stops at a new name that is
+over its word budget or has an article or a clause, at a semicolon or two colons, and at a text with no translation.
 
 **Criteria.** Each UI text passes all of these. Each one can be checked with a count or a yes-or-no question.
 

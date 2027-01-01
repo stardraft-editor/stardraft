@@ -17,12 +17,12 @@ translates events and shows windows.
 
 ### Modes and tools
 
-- VIEW-1: There are seven modes, in this order in the mode bar: Terrain, Units, Doodads, Sprites, Locations, Notes (OBJ-127), Map layers.
+- VIEW-1: There are eight modes, in this order in the mode bar: Terrain, Units, Doodads, Sprites, Locations, Notes (OBJ-127), Elements (TRG-348, only in an EUD project), Map layers.
   Map layers shows only for some maps (OBJ-109).
   A click picks the mode on the release, while the mouse is still on the segment. The segment shows an icon and a
   name, or the icon alone when the names do not fit.
 - VIEW-2: Ctrl+T, Ctrl+U, Ctrl+G, Ctrl+R and Ctrl+L pick Terrain, Units, Doodads, Sprites and Locations mode, and Shift+D
-  picks Notes mode. They work in the Map workspace only.
+  picks Notes mode, Shift+E Elements mode. They work in the Map workspace only.
 - VIEW-3: Each mode has its own tools. Terrain: Brush, Spray, Fill (Replace is a tool in the code with no strip button;
   Fill with Shift does the same), Select, Line, Contour, Polygon, Jumble, Erase,
   Rectangle, Filled rectangle, Ellipse, Filled ellipse, Diamond, Filled diamond, Bridge, Ramp, Magic wand, Edges, Move, Lasso,
@@ -102,7 +102,7 @@ translates events and shows windows.
   overlays, their tint in the palettes and the unit collision boxes. 0 % is solid and 100 % is invisible. At 60 % each
   overlay has its own opacity (most are 56 to 62 % see-through; Walkable ground, Sight-blocking ground and the collision boxes are more
   solid). Between these points the opacity changes evenly. A value of 0.9.7 (0 to 90 % more see-through than the own
-  opacity) gives the same look on this scale, to the nearest step. Each overlay color can also be Clear (no color): the
+  opacity) gives the same look on this scale, to the nearest step. Each overlay color can also be No color: the
   places with that color have no tint on the map and in the palettes, the others keep theirs, and Display has no dot for it. Beside each color is
   its own transparency: it follows Transparency until the user sets a different value, and again when it is set to the same value.
   The Display card has the slider Transparency too, and a settings button in its header that opens Program options > Overlays.

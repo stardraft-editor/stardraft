@@ -14,6 +14,7 @@
 
 #include "stardraft/player_colors.h"
 #include "stardraft/dat_edit.h"
+#include "stardraft/drawing.h"
 #include "stardraft/editor.h"
 #include "stardraft/eptrace.h"
 #include "stardraft/eud_project.h"
@@ -1133,10 +1134,212 @@ static void effectTests(const fs::path& dir) {
         const std::string code = s.generate(map, is);
         const size_t loop = code.find("sd_pictures.sd_pcOwns(cu1.ptr) == 0"), show = code.find("sd_pictures.sd_pictureShow(");
         check(loop != std::string::npos && show != std::string::npos && loop < show, "For each unit passes over the pictures' units before Show picture");
-        check(has8() && hasIssue(is, "The effects and pictures take 1300 of the game's 2500 sprites", TriggerIssue::Level::Warning), "pictures alone: the warnings for 8 players and for the sprites");
+        check(has8() && hasIssue(is, "The elements take 1300 of the game's 2500 sprites", TriggerIssue::Level::Warning), "pictures alone: the warnings for 8 players and for the sprites");
         check(!hasIssue(is, "EUD Turbo"), "a picture with EUD Turbo");
         is.clear(), s.generate(map, is, slow);
-        check(hasIssue(is, "Show picture needs EUD Turbo"), "a picture without EUD Turbo is an error");
+        check(hasIssue(is, "Show a picture needs EUD Turbo"), "a picture without EUD Turbo is an error");
+    }
+    {  // TRG-330 to TRG-335: drawings
+        auto art = std::make_shared<DrawArt>();
+        art->icons = {DrawShape{3, 1, {1, 2, 3}}};
+        art->fonts[10] = {2, 5, {{'A', {2, {2, 2, {3, 3, 3, 0}}}}, {'1', {1, {1, 2, {3, 3}}}}, {'8', {2, {2, 2, {3, 3, 3, 3}}}}}};
+        TriggerMapInfo map;
+        map.drawArt = [art] { return std::shared_ptr<const DrawArt>(art); };
+        const auto icon = [&](const char* pixels) { return block("act.drawicon", {"0", "8", "40", pixels, "green", "off"}); };
+        const auto text = [&](const char* words, const char* outline, const char* color = "white") { static int made = 0; return block("act.drawtext", {("T" + std::to_string(++made)).c_str(), words, "8", "40", "10", color, outline}); };
+        const auto box = [&](const char* fill, const char* w, const char* h) { return block("act.drawbox", {fill, "0", "0", w, h, "green", "off"}); };
+        const auto show = [&](const char* name, const char* to) { return block("act.drawshow", {name, "8", "40", to}); };
+        const auto with = [&](std::vector<std::pair<const char*, std::vector<TriggerCall>>> drawings, std::vector<TriggerCall> actions) {
+            TriggerSet t = project(std::move(actions));
+            for (auto& [name, parts] : drawings) {
+                TriggerNode n = TriggerSet::newVariable(name, TriggerVariable::Kind::Drawing);
+                n.actions = std::move(parts);
+                t.roots[0].children.push_back(std::move(n));
+            }
+            return t;
+        };
+        check(TriggerSet::newVariable("d", TriggerVariable::Kind::Drawing).actions.size() == 1, "a new drawing has a text");
+        const TriggerSet s = with({{"One", {icon("bright")}}, {"Two", {icon("all"), text("AA", "thin")}}, {"Both", {text("{1 + 1}", "off")}}},
+                                  {show("One", "P1"), show("Two", "P2"), block("act.drawshowat", {"Both", "64", "all"}), block("act.drawhide", {"Two", "P2"})});
+        const DrawPlan plan = drawPlan(s.roots, art.get(), 1200, s.variables());
+        check(plan.drawings.size() == 3 && plan.parts() == 4 && plan.drawings[1].first == 1 && plan.drawings[2].shown && plan.icons.size() == 2, "the drawings and their parts");
+        // Player 2 has the most: the icon (gray, green, white), two letters A with an outline, and 4 digits.
+        const int outline = DrawPicture{drawTextShape("AA", art->fonts[10]), {DrawLook::White, DrawLook::White, DrawLook::White}, 1}.count()[size_t(DrawLook::Shadow)];
+        check(plan.need == std::array<int, kDrawLooks>({1 + 1 + 6 + 16, 1, 2, 0, outline}), "the pixels of all drawings");
+        check(plan.pool == plan.need && plan.drawings[0].pixels > 0 && plan.drawings[0].name == "One", "the map makes what its elements need, no more");
+        const DrawPlan small = drawPlan(s.roots, art.get(), 28, s.variables());
+        check(small.pixels() == 28 && small.pool[4] == 1 && small.pool[0] == plan.need[0], "too few pixels: the outline goes first");
+        check(drawPlan(s.roots, art.get(), 10, s.variables()).pixels() <= 10, "never more pixels than the project has");
+        check(drawPool(plan).size() == size_t(plan.pixels()) && drawPool(plan)[0].look == 17, "the pool");
+        is.clear();
+        const std::string code = s.generate(map, is);
+        check(is.empty(), "drawings have no problems" + (is.empty() ? std::string() : ": " + is[0].message));
+        check(has(code, "sd_draw.sd_drawShow(0, 0, 2, 8, 40);") || has(code, "sd_draw.sd_drawShow(getcurpl(), 0, 2, 8, 40);"), "show a drawing on the screen");
+        check(has(code, "sd_draw.sd_drawShow(255, 2, 1, 64, 0);") && has(code, "sd_draw.sd_drawHide(getcurpl(), 1);"), "show a drawing on the map, and hide one");
+        check(has(code, "function drawing_Two() {") && has(code, "sd_draw.sd_drawBitmap(1, 1, 8, 40, 0);") && has(code, "sd_draw.sd_drawText(3, sd_drawNew, 0, 0, 8, 40, 0);") &&
+                  has(code, "drawing_Both();\n    }\n    setcurpl(sd_drawCp);\n    sd_draw.sd_drawCycle();\n}"), "each drawing draws its parts in each frame");
+        const std::string made = drawCode(plan, *art, false), loud = drawCode(plan, *art, true);
+        check(!has(made, "sd_dwSay") && has(loud, "sprites needed") && !has(loud, "eprint") && !has(made, "@"), "the drawing errors only with the option");
+        TriggerBuildOptions few;
+        few.drawPixels = 10;
+        is.clear(), s.generate(map, is, few);
+        check(hasIssue(is, "sprites, and they can have 10", TriggerIssue::Level::Warning), "more pixels than the project has: a warning");
+        few.turbo = false;
+        is.clear(), s.generate(map, is, few);
+        check(hasIssue(is, "One needs EUD Turbo"), "a drawing without EUD Turbo");
+        is.clear(), with({{"Empty", {}}, {"Icon", {block("act.drawicon", {"", "0", "0", "bright", "white", "off"})}}, {"Wrong", {make("act.donothing")}}},
+                         {show("X", "all"), show("", "all"), show("Icon", "all"), icon("all")}).generate(map, is);
+        check(hasIssue(is, "There is no element named X") && hasIssue(is, "Select an element") && hasIssue(is, "Select an icon"), "a drawing with values missing");
+        check(hasIssue(is, "No trigger shows Empty", TriggerIssue::Level::Warning) && hasIssue(is, "Empty has no parts", TriggerIssue::Level::Warning), "a drawing that does nothing");
+        check(hasIssue(is, "can only be in an element") && hasIssue(is, "This element can only have labels"), "parts are only in drawings");
+        is.clear(), with({{"T", {text("\xC3\x84", "off")}}}, {show("T", "all")}).generate(map, is);
+        check(hasIssue(is, "English letters", TriggerIssue::Level::Warning), "letters that do not show");
+        is.clear(), with({{"T", {block("act.drawbox", {"frame", "0", "0", "wide", "500", "green", "off"})}}}, {show("T", "current")}).generate(map, is);
+        check(hasIssue(is, "A box is 1 to 200 pixels wide"), "the size of a box is a number");
+        is.clear();
+        TriggerSet always = with({{"T", {text("A", "off")}}}, {});
+        TriggerNode cycle = TriggerSet::newTrigger("Cycle");
+        cycle.actions = {show("T", "current")};
+        always.roots[2].children.push_back(cycle), always.generate(map, is);
+        check(hasIssue(is, "has a value only in For each player", TriggerIssue::Level::Warning), "the current player outside For each player");
+        check(drawPool(drawPlan(with({{"T", {text("B", "off")}}}, {}).roots, art.get(), 1200, {})).size() == 1, "drawings with nothing to show still have a pixel");
+        check(!has(project({make("act.donothing")}).generate(map, is), "sd_draw"), "a set with no drawings has no code for them");
+        {  // TRG-337: buttons, and what triggers do with them
+            const auto button = [&](const char* name, const char* frame, const char* key, const char* w = "20") {
+                return block("act.drawbutton", {name, "A8", "0", "0", w, "10", "10", "green", frame, "green", "off", key});
+            };
+            TriggerSet menu = with({{"Shop", {button("Buy", "brackets", "a"), button("Sell", "none", "none")}}}, {show("Shop", "all")});
+            const auto trigger = [&](TriggerSet& t, std::vector<TriggerCall> when, std::vector<TriggerCall> acts) {
+                TriggerNode n = TriggerSet::newTrigger("Click");
+                n.conditions = std::move(when), n.actions = std::move(acts);
+                t.roots[2].children.push_back(n);
+            };
+            trigger(menu, {block("cond.drawclick", {"P1", "Shop/Buy"})}, {block("act.drawturn", {"off", "Shop/Sell", "all"}), block("act.drawsettext", {"Shop/Buy", "B9", "all"})});
+            trigger(menu, {block("cond.drawclick", {"P2", "Shop/Sell"})}, {block("act.drawhide", {"Shop", "P2"})});
+            is.clear();
+            const std::string made = menu.generate(map, is);
+            check(is.empty(), "buttons have no problems" + (is.empty() ? std::string() : ": " + is[0].message));
+            check(has(made, "sd_draw.sd_drawClicked(0, 1) == 1") && has(made, "sd_draw.sd_drawClicked(1, 2) == 1") && has(made, "msqc_draw_send = 1;") && has(made, "function afterTriggerExec() {\n    for (var sd_clickP = 0;"), "a click is a condition, known before the triggers of the cycle");
+            check(has(made, "sd_draw.sd_drawTurn(255, 1, 1);") && has(made, "sd_draw.sd_drawSay(getcurpl(), 0, sd_drawNew);") && has(made, "sd_draw.sd_drawSaid(0, Db("), "a trigger turns a button off, and sets its text");
+            const auto lines = msqcSection({}, made);
+            check(std::any_of(lines.begin(), lines.end(), [](const std::string& l) { return l == "msqc_draw_send.Exactly(1); val, msqc_draw_local : msqc_draw_recv"; }), "the click goes to every player");
+            // An own block that gives a label its text: the map has the letters of each use, also through another own block.
+            TriggerSet says = with({{"Sign", {block("act.drawtext", {"Name", "A", "0", "0", "10", "white", "off"})}}}, {show("Sign", "all")});
+            TriggerNode say = TriggerSet::newTrigger("Say"), twice = TriggerSet::newTrigger("Twice");
+            say.own = twice.own = TriggerNode::Own::Action;
+            say.params = {TriggerSet::newParam("msg", "Text")}, twice.params = {TriggerSet::newParam("words", "Text")};
+            say.actions = {block("act.drawsettext", {"Sign/Name", "{msg}", "all"})};
+            const auto useOf = [](const char* id, const char* text) { TriggerCall c; c.def = id, c.args = {text}; return c; };
+            twice.actions = {useOf("own:Say", "{words}"), useOf("own:Twice", "{words}8")};  // (one that uses itself ends too)
+            says.roots[0].children.push_back(say), says.roots[0].children.push_back(twice);
+            says.publishBlocks();
+            const size_t bare = drawPlan(says.roots, art.get(), 1200, says.variables()).fonts[10].size();
+            trigger(says, {}, {useOf("own:Say", "B"), useOf("own:Twice", "8")});
+            DrawPlan said = drawPlan(says.roots, art.get(), 1200, says.variables());
+            check(bare == 1 && said.fonts[10] == std::set<char>{'A', 'B', '8'}, "the letters of a text that an own block gives a label");
+            menu.publishBlocks();
+            const TriggerCall first = menu.roots[0].children.back().actions[0];
+            const DrawUse u = drawUse(first, *TriggerDef::find("act.drawbutton"), art.get(), {});
+            check(u.picture.shape.at(0, 5) == 3 && u.picture.shape.at(10, 0) == 0 && u.over.shape.level == u.picture.shape.level && u.over.looks[2] == DrawLook::White, "brackets, in another color under the mouse");
+            const auto levels = [](const DrawShape& d, uint8_t l) { return int(std::count(d.level.begin(), d.level.end(), l)); };
+            check(levels(u.picture.shape, 2) == 3 && levels(u.picture.shape, 1) == 4, "the letter of the hotkey has its own color");
+            const DrawShape round = drawUse(block("act.drawbutton", {"B", "", "0", "0", "30", "20", "10", "green", "frame", "green", "off", "none"}), *TriggerDef::find("act.drawbutton"), art.get(), {}).picture.shape;
+            check(levels(round, 3) == 2 * (30 + 18) - 4 * 3 && round.at(0, 0) == 0 && round.at(0, 4) == 3 && round.at(1, 2) == 3 && round.at(27, 18) == 3 && round.at(4, 19) == 3, "a whole frame has round corners");
+            {  // a button with an icon (TRG-337)
+                auto pics = std::make_shared<DrawArt>(*art);
+                pics->icons = {DrawShape{4, 3, {0, 1, 2, 0, 2, 3, 3, 2, 0, 2, 1, 0}}};
+                const auto with_ = [&](const char* text, const char* w, const char* h, const char* color, const char* at) { return block("act.drawbutton", {"B", text, "0", "0", w, h, "10", color, "none", "green", "off", "none", at, "0"}); };
+                const auto use = [&](const TriggerCall& c) { return drawUse(c, *TriggerDef::find("act.drawbutton"), pics.get(), {}); };
+                const DrawUse left = use(with_("", "20", "9", "green", "left")), none = use(with_("", "20", "9", "green", "none")), white = use(with_("", "20", "9", "white", "top"));
+                check(left.badge == 0 && levels(left.picture.shape, 1) == 4 && levels(left.picture.shape, 2) == 2 && left.picture.shape.at(8, 4) == 1 && left.picture.shape.at(9, 4) == 2, "an icon with no text is in the middle of its button");
+                check(none.badge < 0 && levels(none.picture.shape, 1) == 0 && levels(white.picture.shape, 1) == 6 && levels(white.picture.shape, 2) == 0, "no icon, and one in white");
+                const DrawUse text = use(with_("A", "30", "20", "green", "left")), over = use(with_("A", "30", "20", "green", "top"));
+                check(text.picture.shape.at(3, 9) == 1 && text.picture.shape.at(4, 9) == 2 && levels(text.picture.shape, 1) > 4 && over.picture.shape.at(13, 9 - (art->fonts.at(10).line + 1) / 2) != 255, "an icon at the left of the text");
+                TriggerSet icons = with({{"Shop", {with_("", "20", "9", "green", "left"), with_("A", "30", "20", "green", "top")}}}, {show("Shop", "all")});
+                icons.roots[0].children.back().actions[1].args[0] = "C";
+                const DrawPlan plan = drawPlan(icons.roots, pics.get(), 1200, {});
+                check(plan.icons.size() == 1 && plan.badgeOf(left) == 1 && plan.badgeOf(none) == 0 && icons.formatVersion() == 15 && menu.formatVersion() < 15, "the map has the icon one time");
+                check(has(icons.text(), "\"iconat\": \"left\""), "an icon is saved");
+            }
+            const DrawPlan p = drawPlan(menu.roots, art.get(), 1200, {});
+            check(p.buttons && p.turned.count("Shop/Sell") && p.says.count("Shop/Buy") && p.need[3] == 7 && p.need[0] >= 3 + levels(u.over.shape, 3), "pixels for a button that is off, for the one under the mouse, and for a text that a trigger sets");
+            check(menu.renamePart("Shop", "Buy", "Pay") == 2 && menu.roots[2].children[menu.roots[2].children.size() - 2].conditions[0].args[1] == "Shop/Pay", "a new name of a button goes to the triggers");
+            menu.renameVariable("Shop", "Store");
+            check(menu.roots[2].children.back().conditions[0].args[1] == "Store/Sell", "a new name of a drawing too");
+            is.clear(), menu.generate(map, is);
+            check(hasIssue(is, "No trigger uses the button Buy", TriggerIssue::Level::Warning), "a button that no trigger uses");
+            TriggerSet bad = with({{"B", {button("A", "frame", "none", "300"), button("A", "frame", "none", "4"), button("", "none", "none")}}}, {show("B", "all")});
+            trigger(bad, {block("cond.drawclick", {"P1", "B/Gone"})}, {block("act.drawturn", {"off", "", "all"}), block("act.drawsettext", {"B/A", std::string(100, 'x').c_str(), "all"})});
+            is.clear(), bad.generate(map, is);
+            check(hasIssue(is, "There is no button B: Gone") && hasIssue(is, "Select a button") && hasIssue(is, "two parts named A") && hasIssue(is, "Type a name") && hasIssue(is, "at most 95 letters"), "names that are wrong");
+            check(hasIssue(is, "A button is 1 to 200 pixels wide") && hasIssue(is, "wider than the button", TriggerIssue::Level::Warning), "the problems of a button");
+        }
+        {  // TRG-338: slots
+            TriggerSet t = with({{"Main", {text("AA", "off", "green")}}, {"One", {text("AAA", "off", "green")}}, {"Score", {text("A", "off", "green")}}}, {show("Main", "all"), show("One", "P1")});
+            check(drawPlan(t.roots, art.get(), 1200, {}).need[2] == 6 * 3, "each drawing has its own slot");
+            auto& c = t.roots[0].children;
+            c[c.size() - 3].variable.slot = c[c.size() - 2].variable.slot = "Menu";
+            const DrawPlan p = drawPlan(t.roots, art.get(), 1200, {});
+            check(p.need[2] == 4 * 3 && p.slots == 2 && p.drawings[0].slot == p.drawings[1].slot && p.slotNeed[1][2] == 3, "drawings of one slot share their pixels: the largest counts");
+            std::string err;
+            check(t.save(dir / "slots.json", err), "a set with slots saves");
+            TriggerSet back;
+            check(back.load(dir / "slots.json", err) && back.roots[0].children[back.roots[0].children.size() - 2].variable.slot == "Menu", "and loads");
+        }
+        {  // TRG-346, TRG-347: elements with a place on the map
+            TriggerSet t = with({{"Sign", {text("AA", "off")}}, {"Shop", {text("A", "off")}}}, {block("act.drawshowhere", {"Shop", "P1"})});
+            auto& c = t.roots[0].children;
+            check(t.formatVersion() == 14, "a block that shows an element at its place is format 14");
+            c[c.size() - 2].variable.place = {true, 320, 200}, c[c.size() - 1].variable.place = {true, 64, 96, false};
+            TriggerNode fx = TriggerSet::newVariable("boom", TriggerVariable::Kind::Effect);
+            fx.variable.layers = {EffectLayer{}}, fx.variable.place = {true, 500, 600};
+            c.push_back(fx);
+            t.picturePlaces = {{"Logo", {true, 700, 800, true, 2}}, {"Gone", {true, 1, 2}}};
+            map.pictures = {"Other", "Logo"};
+            is.clear();
+            const std::string made = t.generate(map, is);
+            check(!hasIssue(is, "") && !hasIssue(is, "No trigger shows", TriggerIssue::Level::Warning), "elements on the map have no problems" + (is.empty() ? std::string() : ": " + is[0].message));
+            const size_t start = made.find("function onPluginStart()"), sign = made.find("sd_draw.sd_drawShow(255, 0, 3, 320, 200);"), shop = made.find(", 1, 3, 64, 96);");
+            check(start != std::string::npos && sign != std::string::npos && start < sign && shop != std::string::npos, "an element shows at its place from map start, before the map's own triggers");
+            check(made.find(", 1, 3, 64, 96);", shop + 1) == std::string::npos, "one that does not show at map start waits for its block");
+            check(has(made, "sd_fxShowAt(v_boom, 500, 600);") && has(made, "function sd_fxShowAt(e, x, y)") && has(made, "sd_pictures.sd_pictureShowAt(1, 700, 800, 2);") && !has(made, "sd_pictureShowAt(0"), "effects and pictures too, and a picture that is gone does nothing");
+            std::string err;
+            TriggerSet back;
+            check(t.save(dir / "places.json", err) && back.load(dir / "places.json", err) && back.text() == t.text() && back.picturePlaces == t.picturePlaces, "the places are in the file");
+            const auto& b = back.roots[0].children;
+            check(b[b.size() - 3].variable.place == ElementPlace{true, 320, 200} && b[b.size() - 2].variable.place == ElementPlace{true, 64, 96, false} && b.back().variable.place == ElementPlace{true, 500, 600}, "each element keeps its place");
+            // Fixed to the player's screen (TRG-356): at map start and with the block.
+            c[c.size() - 3].variable.place.screen = c[c.size() - 2].variable.place.screen = true;
+            is.clear();
+            const std::string fixed = t.generate(map, is);
+            check(has(fixed, "sd_draw.sd_drawShow(255, 0, 2, 320, 200);") && has(fixed, ", 1, 2, 64, 96);") && !has(fixed, ", 1, 3, 64, 96);") && !hasIssue(is, ""), "elements at a place of the player's screen");
+            check(t.formatVersion() == 16 && t.save(dir / "places.json", err) && back.load(dir / "places.json", err) && back.text() == t.text() && back.roots[0].children[c.size() - 2].variable.place.screen, "the place on the screen is in the file");
+            c[c.size() - 2].variable.place = {};
+            is.clear(), t.generate(map, is);
+            check(hasIssue(is, "Shop has no place on the map"), "show at its place without a place");
+            map.pictures.clear();
+        }
+        // Two players with other colors: the pool has both. A drawing that no block shows needs none.
+        const TriggerSet colors = with({{"W", {text("AA", "off")}}, {"G", {text("AA", "off", "green")}}, {"Never", {text("AAAA", "off")}}}, {show("W", "P1"), show("G", "P2")});
+        const DrawPlan two = drawPlan(colors.roots, art.get(), 1200, {});
+        check(two.need[0] == 6 + 12 && two.need[2] == 6 && two.needed() == 24, "the pixels of each color, also of a drawing that no block shows");
+        // Boxes: a frame has its border only.
+        const DrawPlan boxes = drawPlan(with({{"B", {box("frame", "72", "22"), box("filled", "5", "4")}}}, {show("B", "all")}).roots, art.get(), 1200, {});
+        check(boxes.need[2] == 2 * 72 + 2 * 20 + 20 && boxes.drawings[0].width == 74 && boxes.drawings[0].height == 24, "a frame and a filled box");
+        int w = 0, h = 0, pixels = 0;
+        const auto px = drawingRgba(s.roots[0].children[s.roots[0].children.size() - 2], art.get(), {}, w, h, pixels);
+        check(px.size() == size_t(w) * size_t(h) * 4 && pixels == 3 + 6 + outline && w > 8 && h > 40, "the preview of a drawing");
+        // A value block in place of the player: any player can have it.
+        TriggerCall some = show("W", "P1");
+        some.argBlocks.resize(some.args.size());
+        some.argBlocks[3] = {make("val.random")};
+        check(drawPlan(with({{"W", {text("AA", "off")}}}, {some}).roots, art.get(), 1200, {}).needed() == 6, "a value block for the players");
+        check(drawLetters("\x03" "A1\xE4", &art->fonts[10]) == "A1", "the letters that the game gets");
+        // The file keeps the parts.
+        std::string err;
+        TriggerSet back;
+        const fs::path kept = dir / "drawing.json";
+        check(s.save(kept, err) && back.load(kept, err) && back.text() == s.text() && back.variables().at("Two")->actions.size() == 2, "a drawing in the file " + err);
     }
     {  // TRG-260: the problems
         const auto problems = [&](const TriggerSet& s, const TriggerMapInfo& map, bool turbo = true) {
@@ -1161,9 +1364,9 @@ static void effectTests(const fs::path& dir) {
         EffectLayer big = b;
         big.first = 0, big.last = 999;
         s.roots[0].children[0].variable.layers = {big, big};
-        check(has(problems(s, map), "warning: The effects and pictures take 2000 of the game's 2500 sprites"), "effects that take over half of the sprites are a warning");
+        check(has(problems(s, map), "warning: The elements take 2000 of the game's 2500 sprites"), "effects that take over half of the sprites are a warning");
         s.roots[0].children[0].variable.layers = {big, big, big};
-        check(has(problems(s, map), "error: The effects and pictures take 3000"), "effects that take more sprites than the game has are an error");
+        check(has(problems(s, map), "error: The elements take 3000"), "effects that take more sprites than the game has are an error");
         s.roots[0].children[0].variable.layers = {b};
         map.known = true;
         for (bool& p : map.playerActive) p = true;
@@ -1581,7 +1784,7 @@ int main(int argc, char** argv) {
         setX.argBlocks[1] = {dx};
         TriggerCall computers = block("act.foreachplayerof", {"5", "1", "0"});
         computers.lists[0] = {block("act.donothing", {})};
-        t.actions = {local, ifChat, newUnits, group, humans, computers, trains, block("act.dilateloc", {"1", "16", "16"}), block("act.polarloc", {"1", "16", "64"}),
+        t.actions = {local, ifChat, newUnits, group, humans, computers, trains, block("act.dilateloc", {"1", "16", "16"}), block("act.polarloc", {"1", "16", "64"}), block("act.setloc", {"1", "1024", "512", "keep"}), block("act.setloc", {"1", "1024", "513", "point"}),
                      block("act.srand", {"42"}), setX,
                      block("act.victory", {"P2"}), block("act.defeat", {"AllPlayers"}), make("act.ifthen")};
         t.actions.back().lists[1] = {block("act.srand", {"7"})};  // If (no Else): if (...) { ... }
@@ -1867,7 +2070,7 @@ int main(int argc, char** argv) {
     killsV.argBlocks[3] = {valueOf("val.kills", {"37", "P2"})};
     more.actions.push_back(killsV);
     TriggerCall centerX = make("act.setloc");
-    centerX.args = {"1", "", ""};
+    centerX.args = {"1", "", "", "point"};
     centerX.argBlocks[1] = {valueOf("val.locx", {"64"})};
     centerX.argBlocks[2] = {valueOf("val.locy", {"64"})};
     more.actions.push_back(centerX);
@@ -2793,6 +2996,31 @@ int main(int argc, char** argv) {
           "scroll lock, the game speed and the camera on a unit");
     check(code.find("sd_polarLoc(1, 16, 64);") != std::string::npos && code.find("import .sdlib.f_sd_polarLoc;") != std::string::npos,
           "shift a location in a direction (lengthdir_256)");
+    check(code.find("sd_locTo(1, 1024, 512);") != std::string::npos && code.find("import .sdlib.f_sd_locTo;") != std::string::npos &&
+              code.find("setloc(1, 1024, 513);") != std::string::npos && TriggerSet::helperLibrary().find("addloc(loc, x - mx, y - my);") != std::string::npos,
+          "move a location to a point: it keeps its size (all its sides move by the same distance), or becomes a point");
+    {  // TRG-345: a new one keeps the size; one saved before it had a size makes the location a point, as it did
+        check(TriggerCall::make(*TriggerDef::find("act.setloc")).args.back() == "keep", "a new Move a location to a point keeps the size");
+        TriggerSet was;
+        TriggerNode move = TriggerSet::newTrigger("move");
+        move.actions = {block("act.setloc", {"1", "10", "20", "keep"}), block("act.setloc", {"2", "30", "40", "point"})};
+        was.roots[1].children.push_back(move);
+        const std::string now = was.text();
+        std::string old = now;
+        for (const char* size : {", \"size\": \"keep\"", ", \"size\": \"point\""})
+            if (const size_t at = old.find(size); at != std::string::npos) old.erase(at, std::string(size).size());
+        check(old.find("\"size\"") == std::string::npos && old != now, "the saved actions have a size");
+        auto sizes = [&](const std::string& json) {
+            TriggerSet s;
+            std::string why;
+            std::ofstream(dir / "setloc.json", std::ios::binary) << json;
+            if (!s.load(dir / "setloc.json", why)) return why;
+            const auto& a = s.roots[1].children.back().actions;
+            return a[0].args.back() + " " + a[1].args.back();
+        };
+        check(sizes(now) == "keep point", "the size is saved: " + sizes(now));
+        check(sizes(old) == "point point", "an action from before the size shrinks the location to a point: " + sizes(old));
+    }
     {  // EUD Editor 3's TETools
         const std::string lib = TriggerSet::helperLibrary();
         check(code.find("sd_unitBuild(cu1, $U(\"Terran Supply Depot\"), 64);") != std::string::npos &&
@@ -3308,7 +3536,7 @@ int main(int argc, char** argv) {
     {
         int containers = 0, agree = 0;
         for (const auto& d : TriggerDef::all()) {
-            if (d.condition || d.value || d.lists.empty()) continue;
+            if (d.condition || d.value || d.lists.empty() || drawBlock(d.id)) continue;  // (a button is only in a drawing)
             size_t list = 0;
             while (list < d.lists.size() && d.lists[list].condition) ++list;
             if (list == d.lists.size()) continue;
@@ -3345,7 +3573,7 @@ int main(int argc, char** argv) {
         TriggerNode t = TriggerSet::newTrigger("Score");
         TriggerCall each = make("act.foreachplayer");
         TriggerCall withVar = block("act.setvar", {"SetTo", "score[current player] + kills", "score[current player]"});
-        TriggerCall withGame = block("act.setvar", {"Add", "0", "score[current player]"});
+        TriggerCall withGame = block("act.setvar", {"Add", "0", "score[the current player]"});  // (the words of the lists)
         withGame.argBlocks[size_t(TriggerDef::find("act.setvar")->param("value"))] = {block("val.kills", {"37", "getcurpl()"})};
         each.lists[0] = {withVar, withGame};
         t.actions = {each};

@@ -170,7 +170,7 @@
 <li>Enforce resource distance: the 3-tile rule between town halls and resources. It also holds with Place anywhere. Red zones show where a town hall or a resource cannot go while you place it.</li>
 <li>Random unit direction: each new unit faces a random direction.</li>
 <li>Return dragged units to valid place: a unit that you drag to a bad place goes to the nearest good place.</li>
-<li>Hold Shift while you place units to put them anywhere, also on top of each other and near resources. Hold Ctrl to do the opposite of Snap units to grid. Hold both keys to do both.</li>
+<li>Hold Shift while you place or drag units to put them anywhere, also on top of each other and near resources. Hold Ctrl to do the opposite of Snap units to grid. Hold both keys to do both. For a drag, press the keys after it starts.</li>
 <li>Allow extra start locations: a player can have more than one start location. Without it, a new start location of a player moves the old one.</li>
 </ul>
 <h3 id="select-and-move-units">Select and move units</h3>
@@ -203,7 +203,7 @@
 <li>Options &gt; Doodads &gt; Keep doodads when painting keeps doodads when you paint terrain on them, where the new terrain still fits them.</li>
 <li>Options &gt; Doodads &gt; Auto convert to terrain makes each doodad that you place terrain at once, as Convert to terrain does.</li>
 <li>The doodad at the mouse shows green on the tiles where it fits, and red with a cross on the tiles where it does not.</li>
-<li>Hold Shift while you place doodads to put them anywhere. Hold Ctrl to do the opposite of Auto convert to terrain. Hold both keys to do both.</li>
+<li>Hold Shift while you place or drag doodads to put them anywhere. Hold Ctrl while you place them to do the opposite of Auto convert to terrain, or while you drag them to convert them to terrain. Hold both keys to do both. For a drag, press the keys after it starts.</li>
 <li>The arrow keys move the selected doodads by 1 tile (Shift: 4 tiles).</li>
 <li>Delete removes a doodad: the terrain under it shows again. Convert to terrain (right-click menu) keeps its tiles as terrain and removes the doodad; its sprite stays as a sprite.</li>
 <li>You cannot turn or mirror a doodad.</li>
@@ -213,7 +213,7 @@
 <p>Sprites mode (Ctrl+R) places sprites: pictures with no unit, from sprites.dat, or a unit's picture with no unit.</p>
 <p>Tools: Place, Spray, Erase. Shared: <em><a href="#copy-paste-and-delete">Copy, paste and delete</a></em>, <em><a href="#right-click-menu">the right-click menu</a></em>, <em><a href="symmetry-copies.html">Symmetry</a></em>.</p>
 <ul>
-<li>The tools are Place, Spray and Erase. Options &gt; Snap sprites to grid puts them on the grid. Hold Ctrl while you place sprites to do the opposite.</li>
+<li>The tools are Place, Spray and Erase. Options &gt; Snap sprites to grid puts them on the grid. Hold Ctrl while you place or drag sprites to do the opposite.</li>
 <li>Properties (right-click menu) edits the owner (the player color), the X and Y position and, for a sprite that is a unit, Disabled: a door is open, a trap stays hidden and never attacks, another unit cannot move or attack, and units walk through it. The map shows if a door is open.</li>
 <li>The arrow keys move the selected sprites by 1 pixel (Shift: 8 pixels).</li>
 <li>View &gt; Graphics &gt; Animate sprites plays their animations on the map.</li>
@@ -232,6 +232,7 @@
 <h3 id="edit-locations">Edit locations</h3>
 <ul>
 <li>A click selects the smallest location at that place. Ctrl or Shift adds or removes a location; Alt and a drag selects by a box. Selected locations move, copy and delete together.</li>
+<li>Drag a location to move it. Press Ctrl during the drag to do the opposite of Snap locations to grid.</li>
 <li>Drag an edge or a corner to change the size.</li>
 <li>Edit &gt; Rename location (F2) changes the name. Options &gt; Wrap location names shows long names on more lines.</li>
 <li>A pasted location gets the old name with " copy" and a number.</li>
@@ -241,6 +242,22 @@
 </ul>
 <h3 id="location-menu">The location's menu</h3>
 <p>A right click on a location has: Properties (Enter: the name, the edges and the elevations), Rename (F2), Delete, Copy edges (left, top, right and bottom in pixels), Find in triggers (with the number of triggers that use the location), and the six elevations that the location holds (with All elevations). When locations are one over another, Select location here lists them.</p>
+<h2 id="elements">Elements</h2>
+<p>A map of an EUD project has one more mode: Elements (Shift+E). Put texts, buttons, icons, boxes and pictures directly on the map, for example to make a menu. They are the elements of the Elements tab: <em><a href="eud-triggers.html#elements">Elements</a></em>.</p>
+<ul>
+<li>Click New element and select what you need: a menu, a question, a shop, buttons with icons, resources, a title, or one part. Or select a tool. The element is at the mouse: click the map to put it there. Then type a name and press Enter.</li>
+<li>Drag with a tool to give a button or a box its size. A menu is one element with more than one part. To add a part, start with a tool in the element. Hold Alt to make a new element there.</li>
+<li>Picture asks for a PNG or GIF file. You can also drop the file on the map.</li>
+<li>Select: drag elements to move them. They align to the edges and the middle of others, and a yellow line shows it. Hold Alt to move freely, or Ctrl for a grid of 8 pixels. The arrow keys move them 1 pixel.</li>
+<li>Drag a corner of a button, a box, a text or a picture to change its size. A text has 5 sizes.</li>
+<li>Click a selected menu again to select one part, or select the part in the list. Double-click it to change its text. Duplicate (Ctrl+D) puts a copy of a button under the others, and the box around them gets larger.</li>
+<li>To put an icon on a button, select the button, then select an Icon in the Inspector. Icon place puts it at the left of the text or over the text. For a button with only an icon, delete its text. Double-click an icon to select a different one. An icon needs about 200 sprites.</li>
+<li>The Elements panel lists all elements with the sprites that each one uses. Change the name, the text, the color, the frame and the hotkey of the selected element in the Inspector.</li>
+<li>To keep an element at the same place of the screen when the player scrolls, select it and select Player's screen in Fixed to. A frame shows that screen on the map, and the element snaps to its edges and its middle. The game console covers the lower part. Only players with a wide screen and HD graphics see the part at the right of the dotted line. Pictures and effects are always fixed to the map.</li>
+<li>Show at map start: the element shows when the game starts. Turn it off to show the element later with the action <a href="eud-triggers.html#act-drawshowhere">Show an element at its place</a>.</li>
+<li>Preview shows the elements as they are at map start, with the buttons off, or with the mouse over the buttons.</li>
+<li>Add triggers makes a trigger for each button. Put your actions in it. The trigger of a button with the name Close hides the element.</li>
+</ul>
 <h2 id="notes">Notes</h2>
 <p>Notes mode (Shift+D) draws over the map: lines, shapes, texts and images to plan a map before you make its terrain. The notes are saved in the map file. They do not change the terrain, and the game does not show them.</p>
 <p>Tools: Select, Brush, Erase, Line, Contour, Polygon, Rectangle, Ellipse, Diamond and Text. Shared: <em><a href="#copy-paste-and-delete">Copy, paste and delete</a></em>, <em><a href="symmetry-copies.html">Symmetry</a></em>.</p>

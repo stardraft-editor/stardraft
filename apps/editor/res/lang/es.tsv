@@ -271,6 +271,8 @@ Moved 	Movido:
 The units do not fit there. They stay where they were.	Las unidades no caben ahí. Se quedan donde estaban.
 The units do not fit along the drag. They stay where they were.	Las unidades no caben a lo largo del arrastre. Se quedan donde estaban.
 Pasted terrain. To stop pasting, right-click or press Esc.	Terreno pegado. Para dejar de pegar, haga clic derecho o pulse Esc.
+Symmetry is on, so its copies were pasted too.	La simetría está activada, así que también se pegaron sus copias.
+To turn it off: 	Para desactivarla: 
  tiles. Press Ctrl+C to copy them.	 tiles. Pulse Ctrl+C para copiarlos.
 Selected the terrain. Press Ctrl+C to copy it. Replace changes only the selected area.	Terreno seleccionado. Pulse Ctrl+C para copiarlo. Reemplazar cambia solo el área seleccionada.
 Cleared the terrain selection	Selección de terreno borrada
@@ -752,13 +754,7 @@ From the game…	Del juego…
 Insert value ▾	Insertar valor ▾
 No clear type yet (	Aún sin un tipo claro (
 Select the list first. Then the index can be 0 to the number of items minus 1.	Primero seleccione la lista. Después el índice puede ser de 0 al número de elementos menos 1.
-Which item of 	Qué elemento de 
-  (0 to 	  (0 a 
-Other…	Otro…
-A variable or number	Una variable o un número
-Which player	Qué jugador
 Which player of 	Qué jugador de 
-  (0 to 7: Player 1 is 0)	  (0 a 7: el Jugador 1 es 0)
 Text   @ puts in a value. Click a value to change it.	Texto   @ inserta un valor. Haga clic en un valor para cambiarlo.
 Name   letters, digits and _	Nombre   letras, dígitos y _
 Templates	Plantillas
@@ -3456,7 +3452,6 @@ Unit warnings	Avisos de unidades
 Unit &warnings	A&visos de unidades
 &Hide unit warnings	&Ocultar avisos de unidades
 Show on the map	Mostrar en el mapa
-Off: no map shows a triangle on units that the game does not create	Desactivado: ningún mapa muestra un triángulo en las unidades que el juego no crea
 Turned on unit warnings	Avisos de unidades activados
 Turned off unit warnings	Avisos de unidades desactivados
 Unit warnings are off. Turn them on in Options > Program options > Map.	Los avisos de unidades están desactivados. Actívalos en Opciones > Opciones del programa > Mapa.
@@ -5236,8 +5231,6 @@ Select a passages file (*.scpass)	Seleccione un archivo de pasos (*.scpass)
 Status bar	Barra de estado
 Transparency	Transparencia
 0% is solid, 100% is invisible (default: 80%)	0% es opaco, 100% es invisible (predeterminado: 80%)
-Clear (no color)	Transparente (sin color)
-Transparency of this color. It follows the slider above until you set a different value.	Transparencia de este color. Sigue el control de arriba hasta que establezcas un valor distinto.
 Overlay options	Opciones de superposiciones
 Overlay colors	Colores de superposición
 Saving maps	Guardar mapas
@@ -5833,6 +5826,7 @@ A disabled trap stays hidden and never attacks. An enabled one comes out when an
 A disabled unit cannot move or attack, and units walk through it	Una unidad desactivada no puede moverse ni atacar, y las demás la atraviesan
 The game can stop when the map starts: this unit has no animation for Disabled	El juego puede detenerse al empezar el mapa: esta unidad no tiene animación para Desactivado
 The game can stop when this map starts. These disabled sprites are units with no animation for it:	El juego puede detenerse al empezar este mapa. Estos sprites desactivados son unidades sin animación para ello:
+Cosmonarchy can stop when you make a multiplayer lobby with this map. Delete the start locations of these players:	Cosmonarchy puede cerrarse al crear una sala multijugador con este mapa. Elimina las ubicaciones de inicio de estos jugadores:
 Enable them	Activarlos
 Sprites enabled: 	Sprites activados: 
 Integrations	Integraciones
@@ -7451,7 +7445,6 @@ set the next map to {text}	fijar el siguiente mapa en {text}
 show {unit} with {to}'s wireframe	mostrar {unit} con el wireframe de {to}
 set {player}'s name to {text}	fijar el nombre de {player} en {text}
 color {unit} as {player}'s	colorear {unit} como de {player}
-move {where} to x {x}, y {y}	mover {where} a x {x}, y {y}
 move {where} to {player}'s mouse	mover {where} al ratón de {player}
 shift {where} by x {x}, y {y}	desplazar {where} en x {x}, y {y}
 {mod} {n} levels of {upgrade} for {player}	{mod} {n} niveles de {upgrade} para {player}
@@ -8098,7 +8091,6 @@ Sets the map that loads after this map ends, as in a campaign.	Fija el mapa que 
 Sets the unit wireframe that a unit type shows. The wireframe is the picture in the selection panel.	Fija el wireframe que muestra un tipo de unidad. El wireframe es la imagen del panel de selección.
 Sets the name that shows for a player in chat and on the leaderboard.	Fija el nombre que se muestra de un jugador en el chat y en la clasificación.
 Shows one unit in the color of a different player. The owner of the unit does not change.	Muestra una unidad con el color de otro jugador. El dueño de la unidad no cambia.
-Puts a location at a point on the map, in pixels. One tile is 32 pixels.	Pone una ubicación en un punto del mapa, en píxeles. Un tile son 32 píxeles.
 Centers the location on the player's mouse, and keeps its size. It uses the MSQC plugin, as Mouse X does.	Centra la ubicación en el ratón del jugador; la ubicación conserva su tamaño. Usa el plugin MSQC, como Ratón X.
 The place reaches the triggers one trigger cycle after the mouse moves. Before the player moves the mouse, the place is 0, 0.	El lugar llega a los disparadores un ciclo de disparadores después de que se mueve el ratón. Antes de que el jugador mueva el ratón, es 0, 0.
 Moves a location by a number of pixels. A negative value moves it left or up.	Mueve una ubicación un número de píxeles. Un valor negativo la mueve a la izquierda o hacia arriba.
@@ -8425,7 +8417,6 @@ Set start to frames since the game started: keep the time when the race starts. 
 add 1 kills of Zerg Zergling for Player 1: give the player a kill for a unit that a trigger killed.	sumar 1 a las bajas de Zerg Zergling del Jugador 1: da al jugador una baja por una unidad que mató un disparador.
 show Terran Marine with Jim Raynor (Marine)'s wireframe: the marines show the hero picture in the selection panel.	mostrar Terran Marine con el wireframe de Jim Raynor (Marine): los marines muestran la imagen del héroe en el panel de selección.
 color the unit as Player 2's: inside For each unit, show the units of a traitor in the enemy color.	dar a la unidad el color del Jugador 2: dentro de Para cada unidad, muestra las unidades de un traidor con el color enemigo.
-move Target to x 1024, y 512: put the location at a point that a trigger calculates.	mover Target a x 1024, y 512: coloca la ubicación en un punto que calcula un disparador.
 move Cursor to the current player's mouse: create a unit where the player points the mouse.	mover Cursor al ratón del jugador actual: crea una unidad donde el jugador apunta con el ratón.
 shift Bullet by x 32, y 0: move the location one tile to the right in each trigger cycle.	desplazar Bullet en x 32, y 0: mueve la ubicación un tile a la derecha en cada ciclo de disparadores.
 turn Satellite around Hero by 4: in each trigger cycle, move the location on a circle around the hero.	girar Satellite alrededor de Hero en 4: en cada ciclo de disparadores, mueve la ubicación en círculo alrededor del héroe.
@@ -11281,15 +11272,10 @@ On every trigger cycle	En cada ciclo de disparadores
 (an effect)	(un efecto)
 effect	efecto
 Explosions and spells	Explosiones y hechizos
-All other images	Todas las demás imágenes
-What the effect takes of the 2500 sprites that the game has	Lo que ocupa el efecto de los 2500 sprites del juego
  sprite	 sprite
-Drag to where the image moves	Arrastre hasta donde se mueve la imagen
 One	Uno
 Show only the first frame	Mostrar solo el primer fotograma
 Play all frames	Reproducir todos los fotogramas
-Drag over several frames to play them	Arrastre sobre varios fotogramas para reproducirlos
-The effect plays until a trigger hides it	El efecto se reproduce hasta que un disparador lo oculta
 Change image	Cambiar imagen
 Change image…	Cambiar imagen…
 , frames 	, fotogramas 
@@ -11302,9 +11288,6 @@ Move Y	Mover Y
 Frame time	Duración
 Pixels to the right of the effect's place	Píxeles a la derecha del lugar del efecto
 Pixels below the effect's place	Píxeles por debajo del lugar del efecto
-How many pixels the image moves to the right	Cuántos píxeles se mueve la imagen a la derecha
-How many pixels the image moves down	Cuántos píxeles se mueve la imagen hacia abajo
-How many game frames each picture shows	Cuántos fotogramas del juego se muestra cada imagen
 Original	Original
 Half see-through	Semitransparente
 Shadow	Sombra
@@ -11346,9 +11329,6 @@ show slash at Hero in direction dir: the slash goes the way that the hero looks,
 Delay	Retraso
 Add copy	Añadir copia
 Remove copy	Quitar copia
-Size and direction of the pattern	Tamaño y dirección del patrón
-Number of images in the pattern	Número de imágenes del patrón
-Game frames from one copy to the next	Fotogramas del juego de una copia a la siguiente
 Show an effect	Mostrar un efecto
 Move an effect	Mover un efecto
 Hide an effect	Ocultar un efecto
@@ -11379,15 +11359,11 @@ Add pictures	Añadir imágenes
 Add pictures…	Añadir imágenes…
 Added %d pictures	%d imágenes añadidas
 Added the picture %s	Imagen %s añadida
-Best look in	Mejor aspecto en
 Could not make the picture: %s	No se pudo crear la imagen: %s
 Could not save the picture: %s	No se pudo guardar la imagen: %s
 Dots	Puntos
-Drop a PNG or GIF here. The map shows it with the game's effects.	Suelta aquí un PNG o GIF. El mapa lo muestra con los efectos del juego.
 HD and SD	HD y SD
 Keep background	Conservar el fondo
-More dots show more detail. The pictures, the effects and the units of the map share 2500.	Más puntos muestran más detalle. Las imágenes, los efectos y las unidades del mapa comparten 2500.
-Off: a background of one color is left out, and the terrain shows there	Desactivado: se quita un fondo de un solo color y ahí se ve el terreno
 Open an EUD project first: the pictures go into the project	Abre primero un proyecto EUD: las imágenes van al proyecto
 PNG or GIF files. They go into the project (pictures\\).	Archivos PNG o GIF. Van al proyecto (pictures\\).
 Pictures	Imágenes
@@ -11400,14 +11376,449 @@ Rename the picture (F2). The blocks that show it also use the new name.	Cambiar 
 Renamed the picture to %s	Imagen renombrada a %s
 Reset colors	Restablecer colores
 Search pictures	Buscar imágenes
-The pictures have %d dots together. The map has room for %s.	Las imágenes tienen %d puntos en total. En el mapa caben %s.
-The project has no pictures. Add them in the Assets workspace.	El proyecto no tiene imágenes. Añádelas en el espacio Assets.
-Which of the two looks better, when one dot cannot fit both	Cuál de los dos se ve mejor cuando un punto no encaja en ambos
 Select a picture	Selecciona una imagen
 Add p&ictures…	Añadir &imágenes…
 pictures need the game files of StarCraft: Remastered	las imágenes necesitan los archivos de StarCraft: Remastered
 Painted	Pintado
 Pixelated	Pixelado
 The map has 8 players, so Player 8 owns the invisible Scourge that moves the effects and pictures. It counts as a unit in Command and Bring	El mapa tiene 8 jugadores, así que el Scourge invisible que mueve los efectos y las imágenes es del Jugador 8. Cuenta como unidad en Command y Bring
-The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers or dots	Los efectos y las imágenes usan <1> de los <2> sprites del juego, y el mapa tiene <3> unidades. Usa menos fotogramas, capas o puntos
-The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	Los efectos y las imágenes usan <1> de los <2> sprites del juego, y el mapa tiene <3> unidades. Las unidades, los disparos y las explosiones también necesitan sprites
+Hide &border variants	Ocultar variantes de &borde
+Select a command card first	Seleccione primero una tarjeta de comandos
+A command card has at most 9 buttons	Una tarjeta de comandos tiene 9 botones como máximo
+Select a text menu first	Seleccione primero un menú de texto
+A text menu has at most 11 lines	Un menú de texto tiene 11 líneas como máximo
+the button "	el botón "
+the line "	la línea "
+There is no text menu. Add one in Definitions.	No hay ningún menú de texto. Añada uno en Definiciones.
+There is no command card. Add one in Definitions.	No hay ninguna tarjeta de comandos. Añada una en Definiciones.
+Copy unit type buttons…	Copiar botones de un tipo de unidad…
+the command card	la tarjeta de comandos
+Add unit type	Añadir tipo de unidad
+Custom button	Botón personalizado
+Remove unit type	Quitar tipo de unidad
+Game buttons	Botones del juego
+Add parentheses	Añadir paréntesis
+Add value	Añadir valor
+Add to calculation	Añadir al cálculo
+Other images	Otras imágenes
+Part of the game's 2500 sprites that the effect uses	Parte de los 2500 sprites del juego que usa el efecto
+End point of the movement	Punto final del movimiento
+Pattern size and direction	Tamaño y dirección del patrón
+Frames that the image plays	Fotogramas que reproduce la imagen
+Repeat the effect until a trigger hides it	Repetir el efecto hasta que un disparador lo oculte
+Delay between copies, in game frames	Retraso entre copias, en fotogramas del juego
+Pixels that the image moves to the right	Píxeles que la imagen se mueve a la derecha
+Pixels that the image moves down	Píxeles que la imagen se mueve hacia abajo
+Game frames that each animation frame shows	Fotogramas del juego que se muestra cada fotograma de la animación
+Number of copies in the pattern	Número de copias en el patrón
+Show a triangle on units that the game does not create	Mostrar un triángulo en las unidades que el juego no crea
+No color	Sin color
+Transparency of this color (default: the slider above)	Transparencia de este color (predeterminada: el control de arriba)
+Off: a background of one color is transparent	Desactivado: un fondo de un solo color es transparente
+The graphics that look better when a dot cannot fit both	Los gráficos que se ven mejor cuando un punto no sirve para ambos
+More dots show more detail and use more of the game's 2500 sprites	Más puntos muestran más detalle y usan más de los 2500 sprites del juego
+Best quality	Mejor calidad
+Drop PNG or GIF files here	Suelte aquí archivos PNG o GIF
+The pictures need %d dots. The map has room for %s.	Las imágenes necesitan %d puntos. El mapa tiene sitio para %s.
+the text menu	el menú de texto
+Command card button	Botón de una tarjeta de comandos
+Text menu line	Línea de un menú de texto
+On screen	En pantalla
+(a text menu)	(un menú de texto)
+(a command card)	(una tarjeta de comandos)
+(a picture)	(una imagen)
+ more lines	 líneas más
+These triggers run each trigger cycle, before the map's classic triggers	Estos disparadores se ejecutan en cada ciclo de disparadores, antes de los disparadores clásicos del mapa
+Click conditions	Condiciones del clic
+Click actions	Acciones del clic
+the effects	los efectos
+the effect	el efecto
+"the unit" has a value only in For each unit, or in a command card button whose target is a unit	"the unit" solo tiene valor en Para cada unidad, o en un botón de tarjeta de comandos cuyo objetivo es una unidad
+Select a text menu	Seleccione un menú de texto
+Select a command card	Seleccione una tarjeta de comandos
+Select a choice	Seleccione una opción
+Select a message line	Seleccione una línea de mensaje
+This unit type cannot show a command card. Use another unit type	Este tipo de unidad no puede mostrar una tarjeta de comandos. Use otro tipo de unidad
+Run local block: a message in the middle of the screen desyncs the game. Put it outside, and select the players who see it	Bloque local: un mensaje en el centro de la pantalla desincroniza el juego. Póngalo fuera y seleccione los jugadores que lo ven
+Text menu open	Menú de texto abierto
+{menu} is open for {player}	{menu} está abierto para {player}
+True while the player sees the text menu.	Verdadero mientras el jugador ve el menú de texto.
+shop is open for the current player: in For each player, hide the menu when the hero leaves the merchant.	shop está abierto para el jugador actual: en Para cada jugador, ocultar el menú cuando el héroe se aleja del mercader.
+Command card open	Tarjeta de comandos abierta
+{card} is open for {player}	{card} está abierta para {player}
+True while the units that the player has selected show the command card.	Verdadero mientras las unidades que el jugador ha seleccionado muestran la tarjeta de comandos.
+upgrades is open for the current player: in For each player, show the prices on the screen.	upgrades está abierta para el jugador actual: en Para cada jugador, mostrar los precios en la pantalla.
+Show a text menu	Mostrar un menú de texto
+show {menu} to {to}	mostrar {menu} a {to}
+Shows a text menu from Definitions on the message lines. The player clicks its lines with the mouse. The menu stays until Hide the text menu, or until another menu shows.	Muestra un menú de texto de Definiciones en las líneas de mensaje. El jugador hace clic en sus líneas con el ratón. El menú permanece hasta Ocultar el menú de texto o hasta que se muestra otro menú.
+A player sees one menu at a time. The menu covers other messages on its lines.	Un jugador ve un solo menú a la vez. El menú cubre otros mensajes en sus líneas.
+show shop to the current player: in For each player, when the player's hero is at the merchant.	mostrar shop al jugador actual: en Para cada jugador, cuando el héroe del jugador está con el mercader.
+Hide the text menu	Ocultar el menú de texto
+hide the text menu of {to}	ocultar el menú de texto de {to}
+Hides the menu that Show a text menu showed.	Oculta el menú que mostró Mostrar un menú de texto.
+hide the text menu of the current player: the action of a menu's line Close.	ocultar el menú de texto del jugador actual: la acción de la línea Close de un menú.
+Show text with an effect	Mostrar texto con un efecto
+show {text} {where} to {to}: {in} in {ms} milliseconds with {colors} colors, {hold} for {s} seconds, then {out}	mostrar {text} {where} a {to}: {in} en {ms} milisegundos con colores {colors}, {hold} durante {s} segundos, luego {out}
+Shows text on a message line with a start effect and an end effect. The block runs once and plays both. The values in the text do not change after the block runs.	Muestra texto en una línea de mensaje con un efecto inicial y un efecto final. El bloque se ejecuta una vez y reproduce ambos. Los valores del texto no cambian después de ejecutarse el bloque.
+Run the block once: each time it runs, the text starts again. The text has room for about 190 letters, or 65 in Korean or Chinese.	Ejecute el bloque una sola vez: cada vez que se ejecuta, el texto empieza de nuevo. El texto tiene sitio para unas 190 letras, o 65 en coreano o chino.
+show "Boss fight" on line 4 to all players: fade in with fire colors, shine for 4 seconds, then fade out.	mostrar "Boss fight" en la línea 4 a todos los jugadores: aparecer gradualmente con colores de fuego, brillar durante 4 segundos y luego desvanecerse.
+Hide text with an effect	Ocultar texto con un efecto
+hide the text {where} of {to}: {out} in {ms} milliseconds	ocultar el texto {where} de {to}: {out} en {ms} milisegundos
+Hides the text on a message line. The end effect plays only for text from Show text with an effect. Other text disappears immediately.	Oculta el texto de una línea de mensaje. El efecto final solo se reproduce con el texto de Mostrar texto con un efecto. Otro texto desaparece de inmediato.
+hide the text on line 4 of all players: fade out in 800 milliseconds, when the boss is dead.	ocultar el texto en la línea 4 de todos los jugadores: desvanecerse en 800 milisegundos, cuando el jefe está muerto.
+Show a command card	Mostrar una tarjeta de comandos
+show {card} to {to}	mostrar {card} a {to}
+Shows a command card from Definitions for the units that the player has selected. It stays until Close the command card, or until the player selects another unit.	Muestra una tarjeta de comandos de Definiciones para las unidades que el jugador ha seleccionado. Permanece hasta Cerrar la tarjeta de comandos o hasta que el jugador selecciona otra unidad.
+While the player has no unit selected, it does nothing.	Mientras el jugador no tiene ninguna unidad seleccionada, no hace nada.
+show upgrades to the current player: the action of a button More upgrades.	mostrar upgrades al jugador actual: la acción de un botón More upgrades.
+Close the command card	Cerrar la tarjeta de comandos
+close the command card for {to}	cerrar la tarjeta de comandos para {to}
+Closes the card that Show a command card opened. The selected units show their own command card again.	Cierra la tarjeta que abrió Mostrar una tarjeta de comandos. Las unidades seleccionadas muestran de nuevo su propia tarjeta de comandos.
+close the command card for the current player: the action of a button Back.	cerrar la tarjeta de comandos para el jugador actual: la acción de un botón Back.
+Set a unit type's command card	Definir la tarjeta de comandos de un tipo de unidad
+give {unit} the command card {card} for {to}	dar a {unit} la tarjeta de comandos {card} para {to}
+Gives the units of a type a command card from Definitions, until Reset a unit type's command card.	Da a las unidades de un tipo una tarjeta de comandos de Definiciones, hasta Restablecer la tarjeta de comandos de un tipo de unidad.
+give Terran Marine the command card veteran for the current player: the marines get new buttons after a quest.	dar a Terran Marine la tarjeta de comandos veteran para el jugador actual: los marines reciben botones nuevos después de una misión.
+Reset a unit type's command card	Restablecer la tarjeta de comandos de un tipo de unidad
+reset the command card of {unit} for {to}	restablecer la tarjeta de comandos de {unit} para {to}
+Gives the units of a type their own buttons again, after Set a unit type's command card.	Devuelve a las unidades de un tipo sus propios botones, después de Definir la tarjeta de comandos de un tipo de unidad.
+reset the command card of Terran Marine for all players: the event is over.	restablecer la tarjeta de comandos de Terran Marine para todos los jugadores: el evento ha terminado.
+A button of a command card. The page of the command card makes it.	Un botón de una tarjeta de comandos. Lo crea la página de la tarjeta de comandos.
+Show a picture	Mostrar una imagen
+show the picture {picture} at {where}, {play}	mostrar la imagen {picture} en {where}, {play}
+At map start, the pictures need up to 5 seconds before they can show. All pictures of a map together have at most 2400 dots. A dot is one of the game's 2500 sprites, which units and effects need too.	Al empezar el mapa, las imágenes necesitan hasta 5 segundos antes de poder mostrarse. Todas las imágenes de un mapa tienen juntas 2400 puntos como máximo. Un punto es uno de los 2500 sprites del juego, que las unidades y los efectos también necesitan.
+show the picture "Fox" at Title, in a loop: an animation at the start of the map.	mostrar la imagen "Fox" en Title, en bucle: una animación al empezar el mapa.
+Hide a picture	Ocultar una imagen
+hide the picture {picture}	ocultar la imagen {picture}
+Hides a picture that Show a picture showed.	Oculta una imagen que mostró Mostrar una imagen.
+hide the picture "Fox": the introduction ends.	ocultar la imagen "Fox": la introducción termina.
+show {drawing} at {x}, {y} on the screen of {to}	mostrar {drawing} en {x}, {y} en la pantalla para {to}
+show status at 8, 40 on the screen of all players: each player sees their own score.	mostrar status en 8, 40 en la pantalla para todos los jugadores: cada jugador ve su propia puntuación.
+show {drawing} at {where} for {to}	mostrar {drawing} en {where} para {to}
+show warning at Silo for Player 2: only Player 2 sees where the bomb falls.	mostrar warning en Silo para el Jugador 2: solo el Jugador 2 ve dónde cae la bomba.
+hide {drawing} of {to}	ocultar {drawing} para {to}
+hide warning of all players: the bomb fell.	ocultar warning para todos los jugadores: la bomba cayó.
+text {text} at {x}, {y}: size {font} in {color} with {outline}	texto {text} en {x}, {y}: tamaño {font} en color {color}, {outline}
+text "Score: {score}" at 40, 4.	texto "Score: {score}" en 40, 4.
+icon {icon} at {x}, {y}: {pixels} in {color} with {outline}	icono {icon} en {x}, {y}: {pixels} en color {color}, {outline}
+icon Use Stimpack at 0, 0.	icono Use Stimpack en 0, 0.
+Box	Recuadro
+{fill} at {x}, {y}, {w} by {h} pixels, in {color} with {outline}	{fill} en {x}, {y}, {w} por {h} píxeles, en color {color}, {outline}
+a frame at 0, 0, 72 by 22 pixels: the border of a button.	un marco en 0, 0, 72 por 22 píxeles: el borde de un botón.
+Select an icon	Seleccione un icono
+Type a text	Escriba un texto
+Drawn text is one line of English letters, digits and signs. The other characters do not show	El texto dibujado es una línea de letras inglesas, cifras y signos. Los demás caracteres no se muestran
+%1 at most, %2 needed	%1 como máximo, %2 necesarios
+(white)	(blanco)
+(green)	(verde)
+(blue)	(azul)
+(font size)	(tamaño de letra)
+(outline)	(contorno)
+(no outline)	(sin contorno)
+(a thin outline)	(contorno fino)
+(a strong outline)	(contorno grueso)
+(pixels)	(píxeles)
+(the bright pixels)	(los píxeles claros)
+(all pixels)	(todos los píxeles)
+Drawing	Dibujo
+drawing	dibujo
+Add part	Añadir una parte
+&Add part	&Añadir una parte
+There is no drawing. Add one in Definitions.	No hay ningún dibujo. Añada uno en Definiciones.
+The button has no actions. A click does nothing	El botón no tiene acciones. Un clic no hace nada
+The text is wider than the button. Make the button wider, or select a smaller font	El texto es más ancho que el botón. Haz el botón más ancho o selecciona una fuente más pequeña
+A button is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot set its size	Un botón tiene de 1 a 200 píxeles de ancho y de 1 a 100 píxeles de alto, y una variable no puede definir su tamaño
+button {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}	botón {text} en {x}, {y}, {w} por {h} píxeles: tamaño {font} en color {color}, {frame} en color {framecolor}, {outline}, tecla rápida {key}
+The button is dark blue, with no frame, while its conditions are not true. The click also goes to the game: a unit behind the button can become selected. A button at the bottom of the screen, next to the game's console, cannot be clicked.	El botón es azul oscuro y no tiene marco mientras sus condiciones no se cumplen. El clic también llega al juego: una unidad detrás del botón puede quedar seleccionada. No se puede hacer clic en un botón de la parte inferior de la pantalla, junto a la consola del juego.
+button "Buy" at 0, 0, when clicked: Create units for the current player.	botón "Comprar" en 0, 0, al hacer clic: crear unidades para el jugador actual.
+Can be clicked when	Se puede hacer clic cuando
+When clicked	Al hacer clic
+Brackets need the fewest pixels.	Los corchetes son los que menos píxeles necesitan.
+No trigger shows <1>	Ningún disparador muestra <1>
+A box is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot set its size	Un recuadro tiene de 1 a 200 píxeles de ancho y de 1 a 100 píxeles de alto, y una variable no puede definir su tamaño
+<1> has no parts	<1> no tiene partes
+(box)	(recuadro)
+(a frame)	(un marco)
+(a filled box)	(un recuadro relleno)
+A filled box needs many pixels.	Un recuadro relleno necesita muchos píxeles.
+The fonts of the game. A larger one needs more pixels.	Las fuentes del juego. Una más grande necesita más píxeles.
+move {where} to x {x}, y {y} and {size}	mover {where} a x {x}, y {y} y {size}
+Centers a location on a point of the map, in pixels. One tile is 32 pixels. The location keeps its size, or becomes a single point.	Centra una ubicación en un punto del mapa, en píxeles. Un tile son 32 píxeles. La ubicación conserva su tamaño o se convierte en un solo punto.
+Near an edge of the map, a part of a location that keeps its size can be outside the map.	Cerca de un borde del mapa, una parte de una ubicación que conserva su tamaño puede quedar fuera del mapa.
+move Target to x 1024, y 512 and keep its size: put the location at a point that a trigger calculates.	mover Target a x 1024, y 512 y conservar su tamaño: coloca la ubicación en un punto que calcula un disparador.
+(location size)	(tamaño de la ubicación)
+(keep its size)	(conservar su tamaño)
+(shrink it to a point)	(reducirla a un punto)
+Move a location to the target	Mover una ubicación al objetivo
+move {where} to {player}'s target	mover {where} al objetivo de {player}
+Centers the location on the target that the player selected last with a command card button. The location keeps its size.	Centra la ubicación en el último objetivo que el jugador seleccionó con un botón de tarjeta de comandos. La ubicación conserva su tamaño.
+Before the player selects a target, the place is 0, 0.	Antes de que el jugador seleccione un objetivo, el lugar es 0, 0.
+move Strike to the current player's target: in the actions of a button with a target, create explosions at the place that the player clicked.	mover Strike al objetivo del jugador actual: en las acciones de un botón con objetivo, crear explosiones en el lugar donde el jugador hizo clic.
+Target X	Objetivo X
+{player}'s target x	x del objetivo de {player}
+The horizontal position, in pixels, of the target that the player selected last with a command card button.	La posición horizontal, en píxeles, del último objetivo que el jugador seleccionó con un botón de tarjeta de comandos.
+Before the player selects a target, the value is 0.	Antes de que el jugador seleccione un objetivo, el valor es 0.
+Set x to the current player's target x: keep the place of a strike that comes later.	Poner x al valor x del objetivo del jugador actual: guardar el lugar de un ataque que llega más tarde.
+Target Y	Objetivo Y
+{player}'s target y	y del objetivo de {player}
+The vertical position, in pixels, of the target that the player selected last with a command card button.	La posición vertical, en píxeles, del último objetivo que el jugador seleccionó con un botón de tarjeta de comandos.
+Set y to the current player's target y: keep the place of a strike that comes later.	Poner y al valor y del objetivo del jugador actual: guardar el lugar de un ataque que llega más tarde.
+Write a byte	Escribir un byte
+write {value} as a byte at memory {addr}	escribir {value} como un byte en la memoria {addr}
+Writes one byte (0 to 255) into StarCraft's memory.	Escribe un byte (0 a 255) en la memoria de StarCraft.
+write 1 as a byte at memory 0x58A364: change one byte of a game value. Use this only when you know the address.	escribir 1 como un byte en la memoria 0x58A364: cambiar un byte de un valor del juego. Úselo solo si conoce la dirección.
+Write 2 bytes	Escribir 2 bytes
+write {value} as 2 bytes at memory {addr}	escribir {value} como 2 bytes en la memoria {addr}
+Writes a 2-byte value (0 to 65535) into StarCraft's memory.	Escribe un valor de 2 bytes (0 a 65535) en la memoria de StarCraft.
+write 100 as 2 bytes at memory 0x58A364: change a 2-byte game value. Use this only when you know the address.	escribir 100 como 2 bytes en la memoria 0x58A364: cambiar un valor del juego de 2 bytes. Úselo solo si conoce la dirección.
+Write 4 bytes	Escribir 4 bytes
+write {value} as 4 bytes at memory {addr}	escribir {value} como 4 bytes en la memoria {addr}
+Writes a 4-byte value into StarCraft's memory, also at an address that is not a multiple of 4.	Escribe un valor de 4 bytes en la memoria de StarCraft, también en una dirección que no es múltiplo de 4.
+write 0 as 4 bytes at memory 0x58A364: change a game value. Use this only when you know the address.	escribir 0 como 4 bytes en la memoria 0x58A364: cambiar un valor del juego. Úselo solo si conoce la dirección.
+Change memory (EPD)	Cambiar memoria (EPD)
+{mod} {n} at EPD {epd}	{mod} {n} en EPD {epd}
+Writes a 4-byte value into StarCraft's memory at an EPD. An EPD is an address as eudplib counts it: (address - 0x58A364) / 4.	Escribe un valor de 4 bytes en la memoria de StarCraft en un EPD. Un EPD es una dirección como la cuenta eudplib: (dirección - 0x58A364) / 4.
+set to 0 at EPD 0: write the 4 bytes at 0x58A364.	poner a 0 en EPD 0: escribir los 4 bytes en 0x58A364.
+Set memory bits (EPD)	Definir bits de memoria (EPD)
+{mod} {n} at EPD {epd}, bits {mask}	{mod} {n} en EPD {epd}, bits {mask}
+Changes only the bits in the mask, in the 4 bytes at an EPD. Change memory (EPD) explains EPDs.	Cambia solo los bits de la máscara, en los 4 bytes de un EPD. Cambiar memoria (EPD) explica los EPD.
+set to 0 at EPD 0, bits 0xFF: change only the first byte at 0x58A364.	poner a 0 en EPD 0, bits 0xFF: cambiar solo el primer byte en 0x58A364.
+Memory value (EPD)	Valor de memoria (EPD)
+memory at EPD {epd} is {cmp} {n}	la memoria en EPD {epd} es {cmp} {n}
+Compares the 4 bytes at an EPD. Change memory (EPD) explains EPDs.	Compara los 4 bytes de un EPD. Cambiar memoria (EPD) explica los EPD.
+memory at EPD 0 is exactly 0: compare the 4 bytes at 0x58A364.	la memoria en EPD 0 es exactamente 0: comparar los 4 bytes en 0x58A364.
+Memory bits (EPD)	Bits de memoria (EPD)
+memory at EPD {epd} is {cmp} {n} in bits {mask}	la memoria en EPD {epd} es {cmp} {n} en los bits {mask}
+Compares only the bits in the mask, in the 4 bytes at an EPD. Change memory (EPD) explains EPDs.	Compara solo los bits de la máscara, en los 4 bytes de un EPD. Cambiar memoria (EPD) explica los EPD.
+memory at EPD 0 is exactly 0 in bits 0xFF: compare only the first byte at 0x58A364.	la memoria en EPD 0 es exactamente 0 en los bits 0xFF: comparar solo el primer byte en 0x58A364.
+Memory value (1 byte)	Valor de memoria (1 byte)
+the byte at memory {addr}	el byte en la memoria {addr}
+The byte at an address, as a number (0 to 255).	El byte de una dirección, como número (0 a 255).
+Set value to the byte at memory 0x58A364: read a game value of one byte.	Poner value al byte en la memoria 0x58A364: leer un valor del juego de un byte.
+Memory value (2 bytes)	Valor de memoria (2 bytes)
+the 2 bytes at memory {addr}	los 2 bytes en la memoria {addr}
+The 2 bytes at an address, as a number (0 to 65535).	Los 2 bytes de una dirección, como número (0 a 65535).
+Set value to the 2 bytes at memory 0x58A364: read a game value of 2 bytes.	Poner value a los 2 bytes en la memoria 0x58A364: leer un valor del juego de 2 bytes.
+Makes the game draw the command card again, so a button change shows immediately. It creates a Kakaru for Player 8 at Anywhere for a moment.	Hace que el juego dibuje de nuevo la tarjeta de comandos, para que un cambio de botón se vea de inmediato. Crea un Kakaru para el Jugador 8 en Anywhere por un momento.
+No trigger shows <1>. Add the action Show a text menu	Ningún disparador muestra <1>. Añada la acción Mostrar un menú de texto
+No unit type and no trigger shows <1>. Select a unit type, or add the action Show a command card	Ningún tipo de unidad ni disparador muestra <1>. Seleccione un tipo de unidad o añada la acción Mostrar una tarjeta de comandos
+<1> cannot show a command card. Use another unit type	<1> no puede mostrar una tarjeta de comandos. Use otro tipo de unidad
+The line has no text, so no player can click it	La línea no tiene texto, así que ningún jugador puede hacer clic en ella
+No line of <1> has an action. A click does nothing	Ninguna línea de <1> tiene una acción. Un clic no hace nada
+<1> shows <2> already. A unit type shows one command card	<1> ya muestra <2>. Un tipo de unidad muestra una sola tarjeta de comandos
+Select the game's button again	Seleccione de nuevo el botón del juego
+The tooltip is too long. Use <1> letters or fewer	La descripción es demasiado larga. Use <1> letras o menos
+The button has no action. A click does nothing	El botón no tiene ninguna acción. Un clic no hace nada
+<1> has no buttons	<1> no tiene botones
+Show on map	Mostrar en el mapa
+No trigger starts <1>. Add the action Start, or set Starts to at map start	Ningún disparador inicia <1>. Añada la acción de inicio o haga que empiece al iniciar el mapa
+The size must be a number or a constant. <1> is not a constant	El tamaño debe ser un número o una constante. <1> no es una constante
+A list has at most 4096 items	Una lista tiene 4096 elementos como máximo
+Another trigger in Definitions has the name <1>. Give it a different name	Otro disparador en Definiciones tiene el nombre <1>. Dele un nombre diferente
+"<1>" cannot be a parameter's name: letters, digits and _ only	"<1>" no puede ser el nombre de un parámetro: solo letras, dígitos y _
+Another parameter or variable has the name <1>. Give the parameter a different name	Otro parámetro o variable tiene el nombre <1>. Dé al parámetro un nombre diferente
+This value is always 0. Add Return a value to its actions	Este valor es siempre 0. Añada Devolver un valor a sus acciones
+No trigger uses this block	Ningún disparador usa este bloque
+This block uses itself. It never ends	Este bloque se usa a sí mismo. Nunca termina
+command card	tarjeta de comandos
+text menu	menú de texto
+the Elements workspace	el espacio de trabajo Elementos
+Turned off Show element errors	Mostrar errores de elementos desactivado
+Turned on Show element errors	Mostrar errores de elementos activado
+This element can only have labels, icons, boxes and buttons	Este elemento solo puede tener etiquetas, iconos, recuadros y botones
+The parts of an element can only be on the Elements tab	Las partes de un elemento solo pueden estar en la pestaña Elementos
+Name   the triggers use it	Nombre   los disparadores lo usan
+Type a name without the character /	Escriba un nombre sin el carácter /
+There is no element. Add one on the Elements tab.	No hay ningún elemento. Añada uno en la pestaña Elementos.
+There is no button. Add one on the Elements tab.	No hay ningún botón. Añada uno en la pestaña Elementos.
+There is no label. Add one on the Elements tab.	No hay ninguna etiqueta. Añada una en la pestaña Elementos.
+Added %1 triggers	%1 disparadores añadidos
+The button under the mouse	El botón bajo el ratón
+Units on the map	Unidades en el mapa
+Shares its sprites: a player sees one element of the group at a time	Comparte sus sprites: un jugador ve un solo elemento del grupo a la vez
+New element	Nuevo elemento
+Add triggers	Añadir disparadores
+Add a trigger that shows it, and one for each button	Añadir un disparador que lo muestra y uno para cada botón
+%1 of %2 sprites	%1 de %2 sprites
+%1 too many	%1 de más
+%1 left for the game	%1 libres para el juego
+Units, shots and explosions use these sprites. With none left, they do not show.	Las unidades, los disparos y las explosiones usan estos sprites. Si no queda ninguno, no se muestran.
+Picture…	Imagen…
+Add show trigger	Añadir un disparador para mostrarlo
+Share sprites with	Compartir sprites con
+Stop sharing sprites	Dejar de compartir sprites
+Show element errors	Mostrar errores de elementos
+Debug mode always shows element errors.	El modo de depuración siempre muestra los errores de elementos.
+Show a message in the game when an element has too few sprites. Turn it off for a release.	Muestra un mensaje en el juego cuando un elemento tiene muy pocos sprites. Desactívelo para publicar.
+Elements	Elementos
+the Elements workspace: texts, icons, menus, pictures and effects	el espacio de trabajo Elementos: textos, iconos, menús, imágenes y efectos
+Element	Elemento
+(an element)	(un elemento)
+Rename element	Cambiar el nombre del elemento
+the elements	los elementos
+The name of a part cannot have the character /	El nombre de una parte no puede tener el carácter /
+Select a button	Seleccione un botón
+Select a label	Seleccione una etiqueta
+Select an element	Seleccione un elemento
+This block can only be in an element (the Elements tab)	Este bloque solo puede estar en un elemento (la pestaña Elementos)
+Shows a picture or an animation of the project (the Elements tab) in the middle of a location. The game draws it with its own effects, over the ground and the units. It shows until Hide a picture. If it already shows at another location, it moves and starts again.	Muestra una imagen o una animación del proyecto (la pestaña Elementos) en el centro de una ubicación. El juego la dibuja con sus propios efectos, sobre el suelo y las unidades. Se muestra hasta Ocultar una imagen. Si ya se muestra en otra ubicación, se mueve y empieza de nuevo.
+Show an element on the screen	Mostrar un elemento en la pantalla
+Shows an element at a place of the player's screen. It stays there when the player scrolls, and its values stay up to date.	Muestra un elemento en un lugar de la pantalla del jugador. Se queda ahí cuando el jugador desplaza la vista, y sus valores se mantienen al día.
+X and Y are the distance in pixels from the upper left corner of the game view. The fog of war hides elements. At the upper edge of the map, an element in the first 28 pixels does not show.	X e Y son la distancia en píxeles desde la esquina superior izquierda de la vista del juego. La niebla de guerra oculta los elementos. En el borde superior del mapa, un elemento en los primeros 28 píxeles no se muestra.
+Show an element on the map	Mostrar un elemento en el mapa
+Shows an element in the middle of a location. It moves with the location, and only the selected players see it.	Muestra un elemento en el centro de una ubicación. Se mueve con la ubicación, y solo lo ven los jugadores seleccionados.
+The fog of war hides elements. To let the element follow a unit, move the location to the unit.	La niebla de guerra oculta los elementos. Para que el elemento siga a una unidad, mueve la ubicación a la unidad.
+Hide an element	Ocultar un elemento
+Hides an element.	Oculta un elemento.
+Turn a button on or off	Activar o desactivar un botón
+turn {state} {button} for {to}	poner {button} para {to}: {state}
+A button that is off is dark blue, with no frame, and a player cannot click it. All buttons are on when the map starts.	Un botón desactivado es azul oscuro y no tiene marco, y un jugador no puede hacer clic en él. Todos los botones están activados al empezar el mapa.
+turn off Shop: Buy for the current player: the player has too little gold.	desactivar Shop: Buy para el jugador actual: el jugador tiene muy poco oro.
+Set the text of a label	Definir el texto de una etiqueta
+set the text of {label} to {text} for {to}	fijar el texto de {label} en {text} para {to}
+Changes the text of a label or a button. The values in it are those of this moment, each player's own. The text stays until a trigger sets another one.	Cambia el texto de una etiqueta o de un botón. Sus valores son los de ese momento, y cada jugador ve los suyos. El texto se queda hasta que un disparador pone otro.
+set the text of Status: Label to "Wave {wave}" for all players.	fijar el texto de Status: Label en "Wave {wave}" para todos los jugadores.
+label {name}: {text} at {x}, {y}: size {font} in {color} with {outline}	etiqueta {name}: {text} en {x}, {y}: tamaño {font} en color {color}, {outline}
+A text in an element. X and Y are its place in the element. The text can have values, and each player sees their own. Set the text of a label changes it in the game.	Un texto en un elemento. X e Y son su lugar en el elemento. El texto puede tener valores, y cada jugador ve los suyos. Definir el texto de una etiqueta lo cambia en el juego.
+label Score: "Score: {score}" at 40, 4.	etiqueta Score: "Score: {score}" en 40, 4.
+A command icon of the game in an element. X and Y are its place in the element.	Un icono de comando del juego en un elemento. X e Y son su lugar en el elemento.
+A frame or a filled box in an element. X and Y are its place in the element.	Un marco o un recuadro relleno en un elemento. X e Y son su lugar en el elemento.
+button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}, icon {icon}: {iconat}	botón {name}: {text} en {x}, {y}, {w} por {h} píxeles: tamaño {font} en color {color}, {frame} en color {framecolor}, {outline}, tecla rápida {key}, icono {icon}: {iconat}
+A button in an element. The condition Button clicked is true when a player clicks it or presses its hotkey. Under the mouse, its frame has another color. It can have a command icon of the game with its text or in place of it.	Un botón en un elemento. La condición Botón pulsado es verdadera cuando un jugador hace clic en él o pulsa su tecla rápida. Bajo el ratón, su marco tiene otro color. Puede tener un icono de comando del juego con su texto o en lugar de él.
+The click also goes to the game: a unit behind the button can become selected. A button at the bottom of the screen, next to the game's console, cannot be clicked.	El clic también llega al juego: una unidad detrás del botón puede quedar seleccionada. No se puede hacer clic en un botón de la parte inferior de la pantalla, junto a la consola del juego.
+button Buy: "Buy a medic" with the hotkey B.	botón Buy: "Buy a medic" con la tecla rápida B.
+Button clicked	Botón pulsado
+{player} clicks {button}	{player} hace clic en {button}
+True in one trigger cycle after the player clicks a button of an element, or presses its hotkey. More than one trigger can use the same click. It is never true for a button that is off or that the player does not see.	Verdadera durante un ciclo de disparadores después de que el jugador hace clic en un botón de un elemento o pulsa su tecla rápida. Varios disparadores pueden usar el mismo clic. Nunca es verdadera para un botón desactivado o que el jugador no ve.
+What a player does reaches the triggers one trigger cycle later. Use it in For each player, or select a player.	Lo que hace un jugador llega a los disparadores un ciclo de disparadores después. Úsala en Para cada jugador, o selecciona un jugador.
+the current player clicks Shop: Buy: subtract 75 gold and create a medic.	el jugador actual hace clic en Shop: Buy: restar 75 de oro y crear un médico.
+<1> has two parts named <2>	<1> tiene dos partes llamadas <2>
+No trigger uses the button <1>. A click does nothing	Ningún disparador usa el botón <1>. Un clic no hace nada
+<1> is an element, not a number	<1> es un elemento, no un número
+There is no button <1>	No hay ningún botón <1>
+There is no label <1>	No hay ninguna etiqueta <1>
+There is no element named <1>	No hay ningún elemento llamado <1>
+The text of a label has at most <1> letters	El texto de una etiqueta tiene como máximo <1> letras
+The elements take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers, dots or pixels	Los elementos usan <1> de los <2> sprites del juego, y el mapa tiene <3> unidades. Usa menos fotogramas, capas, puntos o píxeles
+The elements take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	Los elementos usan <1> de los <2> sprites del juego, y el mapa tiene <3> unidades. Las unidades, los disparos y las explosiones también necesitan sprites
+The texts, icons and menus need <1> sprites, and they can have <2>. Some can lose their outlines and letters. Let elements that do not show at the same time share their sprites	Los textos, iconos y menús necesitan <1> sprites y pueden tener <2>. Algunos pueden perder contornos y letras. Haz que los elementos que no se muestran a la vez compartan sus sprites
+The elements need <1> sprites. They can have <2>. Give the pictures fewer dots, or let menus share their sprites on the Elements tab	Los elementos necesitan <1> sprites. Pueden tener <2>. Da menos puntos a las imágenes, o haz que los menús compartan sus sprites en la pestaña Elementos
+The pictures have <1> dots together. A map has room for <2>. Give them fewer dots on the Elements tab	Las imágenes tienen <1> puntos en total. Un mapa admite <2>. Dales menos puntos en la pestaña Elementos
+The picture "<1>" is not ready. Open it on the Elements tab	La imagen "<1>" no está lista. Ábrela en la pestaña Elementos
+The picture "<1>" needs a player color, and the map uses all players. Open it on the Elements tab	La imagen "<1>" necesita un color de jugador, y el mapa usa todos los jugadores. Ábrela en la pestaña Elementos
+Could not read the icons and fonts of the game for the elements	No se pudieron leer los iconos y las fuentes del juego para los elementos
+A text, an icon or a menu of the Elements tab.	Un texto, un icono o un menú de la pestaña Elementos.
+A button of an element.	Un botón de un elemento.
+A label or a button of an element.	Una etiqueta o un botón de un elemento.
+With its dark pixels, an icon needs more sprites.	Con sus píxeles oscuros, un icono necesita más sprites.
+A dark line around it. A strong one needs two times the sprites of a thin one.	Una línea oscura alrededor. Una gruesa necesita el doble de sprites que una fina.
+The colors that work on each terrain.	Los colores que funcionan en cualquier terreno.
+The key clicks the button while it shows. Its letter in the text has another color.	La tecla hace clic en el botón mientras se muestra. Su letra en el texto tiene otro color.
+A picture of the project (the Elements tab).	Una imagen del proyecto (pestaña Elementos).
+Renamed the element and 	Se renombró el elemento y 
+Another part has this name: 	Otra parte tiene este nombre: 
+ shares the sprites of 	 comparte los sprites de 
+ has its own sprites	 tiene sus propios sprites
+Add button trigger: 	Añadir un disparador para el botón: 
+The project has no picture "<1>". Add it on the Elements tab	El proyecto no tiene la imagen "<1>". Añádela en la pestaña Elementos
+The project has no pictures. Add them on the Elements tab.	El proyecto no tiene imágenes. Añádelas en la pestaña Elementos.
+brackets	corchetes
+Shows an element at the place where you put it in the Elements mode of the map: on the map, or on the player's screen. Only the selected players see it.	Muestra un elemento en el lugar donde lo puso en el modo Elementos del mapa: en el mapa o en la pantalla del jugador. Solo lo ven los jugadores seleccionados.
+show shopMenu at its place for Player 1: the player opens the shop.	mostrar shopMenu en su lugar para el Jugador 1: el jugador abre la tienda.
+The fog of war hides elements. An element that shows at map start needs this block only after Hide an element.	La niebla de guerra oculta los elementos. Un elemento que se muestra al inicio del mapa necesita este bloque solo después de Ocultar un elemento.
+show {drawing} at its place for {to}	mostrar {drawing} en su lugar para {to}
+Show an element at its place	Mostrar un elemento en su lugar
+<1> has no place on the map. Put it on the map in the map's Elements mode	<1> no tiene lugar en el mapa. Ponlo en el mapa en el modo Elementos
+Open element	Abrir elemento
+Put on map	Poner en el mapa
+Remove from map	Quitar del mapa
+&Elements	&Elementos
+&Elements panel	Panel de &elementos
+the Elements panel	el panel de elementos
+Search elements	Buscar elementos
+Put the elements panel back in the side bar	Devolver el panel de elementos a la barra lateral
+Moved the elements panel to its own window	Panel de elementos movido a su propia ventana
+The elements panel shows in its own window	El panel de elementos se muestra en su propia ventana
+Moved the elements panel back to the side bar	Panel de elementos devuelto a la barra lateral
+1 element is selected	1 elemento está seleccionado
+%1 elements are selected	%1 elementos están seleccionados
+Selected 1 element	1 elemento seleccionado
+Selected %1 elements	%1 elementos seleccionados
+Moved 1 element	1 elemento movido
+Moved %1 elements	%1 elementos movidos
+Cut 1 element	1 elemento cortado
+Cut %1 elements	%1 elementos cortados
+Copied 1 element	1 elemento copiado
+Copied %1 elements	%1 elementos copiados
+Pasted 1 element	1 elemento pegado
+Pasted %1 elements	%1 elementos pegados
+Duplicated 1 element	1 elemento duplicado
+Duplicated %1 elements	%1 elementos duplicados
+Deleted 1 element	1 elemento eliminado
+Deleted %1 elements	%1 elementos eliminados
+Put 1 element on the map	1 elemento puesto en el mapa
+Put %1 elements on the map	%1 elementos puestos en el mapa
+Removed 1 element from the map	1 elemento quitado del mapa
+Removed %1 elements from the map	%1 elementos quitados del mapa
+Added the part to %s	Parte añadida a %s
+Added the element %s	Elemento %s añadido
+Deleted the part	Parte eliminada
+Changed the size	Tamaño cambiado
+Select the elements to copy first	Selecciona primero los elementos que quieras copiar
+A map can show each picture once. To show it again, add its file again.	Un mapa puede mostrar cada imagen una vez. Para mostrarla de nuevo, añade su archivo otra vez.
+Elements need an EUD project. To make one from this map, use File > Project > Convert map to project.	Los elementos necesitan un proyecto EUD. Para crear uno a partir de este mapa, usa Archivo > Proyecto > Convertir mapa en proyecto.
+At map start	Al inicio del mapa
+Buttons off	Botones desactivados
+Mouse over buttons	Ratón sobre los botones
+Show at map start	Mostrar al inicio del mapa
+Plays	Reproducción
+In a loop	En bucle
+Once, then stays	Una vez y se queda
+Once, then hides	Una vez y se oculta
+Not on the map	No está en el mapa
+Sprites: %1	Sprites: %1
+Frame color	Color del marco
+Outline	Contorno
+Part	Parte
+Part name	Nombre de la parte
+Pixels	Píxeles
+Style	Estilo
+The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.	Los elementos y las unidades del mapa usan estos sprites. Los disparos y las explosiones necesitan el resto. Si no queda ninguno, no se muestran.
+Picture: click the map, then select a PNG or GIF file	Imagen: haz clic en el mapa y selecciona un archivo PNG o GIF
+Add to selected element	Añadir al elemento seleccionado
+Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Click New element, then click the map.	Los elementos son textos, botones, iconos e imágenes que se ven sobre el juego, por ejemplo un menú. Haz clic en Nuevo elemento y luego en el mapa.
+Elements are texts, icons, menus, pictures and effects that show over the game. Make one with New element, or put it directly on the map in the map's Elements mode. Triggers show and hide elements, and say what a click on a button does.	Los elementos son textos, iconos, menús, imágenes y efectos que se ven sobre el juego. Crea uno con Nuevo elemento, o ponlo directamente en el mapa en el modo Elementos del mapa. Los disparadores muestran y ocultan los elementos, y dicen qué hace un clic en un botón.
+Help on elements	Ayuda sobre los elementos
+Select elements: click or drag a box. Drag elements to move them. Click a selected menu again to select one part.	Seleccionar elementos: haz clic o arrastra un recuadro. Arrastra los elementos para moverlos. Haz clic otra vez en un menú seleccionado para seleccionar una parte.
+Menu: click the map to add a menu with a title and buttons	Menú: haz clic en el mapa para añadir un menú con un título y botones
+Text: click the map to add a text. Click an element to add the text to it.	Texto: haz clic en el mapa para añadir un texto. Haz clic en un elemento para añadirle el texto.
+Button: click the map, or drag its size. Start in an element to add the button to it.	Botón: haz clic en el mapa o arrastra su tamaño. Empieza dentro de un elemento para añadirle el botón.
+Icon: click the map to add a command icon. Click an element to add the icon to it.	Icono: haz clic en el mapa para añadir un icono de orden. Haz clic en un elemento para añadirle el icono.
+Box: click the map, or drag its size. Start in an element to add the box to it.	Recuadro: haz clic en el mapa o arrastra su tamaño. Empieza dentro de un elemento para añadirle el recuadro.
+Duplicated the part	Parte duplicada
+Add to %s	Añadir a %s
+Go to the map, where you can move the element and change it	Ir al mapa, donde puedes mover el elemento y cambiarlo
+Alt	Alt
+Question	Pregunta
+Shop	Tienda
+Click the map to put it there	Haz clic en el mapa para ponerlo allí
+Duplicated the part. The box cannot be higher than 100 pixels.	Parte duplicada. El recuadro no puede medir más de 100 píxeles de alto.
+All elements	Todos los elementos
+not shown	no se muestra
+at the left	a la izquierda
+over the text	encima del texto
+place of the icon	lugar del icono
+An icon needs about 200 sprites.	Un icono necesita unos 200 sprites.
+Type a text, or select an icon	Escriba un texto o seleccione un icono
+The icon does not fit in the button. Make the button larger	El icono no cabe en el botón. Haga el botón más grande
+Icon place	Lugar del icono
+Icon buttons	Botones con icono
+The box cannot be higher than 100 pixels.	El recuadro no puede medir más de 100 píxeles de alto.
+Fixed to	Fijado a
+Player's screen	Pantalla del jugador
+Fix to player's screen	Fijar a la pantalla del jugador
+Fix to map	Fijar al mapa
+Fixed to the player's screen	Fijado a la pantalla del jugador
+Fixed to the map	Fijado al mapa
+Only on a wide screen, in HD	Solo en pantalla ancha, en HD
+Game console	Consola del juego

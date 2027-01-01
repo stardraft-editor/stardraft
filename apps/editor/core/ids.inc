@@ -54,7 +54,7 @@ enum : int {
     ID_EDIT_ARRANGE,  // + stardraft::Arrange (12 of them): Edit > Arrange, the selected units
     ID_VIEW_HD = 400, ID_VIEW_HD2, ID_VIEW_SD, ID_VIEW_CARBOT, ID_VIEW_LOCATIONS, ID_VIEW_ZOOMIN, ID_VIEW_ZOOMOUT, ID_VIEW_ZOOM100, ID_VIEW_FIT, ID_VIEW_GRID,
     ID_VIEW_WALK, ID_VIEW_PATHS, ID_VIEW_TOWNS, ID_PATHSIZE_SMALL, ID_PATHSIZE_MEDIUM, ID_PATHSIZE_LARGE, ID_VIEW_KEYHINTS, ID_VIEW_SMOOTHZOOM, ID_VIEW_SMOOTHPAN, ID_VIEW_GAMEVIEW, ID_OPT_MAPLAYERS,  // the R24 overlays (path_overlay.inc)
-    ID_MODE_TERRAIN = 500, ID_MODE_UNITS, ID_MODE_DOODADS, ID_MODE_LOCATIONS, ID_MODE_SPRITES, ID_MODE_NOTES,
+    ID_MODE_TERRAIN = 500, ID_MODE_UNITS, ID_MODE_DOODADS, ID_MODE_LOCATIONS, ID_MODE_SPRITES, ID_MODE_NOTES, ID_MODE_ELEMENTS,
     ID_PLAYER_1 = 600,  // + player index, keys 1-9
     ID_QUICKPICK = 660,
     ID_QUICKOPEN = 661,
@@ -70,6 +70,7 @@ enum : int {
     ID_WS_MAP = 720, ID_WS_DATA, ID_WS_TRIGGERS, ID_WS_ASSETS, ID_WS_PROJECT, ID_WS_BRIEFING, ID_WS_FILES, ID_WS_HELP,
     ID_WS_AISCRIPTS,  // the AI scripts workspace (EUD projects: core/views_ai_scripts.inc); follows the Workspace order
     ID_WS_SCREENS,    // a game mod's Screens page (core/views_mod_screens.inc)
+    ID_WS_ELEMENTS,   // the Elements workspace (EUD projects: core/views_elements.inc)
     ID_DOCK_MINI_LEFT = 740, ID_DOCK_MINI_RIGHT, ID_DOCK_TOOLS_LEFT, ID_DOCK_TOOLS_RIGHT,
     ID_SCEN_PLAYERS = 760, ID_SCEN_CHECK, ID_OPT_INSTALL, ID_VIEW_LOG, ID_VIEW_TRIGCODE, ID_VIEW_KIT, ID_SCEN_REPLAY,
     ID_RECENT_MAP = 1200,      // + index, up to kRecentMax
@@ -202,6 +203,7 @@ enum : int {
     ID_VIEW_MODLIGHT = 1613,  // View > Graphics > Mod lighting (core/mod_maps.inc)
     ID_TOOLS_MODLIGHT = 1614,  // Tools > Edit mod lighting (sdl_light_card.inc)
     ID_NOTES_CMD = 1630,  // + what the notes' menu does (core/notes_tool.inc: NotesDo)
+    ID_ELEMENTS_CMD = 1640,  // + what the elements' menu does (core/elements_tool.inc: ElementsDo)
     ID_LAYER_NOTES = 1615,  // View > Map content > Notes (core/notes_tool.inc)
     ID_LAYER_UNITWARNINGS = 1611,  // View > Map content > Unit warnings (core/unit_warnings.inc)
     ID_OPT_UNITWARNINGS = 1617,  // Program options > Map > Unit warnings (core/unit_warnings.inc)
@@ -220,17 +222,17 @@ constexpr GridPreset kGridPresets[] = {{2, L""}, {4, L""}, {8, L"quarter tile"},
                                        {48, L""}, {64, L"2 x 1 tiles", 32}, {64, L"2 tiles"}, {96, L"3 tiles"}, {128, L"4 tiles"},
                                        {256, L"8 tiles"}};
 
-enum class Mode { Terrain, Units, Doodads, Locations, Sprites, Layers, Notes };
+enum class Mode { Terrain, Units, Doodads, Locations, Sprites, Layers, Notes, Elements };
 // The cue of a mode's search box (docs/dev/PATTERNS.md: "Search <things>").
 inline const wchar_t* paletteSearchCue(Mode m) {
-    static const wchar_t* const cues[] = {L"Search terrains", L"Search units", L"Search doodads", L"Search locations", L"Search sprites", L"Search layers", L"Search notes"};
-    return cues[std::clamp(int(m), 0, 6)];
+    static const wchar_t* const cues[] = {L"Search terrains", L"Search units", L"Search doodads", L"Search locations", L"Search sprites", L"Search layers", L"Search notes", L"Search elements"};
+    return cues[std::clamp(int(m), 0, 7)];
 }
-constexpr int kModeCount = 7;
+constexpr int kModeCount = 8;
 // The modes in the order the mode bar shows them.
-constexpr Mode kModeOrder[kModeCount] = {Mode::Terrain, Mode::Units, Mode::Doodads, Mode::Sprites, Mode::Locations, Mode::Notes, Mode::Layers};
-// Map layers and Notes: their panel is one view of their own, with no search and no rows of a palette.
-constexpr bool modePanelPlain(Mode m) { return m == Mode::Layers || m == Mode::Notes; }
+constexpr Mode kModeOrder[kModeCount] = {Mode::Terrain, Mode::Units, Mode::Doodads, Mode::Sprites, Mode::Locations, Mode::Notes, Mode::Elements, Mode::Layers};
+// Map layers, Notes and Elements: their panel is one view of their own, with no search and no rows of a palette.
+constexpr bool modePanelPlain(Mode m) { return m == Mode::Layers || m == Mode::Notes || m == Mode::Elements; }
 // The modes with one panel in the program (their window too): the others have palettes, of each map tab's own.
 constexpr bool modePanelSingle(Mode m) { return m == Mode::Locations || modePanelPlain(m); }
 
@@ -242,13 +244,13 @@ constexpr int kPanelMinimap = kModeCount, kPanelInspector = kModeCount + 1, kPan
 // ... and the palette panels that the user made (Duplicate: sdl_palette_panels.inc), each map tab its own.
 constexpr int kPanelCopy = kPanelFixed, kMaxCopies = 12, kPanelCount = kPanelCopy + kMaxCopies;
 inline const std::vector<std::string>& dockPanelNames() {  // (in the settings; by the panel)
-    static const std::vector<std::string> names = {"terrain", "units", "doodads", "locations", "sprites", "layers", "notes", "minimap", "inspector",
+    static const std::vector<std::string> names = {"terrain", "units", "doodads", "locations", "sprites", "layers", "notes", "elements", "minimap", "inspector",
                                                    "copy1", "copy2", "copy3", "copy4", "copy5", "copy6", "copy7", "copy8", "copy9", "copy10", "copy11", "copy12"};
     return names;
 }
 inline DockLayout dockDefaults() {
     DockLayout l;
-    DockLayout::read("*minimap;*terrain,doodads,sprites,locations,notes,layers|*units;*inspector", dockPanelNames(), l);
+    DockLayout::read("*minimap;*terrain,doodads,sprites,locations,notes,elements,layers|*units;*inspector", dockPanelNames(), l);
     return l;
 }
 struct Dock {
@@ -292,13 +294,21 @@ bool mapLayersShown();          // (core/map_layers.inc)
 stardraft::HistoryLook* timelineLook();  // the earlier state in the map's place, or null (core/views_timeline.inc)
 bool mapHeld();                          // the map view shows a live game or an earlier state: nothing changes the map (the same)
 void mapLayersShownUpdate();
-// The modes that show in the mode bar (kModeOrder's first ones: Map layers is its last).
-inline int modesShown() { return mapLayersShown() ? kModeCount : kModeCount - 1; }
+bool elementsModeShown();        // (core/elements_tool.inc: the tab has an EUD project)
+// The modes that the tab has: they show in the mode bar, the menus and the side bars.
+inline bool modeShown(Mode m) { return m == Mode::Layers ? mapLayersShown() : m != Mode::Elements || elementsModeShown(); }
+inline int modesShown() { return int(std::count_if(std::begin(kModeOrder), std::end(kModeOrder), modeShown)); }
+// The mode at place `k` of the mode bar.
+inline Mode modeAt(int k) {
+    for (const Mode m : kModeOrder)
+        if (modeShown(m) && k-- == 0) return m;
+    return Mode::Terrain;
+}
 RECT gDockRects[2] = {};  // the left and right columns, for right-clicks on their empty space
 RECT gSplitters[2] = {};  // the strips between the columns and the map: drag to resize
 int gSplitDrag = -1, gSplitGrab = 0;  // which strip is being dragged (0 left, 1 right), and where it was grabbed
 
-enum class Workspace { Map, Data, Triggers, Assets, Project, Briefing, Files, Help, AiScripts, Screens, Properties, Players, ClassicTriggers, ClassicSettings };
+enum class Workspace { Map, Data, Triggers, Assets, Project, Briefing, Files, Help, AiScripts, Screens, Elements, Properties, Players, ClassicTriggers, ClassicSettings };
 // The recent maps and the recent projects: kRecentMax of each are kept (the start page and the quick pick show them
 // all); a menu shows the newest kRecentMenu.
 constexpr int kRecentMax = 50, kRecentMenu = 15;

@@ -120,7 +120,6 @@ public:
                         : n.isMenu() || n.isLine() ? UiIcon::DatStrings
                         : path[0] == 0 && n.kind == TriggerNode::Kind::Trigger ? trigOwnIcon(n.own)
                         : n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Timer ? UiIcon::Recent  // (a clock)
-                        : n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Effect ? UiIcon::Effect
                                                                                                                   : glyphs[int(n.kind) & 3]), paths_.size());
                 t.expanded = !closed_.count(key);
                 t.folder = n.kind == TriggerNode::Kind::Category || n.kind == TriggerNode::Kind::Folder || n.isMenu() || n.isCard();
@@ -137,7 +136,7 @@ public:
                 paths_.push_back(path), info_.push_back(inf);
                 if (path == select) selNode = &t;
                 for (size_t i = 0; i < n.children.size(); ++i) {
-                    if (n.children[i].kind == TriggerNode::Kind::Variable && n.children[i].variable.kind == TriggerVariable::Kind::Effect) continue;  // (Assets > Effects)
+                    if (n.children[i].isDrawing() || (n.children[i].kind == TriggerNode::Kind::Variable && n.children[i].variable.kind == TriggerVariable::Kind::Effect)) continue;  // (the Elements workspace)
                     std::vector<int> child = path;
                     child.push_back(int(i));
                     addNode(t, n.children[i], child, key + '\x1f' + n.children[i].name);

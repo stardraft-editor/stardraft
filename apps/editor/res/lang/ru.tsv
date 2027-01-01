@@ -257,6 +257,8 @@ Moved 	Перемещено
 The units do not fit there. They stay where they were.	Юниты туда не помещаются. Они остаются на месте.
 The units do not fit along the drag. They stay where they were.	Юниты не помещаются по пути перетаскивания. Они остаются на месте.
 Pasted terrain. To stop pasting, right-click or press Esc.	Рельеф вставлен. Чтобы остановить вставку, щёлкните правой кнопкой или нажмите Esc.
+Symmetry is on, so its copies were pasted too.	Симметрия включена, поэтому вставлены и её копии.
+To turn it off: 	Чтобы выключить её: 
  tiles. Press Ctrl+C to copy them.	 тайлов. Нажмите Ctrl+C, чтобы скопировать их.
 Cleared the terrain selection	Выделение рельефа снято
 Created 	Создана 
@@ -725,13 +727,7 @@ Raw	Исходный
 From the game…	Из игры…
 Insert value ▾	Вставить значение ▾
 No clear type yet (	Тип пока не определён (
-Which item of 	Какой элемент в 
-  (0 to 	  (от 0 до 
-Other…	Другое…
-A variable or number	Переменная или число
-Which player	Какой игрок
 Which player of 	Какой игрок в 
-  (0 to 7: Player 1 is 0)	  (от 0 до 7: игрок 1 — это 0)
 Text   @ puts in a value. Click a value to change it.	Текст   @ вставляет значение. Щёлкните значение, чтобы его изменить.
 Name   letters, digits and _	Имя   буквы, цифры и _
 Templates	Шаблоны
@@ -3456,7 +3452,6 @@ Unit warnings	Предупреждения о юнитах
 Unit &warnings	&Предупреждения о юнитах
 &Hide unit warnings	&Скрыть предупреждения о юнитах
 Show on the map	Показывать на карте
-Off: no map shows a triangle on units that the game does not create	Выключено: ни одна карта не показывает треугольник над юнитами, которых игра не создаёт
 Turned on unit warnings	Предупреждения о юнитах включены
 Turned off unit warnings	Предупреждения о юнитах выключены
 Unit warnings are off. Turn them on in Options > Program options > Map.	Предупреждения о юнитах выключены. Включите их в Параметры > Параметры программы > Карта.
@@ -5236,8 +5231,6 @@ Select a passages file (*.scpass)	Выберите файл проходов (*.
 Status bar	Строка состояния
 Transparency	Прозрачность
 0% is solid, 100% is invisible (default: 80%)	0% — непрозрачно, 100% — невидимо (по умолчанию: 80%)
-Clear (no color)	Прозрачный (без цвета)
-Transparency of this color. It follows the slider above until you set a different value.	Прозрачность этого цвета. Она следует за ползунком выше, пока вы не зададите другое значение.
 Overlay options	Параметры наложений
 Overlay colors	Цвета наложений
 Saving maps	Сохранение карт
@@ -5833,6 +5826,7 @@ A disabled trap stays hidden and never attacks. An enabled one comes out when an
 A disabled unit cannot move or attack, and units walk through it	Отключённый юнит не может двигаться и атаковать, а другие проходят сквозь него
 The game can stop when the map starts: this unit has no animation for Disabled	Игра может зависнуть при старте карты: у этого юнита нет анимации для отключённого состояния
 The game can stop when this map starts. These disabled sprites are units with no animation for it:	Игра может зависнуть при старте этой карты. Эти отключённые спрайты — юниты без нужной анимации:
+Cosmonarchy can stop when you make a multiplayer lobby with this map. Delete the start locations of these players:	Cosmonarchy может аварийно завершиться при создании сетевого лобби с этой картой. Удалите стартовые позиции этих игроков:
 Enable them	Включить их
 Sprites enabled: 	Включено спрайтов: 
 Integrations	Интеграции
@@ -7451,7 +7445,6 @@ set the next map to {text}	задать следующую карту: {text}
 show {unit} with {to}'s wireframe	показать {unit} с вайрфреймом {to}
 set {player}'s name to {text}	задать имя {player}: {text}
 color {unit} as {player}'s	окрасить {unit} в цвет {player}
-move {where} to x {x}, y {y}	переместить {where} в x {x}, y {y}
 move {where} to {player}'s mouse	переместить {where} к мыши {player}
 shift {where} by x {x}, y {y}	сдвинуть {where} на x {x}, y {y}
 {mod} {n} levels of {upgrade} for {player}	{mod} {n} уровней {upgrade} для {player}
@@ -8098,7 +8091,6 @@ Sets the map that loads after this map ends, as in a campaign.	Задаёт ка
 Sets the unit wireframe that a unit type shows. The wireframe is the picture in the selection panel.	Задаёт вайрфрейм, который показывает тип юнита. Вайрфрейм — это картинка на панели выбора.
 Sets the name that shows for a player in chat and on the leaderboard.	Задаёт имя игрока, которое видно в чате и таблице лидеров.
 Shows one unit in the color of a different player. The owner of the unit does not change.	Показывает юнита в цвете другого игрока. Владелец юнита не меняется.
-Puts a location at a point on the map, in pixels. One tile is 32 pixels.	Ставит локацию в точку карты, в пикселях. Один тайл — 32 пикселя.
 Centers the location on the player's mouse, and keeps its size. It uses the MSQC plugin, as Mouse X does.	Центрирует локацию на мыши игрока; размер локации не меняется. Использует плагин MSQC, как «Мышь X».
 The place reaches the triggers one trigger cycle after the mouse moves. Before the player moves the mouse, the place is 0, 0.	Место доходит до триггеров через один цикл триггеров после движения мыши. Пока игрок не двигал мышь, это 0, 0.
 Moves a location by a number of pixels. A negative value moves it left or up.	Сдвигает локацию на число пикселей. Отрицательное значение сдвигает влево или вверх.
@@ -8425,7 +8417,6 @@ Set start to frames since the game started: keep the time when the race starts. 
 add 1 kills of Zerg Zergling for Player 1: give the player a kill for a unit that a trigger killed.	прибавить 1 к убийствам Zerg Zergling игрока 1: засчитайте игроку юнита, которого убил триггер.
 show Terran Marine with Jim Raynor (Marine)'s wireframe: the marines show the hero picture in the selection panel.	показать Terran Marine с вайрфреймом Jim Raynor (Marine): в панели выбора у морпехов картинка героя.
 color the unit as Player 2's: inside For each unit, show the units of a traitor in the enemy color.	окрасить юнита в цвет игрока 2: внутри «Для каждого юнита» показывает юнитов предателя цветом врага.
-move Target to x 1024, y 512: put the location at a point that a trigger calculates.	переместить Target в x 1024, y 512: поместите локацию в точку, которую вычислил триггер.
 move Cursor to the current player's mouse: create a unit where the player points the mouse.	переместить Cursor к мыши текущего игрока: создайте юнита там, куда указывает мышь игрока.
 shift Bullet by x 32, y 0: move the location one tile to the right in each trigger cycle.	сдвинуть Bullet на x 32, y 0: в каждом цикле триггеров сдвигайте локацию на один тайл вправо.
 turn Satellite around Hero by 4: in each trigger cycle, move the location on a circle around the hero.	повернуть Satellite вокруг Hero на 4: в каждом цикле триггеров двигайте локацию по кругу вокруг героя.
@@ -11281,15 +11272,10 @@ On every trigger cycle	В каждом цикле триггеров
 (an effect)	(эффект)
 effect	эффект
 Explosions and spells	Взрывы и заклинания
-All other images	Все остальные изображения
-What the effect takes of the 2500 sprites that the game has	Сколько из 2500 спрайтов игры занимает эффект
  sprite	 спрайт
-Drag to where the image moves	Перетащите туда, куда движется изображение
 One	Один
 Show only the first frame	Показывать только первый кадр
 Play all frames	Воспроизводить все кадры
-Drag over several frames to play them	Протяните по нескольким кадрам, чтобы они воспроизводились
-The effect plays until a trigger hides it	Эффект идёт, пока триггер его не скроет
 Change image	Изменить изображение
 Change image…	Изменить изображение…
 , frames 	, кадры 
@@ -11302,9 +11288,6 @@ Move Y	Сдвиг Y
 Frame time	Время кадра
 Pixels to the right of the effect's place	Пикселей вправо от места эффекта
 Pixels below the effect's place	Пикселей вниз от места эффекта
-How many pixels the image moves to the right	На сколько пикселей изображение сдвигается вправо
-How many pixels the image moves down	На сколько пикселей изображение сдвигается вниз
-How many game frames each picture shows	Сколько игровых кадров показывается каждая картинка
 Original	Исходный
 Half see-through	Полупрозрачный
 Shadow	Тень
@@ -11346,9 +11329,6 @@ show slash at Hero in direction dir: the slash goes the way that the hero looks,
 Delay	Задержка
 Add copy	Добавить копию
 Remove copy	Убрать копию
-Size and direction of the pattern	Размер и направление узора
-Number of images in the pattern	Число изображений в узоре
-Game frames from one copy to the next	Игровые кадры от одной копии до следующей
 Show an effect	Показать эффект
 Move an effect	Переместить эффект
 Hide an effect	Скрыть эффект
@@ -11379,15 +11359,11 @@ Add pictures	Добавить изображения
 Add pictures…	Добавить изображения…
 Added %d pictures	Добавлено изображений: %d
 Added the picture %s	Добавлено изображение %s
-Best look in	Лучший вид в
 Could not make the picture: %s	Не удалось создать изображение: %s
 Could not save the picture: %s	Не удалось сохранить изображение: %s
 Dots	Точки
-Drop a PNG or GIF here. The map shows it with the game's effects.	Перетащите сюда PNG или GIF. Карта покажет его эффектами игры.
 HD and SD	HD и SD
 Keep background	Сохранить фон
-More dots show more detail. The pictures, the effects and the units of the map share 2500.	Чем больше точек, тем больше деталей. Изображения, эффекты и юниты карты делят 2500.
-Off: a background of one color is left out, and the terrain shows there	Выкл.: одноцветный фон убирается, и там видна местность
 Open an EUD project first: the pictures go into the project	Сначала откройте проект EUD: изображения добавляются в проект
 PNG or GIF files. They go into the project (pictures\\).	Файлы PNG или GIF. Они добавляются в проект (pictures\\).
 Pictures	Изображения
@@ -11400,14 +11376,449 @@ Rename the picture (F2). The blocks that show it also use the new name.	Пере
 Renamed the picture to %s	Изображение переименовано в %s
 Reset colors	Сбросить цвета
 Search pictures	Поиск изображений
-The pictures have %d dots together. The map has room for %s.	В изображениях всего %d точек. На карте помещается %s.
-The project has no pictures. Add them in the Assets workspace.	В проекте нет изображений. Добавьте их в рабочей области Assets.
-Which of the two looks better, when one dot cannot fit both	Что выглядит лучше, если точка не подходит обоим
 Select a picture	Выберите изображение
 Add p&ictures…	Добавить &изображения…
 pictures need the game files of StarCraft: Remastered	для изображений нужны файлы StarCraft: Remastered
 Painted	Рисунок
 Pixelated	Пиксели
 The map has 8 players, so Player 8 owns the invisible Scourge that moves the effects and pictures. It counts as a unit in Command and Bring	На карте 8 игроков, поэтому невидимый Scourge, который двигает эффекты и картинки, принадлежит Игроку 8. Он считается юнитом в Command и Bring
-The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers or dots	Эффекты и картинки занимают <1> из <2> спрайтов игры, а на карте <3> юнитов. Используйте меньше кадров, слоёв или точек
-The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	Эффекты и картинки занимают <1> из <2> спрайтов игры, а на карте <3> юнитов. Юнитам, выстрелам и взрывам тоже нужны спрайты
+Hide &border variants	Скрыть варианты &границ
+Select a command card first	Сначала выберите панель команд
+A command card has at most 9 buttons	В панели команд не более 9 кнопок
+Select a text menu first	Сначала выберите текстовое меню
+A text menu has at most 11 lines	В текстовом меню не более 11 строк
+the button "	кнопку "
+the line "	строку "
+There is no text menu. Add one in Definitions.	Текстового меню нет. Добавьте его в «Определениях».
+There is no command card. Add one in Definitions.	Панели команд нет. Добавьте её в «Определениях».
+Copy unit type buttons…	Копировать кнопки типа юнита…
+the command card	панель команд
+Add unit type	Добавить тип юнита
+Custom button	Своя кнопка
+Remove unit type	Убрать тип юнита
+Game buttons	Кнопки игры
+Add parentheses	Добавить скобки
+Add value	Добавить значение
+Add to calculation	Добавить в расчёт
+Other images	Другие изображения
+Part of the game's 2500 sprites that the effect uses	Доля из 2500 спрайтов игры, которую занимает эффект
+End point of the movement	Конечная точка движения
+Pattern size and direction	Размер и направление узора
+Frames that the image plays	Кадры, которые проигрывает изображение
+Repeat the effect until a trigger hides it	Повторять эффект, пока триггер его не скроет
+Delay between copies, in game frames	Задержка между копиями, в игровых кадрах
+Pixels that the image moves to the right	На сколько пикселей изображение движется вправо
+Pixels that the image moves down	На сколько пикселей изображение движется вниз
+Game frames that each animation frame shows	Сколько игровых кадров показывается каждый кадр анимации
+Number of copies in the pattern	Число копий в узоре
+Show a triangle on units that the game does not create	Показывать треугольник на юнитах, которых игра не создаёт
+No color	Без цвета
+Transparency of this color (default: the slider above)	Прозрачность этого цвета (по умолчанию: ползунок выше)
+Off: a background of one color is transparent	Выключено: одноцветный фон прозрачен
+The graphics that look better when a dot cannot fit both	Графика, которая выглядит лучше, когда точка не подходит для обеих
+More dots show more detail and use more of the game's 2500 sprites	Больше точек — больше деталей, но и больше занятых спрайтов из 2500 в игре
+Best quality	Лучшее качество
+Drop PNG or GIF files here	Перетащите сюда файлы PNG или GIF
+The pictures need %d dots. The map has room for %s.	Изображениям нужно точек: %d. На карте есть место для %s.
+the text menu	текстовое меню
+Command card button	Кнопка панели команд
+Text menu line	Строка текстового меню
+On screen	На экране
+(a text menu)	(текстовое меню)
+(a command card)	(панель команд)
+(a picture)	(изображение)
+ more lines	 ещё строк
+These triggers run each trigger cycle, before the map's classic triggers	Эти триггеры запускаются в каждом цикле триггеров перед классическими триггерами карты
+Click conditions	Условия щелчка
+Click actions	Действия щелчка
+the effects	эффекты
+the effect	эффект
+"the unit" has a value only in For each unit, or in a command card button whose target is a unit	"the unit" имеет значение только в «Для каждого юнита» или в кнопке панели команд, цель которой — юнит
+Select a text menu	Выберите текстовое меню
+Select a command card	Выберите панель команд
+Select a choice	Выберите вариант
+Select a message line	Выберите строку сообщений
+This unit type cannot show a command card. Use another unit type	Этот тип юнита не может показывать панель команд. Используйте другой тип юнита
+Run local block: a message in the middle of the screen desyncs the game. Put it outside, and select the players who see it	Локальный блок: сообщение в центре экрана рассинхронизирует игру. Поместите его вне блока и выберите игроков, которые его видят
+Text menu open	Текстовое меню открыто
+{menu} is open for {player}	{menu} открыто для {player}
+True while the player sees the text menu.	Истинно, пока игрок видит текстовое меню.
+shop is open for the current player: in For each player, hide the menu when the hero leaves the merchant.	shop открыто для текущего игрока: в «Для каждого игрока» скрыть меню, когда герой уходит от торговца.
+Command card open	Панель команд открыта
+{card} is open for {player}	{card} открыта для {player}
+True while the units that the player has selected show the command card.	Истинно, пока выбранные игроком юниты показывают эту панель команд.
+upgrades is open for the current player: in For each player, show the prices on the screen.	upgrades открыта для текущего игрока: в «Для каждого игрока» показать цены на экране.
+Show a text menu	Показать текстовое меню
+show {menu} to {to}	показать {menu} для {to}
+Shows a text menu from Definitions on the message lines. The player clicks its lines with the mouse. The menu stays until Hide the text menu, or until another menu shows.	Показывает текстовое меню из «Определений» в строках сообщений. Игрок щёлкает по строкам мышью. Меню остаётся до «Скрыть текстовое меню» или пока не появится другое меню.
+A player sees one menu at a time. The menu covers other messages on its lines.	Игрок видит только одно меню одновременно. Меню закрывает другие сообщения в своих строках.
+show shop to the current player: in For each player, when the player's hero is at the merchant.	показать shop для текущего игрока: в «Для каждого игрока», когда герой игрока у торговца.
+Hide the text menu	Скрыть текстовое меню
+hide the text menu of {to}	скрыть текстовое меню для {to}
+Hides the menu that Show a text menu showed.	Скрывает меню, которое показал блок «Показать текстовое меню».
+hide the text menu of the current player: the action of a menu's line Close.	скрыть текстовое меню для текущего игрока: действие строки меню Close.
+Show text with an effect	Показать текст с эффектом
+show {text} {where} to {to}: {in} in {ms} milliseconds with {colors} colors, {hold} for {s} seconds, then {out}	показать {text} {where} для {to}: {in} за {ms} миллисекунд, цвета {colors}, {hold} {s} секунд, затем {out}
+Shows text on a message line with a start effect and an end effect. The block runs once and plays both. The values in the text do not change after the block runs.	Показывает текст в строке сообщений с начальным и конечным эффектом. Блок запускается один раз и проигрывает оба. Значения в тексте не меняются после запуска блока.
+Run the block once: each time it runs, the text starts again. The text has room for about 190 letters, or 65 in Korean or Chinese.	Запускайте блок один раз: при каждом запуске текст начинается заново. В тексте есть место примерно для 190 букв или для 65 на корейском или китайском.
+show "Boss fight" on line 4 to all players: fade in with fire colors, shine for 4 seconds, then fade out.	показать "Boss fight" в строке 4 для всех игроков: плавно появиться в огненных цветах, сиять 4 секунды, затем плавно исчезнуть.
+Hide text with an effect	Скрыть текст с эффектом
+hide the text {where} of {to}: {out} in {ms} milliseconds	скрыть текст {where} для {to}: {out} за {ms} миллисекунд
+Hides the text on a message line. The end effect plays only for text from Show text with an effect. Other text disappears immediately.	Скрывает текст в строке сообщений. Конечный эффект проигрывается только для текста из «Показать текст с эффектом». Другой текст исчезает сразу.
+hide the text on line 4 of all players: fade out in 800 milliseconds, when the boss is dead.	скрыть текст в строке 4 для всех игроков: плавно исчезнуть за 800 миллисекунд, когда босс мёртв.
+Show a command card	Показать панель команд
+show {card} to {to}	показать {card} для {to}
+Shows a command card from Definitions for the units that the player has selected. It stays until Close the command card, or until the player selects another unit.	Показывает панель команд из «Определений» для юнитов, которых выбрал игрок. Она остаётся до «Закрыть панель команд» или пока игрок не выберет другого юнита.
+While the player has no unit selected, it does nothing.	Пока у игрока не выбран ни один юнит, блок ничего не делает.
+show upgrades to the current player: the action of a button More upgrades.	показать upgrades для текущего игрока: действие кнопки More upgrades.
+Close the command card	Закрыть панель команд
+close the command card for {to}	закрыть панель команд для {to}
+Closes the card that Show a command card opened. The selected units show their own command card again.	Закрывает панель, которую открыл блок «Показать панель команд». Выбранные юниты снова показывают свою панель команд.
+close the command card for the current player: the action of a button Back.	закрыть панель команд для текущего игрока: действие кнопки Back.
+Set a unit type's command card	Задать панель команд типа юнита
+give {unit} the command card {card} for {to}	дать {unit} панель команд {card} для {to}
+Gives the units of a type a command card from Definitions, until Reset a unit type's command card.	Даёт юнитам этого типа панель команд из «Определений» до «Сбросить панель команд типа юнита».
+give Terran Marine the command card veteran for the current player: the marines get new buttons after a quest.	дать Terran Marine панель команд veteran для текущего игрока: морпехи получают новые кнопки после задания.
+Reset a unit type's command card	Сбросить панель команд типа юнита
+reset the command card of {unit} for {to}	сбросить панель команд {unit} для {to}
+Gives the units of a type their own buttons again, after Set a unit type's command card.	Возвращает юнитам этого типа их собственные кнопки после «Задать панель команд типа юнита».
+reset the command card of Terran Marine for all players: the event is over.	сбросить панель команд Terran Marine для всех игроков: событие закончилось.
+A button of a command card. The page of the command card makes it.	Кнопка панели команд. Её создаёт страница панели команд.
+Show a picture	Показать изображение
+show the picture {picture} at {where}, {play}	показать изображение {picture} в {where}, {play}
+At map start, the pictures need up to 5 seconds before they can show. All pictures of a map together have at most 2400 dots. A dot is one of the game's 2500 sprites, which units and effects need too.	В начале карты изображениям нужно до 5 секунд, прежде чем они смогут появиться. Все изображения карты вместе имеют не более 2400 точек. Точка — это один из 2500 спрайтов игры, которые нужны также юнитам и эффектам.
+show the picture "Fox" at Title, in a loop: an animation at the start of the map.	показать изображение "Fox" в Title, по кругу: анимация в начале карты.
+Hide a picture	Скрыть изображение
+hide the picture {picture}	скрыть изображение {picture}
+Hides a picture that Show a picture showed.	Скрывает изображение, которое показал блок «Показать изображение».
+hide the picture "Fox": the introduction ends.	скрыть изображение "Fox": вступление заканчивается.
+show {drawing} at {x}, {y} on the screen of {to}	показать {drawing} в {x}, {y} на экране для {to}
+show status at 8, 40 on the screen of all players: each player sees their own score.	показать status в 8, 40 на экране для всех игроков: каждый игрок видит свой счёт.
+show {drawing} at {where} for {to}	показать {drawing} в {where} для {to}
+show warning at Silo for Player 2: only Player 2 sees where the bomb falls.	показать warning в Silo для игрока 2: только игрок 2 видит, куда упадёт бомба.
+hide {drawing} of {to}	скрыть {drawing} для {to}
+hide warning of all players: the bomb fell.	скрыть warning для всех игроков: бомба упала.
+text {text} at {x}, {y}: size {font} in {color} with {outline}	текст {text} в {x}, {y}: размер {font}, цвет: {color}, {outline}
+text "Score: {score}" at 40, 4.	текст "Score: {score}" в 40, 4.
+icon {icon} at {x}, {y}: {pixels} in {color} with {outline}	значок {icon} в {x}, {y}: {pixels}, цвет: {color}, {outline}
+icon Use Stimpack at 0, 0.	значок Use Stimpack в 0, 0.
+Box	Прямоугольник
+{fill} at {x}, {y}, {w} by {h} pixels, in {color} with {outline}	{fill} в {x}, {y}, {w} на {h} пикселей, цвет: {color}, {outline}
+a frame at 0, 0, 72 by 22 pixels: the border of a button.	рамка в 0, 0, 72 на 22 пикселя: край кнопки.
+Select an icon	Выберите значок
+Type a text	Введите текст
+Drawn text is one line of English letters, digits and signs. The other characters do not show	Нарисованный текст — это одна строка из английских букв, цифр и знаков. Другие символы не видны
+%1 at most, %2 needed	Не больше %1, нужно %2
+(white)	(белый)
+(green)	(зелёный)
+(blue)	(синий)
+(font size)	(размер шрифта)
+(outline)	(контур)
+(no outline)	(без контура)
+(a thin outline)	(тонкий контур)
+(a strong outline)	(толстый контур)
+(pixels)	(пиксели)
+(the bright pixels)	(светлые пиксели)
+(all pixels)	(все пиксели)
+Drawing	Рисунок
+drawing	рисунок
+Add part	Добавить часть
+&Add part	&Добавить часть
+There is no drawing. Add one in Definitions.	Рисунка нет. Добавьте его в «Определениях».
+The button has no actions. A click does nothing	У кнопки нет действий. Щелчок ничего не делает
+The text is wider than the button. Make the button wider, or select a smaller font	Текст шире кнопки. Сделайте кнопку шире или выберите шрифт меньше
+A button is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot set its size	Кнопка имеет ширину от 1 до 200 пикселей и высоту от 1 до 100 пикселей, и переменная не может задавать её размер
+button {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}	кнопка {text} в {x}, {y}, {w} на {h} пикселей: размер {font}, цвет: {color}, {frame}, цвет: {framecolor}, {outline}, горячая клавиша {key}
+The button is dark blue, with no frame, while its conditions are not true. The click also goes to the game: a unit behind the button can become selected. A button at the bottom of the screen, next to the game's console, cannot be clicked.	Кнопка тёмно-синяя и без рамки, пока её условия не истинны. Щелчок также получает игра: боевая единица за кнопкой может быть выбрана. Кнопку внизу экрана, рядом с консолью игры, нельзя нажать.
+button "Buy" at 0, 0, when clicked: Create units for the current player.	кнопка "Купить" в 0, 0, при щелчке: создать боевые единицы для текущего игрока.
+Can be clicked when	Можно нажать, когда
+When clicked	При щелчке
+Brackets need the fewest pixels.	Скобкам нужно меньше всего пикселей.
+No trigger shows <1>	Ни один триггер не показывает <1>
+A box is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot set its size	Прямоугольник имеет ширину от 1 до 200 пикселей и высоту от 1 до 100 пикселей, и переменная не может задавать его размер
+<1> has no parts	В <1> нет частей
+(box)	(прямоугольник)
+(a frame)	(рамка)
+(a filled box)	(закрашенный прямоугольник)
+A filled box needs many pixels.	Закрашенному прямоугольнику нужно много пикселей.
+The fonts of the game. A larger one needs more pixels.	Шрифты игры. Более крупному нужно больше пикселей.
+move {where} to x {x}, y {y} and {size}	переместить {where} в x {x}, y {y} и {size}
+Centers a location on a point of the map, in pixels. One tile is 32 pixels. The location keeps its size, or becomes a single point.	Центрирует локацию на точке карты, в пикселях. Один тайл — 32 пикселя. Локация сохраняет размер или становится одной точкой.
+Near an edge of the map, a part of a location that keeps its size can be outside the map.	У края карты часть локации, которая сохраняет размер, может оказаться за пределами карты.
+move Target to x 1024, y 512 and keep its size: put the location at a point that a trigger calculates.	переместить Target в x 1024, y 512 и сохранить размер: поместите локацию в точку, которую вычислил триггер.
+(location size)	(размер локации)
+(keep its size)	(сохранить размер)
+(shrink it to a point)	(сжать до точки)
+Move a location to the target	Переместить локацию к цели
+move {where} to {player}'s target	переместить {where} к цели игрока: {player}
+Centers the location on the target that the player selected last with a command card button. The location keeps its size.	Центрирует локацию на цели, которую игрок последней выбрал кнопкой панели команд. Размер локации не меняется.
+Before the player selects a target, the place is 0, 0.	Пока игрок не выбрал цель, место равно 0, 0.
+move Strike to the current player's target: in the actions of a button with a target, create explosions at the place that the player clicked.	переместить Strike к цели текущего игрока: в действиях кнопки с целью создать взрывы там, где щёлкнул игрок.
+Target X	Цель X
+{player}'s target x	x цели игрока: {player}
+The horizontal position, in pixels, of the target that the player selected last with a command card button.	Горизонтальная позиция (в пикселях) цели, которую игрок последней выбрал кнопкой панели команд.
+Before the player selects a target, the value is 0.	Пока игрок не выбрал цель, значение равно 0.
+Set x to the current player's target x: keep the place of a strike that comes later.	Задать x равным x цели текущего игрока: запомнить место удара, который будет позже.
+Target Y	Цель Y
+{player}'s target y	y цели игрока: {player}
+The vertical position, in pixels, of the target that the player selected last with a command card button.	Вертикальная позиция (в пикселях) цели, которую игрок последней выбрал кнопкой панели команд.
+Set y to the current player's target y: keep the place of a strike that comes later.	Задать y равным y цели текущего игрока: запомнить место удара, который будет позже.
+Write a byte	Записать байт
+write {value} as a byte at memory {addr}	записать {value} как байт по адресу памяти {addr}
+Writes one byte (0 to 255) into StarCraft's memory.	Записывает один байт (от 0 до 255) в память StarCraft.
+write 1 as a byte at memory 0x58A364: change one byte of a game value. Use this only when you know the address.	записать 1 как байт по адресу памяти 0x58A364: изменить один байт игрового значения. Используйте, только если знаете адрес.
+Write 2 bytes	Записать 2 байта
+write {value} as 2 bytes at memory {addr}	записать {value} как 2 байта по адресу памяти {addr}
+Writes a 2-byte value (0 to 65535) into StarCraft's memory.	Записывает 2-байтовое значение (от 0 до 65535) в память StarCraft.
+write 100 as 2 bytes at memory 0x58A364: change a 2-byte game value. Use this only when you know the address.	записать 100 как 2 байта по адресу памяти 0x58A364: изменить 2-байтовое игровое значение. Используйте, только если знаете адрес.
+Write 4 bytes	Записать 4 байта
+write {value} as 4 bytes at memory {addr}	записать {value} как 4 байта по адресу памяти {addr}
+Writes a 4-byte value into StarCraft's memory, also at an address that is not a multiple of 4.	Записывает 4-байтовое значение в память StarCraft, в том числе по адресу, не кратному 4.
+write 0 as 4 bytes at memory 0x58A364: change a game value. Use this only when you know the address.	записать 0 как 4 байта по адресу памяти 0x58A364: изменить игровое значение. Используйте, только если знаете адрес.
+Change memory (EPD)	Изменить память (EPD)
+{mod} {n} at EPD {epd}	{mod} {n} по EPD {epd}
+Writes a 4-byte value into StarCraft's memory at an EPD. An EPD is an address as eudplib counts it: (address - 0x58A364) / 4.	Записывает 4-байтовое значение в память StarCraft по EPD. EPD — это адрес в счёте eudplib: (адрес - 0x58A364) / 4.
+set to 0 at EPD 0: write the 4 bytes at 0x58A364.	задать 0 по EPD 0: записать 4 байта по адресу 0x58A364.
+Set memory bits (EPD)	Задать биты памяти (EPD)
+{mod} {n} at EPD {epd}, bits {mask}	{mod} {n} по EPD {epd}, биты {mask}
+Changes only the bits in the mask, in the 4 bytes at an EPD. Change memory (EPD) explains EPDs.	Меняет только биты маски в 4 байтах по EPD. EPD объясняет блок «Изменить память (EPD)».
+set to 0 at EPD 0, bits 0xFF: change only the first byte at 0x58A364.	задать 0 по EPD 0, биты 0xFF: изменить только первый байт по адресу 0x58A364.
+Memory value (EPD)	Значение в памяти (EPD)
+memory at EPD {epd} is {cmp} {n}	память по EPD {epd}: {cmp} {n}
+Compares the 4 bytes at an EPD. Change memory (EPD) explains EPDs.	Сравнивает 4 байта по EPD. EPD объясняет блок «Изменить память (EPD)».
+memory at EPD 0 is exactly 0: compare the 4 bytes at 0x58A364.	память по EPD 0: ровно 0: сравнить 4 байта по адресу 0x58A364.
+Memory bits (EPD)	Биты памяти (EPD)
+memory at EPD {epd} is {cmp} {n} in bits {mask}	память по EPD {epd}: {cmp} {n} в битах {mask}
+Compares only the bits in the mask, in the 4 bytes at an EPD. Change memory (EPD) explains EPDs.	Сравнивает только биты маски в 4 байтах по EPD. EPD объясняет блок «Изменить память (EPD)».
+memory at EPD 0 is exactly 0 in bits 0xFF: compare only the first byte at 0x58A364.	память по EPD 0: ровно 0 в битах 0xFF: сравнить только первый байт по адресу 0x58A364.
+Memory value (1 byte)	Значение в памяти (1 байт)
+the byte at memory {addr}	байт по адресу памяти {addr}
+The byte at an address, as a number (0 to 255).	Байт по адресу, как число (от 0 до 255).
+Set value to the byte at memory 0x58A364: read a game value of one byte.	Задать value равным байту по адресу памяти 0x58A364: прочитать игровое значение в один байт.
+Memory value (2 bytes)	Значение в памяти (2 байта)
+the 2 bytes at memory {addr}	2 байта по адресу памяти {addr}
+The 2 bytes at an address, as a number (0 to 65535).	2 байта по адресу, как число (от 0 до 65535).
+Set value to the 2 bytes at memory 0x58A364: read a game value of 2 bytes.	Задать value равным 2 байтам по адресу памяти 0x58A364: прочитать игровое значение в 2 байта.
+Makes the game draw the command card again, so a button change shows immediately. It creates a Kakaru for Player 8 at Anywhere for a moment.	Заставляет игру заново нарисовать панель команд, чтобы изменение кнопки было видно сразу. На мгновение создаёт Kakaru для игрока 8 в Anywhere.
+No trigger shows <1>. Add the action Show a text menu	Ни один триггер не показывает <1>. Добавьте действие «Показать текстовое меню»
+No unit type and no trigger shows <1>. Select a unit type, or add the action Show a command card	Ни тип юнита, ни триггер не показывает <1>. Выберите тип юнита или добавьте действие «Показать панель команд»
+<1> cannot show a command card. Use another unit type	<1> не может показывать панель команд. Используйте другой тип юнита
+The line has no text, so no player can click it	В строке нет текста, поэтому игрок не может по ней щёлкнуть
+No line of <1> has an action. A click does nothing	Ни у одной строки <1> нет действия. Щелчок ничего не делает
+<1> shows <2> already. A unit type shows one command card	<1> уже показывает <2>. Тип юнита показывает только одну панель команд
+Select the game's button again	Выберите кнопку игры ещё раз
+The tooltip is too long. Use <1> letters or fewer	Подсказка слишком длинная. Используйте не более <1> букв
+The button has no action. A click does nothing	У кнопки нет действия. Щелчок ничего не делает
+<1> has no buttons	В <1> нет кнопок
+Show on map	Показывать на карте
+No trigger starts <1>. Add the action Start, or set Starts to at map start	Ни один триггер не запускает <1>. Добавьте действие запуска или включите запуск в начале карты
+The size must be a number or a constant. <1> is not a constant	Размер должен быть числом или константой. <1> — не константа
+A list has at most 4096 items	В списке не более 4096 элементов
+Another trigger in Definitions has the name <1>. Give it a different name	Другой триггер в «Определениях» имеет имя <1>. Дайте ему другое имя
+"<1>" cannot be a parameter's name: letters, digits and _ only	"<1>" не может быть именем параметра: только буквы, цифры и _
+Another parameter or variable has the name <1>. Give the parameter a different name	Другой параметр или переменная имеет имя <1>. Дайте параметру другое имя
+This value is always 0. Add Return a value to its actions	Это значение всегда 0. Добавьте «Вернуть значение» в его действия
+No trigger uses this block	Ни один триггер не использует этот блок
+This block uses itself. It never ends	Этот блок использует сам себя. Он никогда не закончится
+command card	панель команд
+text menu	текстовое меню
+the Elements workspace	рабочая область «Элементы»
+Turned off Show element errors	Показ ошибок элементов выключен
+Turned on Show element errors	Показ ошибок элементов включён
+This element can only have labels, icons, boxes and buttons	В этом элементе могут быть только метки, значки, прямоугольники и кнопки
+The parts of an element can only be on the Elements tab	Части элемента могут быть только на вкладке «Элементы»
+Name   the triggers use it	Имя   его используют триггеры
+Type a name without the character /	Введите имя без символа /
+There is no element. Add one on the Elements tab.	Элемента нет. Добавьте его на вкладке «Элементы».
+There is no button. Add one on the Elements tab.	Кнопки нет. Добавьте её на вкладке «Элементы».
+There is no label. Add one on the Elements tab.	Метки нет. Добавьте её на вкладке «Элементы».
+Added %1 triggers	Добавлено триггеров: %1
+The button under the mouse	Кнопка под мышью
+Units on the map	Юниты на карте
+Shares its sprites: a player sees one element of the group at a time	Общие спрайты: игрок видит только один элемент группы за раз
+New element	Новый элемент
+Add triggers	Добавить триггеры
+Add a trigger that shows it, and one for each button	Добавить триггер, который его показывает, и по одному для каждой кнопки
+%1 of %2 sprites	Спрайтов: %1 из %2
+%1 too many	Лишних: %1
+%1 left for the game	Осталось для игры: %1
+Units, shots and explosions use these sprites. With none left, they do not show.	Юниты, выстрелы и взрывы используют эти спрайты. Если спрайтов не осталось, их не видно.
+Picture…	Изображение…
+Add show trigger	Добавить триггер показа
+Share sprites with	Общие спрайты с
+Stop sharing sprites	Отменить общие спрайты
+Show element errors	Показывать ошибки элементов
+Debug mode always shows element errors.	В режиме отладки ошибки элементов показываются всегда.
+Show a message in the game when an element has too few sprites. Turn it off for a release.	Показывать сообщение в игре, когда элементу не хватает спрайтов. Выключите для выпуска.
+Elements	Элементы
+the Elements workspace: texts, icons, menus, pictures and effects	рабочая область «Элементы»: тексты, значки, меню, изображения и эффекты
+Element	Элемент
+(an element)	(элемент)
+Rename element	Переименовать элемент
+the elements	элементы
+The name of a part cannot have the character /	В имени части не может быть символа /
+Select a button	Выберите кнопку
+Select a label	Выберите метку
+Select an element	Выберите элемент
+This block can only be in an element (the Elements tab)	Этот блок может быть только в элементе (вкладка «Элементы»)
+Shows a picture or an animation of the project (the Elements tab) in the middle of a location. The game draws it with its own effects, over the ground and the units. It shows until Hide a picture. If it already shows at another location, it moves and starts again.	Показывает изображение или анимацию проекта (вкладка «Элементы») в центре локации. Игра рисует его своими эффектами поверх земли и юнитов. Оно видно до «Скрыть изображение». Если оно уже видно в другой локации, оно перемещается и начинается заново.
+Show an element on the screen	Показать элемент на экране
+Shows an element at a place of the player's screen. It stays there when the player scrolls, and its values stay up to date.	Показывает элемент в заданном месте экрана игрока. Он остаётся там, когда игрок прокручивает карту, а его значения всегда актуальны.
+X and Y are the distance in pixels from the upper left corner of the game view. The fog of war hides elements. At the upper edge of the map, an element in the first 28 pixels does not show.	X и Y — расстояние в пикселях от левого верхнего угла игрового обзора. Туман войны скрывает элементы. У верхнего края карты элемент в первых 28 пикселях не виден.
+Show an element on the map	Показать элемент на карте
+Shows an element in the middle of a location. It moves with the location, and only the selected players see it.	Показывает элемент в центре локации. Он движется вместе с локацией, и его видят только выбранные игроки.
+The fog of war hides elements. To let the element follow a unit, move the location to the unit.	Туман войны скрывает элементы. Чтобы элемент следовал за юнитом, перемещайте локацию к юниту.
+Hide an element	Скрыть элемент
+Hides an element.	Скрывает элемент.
+Turn a button on or off	Включить или выключить кнопку
+turn {state} {button} for {to}	{button} для {to}: {state}
+A button that is off is dark blue, with no frame, and a player cannot click it. All buttons are on when the map starts.	Выключенная кнопка тёмно-синяя и без рамки, и игрок не может её нажать. В начале карты все кнопки включены.
+turn off Shop: Buy for the current player: the player has too little gold.	выключить Shop: Buy для текущего игрока: у игрока слишком мало золота.
+Set the text of a label	Задать текст метки
+set the text of {label} to {text} for {to}	задать текст {label} для {to}: {text}
+Changes the text of a label or a button. The values in it are those of this moment, each player's own. The text stays until a trigger sets another one.	Меняет текст метки или кнопки. Значения в нём — те, что есть в этот момент, у каждого игрока свои. Текст остаётся, пока триггер не задаст другой.
+set the text of Status: Label to "Wave {wave}" for all players.	задать текст Status: Label для всех игроков: "Wave {wave}".
+label {name}: {text} at {x}, {y}: size {font} in {color} with {outline}	метка {name}: {text} в {x}, {y}: размер {font}, цвет: {color}, {outline}
+A text in an element. X and Y are its place in the element. The text can have values, and each player sees their own. Set the text of a label changes it in the game.	Текст в элементе. X и Y — его место в элементе. В тексте могут быть значения, и каждый игрок видит свои. В игре его меняет «Задать текст метки».
+label Score: "Score: {score}" at 40, 4.	метка Score: "Score: {score}" в 40, 4.
+A command icon of the game in an element. X and Y are its place in the element.	Значок команды из игры в элементе. X и Y — его место в элементе.
+A frame or a filled box in an element. X and Y are its place in the element.	Рамка или закрашенный прямоугольник в элементе. X и Y — место в элементе.
+button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}, icon {icon}: {iconat}	кнопка {name}: {text} в {x}, {y}, {w} на {h} пикселей: размер {font}, цвет: {color}, {frame}, цвет: {framecolor}, {outline}, горячая клавиша {key}, значок {icon}: {iconat}
+A button in an element. The condition Button clicked is true when a player clicks it or presses its hotkey. Under the mouse, its frame has another color. It can have a command icon of the game with its text or in place of it.	Кнопка в элементе. Условие «Кнопка нажата» верно, когда игрок щёлкает по ней или нажимает её горячую клавишу. Под мышью её рамка другого цвета. На ней может быть значок команды из игры вместе с текстом или вместо него.
+The click also goes to the game: a unit behind the button can become selected. A button at the bottom of the screen, next to the game's console, cannot be clicked.	Щелчок также получает игра: юнит за кнопкой может быть выбран. Кнопку внизу экрана, рядом с консолью игры, нельзя нажать.
+button Buy: "Buy a medic" with the hotkey B.	кнопка Buy: "Buy a medic" с горячей клавишей B.
+Button clicked	Кнопка нажата
+{player} clicks {button}	{player} нажимает {button}
+True in one trigger cycle after the player clicks a button of an element, or presses its hotkey. More than one trigger can use the same click. It is never true for a button that is off or that the player does not see.	Верно один цикл триггеров после того, как игрок щёлкнул по кнопке элемента или нажал её горячую клавишу. Один щелчок могут использовать несколько триггеров. Никогда не верно для кнопки, которая выключена или которую игрок не видит.
+What a player does reaches the triggers one trigger cycle later. Use it in For each player, or select a player.	Действия игрока доходят до триггеров на один цикл триггеров позже. Используйте это в «Для каждого игрока» или выберите игрока.
+the current player clicks Shop: Buy: subtract 75 gold and create a medic.	текущий игрок нажимает Shop: Buy: вычесть 75 золота и создать медика.
+<1> has two parts named <2>	В <1> две части с именем <2>
+No trigger uses the button <1>. A click does nothing	Ни один триггер не использует кнопку <1>. Щелчок ничего не делает
+<1> is an element, not a number	<1> — элемент, а не число
+There is no button <1>	Нет кнопки <1>
+There is no label <1>	Нет метки <1>
+There is no element named <1>	Нет элемента с именем <1>
+The text of a label has at most <1> letters	В тексте метки не больше <1> букв
+The elements take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers, dots or pixels	Элементы занимают <1> из <2> спрайтов игры, а на карте <3> юнитов. Используйте меньше кадров, слоёв, точек или пикселей
+The elements take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	Элементы занимают <1> из <2> спрайтов игры, а на карте <3> юнитов. Юнитам, выстрелам и взрывам тоже нужны спрайты
+The texts, icons and menus need <1> sprites, and they can have <2>. Some can lose their outlines and letters. Let elements that do not show at the same time share their sprites	Текстам, значкам и меню нужно <1> спрайтов, а доступно <2>. Некоторые могут потерять контуры и буквы. Пусть элементы, которые не видны одновременно, делят спрайты
+The elements need <1> sprites. They can have <2>. Give the pictures fewer dots, or let menus share their sprites on the Elements tab	Элементам нужно <1> спрайтов. Доступно <2>. Уменьшите число точек у картинок или пусть меню делят спрайты на вкладке «Элементы»
+The pictures have <1> dots together. A map has room for <2>. Give them fewer dots on the Elements tab	У картинок всего <1> точек. На карте помещается <2>. Уменьшите их число на вкладке «Элементы»
+The picture "<1>" is not ready. Open it on the Elements tab	Картинка «<1>» не готова. Откройте её на вкладке «Элементы»
+The picture "<1>" needs a player color, and the map uses all players. Open it on the Elements tab	Картинке «<1>» нужен цвет игрока, а карта использует всех игроков. Откройте её на вкладке «Элементы»
+Could not read the icons and fonts of the game for the elements	Не удалось прочитать значки и шрифты игры для элементов
+A text, an icon or a menu of the Elements tab.	Текст, значок или меню с вкладки «Элементы».
+A button of an element.	Кнопка элемента.
+A label or a button of an element.	Метка или кнопка элемента.
+With its dark pixels, an icon needs more sprites.	С тёмными пикселями значку нужно больше спрайтов.
+A dark line around it. A strong one needs two times the sprites of a thin one.	Тёмная линия вокруг. Толстой нужно вдвое больше спрайтов, чем тонкой.
+The colors that work on each terrain.	Цвета, которые подходят для любого ландшафта.
+The key clicks the button while it shows. Its letter in the text has another color.	Клавиша нажимает кнопку, пока та видна. Её буква в тексте другого цвета.
+A picture of the project (the Elements tab).	Картинка проекта (вкладка «Элементы»).
+Renamed the element and 	Элемент переименован, обновлено ссылок на него: 
+Another part has this name: 	Это имя уже у другой части: 
+ shares the sprites of 	 использует общие спрайты с 
+ has its own sprites	 использует свои спрайты
+Add button trigger: 	Добавить триггер для кнопки: 
+The project has no picture "<1>". Add it on the Elements tab	В проекте нет изображения «<1>». Добавьте его на вкладке «Элементы»
+The project has no pictures. Add them on the Elements tab.	В проекте нет изображений. Добавьте их на вкладке «Элементы».
+brackets	скобки
+Shows an element at the place where you put it in the Elements mode of the map: on the map, or on the player's screen. Only the selected players see it.	Показывает элемент там, куда вы его поместили в режиме «Элементы» карты: на карте или на экране игрока. Его видят только выбранные игроки.
+show shopMenu at its place for Player 1: the player opens the shop.	показать shopMenu на своём месте для Игрока 1: игрок открывает магазин.
+The fog of war hides elements. An element that shows at map start needs this block only after Hide an element.	Туман войны скрывает элементы. Элементу, который виден с начала карты, этот блок нужен только после «Скрыть элемент».
+show {drawing} at its place for {to}	показать {drawing} на своём месте для {to}
+Show an element at its place	Показать элемент на своём месте
+<1> has no place on the map. Put it on the map in the map's Elements mode	У <1> нет места на карте. Поместите его на карту в режиме «Элементы»
+Open element	Открыть элемент
+Put on map	Поместить на карту
+Remove from map	Убрать с карты
+&Elements	&Элементы
+&Elements panel	Панель &элементов
+the Elements panel	панель элементов
+Search elements	Поиск элементов
+Put the elements panel back in the side bar	Вернуть панель элементов на боковую панель
+Moved the elements panel to its own window	Панель элементов перемещена в отдельное окно
+The elements panel shows in its own window	Панель элементов показана в отдельном окне
+Moved the elements panel back to the side bar	Панель элементов возвращена на боковую панель
+1 element is selected	Выбран 1 элемент
+%1 elements are selected	Сейчас выбрано элементов: %1
+Selected 1 element	Выбрано элементов: 1
+Selected %1 elements	Выбрано элементов: %1
+Moved 1 element	Перемещено элементов: 1
+Moved %1 elements	Перемещено элементов: %1
+Cut 1 element	Вырезано элементов: 1
+Cut %1 elements	Вырезано элементов: %1
+Copied 1 element	Скопировано элементов: 1
+Copied %1 elements	Скопировано элементов: %1
+Pasted 1 element	Вставлено элементов: 1
+Pasted %1 elements	Вставлено элементов: %1
+Duplicated 1 element	Дублировано элементов: 1
+Duplicated %1 elements	Дублировано элементов: %1
+Deleted 1 element	Удалено элементов: 1
+Deleted %1 elements	Удалено элементов: %1
+Put 1 element on the map	Помещено на карту элементов: 1
+Put %1 elements on the map	Помещено на карту элементов: %1
+Removed 1 element from the map	Убрано с карты элементов: 1
+Removed %1 elements from the map	Убрано с карты элементов: %1
+Added the part to %s	Часть добавлена в %s
+Added the element %s	Добавлен элемент %s
+Deleted the part	Часть удалена
+Changed the size	Размер изменён
+Select the elements to copy first	Сначала выберите элементы для копирования
+A map can show each picture once. To show it again, add its file again.	Карта может показать каждую картинку один раз. Чтобы показать её ещё раз, добавьте файл снова.
+Elements need an EUD project. To make one from this map, use File > Project > Convert map to project.	Для элементов нужен проект EUD. Чтобы создать его из этой карты, используйте Файл > Проект > Преобразовать карту в проект.
+At map start	В начале карты
+Buttons off	Кнопки выключены
+Mouse over buttons	Мышь над кнопками
+Show at map start	Показывать в начале карты
+Plays	Воспроизведение
+In a loop	По кругу
+Once, then stays	Один раз, затем остаётся
+Once, then hides	Один раз, затем исчезает
+Not on the map	Не на карте
+Sprites: %1	Спрайтов: %1
+Frame color	Цвет рамки
+Outline	Контур
+Part	Часть
+Part name	Имя части
+Pixels	Пиксели
+Style	Стиль
+The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.	Элементы и юниты на карте используют эти спрайты. Выстрелам и взрывам нужны остальные. Если их не осталось, они не видны.
+Picture: click the map, then select a PNG or GIF file	Картинка: щёлкните по карте и выберите файл PNG или GIF
+Add to selected element	Добавить к выбранному элементу
+Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Click New element, then click the map.	Элементы — это тексты, кнопки, значки и изображения поверх игры, например меню. Нажмите «Новый элемент», затем щёлкните по карте.
+Elements are texts, icons, menus, pictures and effects that show over the game. Make one with New element, or put it directly on the map in the map's Elements mode. Triggers show and hide elements, and say what a click on a button does.	Элементы — это тексты, значки, меню, изображения и эффекты поверх игры. Создайте элемент кнопкой «Новый элемент» или поместите его прямо на карту в режиме карты «Элементы». Триггеры показывают и скрывают элементы и задают, что делает щелчок по кнопке.
+Help on elements	Справка об элементах
+Select elements: click or drag a box. Drag elements to move them. Click a selected menu again to select one part.	Выбор элементов: щёлкните или растяните рамку. Перетащите элементы, чтобы переместить их. Щёлкните выбранное меню ещё раз, чтобы выбрать одну часть.
+Menu: click the map to add a menu with a title and buttons	Меню: щёлкните по карте, чтобы добавить меню с заголовком и кнопками
+Text: click the map to add a text. Click an element to add the text to it.	Текст: щёлкните по карте, чтобы добавить текст. Щёлкните элемент, чтобы добавить текст к нему.
+Button: click the map, or drag its size. Start in an element to add the button to it.	Кнопка: щёлкните по карте или растяните размер. Начните внутри элемента, чтобы добавить кнопку к нему.
+Icon: click the map to add a command icon. Click an element to add the icon to it.	Значок: щёлкните по карте, чтобы добавить значок команды. Щёлкните элемент, чтобы добавить значок к нему.
+Box: click the map, or drag its size. Start in an element to add the box to it.	Прямоугольник: щёлкните по карте или растяните размер. Начните внутри элемента, чтобы добавить прямоугольник к нему.
+Duplicated the part	Часть продублирована
+Add to %s	Добавить к %s
+Go to the map, where you can move the element and change it	Перейти на карту, где элемент можно переместить и изменить
+Alt	Alt
+Question	Вопрос
+Shop	Магазин
+Click the map to put it there	Щёлкните по карте, чтобы поместить его туда
+Duplicated the part. The box cannot be higher than 100 pixels.	Часть продублирована. Прямоугольник не может быть выше 100 пикселей.
+All elements	Все элементы
+not shown	не показан
+at the left	слева
+over the text	над текстом
+place of the icon	место значка
+An icon needs about 200 sprites.	Значку нужно около 200 спрайтов.
+Type a text, or select an icon	Введите текст или выберите значок
+The icon does not fit in the button. Make the button larger	Значок не помещается в кнопку. Увеличьте кнопку
+Icon place	Место значка
+Icon buttons	Кнопки со значками
+The box cannot be higher than 100 pixels.	Прямоугольник не может быть выше 100 пикселей.
+Fixed to	Закреплён на
+Player's screen	Экран игрока
+Fix to player's screen	Закрепить на экране игрока
+Fix to map	Закрепить на карте
+Fixed to the player's screen	Закреплено на экране игрока
+Fixed to the map	Закреплено на карте
+Only on a wide screen, in HD	Только широкий экран, HD
+Game console	Консоль игры

@@ -139,6 +139,7 @@
 #include "stardraft/game_time.h"
 #include "stardraft/passages.h"
 #include "stardraft/ramps.h"
+#include "stardraft/drawing.h"        // (views_triggers_pane.inc: the drawings of Draw on the map)
 #include "stardraft/trigger_cards.h"  // (views_command_card.inc: the button sets of the command cards)
 #include "stardraft/trigger_menus.h"    // (views_text_menu.inc: the message lines' places)
 #include "stardraft/trigger_text_fx.h"  // (views_triggers_pane.inc: a text with an effect)

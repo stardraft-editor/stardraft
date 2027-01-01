@@ -128,7 +128,7 @@ public:
                 }
         if (const TriggerNode* b = button()) paintForm(c, *b);
         else if (m->children.empty()) {
-            const std::wstring text = tr(L"Copy buttons of a unit type\x2026");
+            const std::wstring text = tr(L"Copy unit type buttons\x2026");
             const draw::Rect r{cardAt_.right + scale(24), cardAt_.top, cardAt_.right + scale(24) + kitpaint::buttonWidth(c, text), cardAt_.top + scale(stardraft::kit::kButtonH)};
             kitpaint::drawButtonFace(c, r, text, kitpaint::Tone::Normal, hot(r) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
             hit(r, [this, r] { copyUnit({r.left, r.bottom + scale(2)}); });
@@ -386,7 +386,7 @@ private:
         };
         Button g;
         const bool game = buttonFromText(firstGame(b.buttonValue(TriggerNode::ButtonGame)), g);
-        field(L"Button", game ? buttonRowTextFrom(g, g.enabledString ? statString(g.enabledString) : L"") : std::wstring(tr(L"Own button")), [this](draw::Point at) { pickGame(at); });
+        field(L"Button", game ? buttonRowTextFrom(g, g.enabledString ? statString(g.enabledString) : L"") : std::wstring(tr(L"Custom button")), [this](draw::Point at) { pickGame(at); });
         const auto& icons = DatSchema::entryNames("icons");
         const int icon = iconOf(b);
         field(L"Icon", size_t(icon) < icons.size() ? widen(icons[size_t(icon)]) : std::wstring(tr(L"Icon")), [this](draw::Point at) {
@@ -395,7 +395,7 @@ private:
         const std::string key = b.buttonValue(TriggerNode::ButtonKey);
         if (hasKey(b)) field(L"Hotkey", choiceName("CardKey", key), [this](draw::Point at) { choose(tr(L"Hotkey"), choices("CardKey"), TriggerNode::ButtonKey, at); });
         if (!b.conditions.empty())
-            field(L"Else", choiceName("CardOff", b.buttonValue(TriggerNode::ButtonOff)), [this](draw::Point at) { choose(tr(L"When it cannot be clicked"), choices("CardOff"), TriggerNode::ButtonOff, at); });
+            field(L"Disabled", choiceName("CardOff", b.buttonValue(TriggerNode::ButtonOff)), [this](draw::Point at) { choose(tr(L"Disabled"), choices("CardOff"), TriggerNode::ButtonOff, at); });
         if (!game) {
             field(L"Target", choiceName("CardAim", b.buttonValue(TriggerNode::ButtonTarget)), [this](draw::Point at) { choose(tr(L"Target"), choices("CardAim"), TriggerNode::ButtonTarget, at); });
             paintCost(c, b, formY_ + (n + columns - 1) / columns * scale(kRowH));
@@ -514,7 +514,7 @@ private:
     void pickGame(draw::Point at) {
         const TriggerNode* b = button();
         if (!b) return;
-        std::vector<ListPickItem> items{{tr(L"Own button"), L"", "own"}};
+        std::vector<ListPickItem> items{{tr(L"Custom button"), L"", "own"}};
         std::set<std::string> seen;
         std::string now = b->buttonValue(TriggerNode::ButtonGame);
         Button g;

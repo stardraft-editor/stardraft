@@ -17,9 +17,9 @@ void sdlFlushAssetDrops() {
     std::vector<fs::path> files;
     files.swap(gAssetDrops);
     if (gFilesPage.allFiles()) return addMapFilesSdl(files, gState.ed.get());  // (any files: the All files tab)
-    std::vector<fs::path> pictures;  // (an EUD project's: the Pictures tab)
+    std::vector<fs::path> pictures;  // (an EUD project's: the Elements workspace)
     std::erase_if(files, [&](const fs::path& f) { return pictureFileName(f) && (pictures.push_back(f), true); });
-    if (!pictures.empty()) gFilesPage.addPictures(pictures);
+    if (!pictures.empty()) elementsAddPictures(pictures);
     if (files.empty()) return;
     importSoundFilesSdl(files, gState.ed.get());  // (sdl_files.inc: the status bar says what came in)
 }
@@ -48,6 +48,17 @@ bool sdlNotesDrop(const fs::path& f) {
     std::transform(ext.begin(), ext.end(), ext.begin(), ::towlower);
     if (ext != L".png" && ext != L".jpg" && ext != L".jpeg" && ext != L".bmp" && ext != L".gif") return false;
     notesAddImage(f);
+    return true;
+}
+
+// A picture dropped on the map in Elements mode: a picture of the project, on the map (core/elements_tool.inc).
+bool sdlElementsDrop(const fs::path& f) {
+    if (gWorkspace != Workspace::Map || !elementsToolOn()) return false;
+    std::wstring ext = f.extension().wstring();
+    std::transform(ext.begin(), ext.end(), ext.begin(), ::towlower);
+    if (ext != L".png" && ext != L".gif" && ext != L".jpg" && ext != L".jpeg" && ext != L".bmp") return false;
+    elementsPictureAtMouse();
+    elementsAddPictures({f});
     return true;
 }
 

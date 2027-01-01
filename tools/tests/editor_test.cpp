@@ -2597,6 +2597,9 @@ static void startLocationTest(const GameData& data) {
     CHECK(far.startLocationProblems().empty(), "start locations: two start locations are enough");
     far.undo();
     CHECK(far.startLocationProblems().size() == 1 && far.units().size() == 1, "start locations: one undo takes the second back");
+    CHECK(far.startLocationsPastPlayer8().empty(), "start locations: none of a player past Player 8");
+    far.placeUnit(214, 7, 400, 1000), far.placeUnit(214, 11, 800, 1000), far.placeUnit(214, 8, 1200, 1000), far.placeUnit(marine, 9, 1600, 1000);
+    CHECK((far.startLocationsPastPlayer8() == std::vector<int>{8, 11}), "start locations: those of Players 9 and 12, not Player 8's");
 }
 
 // The map format (Editor::mapFormat, FMT-88 to FMT-92): the format of the VER when a map opens; a StarCraft 1.16.1

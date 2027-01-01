@@ -1275,6 +1275,13 @@ std::vector<std::string> Editor::startLocationProblems() const {
     return out;
 }
 
+std::vector<int> Editor::startLocationsPastPlayer8() const {
+    std::set<int> players;
+    for (const Unit& u : units_)
+        if (u.type == kStartLocationUnit && u.owner >= 8) players.insert(u.owner);
+    return {players.begin(), players.end()};
+}
+
 std::vector<std::string> Editor::playabilityProblems(bool startLocations) const {
     std::vector<std::string> out = startLocations ? startLocationProblems() : std::vector<std::string>{};
     int playing = 0, humans = 0;

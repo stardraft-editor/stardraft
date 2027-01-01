@@ -127,6 +127,11 @@ VALUESON = ["--click", "199,271:Pick1", "--click", "303,271", "--wheel", "323,24
 VALUESGO = VALUES + VALUESON + ["--click", "31,191"] + LONG
 FITMOD = ["{fitmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
 
+# A new EUD project, its map in Elements mode at about 150%.
+ELEMENTS_MAP = ["--newproject", "{newdir}", "--mode", "elements"] + ["--key", "+"] * 9
+# A menu that is fixed to the player's screen, at 100%.
+ELEMENTS_SCREEN = ["--newproject", "{newdir}", "--mode", "elements", "--key", "+", "--key", "+", "--key", "+", "--click", "285,498:Pick0", "--click", "660,250", "--type", "main", "--key", "Enter",
+                   "--click", "1505,782", "--key", "Down", "--key", "Enter"]
 CASES = [("start", [], "")]
 # No StarCraft install found (--noinstall: no search): the start page's banner asks for the folder. --pickinstall gives
 # Browse's folder dialog an answer: a folder with no game data (the banner says so and stays), or the install (the game
@@ -506,6 +511,8 @@ CASES += [("map-locations-paste", ["--mode", "locations", "--drag", "480,280-560
 CASES += [("map-midpan", ["--midpan"], "map")]
 # A drag at the edge of the map view scrolls the map (VIEW-132): --edgedrag writes to the .txt ("(WRONG)" when not).
 CASES += [("map-edge-drag", ["--edgedrag"], "map")]
+# Shift and Ctrl pressed while objects of the map are dragged (OBJ-123): --check dragkeys writes to the .txt.
+CASES += [("map-drag-keys", ["--check", "dragkeys"], "map")]
 # The menu bar (a system menu is not in a picture): --check menus writes its items and keys to the .txt (lines
 # "menubar: File > Save [cmd+S]"). On macOS it is the system's menu bar (the application menu, the program's menus,
 # the Window menu; Cmd keys), and the window has no menu bar of its own (the picture); elsewhere the window's.
@@ -672,6 +679,47 @@ CASES += [
     ("map-notes-text", ["--mode", "notes", "--key", "Shift+T", "--click", "600,300", "--type", "Third base", "--key", "Enter", "--type", "watch the cliff", "--key", "Esc"], "map"),
     ("map-notes-select", ["--mode", "notes", "--key", "B", "--drag", "480,250-700,400", "--key", "V", "--drag", "590,325-690,425", "--key", "Ctrl+C", "--key", "Ctrl+V",
                           "--key", "Del"], "map"),
+    # Elements mode (TRG-346): a menu drawn on the map (a box, and with Shift a text and two buttons in it), an icon and a text; each has the name that
+    # was typed. A drag moves, a drag of a corner changes the size, Duplicate, Copy and Paste, Delete; Undo gives the element back.
+    ("map-elements-menu", ELEMENTS_MAP + ["--click", "259,433", "--drag", "560,250-869,404", "--type", "shopMenu", "--key", "Enter", "--click", "157,433", "--click", "690,258:Shift",
+                           "--click", "191,433", "--drag", "580,290-850,335:Shift", "--click", "191,433", "--drag", "580,345-850,390:Shift",
+                           "--click", "225,433", "--click", "1000,270", "--type", "coin", "--key", "Enter", "--key", "Esc",
+                           "--click", "157,433", "--click", "1000,360", "--type", "score", "--key", "Enter", "--click", "750,300"], "data"),
+    ("map-elements-edit", ELEMENTS_MAP + ["--click", "191,433", "--drag", "560,250-760,300", "--type", "buy", "--key", "Enter", "--drag", "757,298-850,360",
+                           "--drag", "660,275-760,475", "--key", "Ctrl+D", "--key", "Ctrl+C", "--move", "900,700", "--key", "Ctrl+V", "--key", "Del", "--key", "Ctrl+Z"], "data"),
+    ("map-elements-picture", ELEMENTS_MAP + ["--pick", "{dotpng}", "--click", "293,433", "--click", "800,400", "--wait", "1500"], "data"),
+    ("map-elements-rclick", ELEMENTS_MAP + ["--click", "191,433", "--drag", "560,250-760,300", "--type", "buy", "--key", "Enter", "--rclick", "660,275"], "data"),
+    # The Menu tool; a click on the selected menu selects the button there, Duplicate puts a copy under it. A button that starts in a menu is a part of it,
+    # with no Shift; Alt makes a new element. Its text is typed at once.
+    ("map-elements-menu-tool", ELEMENTS_MAP + ["--click", "123,433", "--click", "560,250", "--type", "shopMenu", "--key", "Enter", "--click", "630,345", "--key", "Ctrl+D", "--key", "Ctrl+D"], "data"),
+    # New element in the panel: its list, the shop at the mouse before the click, and a question put on a map that is small on the screen.
+    # The card of the shop puts it on the map, the Inspector has the values of its first button, and the search box leaves one element.
+    ("map-elements-card", ELEMENTS_MAP + ["--click", "136,750", "--click", "560,250", "--type", "buy", "--key", "Enter"], "data"),
+    ("map-elements-inspector", ELEMENTS_MAP + ["--click", "136,750", "--click", "560,250", "--type", "buy", "--key", "Enter", "--click", "630,300"], "data"),
+    ("map-elements-search", ELEMENTS_MAP + ["--click", "136,750", "--click", "560,250", "--type", "buy", "--key", "Enter", "--click", "191,433", "--click", "900,600", "--type", "other", "--key", "Enter",
+                                            "--click", "150,498", "--type", "oth"], "data"),
+    ("map-elements-new", ELEMENTS_MAP + ["--click", "285,498"], "data"),
+    ("map-elements-new-mouse", ELEMENTS_MAP + ["--click", "285,498:Pick2", "--move", "560,350"], "data"),
+    ("map-elements-new-zoom", ["--newproject", "{newdir}", "--mode", "elements", "--click", "285,498:Pick1", "--click", "800,500"], "data"),
+    ("map-elements-new-title", ELEMENTS_MAP + ["--click", "285,498:Pick4", "--click", "560,250", "--type", "res", "--key", "Enter", "--click", "285,498:Pick5", "--click", "560,350", "--type", "intro", "--key", "Enter"], "data"),
+    ("map-elements-icon-buttons", ELEMENTS_MAP + ["--click", "285,498:Pick3", "--click", "560,250", "--type", "buy", "--key", "Enter", "--click", "630,345"], "data"),
+    ("map-elements-button-icon", ELEMENTS_MAP + ["--click", "285,498:Pick0", "--click", "560,250", "--type", "main", "--key", "Enter", "--click", "660,300", "--click", "1498,814", "--key", "Enter"], "data"),
+    ("map-elements-button-icon-list", ELEMENTS_MAP + ["--click", "285,498:Pick0", "--click", "560,250", "--type", "main", "--key", "Enter", "--click", "660,300", "--popclick", "1498,814"], "data"),
+    ("map-elements-screen", ELEMENTS_SCREEN + ["--drag", "830,495-462,300", "--click", "183,260"], "data"),
+    ("map-elements-screen-zoom", ELEMENTS_SCREEN + ["--key", "+", "--key", "+", "--key", "+", "--key", "+", "--key", "+", "--key", "+", "--click", "1505,782", "--key", "Up", "--key", "Enter"], "data"),
+    ("map-elements-inside", ELEMENTS_MAP + ["--click", "259,433", "--drag", "560,250-869,404", "--type", "shop", "--key", "Enter", "--click", "191,433", "--drag", "580,290-850,335",
+                             "--type", "Buy", "--click", "157,433", "--move", "700,270"], "data"),
+    # A drag stops at the lines of other elements; with Alt it does not.
+    ("map-elements-align", ELEMENTS_MAP + ["--click", "191,433", "--drag", "560,250-760,300", "--type", "one", "--key", "Enter", "--click", "191,433", "--drag", "900,500-1100,550", "--type", "two",
+                            "--key", "Enter", "--drag", "1000,525-664,485"], "data"),
+    ("elements-show-on-map", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick0", "--click", "1440,115"], "data"),
+    # No elements yet: the panel and the Elements workspace say how elements work (UX-22). The link opens the help page.
+    ("map-elements-empty", ["--newproject", "{newdir}", "--mode", "elements"], "data"),
+    ("map-elements-empty-help", ["--newproject", "{newdir}", "--mode", "elements", "--click", "110,584"], "data"),
+    ("elements-empty", ["--newproject", "{newdir}", "--workspace", "elements"], "data"),
+    ("elements-empty-help", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "300,230"], "data"),
+    # A map with no EUD project has no Elements mode: it says why.
+    ("map-elements-no-project", ["--mode", "elements"], "map"),
     # OBJ-135: a picture dropped in Notes mode goes on the map (the drop comes before the other inputs), a line is drawn over it;
     # Select: a drag moves the image, Undo puts it back.
     ("map-notes-image", ["--mode", "notes", "--drop", "{wirepng}", "--key", "B", "--drag", "480,250-700,400", "--key", "V",
@@ -1107,6 +1155,11 @@ CASES += [
                                 "--move", "542,502", "--key", "Ctrl+C", "--key", "Ctrl+V", "--click", "542,502"], "map"),
     ("map-tiles-paste-center-even", ["--rect", "--histbox", "mouse,1,0", "--key", "V", "--drag", "809,301-829,308", "--move", "820,306",
                                      "--move", "540,500", "--key", "Ctrl+C", "--key", "Ctrl+V", "--click", "540,500"], "map"),
+    # The same with a symmetry on: the status bar says that its copies were pasted too (TER-31).
+    ("map-tiles-paste-symmetry", ["--rect", "--key", "V", "--drag", "809,301-835,315", "--key", "Alt+1", "--key", "Ctrl+C", "--key", "Ctrl+V",
+                                  "--click", "542,502"], "map"),
+    ("map-terrain-paste-symmetry", ["--mode", "terrain", "--key", "V", "--drag", "520,640-600,700", "--key", "Alt+1", "--key", "Ctrl+C",
+                                    "--key", "Ctrl+V", "--click", "900,800"], "map"),
     ("map-rect-copy-stamp", ["--mode", "terrain", "--click", "246,427", "--wait", "300", "--key", "V", "--drag", "520,640-600,700",
                              "--key", "Ctrl+C", "--click", "900,800", "--move", "1000,850", "--wait", "200"], "map"),
     # Custom terrain (Terrain's Custom; the files in a new folder: --stamps, never the user's): the square shape, Select
@@ -2216,15 +2269,22 @@ CASES += [
     # images bring in, the same in the light theme and at 200 %; then Edit > Undo takes the dot image out again (the lists'
     # own undo step), and Edit > Redo puts it back.
     ("assets-media-empty", ["--newproject", "{newdir}", "--workspace", "files"], "data"),
-    # The Pictures tab: with no picture (Assets, then its tab), and with {dotpng} from its Add pictures button: the dots are
+    # The Elements workspace with no element, its New element menu, and with {dotpng} from it: the dots are
     # made in the background (with the art of StarCraft: Remastered; without it, the page says why not). Undo takes the
     # picture out again.
-    ("assets-pictures-empty", ["--newproject", "{newdir}", "--workspace", "files", "--click", "284,115"], "data"),
-    ("assets-pictures", ["--newproject", "{newdir}", "--workspace", "files", "--click", "284,115", "--pick", "{dotpng}", "--click", "825,526"] +
+    ("elements-empty", ["--newproject", "{newdir}", "--workspace", "elements"], "data"),
+    ("elements-empty-card", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "740,310"], "data"),
+    ("elements-new-list", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121"], "data"),
+    ("elements-new-text", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick7", "--click", "1530,115"], "data"),
+    ("elements-new-icon", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick8"], "data"),
+    ("elements-new-menu", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick0", "--click", "1530,115"], "data"),
+    # The triggers of a shop: the one of the button Close hides the shop.
+    ("elements-new-shop", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick2", "--click", "1530,115"], "data"),
+    ("assets-pictures", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick10", "--pick", "{dotpng}"] +
                         ["--wait", "2000"] * 10, "data"),
-    ("assets-pictures-pixels", ["--newproject", "{newdir}", "--workspace", "files", "--click", "284,115", "--pick", "{dotpng}", "--click", "825,526", "--click", "1510,160"] +
+    ("assets-pictures-pixels", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick10", "--pick", "{dotpng}", "--click", "1510,160"] +
                                ["--wait", "2000"] * 5, "data"),
-    ("assets-pictures-undo", ["--newproject", "{newdir}", "--workspace", "files", "--click", "284,115", "--pick", "{dotpng}", "--click", "825,526",
+    ("assets-pictures-undo", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick10", "--pick", "{dotpng}",
                               "--wait", "1500", "--key", "Ctrl+Z", "--wait", "500"], "data"),
     ("assets-media-lists", ["--newproject", "{newdir}", "--command", "project.addmusic", "--pick", "{musicwav}", "--command", "project.adddots",
                             "--pick", "{dotpng}"], "data"),
@@ -3811,6 +3871,11 @@ def check_drag_unit(output):
     return None
 
 
+def check_lines(*want):
+    """Each text of `want` is in the output."""
+    return lambda o: next((f"no: {w}" for w in want if w not in o), None)
+
+
 def check_notes(*expected):
     """A check that each input's line ends with its message (Notes mode says what it did); None: any message."""
     def check(output):
@@ -4264,6 +4329,14 @@ def check_terrain_paste(output):
         ("Cut did not change the terrain", lambda s: s[10]["terrain"] != s[9]["terrain"]),
         ("Undo did not take the cut back", lambda s: s[11]["terrain"] == s[9]["terrain"]),
     ])
+
+
+def check_paste_symmetry(output):
+    """A paste of terrain with a symmetry on says that its copies were pasted too, and how to turn it off (TER-31)."""
+    line = next((l for l in output.splitlines() if l.startswith("click ")), "")
+    if "Pasted" not in line:
+        return f"the click did not paste: {line}"
+    return None if "Symmetry is on, so its copies were pasted too. To turn it off: Alt+0." in line else f"no word on the symmetry: {line}"
 
 
 def check_tiles_paste_center(output):
@@ -6064,7 +6137,7 @@ def check_settings_read(expected):
 OLD_SETTINGS_LINES = ["settings: language es", "settings: theme light, accent Red", "settings: Quality 1", "settings: Carbot 1",
                       "settings: ShowGrid 1", "settings: AllowStacking 1", "settings: SnapUnits 1", "settings: BrushShape 1",
                       "settings: LayerDoodads 0", "settings: PaletteViews 12345",
-                      "settings: layout panels notes,layers,*units|*minimap;terrain,doodads,locations,*sprites;*inspector, minimap hidden",
+                      "settings: layout panels notes,elements,layers,*units|*minimap;terrain,doodads,locations,*sprites;*inspector, minimap hidden",
                       "settings: layout widths 411 248 333, log 294, grid 48x16+3+5, trigger zoom 90, volume 40, unit names 1, code pane yes, "
                       "script preview yes",
                       "settings: recent map C:\\Maps\\(2)Bottleneck.scm", "settings: recent map /home/user/maps/Ice \uc5bc\uc74c.scx",
@@ -6095,7 +6168,7 @@ def check_update_checks(output):
 
 # The registry of 0.5.0.7 that write_legacy_hive writes: the lines of --check settings.
 LEGACY_LINES = ["settings: language ko", "settings: theme light, accent Green", "settings: Quality 0", "settings: ShowGrid 1",
-                "settings: BrushShape 1", "settings: PaletteViews 777", "settings: layout panels terrain,doodads,sprites,locations,notes,layers,*units|*minimap;*inspector",
+                "settings: BrushShape 1", "settings: PaletteViews 777", "settings: layout panels terrain,doodads,sprites,locations,notes,elements,layers,*units|*minimap;*inspector",
                 "settings: layout widths 350 280 300, log 220, grid 64x32+0+0, trigger zoom 150, volume 25, unit names 2, code pane no, "
                 "script preview no",
                 "settings: recent map C:\\Maps\\(2)Bottleneck.scm", "settings: recent map C:\\Maps\\Ice \uc5bc\uc74c.scx",
@@ -6273,10 +6346,18 @@ def check_effect_field(output):
 
 
 def check_effect_list(*want):
-    """The effects of the Effects tab after each of the last inputs."""
+    """The effects of the Elements list after each of the last inputs."""
     def check(output):
         lists = re.findall(r"state(?: after)?: effects: ([^;\n]*);", output)[-len(want):]
         return None if lists == list(want) else f"the effects: {lists}"
+    return check
+
+
+def check_elements_open(*want):
+    """The element that is open after each of the last inputs."""
+    def check(output):
+        names = re.findall(r"state(?: after)?: effects:.*?; open ([^;\n]*);", output)[-len(want):]
+        return None if names == list(want) else f"open: {names}"
     return check
 
 
@@ -6734,8 +6815,8 @@ CASES += [("data-triggers-compact", MULTI + ["--command", "view.triggers.compact
 TIMERS = ["--size", "1280x720", "--workspace", "triggers"]
 # The effect page: the handle, a bar of the timeline and its end, the frames, a color, the eye, the order, and a drag that the
 # window's focus ends (check_effect_edit).
-EFFECT_STEPS = [["--drag", "612,270-662,270"], ["--drag", "700,633-640,633"], ["--drag", "899,633-849,633"], ["--drag", "383,555-633,555"],
-                ["--click", "1205,313"], ["--click", "1240,215"], ["--drag", "988,246-988,204"], ["--lostdrag", "612,270-662,270"]]
+EFFECT_STEPS = [["--drag", "612,270-662,270"], ["--drag", "700,633-640,633"], ["--drag", "909,633-859,633"], ["--drag", "383,555-633,555"],
+                ["--click", "1205,313"], ["--click", "1240,215"], ["--drag", "998,246-998,204"], ["--lostdrag", "612,270-662,270"]]
 CASES += [("timers-form", TIMERS + ["--trig", "0:0", "--move", "560,230", "{timers}"], "map"),
           ("timers-form-length", TIMERS + ["--trig", "0:0", "--trigpop", "var:2", "{timers}"], "map"),
           ("timers-form-ends", TIMERS + ["--trig", "0:0", "--trigpop", "var:20", "{timers}"], "map"),
@@ -6749,6 +6830,22 @@ CASES += [("timers-form", TIMERS + ["--trig", "0:0", "--move", "560,230", "{time
 MENUS = ["--size", "1600x1000", "--workspace", "triggers"]
 CASES += [("menus-page", MENUS + ["--trig", "0:1", "{menus}"], "map"),
           ("textfx-play", MENUS + ["--trig", "1:0", "--trigsel", "0", "--wait", "1300", "{menus}"], "map"),
+          ("drawing-page", MENUS + ["--trig", "0:4", "--trigsel", "0", "{menus}"], "map"),
+          ("drawing-buttons", MENUS + ["--trig", "0:5", "--trigsel", "1", "{menus}"], "map"),
+          ("drawing-page-light", MENUS + ["--theme", "light", "--trig", "0:4", "{menus}"], "map"),
+          ("drawing-drag", MENUS + ["--trig", "0:4", "--drag", "435,273-555,293", "{menus}"], "map"),
+          ("drawing-show", MENUS + ["--trig", "1:1", "--trigsel", "0", "{menus}"], "map"),
+          # Elements (TRG-340 to TRG-344): the list with a shared slot, the sprite bar, and the element's triggers.
+          ("drawing-click", MENUS + ["--trig", "2:1", "--trigsel", "1", "{menus}"], "map"),
+          ("element-menu", MENUS + ["--trig", "0:4", "--rclick", "150,162", "{menus}"], "map"),
+          ("element-triggers", MENUS + ["--trig", "0:5", "--click", "1530,115", "{menus}"], "map"),
+          ("element-add-triggers", MENUS + ["--trig", "0:5", "--click", "1530,115:Pick3", "--key", "Ctrl+Z", "{menus}"], "map"),
+          ("element-german", MENUS + ["--size", "1100x700", "--lang", "de", "--trig", "0:5", "{menus}"], "map"),
+          ("element-edit", MENUS + ["--trig", "0:5", "--click", "150,214", "--key", "Ctrl+D", "--key", "Ctrl+X", "--key", "Ctrl+V", "--click", "150,121:Pick0", "--click", "150,121:Pick11", "--key", "Ctrl+X",
+                                    "--key", "Del", "{menus}"], "map"),
+          ("element-back", MENUS + ["--trig", "2:1", "--click", "31,424", "--click", "150,158", "--key", "Del", "--click", "31,250", "{menus}"], "map"),
+          ("element-share", MENUS + ["--trig", "0:5", "--drag", "150,218-150,162", "--key", "Ctrl+Z", "{menus}"], "map"),
+          ("drawing-options", ["--size", "1600x1000", "--workspace", "project", "{menus}"], "map"),
           ("textfx-play-light", MENUS + ["--theme", "light", "--trig", "1:0", "--trigsel", "0", "--wait", "1300", "{menus}"], "map"),
           ("textfx-play-small", MENUS + ["--size", "900x600", "--trig", "1:0", "--trigsel", "0", "--wait", "1300", "{menus}"], "map"),
           ("menus-line", MENUS + ["--trig", "0:1:2", "{menus}"], "map"),
@@ -6867,23 +6964,23 @@ CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
           ("effect-pattern-menu", TIMERS + ["--trig", "0:0", "--rclick", "1100,215", "{effects}"], "map"),
           ("effect-pattern-pictures", TIMERS + ["--trig", "0:0", "--rclick", "1100,215:2", "{effects}"], "map"),
           # TRG-265: the Fan tile, 9 of the dots, the delay's handle; the mouse on a color changes only the stage; the dial.
-          ("effect-pattern-tiles", TIMERS + ["--trig", "0:0", "--click", "1100,215", "--key", "1", "--click", "1139,384", "--click", "1052,413", "--drag", "913,633-957,633", "{effects}"], "map"),
+          ("effect-pattern-tiles", TIMERS + ["--trig", "0:0", "--click", "1100,215", "--key", "1", "--click", "1139,384", "--click", "1062,413", "--drag", "923,633-967,633", "{effects}"], "map"),
           ("effect-try", TIMERS + ["--trig", "0:0", "--click", "1100,215", "--key", "1", "--move", "1100,313", "--move", "1230,384", "{effects}"], "map"),
-          ("effect-dial", TIMERS + ["--trig", "0:0", "--click", "1100,215", "--key", ".", "--key", ".", "--drag", "950,212-928,236", "{effects}"], "map"),
+          ("effect-dial", TIMERS + ["--trig", "0:0", "--click", "1100,215", "--key", ".", "--key", ".", "--drag", "960,212-938,236", "{effects}"], "map"),
           # TRG-266, TRG-267: a preview turned to the right with a drag, its menu, and an effect with sounds.
           ("effect-direction", TIMERS + ["--trig", "0:0", "--click", "1100,215", "--key", ".", "--key", ".", "--drag", "612,320-652,320", "{effects}"], "map"),
           ("effect-sounds", TIMERS + ["--trig", "0:2", "--drag", "491,655-551,655", "{effects}"], "map"),
           ("effect-sounds-menu", TIMERS + ["--trig", "0:2", "--rclick", "491,655", "{effects}"], "map"),
-          # TRG-268: the list of the Effects tab: a new one and its undo, a click and Del, the menu and its items, a name that a
+          # TRG-340: the list of the Elements workspace: a new one and its undo, a click and Del, the menu and its items, a name that a
           # trigger uses, an undo of a trigger's step (Triggers shows), and a block that takes a new effect or shows its own.
-          ("effect-list-new", TIMERS + ["--trig", "0:0", "--click", "154,155", "--key", "Ctrl+Z", "--key", "Ctrl+Y", "{effects}"], "map"),
-          ("effect-list-delete", TIMERS + ["--trig", "0:0", "--click", "130,221", "--key", "Del", "--key", "Down", "--key", "Ctrl+Z", "{effects}"], "map"),
-          ("effect-list-menu", TIMERS + ["--trig", "0:0", "--rclick", "130,193", "{effects}"], "map"),
-          ("effect-list-duplicate", TIMERS + ["--trig", "0:0", "--rclick", "130,193:1", "--check", "ui", "{effects}"], "map"),
-          ("effect-list-rename", TIMERS + ["--trig", "0:0", "--click", "130,193", "--key", "F2", "--key", "Ctrl+A", "--type", "lavaPortal", "--key", "Enter", "--click", "31,250", "--click", "200,231", "{effects}"], "map"),
-          ("effect-undo-triggers", TIMERS + ["--trig", "2:0", "--click", "700,377", "--key", "Del", "--click", "31,424", "--click", "197,115", "--key", "Ctrl+Z", "{effects}"], "map"),
-          ("effect-undo-delete", TIMERS + ["--trig", "0:4", "--click", "31,424", "--click", "197,115", "--click", "130,193", "--key", "Del", "--key", "Ctrl+Z", "--click", "31,250", "{effects}"], "map"),
-          ("effect-list-focus", TIMERS + ["--trig", "0:0", "--click", "130,221", "--key", "Shift+Tab", "--key", "Tab", "--click", "130,193", "--click", "1100,500", "--key", "Enter", "{effects}"], "map"),
+          ("effect-list-new", TIMERS + ["--trig", "0:0", "--click", "154,120:Pick11", "--key", "Ctrl+Z", "--key", "Ctrl+Y", "{effects}"], "map"),
+          ("effect-list-delete", TIMERS + ["--trig", "0:0", "--click", "130,185", "--key", "Del", "--key", "Down", "--key", "Ctrl+Z", "{effects}"], "map"),
+          ("effect-list-menu", TIMERS + ["--trig", "0:0", "--rclick", "130,157", "{effects}"], "map"),
+          ("effect-list-duplicate", TIMERS + ["--trig", "0:0", "--rclick", "130,157:1", "--check", "ui", "{effects}"], "map"),
+          ("effect-list-rename", TIMERS + ["--trig", "0:0", "--click", "130,157", "--key", "F2", "--key", "Ctrl+A", "--type", "lavaPortal", "--key", "Enter", "--click", "31,250", "--click", "200,231", "{effects}"], "map"),
+          ("effect-undo-triggers", TIMERS + ["--trig", "2:0", "--click", "700,377", "--key", "Del", "--click", "31,366", "--key", "Ctrl+Z", "{effects}"], "map"),
+          ("effect-undo-delete", TIMERS + ["--trig", "0:4", "--click", "31,424", "--click", "130,157", "--key", "Del", "--key", "Ctrl+Z", "--click", "31,250", "{effects}"], "map"),
+          ("effect-list-focus", TIMERS + ["--trig", "0:0", "--click", "130,185", "--key", "Shift+Tab", "--key", "Tab", "--click", "130,157", "--click", "1100,500", "--key", "Enter", "{effects}"], "map"),
           ("effect-block-list", TIMERS + ["--trig", "2:0", "--trigsel", "4", "--trigpop", "0", "{effects}"], "map"),
           ("effect-tree", TIMERS + ["--trig", "0", "--drag", "130,158-130,125", "--click", "130,110", "{effects}"], "map"),
           ("effect-ready-made", TIMERS + ["--trig", "0:1", "--click", "370,235", "--key", "Del", "{effects}"], "map"),
@@ -6891,6 +6988,13 @@ CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
           ("typed-blocks", TIMERS + ["--trig", "2:0", "{typed}"], "map"),
           ("typed-value", TIMERS + ["--trig", "2:0", "--trigsel", "1", "--trigpop", "2", "{typed}"], "map"),
           ("typed-local-value", TIMERS + ["--trig", "2:0", "--trigsel", "4", "--trigpop", "0", "{typed}"], "map"),
+          # TRG-355: the item of a list that Change a variable changes: the pop-out suggests the current player and the variables.
+          ("typed-list-item-set", TIMERS + ["--trig", "2:0", "--trigsel", "4", "--trigpop", "0", "--listpick", "scores", "{typed}"], "map"),
+          # Every block asks in the same way: an item of a list in the value's pop-out, a player of a player array in a list.
+          ("typed-item-list", TIMERS + ["--trig", "2:3", "--trigsel", "0", "--trigpop", "0", "{typed}"], "map"),
+          ("typed-item-players", TIMERS + ["--trig", "2:3", "--trigsel", "1", "--trigpop", "0", "{typed}"], "map"),
+          ("typed-item-players-set", TIMERS + ["--trig", "2:3", "--trigsel", "2", "--trigpop", "0", "--listpick", "gold", "{typed}"], "map"),
+          ("typed-item-players-text", TIMERS + ["--trig", "2:3", "--trigsel", "3", "--trigpop", "0", "--listpick", "item", "{typed}"], "map"),
           ("typed-local-type", TIMERS + ["--trig", "2:0", "--trigsel", "2", "--trigpop", "0", "{typed}"], "map"),
           ("typed-text-item", TIMERS + ["--trig", "2:0", "--trigsel", "5", "--trigpop", "0", "{typed}"], "map"),
           ("typed-menu", TIMERS + ["--trig", "0:0", "--rclick", "200,110", "{typed}"], "map"),
@@ -8488,6 +8592,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-units-list-pick": lambda o: None if "units=57" in o and re.findall(r"units=(\d+)", o)[-1] == "58"
           else "the picked unit was not deleted, or Ctrl+Z did not give it back (units 57, then 58 expected)",
           "map-view-fog": lambda o: None if "command view.fog: ran (yes)" in o and "Fog of war: " in o else "the fog did not show",
+          "map-tiles-paste-symmetry": check_paste_symmetry, "map-terrain-paste-symmetry": check_paste_symmetry,
           "map-tiles-paste-center": check_tiles_paste_center, "map-tiles-paste-center-even": check_tiles_paste_center,
           "map-overlay-solid": check_overlay_look(True), "map-overlay-invisible": check_overlay_look(False),
           "map-overlay-clear": check_overlay_look(True, one=True), "map-overlay-own-transparency": check_overlay_look(True, one=True),
@@ -8702,11 +8807,13 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "effect-try": lambda output: None if re.search(r" original .* ring of 8 ", re.findall(r"image 218 .*", output)[-1]) else f"the layer: {re.findall(r'image 218 .*', output)[-1]}",
           "effect-dial": lambda output: None if "direction 16" in output else "the dial did not turn the preview down",
           "effect-sounds": lambda output: None if [int(x) for x in re.findall(r"sound sound.*Buzz.wav at (\d+)", output)[-1:]] > [6] else "the sound did not move",
+          "element-edit": check_elements_open("Buy", "Buy2", "Sign", "Buy2", "Menu", "effect", "effect", "Menu"),
+          "element-back": lambda output: None if 'triggers: "Buy a medic"' in re.findall(r"state: .*", output)[-1] else "Triggers did not select its trigger again",
           "effect-list-new": check_effect_list("firePortal newEffect slash effect", "firePortal newEffect slash", "firePortal newEffect slash effect"),
           "effect-list-delete": check_effect_list("firePortal newEffect slash", "firePortal slash", "firePortal slash", "firePortal newEffect slash"),
           "effect-list-duplicate": check_effect_list("firePortal newEffect slash firePortal2"),
           "effect-list-rename": check_effect_rename,
-          "effect-undo-triggers": lambda output: None if re.findall(r" ws=(\w+)", output)[-2:] == ["files", "triggers"] and "5 actions" in re.findall(r"state: .*", output)[-1] else "Undo in Assets did not show the trigger that it changed",
+          "effect-undo-triggers": lambda output: None if re.findall(r" ws=(\w+)", output)[-2:] == ["elements", "triggers"] and "5 actions" in re.findall(r"state: .*", output)[-1] else "Undo in Elements did not show the trigger that it changed",
           "effect-undo-delete": lambda output: None if 'triggers: "waves"' in re.findall(r"state: .*", output)[-1] else "the tree does not have waves selected after the undo",
           "effect-list-focus": lambda output: None if "; effect firePortal" in re.findall(r"state: .*", output)[-1] else "Enter on the page pressed a row of the list",
           "effect-tree": lambda output: None if "5 in it: firePortal newEffect slash waves kills" in output else "waves is not before kills, after the effects that the tree does not show",
@@ -8742,6 +8849,24 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-notes-draw": check_notes(None, None, "Added the line", None, None, None, None, "Added the shape", "Undo: Change the map notes", "Redo: Change the map notes"),
           "map-notes-text": check_notes(None, None, None, None, None, "Added the text"),
           "map-notes-select": check_notes(None, "Added the line", None, "Moved 1 note", "Copied 1 note", "Pasted 1 note", "Deleted 1 note"),
+          "map-elements-menu": check_lines("Added the element Box", "Added the part to shopMenu", "Added the element Icon", "Added the element Text"),
+          "map-elements-edit": check_lines("Added the element Button", "Changed the size", "Moved 1 element", "Copied 1 element", "Pasted 1 element", "Deleted 1 element", "Undo: Delete buy"),
+          "map-elements-picture": check_lines("Put 1 element on the map"),
+          "map-elements-rclick": check_lines("menu: Remove from map", "menu: Add triggers", "menu: Open element"),
+          "map-elements-menu-tool": check_lines("Added the element Menu", "Duplicated the part", "Duplicated the part. The box cannot be higher than 100 pixels."),
+          "map-elements-card": check_lines("Added the element Shop", "Renamed the element and 0 uses of it"),
+          "elements-empty-card": check_lines("state: effects:; elements:; open Shop; used 1319; no effect"),
+          "map-elements-new-mouse": check_lines("Click the map to put it there"),
+          "map-elements-new-zoom": check_lines("Added the element Question"),
+          "map-elements-new-title": check_lines("Added the element Resources", "Added the element Title"),
+          "map-elements-screen": check_lines("Fixed to the player's screen", "Moved 1 element"),
+          "map-elements-screen-zoom": check_lines("Fixed to the player's screen", "Fixed to the map"),
+          "map-elements-icon-buttons": check_lines("Added the element IconShop"),
+          "map-elements-inside": check_lines("Added the element Box", "Added the part to shop"),
+          "elements-show-on-map": check_lines("Put 1 element on the map", "mode=Elements"),
+          "map-elements-empty-help": check_lines('page map-objects, place "elements"'),
+          "elements-empty-help": check_lines('page eud-triggers, place "elements"'),
+          "map-elements-no-project": check_lines("Elements need an EUD project."),
           "map-notes-image-jpeg": lambda o: None if 'note image: "Photo" shows' in o else "the image does not show",
           "map-notes-image-photo": lambda o: None if 'note image: "Photo" shows' in o else "the image does not show",
           "map-notes-image-dialog": lambda o: None if 'note image: "Photo" shows' in o else "the image does not show",
@@ -8870,7 +8995,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-pinch": check_zoom_at("pinch 700,500,1.5", 1.5), "map-brush-pinch": check_brush_pinch, "start-menubar": check_menubar, "map-locations-paste": check_locations_paste,
           "check-window": check_window(False), "check-window-system": check_window(True), "start": check_start,
           "start-trackpad-scroll": check_trackpad_scroll, "map-smartzoom": check_smartzoom, "map-swipe": check_swipe,
-          "assets-pictures": check_pictures("ready"), "assets-pictures-pixels": check_pictures("ready"), "assets-pictures-empty": check_pictures("no picture"), "assets-pictures-undo": check_pictures("no picture", "Undo: Add picture"),
+          "assets-pictures": check_pictures("ready"), "assets-pictures-pixels": check_pictures("ready"), "assets-pictures-undo": lambda o: None if "state: pictures: no picture" in o and "Undo: Add picture" in o else "the undo left the picture",
           "assets-media-lists": check_media(["Added the dot image Logo"], ["music:music/Theme.wav", "dots:dots/Logo.png"]),
           "assets-media-korean": check_media(["Added the dot image \ub85c\uace0"], []),
           "assets-media-undo": check_media(["Undo: Add dot image"], []), "assets-media-redo": check_media(["Redo: Add dot image"], []),
@@ -8908,10 +9033,10 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-tab-focus": check_main_tab, "map-tab-press": check_tab_press, "map-message-tab": check_message_tab,
           "map-inspector-units": check_inspector_units, "map-inspector-location": check_inspector_location,
           "map-inspector-doodads": check_inspector_doodads, "map-inspector-flush": check_inspector_flush, "map-inspector-edit": check_inspector_edit, "map-selection-bar": check_selection_bar,
-          "map-dock-move": check_panels(["*minimap;*terrain,doodads,sprites,locations,notes,layers|*units;*inspector; shows: minimap terrain units inspector",
-                                       "*minimap;*terrain,doodads,sprites,locations,notes,layers;*inspector|*units; shows",
-                                       "*minimap;*terrain,sprites,locations,notes,layers;*inspector|*doodads;*units; shows",
-                                       "*minimap;terrain,*doodads,sprites,locations,notes,layers;*inspector|*units; shows"]),
+          "map-dock-move": check_panels(["*minimap;*terrain,doodads,sprites,locations,notes,elements,layers|*units;*inspector; shows: minimap terrain units inspector",
+                                       "*minimap;*terrain,doodads,sprites,locations,notes,elements,layers;*inspector|*units; shows",
+                                       "*minimap;*terrain,sprites,locations,notes,elements,layers;*inspector|*doodads;*units; shows",
+                                       "*minimap;terrain,*doodads,sprites,locations,notes,elements,layers;*inspector|*units; shows"]),
           "map-dock-float": check_panels(["floats: minimap inspector", "|*units;*inspector; shows: minimap terrain units inspector; floats: none"]),
           "map-dock-low": check_panels([";*units|*inspector; shows: minimap terrain units inspector"] * 2),
           "map-dock-copy": check_panels(["|*units;*copy1;*inspector; shows: minimap terrain units copy1 inspector"]),
@@ -9395,6 +9520,7 @@ def check_source_profiles(output):
 CHECKS["symmetry-source-profiles"]=check_source_profiles
 
 CHECKS.update({
+    "map-drag-keys": lambda o: None if "dragkeys: done" in o else "the check did not run to its end",
     "map-place-keys-units": lambda o: expect(o, 4, [
         ("a click placed a unit on another one", lambda s: s[1]["units"] == s[0]["units"] + 1 and s[2]["units"] == s[1]["units"]),
         ("Shift+click placed no unit on the other one", lambda s: s[3]["units"] == s[2]["units"] + 1)]),
@@ -10165,6 +10291,9 @@ CASES += [("map-sim-floating-windows", ["--script", "{script:simfloating}"], "ma
           ("map-sim-mining", ["--script", "{script:simmining}"], "map"),
           ("map-sim-bar", ["--script", "{script:simbar}"], "map"),
           ("map-check-disabled", ["--script", "{script:checkdisabled}"], "map"),
+          # Start locations of Players 9 and 12 (MOD-142): Check map warns on a Cosmonarchy map, and not on a StarCraft map.
+          ("cmbw-check-starts", ["--cmbw", "--box", "0", "--command", "scen.check", "{startsmap}"], "cmbw"),
+          ("map-check-starts", ["--key", "Ctrl+Shift+K", "--key", "C", "{startsmap}"], "map"),
           ("map-sim-combat-one", ["--script", "{script:simcombatone}"], "map"),
           ("map-sim-mining-gas", ["--settings", "{simgassettings}", "--script", "{script:simgas}"], "map"),
           ("map-sim-mining-zoom", ["--script", "{script:simminingzoom}"], "map"),
@@ -10197,6 +10326,12 @@ CHECKS.update({
     "map-sim-mining": check_sim_step(False),
     "map-sim-overlays": lambda o: check_sim_step(False)(o) or (None if "overlays: opened" in o else "the eye did not open the Display card during the simulation"),
     "map-display-card": lambda o: None if "overlays: opened" in o and "options tab 4" in o else "the eye or the card's settings button did not work",
+    **dict.fromkeys(["typed-item-list"], lambda o: None if re.search(r"value pop: Item of scores[^\n]*: Players \| current player \|[^\n]* waveType \|", o) else "Change a list item does not ask as Change a variable"),
+    **{name: (lambda now: lambda o: None if f"list pop: Which player of gold: 10 items, now {now}: the current player | Player 1 |" in o else "the block does not ask which player as the others")(now)
+       for name, now in [("typed-item-players", "1"), ("typed-item-players-set", "current player"), ("typed-item-players-text", "1")]},
+    "typed-list-item-set": lambda o: None if re.search(r"value pop: Item of scores[^\n]*: Players \| current player \|[^\n]* waveType \|", o) else "the item's pop-out does not suggest the current player and the variables",
+    "map-check-starts": lambda o: None if "StarCraft can start this map" in o else "Check map did not accept the StarCraft map",
+    "cmbw-check-starts": lambda o: None if re.search(r"box text: Cosmonarchy can stop [^\n]*\r?\n\r?\nPlayer 9\r?\nPlayer 12\b", o) else "Check map did not warn about the start locations of Players 9 and 12",
     "map-check-disabled": lambda o: None if 0 <= o.find("Changed the sprite") < o.find("Sprites enabled: 1") < o.find("StarCraft can start this map") else "Check map did not find the disabled Zergling, or did not enable it",
     "map-sim-combat-one": lambda o: None if "fight@899,922" in o and re.search(r"simstep: frame 6[1-9]", o) else "no fight from the selection bar, or it did not play at once",
     "map-sim-bar": lambda o: check_sim_step(False)(o) or (None if "sim-bar: report=1" in o and "menu: Restart" in o and "menu: Report feedback on simulation" in o else "no Report on the bar, or no menu from its ..."),
@@ -10324,8 +10459,8 @@ CHECKS.update({
     "data-unitmenu-findtype": check_unitmenu_find("triggers", True),
     "data-unitmenu-find": check_unitmenu_find("triggers", False),
     "map-menu-copypos": lambda o: None if re.search(r'^clipboard: "\d+, \d+"', o, re.M) else "no position on the clipboard",
-    "data-trig-pickloc": lambda o: check_trig_pick(o, r"act\.setloc\(2,0,0\)"),
-    "data-trig-pickpoint": lambda o: check_trig_pick(o, r"act\.setloc\(1,[1-9]\d*,[1-9]\d*\)", "act.setloc(1,0,0)"),
+    "data-trig-pickloc": lambda o: check_trig_pick(o, r"act\.setloc\(2,0,0,keep\)"),
+    "data-trig-pickpoint": lambda o: check_trig_pick(o, r"act\.setloc\(1,[1-9]\d*,[1-9]\d*,keep\)", "act.setloc(1,0,0,keep)"),
     "data-trig-pickunit-hidden": check_pickunit_hidden,
     "map-dyntrig-pickloc": lambda o: None if "Selected testend" in o and "dynamic: tab 1; blocks 1" in o and (ui_lines(o) or [("", {})])[-1][1].get("ws") == "classictriggers"
     else "the location was not set on the Dynamic triggers page",
@@ -10446,6 +10581,20 @@ def write_protected_map(path):
                 section(b"ERA ", struct.pack("<H", 4)) + section(b"MTXM", struct.pack("<H", 32) * 64 * 64) + b"END")
 
 
+def write_starts_map(path):
+    # A 64 x 64 jungle map with start locations of Players 1, 2, 9 and 12.
+    def section(name, data):
+        return name + struct.pack("<I", len(data)) + data
+
+    units = b"".join(struct.pack("<IHHHHHHBBBBIHHII", i + 1, 400 + 320 * i, 1008, 214, 0, 0, 0, owner, 100, 100, 100, 0, 0, 0, 0, 0)
+                     for i, owner in enumerate((0, 1, 8, 11)))
+    slots = bytes([6] * 2 + [0] * 10)
+    with open(path, "wb") as f:
+        f.write(section(b"TYPE", b"RAWB") + section(b"VER ", struct.pack("<H", 205)) + section(b"IOWN", slots) + section(b"OWNR", slots) +
+                section(b"DIM ", struct.pack("<HH", 64, 64)) + section(b"ERA ", struct.pack("<H", 4)) +
+                section(b"MTXM", struct.pack("<H", 32) * 64 * 64) + section(b"UNIT", units))
+
+
 def write_korean_map(path):
     # A 64 x 64 jungle map whose title and Marine's name are Korean in CP949, as editors before UTF-8 wrote them.
     def section(name, data):
@@ -10490,15 +10639,18 @@ def write_typed_project(folder, map_path, here="spawn"):
         block("act.showtext", text="Score: {scores[2]}", where="line1", to="all"),
         block("act.createunit", n="count", unit="waveType", where="here", player="owner")]}
     noted = {"kind": "trigger", "name": "Noted", "conditions": [], "actions": [block("act.setvar", var="waveType", mod="SetTo", value="1")]}
+    items = {"kind": "trigger", "name": "Items", "conditions": [], "actions": [  # (an item of a list, and a player's value: TRG-355)
+        block("act.listset", list="scores", index="1", mod="Add", value="1"), block("act.listset", list="gold", index="1", mod="Add", value="1"),
+        block("act.setvar", var="gold", mod="Add", value="1"), block("act.showtext", text="Gold: {gold[1]}", where="line1", to="all")]}
     doc = {"format": "stardraft-triggers", "version": 9, "categories": [
         {"kind": "category", "id": "definitions", "name": "Definitions", "children": [
             variable("waveType", "number", "UnitType", "37"), variable("spawn", "number", "Location", "64"),
             variable("waves", "array", "UnitType", "37", size=4), variable("owner", "number", "Player", "P2"),
             variable("gun", "number", "Dat:weapons", "0"), variable("scores", "array", "", "0", size=8),
-            variable("wave_units", "array", "UnitType", "228", size=5, values=["40", "0", "3"]), variable("long_list", "array", "", "7", size=4096, values=["5", "", "20"])]},
+            variable("wave_units", "array", "UnitType", "228", size=5, values=["40", "0", "3"]), variable("long_list", "array", "", "7", size=4096, values=["5", "", "20"]), variable("gold", "perplayer", "", "0")]},
         {"kind": "category", "id": "map_start", "name": "On map start", "children": []},
         {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [
-            trigger, {**noted, "comment": "The first line\nand the second"}, {"kind": "folder", "name": "Again", "children": [noted]}]}]}
+            trigger, {**noted, "comment": "The first line\nand the second"}, {"kind": "folder", "name": "Again", "children": [noted]}, items]}]}
     with open(os.path.join(folder, "triggers.json"), "w", encoding="utf-8") as f:
         json.dump(doc, f, indent=1)
 
@@ -10653,6 +10805,9 @@ def write_menu_project(folder, map_path):
     def menu(name, lines):
         return {"kind": "variable", "name": name, "type": "menu", "size": 8, "initial": "", "children": lines}
 
+    def draw_button(text, y, key, frame="brackets", color="green"):
+        return block("act.drawbutton", name=text, text=text, x="0", y=y, w="96", h="20", font="10", color="green", frame=frame, framecolor=color, outline="off", key=key)
+
     hide = block("act.menuhide", to="current")
     medic = line("Medic: 75 gold  \x05{stock} left", *buy(75, 34))  # (a stock that all players share)
     medic["conditions"].append(block("cond.compare", a="stock", cmp=">=", b="1"))
@@ -10663,15 +10818,32 @@ def write_menu_project(folder, map_path):
             menu("shop", [line("\x03Shop: \x04{gold}\x03 gold"), line(""), line("Marine: 50 gold", *buy(50, 0)), medic,
                           line("More", (), [block("act.menushow", menu="help", to="current")]), line("Close", (), [hide])]),
             menu("help", [line("\x13\x03Help"), line("\x13Back to the shop", (), [block("act.menushow", menu="shop", to="current")]), line("\x12Close", (), [hide])]),
-            {"kind": "variable", "name": "stock", "type": "number", "size": 8, "initial": "3"}]},
+            {"kind": "variable", "name": "stock", "type": "number", "size": 8, "initial": "3"},
+            {"kind": "variable", "name": "Power", "type": "drawing", "initial": "", "slot": "slot1", "comment": "The player's power and medics", "actions": [
+                block("act.drawbox", fill="frame", x="0", y="0", w="130", h="42", color="green", outline="thin"),
+                block("act.drawicon", icon="237", x="4", y="4", pixels="bright", color="white", outline="strong"),
+                block("act.drawtext", name="Count", text="Medics: {stock}", x="46", y="14", font="10", color="green", outline="thin")]},
+            {"kind": "variable", "name": "Buy", "type": "drawing", "initial": "", "actions": [
+                block("act.drawtext", name="Count", text="Medics: {stock}", x="0", y="0", font="10", color="white", outline="off"),
+                draw_button("Buy a medic", "20", "b"), draw_button("Close", "44", "esc", "frame", "blue")]},
+            {"kind": "variable", "name": "Sign", "type": "drawing", "initial": "", "slot": "slot1", "actions": [
+                block("act.drawtext", name="Label", text="Shop", x="0", y="0", font="16", color="white", outline="thin")]}]},
         {"kind": "category", "id": "map_start", "name": "On map start", "children": [
             {"kind": "trigger", "name": "Title", "conditions": [block("cond.always")], "actions": [
                 block("act.textfx", **{"text": "\x13\x03Shop wars: \x04{stock} medics left", "where": "line3", "to": "all", "in": "sweep", "ms": "800", "colors": "fire",
                                        "hold": "still", "s": "4", "out": "fade"}),
-                block("act.textfxhide", where="line3", to="all", out="fade", ms="800")]}]},
+                block("act.textfxhide", where="line3", to="all", out="fade", ms="800")]},
+            {"kind": "trigger", "name": "Power", "conditions": [block("cond.always")], "actions": [
+                block("act.drawshow", drawing="Power", x="8", y="40", to="P1"),
+                block("act.drawshowat", drawing="Sign", where="64", to="all"),
+                block("act.drawhide", drawing="Power", to="P2"),
+                block("act.drawshow", drawing="Buy", x="8", y="90", to="P2")]}]},
         {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [
             {"kind": "trigger", "name": "Open the shop with B", "conditions": [block("cond.keydown", player="P1", key="B"), block("cond.menuopen", menu="shop", player="P1")],
-             "actions": [block("act.menushow", menu="shop", to="P1")]}]}]}
+             "actions": [block("act.menushow", menu="shop", to="P1")]},
+            {"kind": "trigger", "name": "Buy a medic", "conditions": [block("cond.drawclick", player="P2", button="Buy/Buy a medic")], "actions": [
+                block("act.setvar", mod="Subtract", value="1", var="stock"), block("act.drawsettext", label="Power/Count", text="Medics: {stock} left", to="all"),
+                block("act.drawturn", state="off", button="Buy/Buy a medic", to="P2")]}]}]}
     with open(os.path.join(folder, "triggers.json"), "w", encoding="utf-8") as f:
         json.dump(doc, f, indent=1)
 
@@ -11073,7 +11245,7 @@ def main():
         if os.path.exists(png):
             os.replace(png, png + ".old")  # (a PNG from an earlier run does not count; never deleted)
         cmd = [a.exe]
-        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{snapmap}", "{protectedmap}", "{koreanmap}", "{timers}", "{effects}", "{menus}", "{cards}", "{buttons}", "{errproject}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
+        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{snapmap}", "{protectedmap}", "{koreanmap}", "{startsmap}", "{timers}", "{effects}", "{menus}", "{cards}", "{buttons}", "{errproject}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
         # {newdir}: a new empty folder in --out for each run (a folder is never deleted)
         newdir = tempfile.mkdtemp(prefix=name + "-", dir=a.out) if any("{newdir}" in x for x in args) else ""
         # {kodir}: the same, its name in Korean with spaces (a path that is not ASCII: the save and the open)
@@ -11233,6 +11405,9 @@ def main():
         protectedmap = os.path.join(a.out, "protected.chk")
         if any("{protectedmap}" in x for x in args):
             write_once(protectedmap, lambda: write_protected_map(protectedmap))
+        startsmap = os.path.join(a.out, "starts.chk")
+        if any("{startsmap}" in x for x in args):
+            write_once(startsmap, lambda: write_starts_map(startsmap))
         koreanmap = os.path.join(a.out, "korean.chk")
         if any("{koreanmap}" in x for x in args):
             write_once(koreanmap, lambda: write_korean_map(koreanmap))
@@ -11313,7 +11488,7 @@ def main():
             os.makedirs(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase"), exist_ok=True)
             with open(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase", "mtl_map.ini"), "wb") as f:
                 f.write("[timers]\r\nstim = 5\r\n".encode("utf-16"))
-        paths = dict(map2=map2, snapmap=os.path.join(ROOT, "tools", "tests", "data", "snapshots", "map.scx"), errproject=errproject, brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, xmlmod=xmlmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, protectedmap=protectedmap, koreanmap=koreanmap, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        paths = dict(map2=map2, snapmap=os.path.join(ROOT, "tools", "tests", "data", "snapshots", "map.scx"), errproject=errproject, brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, xmlmod=xmlmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, protectedmap=protectedmap, koreanmap=koreanmap, startsmap=startsmap, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, sheetpng=sheetpng, dotpng=dotpng, wirepng=wirepng, photojpg=photojpg, photopng=photopng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, htmllong=htmllong, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      timers=os.path.join(timers, "project.stardraft"), effects=os.path.join(effects, "project.stardraft"), menus=os.path.join(menus, "project.stardraft"), cards=os.path.join(cards, "project.stardraft"), buttons=os.path.join(buttons, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), typededit=os.path.join(typededit, "project.stardraft"), typedlocs=os.path.join(typededit, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),

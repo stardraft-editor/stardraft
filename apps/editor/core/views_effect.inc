@@ -1,4 +1,4 @@
-// The effect page (docs/spec/triggers.md, TRG-256 on): a variable of the kind Effect, on the Assets workspace's Effects tab. The
+// The effect page (docs/spec/triggers.md, TRG-256 on): a variable of the kind Effect, in the Elements workspace. The
 // stage shows the effect on the map's terrain as it plays: a layer is dragged to its place, and its arrow says where it
 // moves. Under it the frames of the selected layer's image (one: a still picture, several: an animation) and the
 // timeline; at the right the layers (the top one first), the color and the place. An effect with no layer shows the
@@ -87,6 +87,7 @@ inline stardraft::EffectFrame frameTo(const EffectLayer& l, int frame, int direc
     return stardraft::effectFrameTurned(frame, direction);
 }
 
+inline void drawLayers(Sprite& out, int k, const std::vector<EffectLayer>& layers, int time, int owner, int direction = 0);
 // The effect at `time` on the map's terrain, w x h game pixels (at most 512) round its place. Returns the picture's pixels
 // per game pixel, 0 with no map.
 inline int picture(const std::vector<EffectLayer>& layers, int time, int owner, int w, int h, Sprite& out, int direction = 0) {
@@ -100,6 +101,12 @@ inline int picture(const std::vector<EffectLayer>& layers, int time, int owner, 
         for (int y = 0; y < out.height; ++y)
             std::copy_n(&ground.rgba[(size_t(256 * k - out.originY + y) * size_t(ground.width) + size_t(256 * k - out.originX)) * 4], size_t(out.width) * 4,
                         &out.rgba[size_t(y) * size_t(out.width) * 4]);
+    drawLayers(out, k, layers, time, owner, direction);
+    return k;
+}
+
+// The layers at `time` onto `out` (k pixels per game pixel), which has the ground.
+inline void drawLayers(Sprite& out, int k, const std::vector<EffectLayer>& layers, int time, int owner, int direction) {
     for (const EffectLayer& l : layers) {
         if (!l.visible) continue;
         std::vector<std::array<int, 3>> shown;  // y, x, frame: the copies are at one height, and the game draws the lower one on top
@@ -116,7 +123,6 @@ inline int picture(const std::vector<EffectLayer>& layers, int time, int owner, 
             drawLook(out, k, l.image, f.frame, l.look, owner, x, y, f.mirrored);
         }
     }
-    return k;
 }
 
 // Small pictures of a frame, kept: `whole` has room for every frame of the image, at one size (the filmstrip).
@@ -190,7 +196,7 @@ inline std::vector<ListPickItem> imageItems() {
         const int image = std::atoi(it.value.c_str()), n = framesOf(image);
         if (!n) continue;  // (nothing to show)
         const bool glows = image >= 213 && n > 1 && !dataSprites().turns(image) && dataSprites().drawFunction(image) == 9;
-        it.section = tr(glows ? L"Explosions and spells" : L"All other images");
+        it.section = tr(glows ? L"Explosions and spells" : L"Other images");
         (glows ? first : rest).push_back(std::move(it));
     }
     first.insert(first.end(), std::make_move_iterator(rest.begin()), std::make_move_iterator(rest.end()));
@@ -753,7 +759,7 @@ private:
         const int w = c.measure(cost);
         const draw::Rect cr{width() - scale(12) - w, scale(7), width() - scale(12), scale(33)};
         c.text(cr, cost, kDim, draw::kMiddle);
-        if (sprites) surface_.add({cr, nullptr, nullptr, tr(L"What the effect takes of the 2500 sprites that the game has"), draw::Cursor::Arrow});
+        if (sprites) surface_.add({cr, nullptr, nullptr, tr(L"Part of the game's 2500 sprites that the effect uses"), draw::Cursor::Arrow});
         const auto t = kitpaint::drawTitle(c, scale(12), scale(7), cr.left - scale(20), {}, false, UiIcon{}, widen(n.name), L"", false);
         int x = t.textRight + scale(16);
         for (const auto& i : gTE.issues) {
@@ -912,7 +918,7 @@ private:
                               at.moveY = std::clamp(int(std::lround(gy)) - at.y, -2048, 2048);
                           });
                       },
-                      nullptr, tr(L"Drag to where the image moves"), draw::Cursor::SizeAll, [this] { drop(); }});
+                      nullptr, tr(L"End point of the movement"), draw::Cursor::SizeAll, [this] { drop(); }});
         if (l.pattern != stardraft::EffectPattern::None) {  // how far the pattern reaches, and its direction
             const double a = l.angle * 3.14159265358979323846 / 180;
             const draw::Point end = onStage(l.x + std::sin(a) * l.size, l.y - std::cos(a) * l.size);
@@ -944,7 +950,7 @@ private:
                                   stardraft::fixEffectPattern(at);
                               });
                           },
-                          nullptr, tr(L"Size and direction of the pattern"), draw::Cursor::SizeAll, [this] { drop(); }});
+                          nullptr, tr(L"Pattern size and direction"), draw::Cursor::SizeAll, [this] { drop(); }});
         }
         paintDial(c);
         c.popClip();
@@ -1004,7 +1010,7 @@ private:
                           const bool more = host() && (host()->modifiers() & draw::kShift) && e && size_t(layer_) < e->variable.layers.size();
                           setFrames(more ? e->variable.layers[size_t(layer_)].first : f, f);
                       },
-                      tr(L"Drag over several frames to play them"), draw::Cursor::Hand, [this] { drop(); }});
+                      tr(L"Frames that the image plays"), draw::Cursor::Hand, [this] { drop(); }});
         const int shown = stardraft::effectFrameAt(l, time_);
         for (int f = strip_ / step; f < n && f * step - strip_ < stripRect_.width(); ++f) {
             const int x = stripRect_.left + f * step - strip_;
@@ -1032,7 +1038,7 @@ private:
         const int nameW = std::clamp(time0_.width() / 4, scale(90), scale(170));
         const int rx = time0_.left + h + scale(8) + c.measure(tr(L"Repeat")) + scale(34);
         kitui::check(c, surface_, {time0_.left + h + scale(8), y, rx, y + h}, tr(L"Repeat"), v.effectRepeat, [this] { change([](TriggerVariable& e) { e.effectRepeat = !e.effectRepeat; }); },
-                     tr(L"The effect plays until a trigger hides it"));
+                     tr(L"Repeat the effect until a trigger hides it"));
         // The ruler and the bars share a scale: the effect's length and some room after it.
         const int span = span_ ? span_ : std::max(24, length + length / 8), x0 = std::max(time0_.left + nameW, rx + scale(8)), x1 = time0_.right - scale(8);
         const float px = float(std::max(1, x1 - x0)) / span;
@@ -1094,7 +1100,7 @@ private:
                                   span_ = span;
                                   dragLayer(p, [&](stardraft::EffectLayer& at, int dx, int) { at.delay += int(std::lround(dx / px / turns)), stardraft::fixEffectPattern(at); });
                               },
-                              nullptr, tr(L"Game frames from one copy to the next"), draw::Cursor::SizeWE, [this] { drop(); }, tr(L"Timeline")});
+                              nullptr, tr(L"Delay between copies, in game frames"), draw::Cursor::SizeWE, [this] { drop(); }, tr(L"Timeline")});
             }
             const int edge = std::min(scale(7), std::max(1, b.width() / 3));
             bar(b, 0), bar({b.left - scale(3), b.top, b.left + edge, b.bottom}, -1), bar({b.right - edge, b.top, b.right + scale(3), b.bottom}, 1);
@@ -1214,8 +1220,8 @@ private:
         if (at.pattern != stardraft::EffectPattern::None) paintPattern(c, at, n, l, r);
         kitpaint::drawSectionHeader(c, l, r, fieldsTop(n) - scale(kHead), scale(kHead - 6), tr(L"Position"));
         const wchar_t* names[kFields] = {L"X", L"Y", L"Move X", L"Move Y", L"Frame time", L"Copies", L"Delay"};
-        const wchar_t* tips[kFields] = {L"Pixels to the right of the effect's place", L"Pixels below the effect's place", L"How many pixels the image moves to the right",
-                                        L"How many pixels the image moves down", L"How many game frames each picture shows", L"Number of images in the pattern", L"Game frames from one copy to the next"};
+        const wchar_t* tips[kFields] = {L"Pixels to the right of the effect's place", L"Pixels below the effect's place", L"Pixels that the image moves to the right",
+                                        L"Pixels that the image moves down", L"Game frames that each animation frame shows", L"Number of copies in the pattern", L"Delay between copies, in game frames"};
         for (int i = 0; i < kFields; ++i) {
             if (!fields_[i].visible()) continue;
             const draw::Rect f = fields_[i].frame(), label{f.right == r ? l + (r - l) / 2 : l, f.top, f.left - scale(6), f.bottom};
@@ -1247,7 +1253,7 @@ private:
         const auto take = [l, step](stardraft::EffectLayer& x, draw::Point p) { x.copies = std::max(1, int(float(p.x - l) / step) + 1), stardraft::fixEffectPattern(x); };
         const auto set = [this, take] { changeLayer([&](stardraft::EffectLayer& x) { take(x, press_); }); };  // (also a click that moved a pixel)
         surface_.add({dots, [this, take](draw::Point p) { dragLayer(p, [&](stardraft::EffectLayer& x, int, int) { take(x, p); }); },
-                      [this, set] { if (!keyPressRuns()) set(); }, tr(L"Number of images in the pattern"), draw::Cursor::Hand, [this, set] { before_ ? drop() : set(); }});
+                      [this, set] { if (!keyPressRuns()) set(); }, tr(L"Number of copies in the pattern"), draw::Cursor::Hand, [this, set] { before_ ? drop() : set(); }});
     }
 
     void menuAt(draw::Point p) {

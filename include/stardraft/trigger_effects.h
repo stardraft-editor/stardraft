@@ -108,6 +108,7 @@ struct EffectDecl {
     std::vector<EffectLayer> layers;
     std::vector<EffectSound> sounds;
     bool turned = false;  // a trigger shows it in a direction
+    bool placed = false;  // it is on the map from map start (ElementPlace)
 };
 struct EffectCode {
     std::string declarations;  // empty without effects

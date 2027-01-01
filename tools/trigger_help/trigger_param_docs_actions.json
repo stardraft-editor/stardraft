@@ -279,18 +279,18 @@
     "text": "The text to show, with colors and values as in Display text.",
     "where": "The message line, 1 to 11. Line 1 is at the top.",
     "to": "The players who see the text. All players is the default.",
-    "in": "How the text comes: fade in, fade in from the left, type letter by letter, type with a cursor, appear word by word, decode, flash in, or appear at once. Decode: random letters change into the text.",
-    "ms": "How long the text takes to come, in milliseconds. It takes the same time to go. 1000 is one second.",
-    "colors": "The colors of the letters that come or go, and of shine, pulse and gradients. A rainbow has its own colors.",
-    "hold": "What the text does while it shows. Shine: a light runs over the letters. Pulse: the color gets darker and brighter. A gradient or a rainbow replaces the colors of the text.",
+    "in": "The start effect: fade in, fade in from the left, type letter by letter, type with a cursor, appear word by word, decode, flash in, or appear immediately. Decode changes random letters into the text.",
+    "ms": "The length of the start effect and of the end effect, in milliseconds. 1000 is one second.",
+    "colors": "The colors of the letters in the start effect, the end effect, shine, pulse and gradients. A rainbow has its own colors.",
+    "hold": "What the text does while it shows. Shine moves a light over the letters. Pulse makes the color darker and brighter. A gradient or a rainbow replaces the colors of the text.",
     "s": "How long the text stays, in seconds.",
-    "out": "How the text goes. Stay on the screen: the text stays until another text or Hide text with an effect."
+    "out": "The end effect. Stay on the screen: the text stays until another text or Hide text with an effect."
   },
   "act.textfxhide": {
     "where": "The message line of the text, 1 to 11.",
-    "to": "The players whose text goes. All players is the default.",
-    "out": "How the text goes: fade out, fade out from the right, delete letter by letter, delete with a cursor, disappear word by word, scramble, flash out, or disappear at once.",
-    "ms": "How long the text takes to go, in milliseconds."
+    "to": "The players whose text is hidden. All players is the default.",
+    "out": "The end effect: fade out, fade out from the right, delete letter by letter, delete with a cursor, disappear word by word, scramble, flash out, or disappear immediately.",
+    "ms": "The length of the end effect, in milliseconds."
   },
   "act.text.set": {
     "var": "The text variable to write. Each player has their own copy, so only the current player's copy changes.",
@@ -311,7 +311,7 @@
     "to": "The players who see the menu. All players is the default."
   },
   "act.menuhide": {
-    "to": "The players whose text menu goes. All players is the default."
+    "to": "The players whose text menu is hidden. All players is the default."
   },
   "act.cardshow": {
     "card": "The command card to show: a command card from Definitions.",
@@ -614,8 +614,9 @@
   },
   "act.setloc": {
     "where": "The location to move.",
-    "x": "The horizontal position of the location, in pixels. One tile is 32 pixels.",
-    "y": "The vertical position of the location, in pixels. One tile is 32 pixels."
+    "x": "The horizontal position of the location's center, in pixels. One tile is 32 pixels.",
+    "y": "The vertical position of the location's center, in pixels. One tile is 32 pixels.",
+    "size": "The size of the location after the move. Triggers from before this choice shrink it to a point."
   },
   "act.locmouse": {
     "where": "The location to move. It keeps its size.",
@@ -837,6 +838,77 @@
   "act.picturehide": {
     "picture": "The picture to hide."
   },
+  "act.drawshow": {
+    "drawing": "The text, icon or menu, from the Elements tab.",
+    "x": "The distance in pixels from the left edge of the game view.",
+    "y": "The distance in pixels from the top edge of the game view.",
+    "to": "The players who see the element. Each player sees it on their own screen."
+  },
+  "act.drawshowat": {
+    "drawing": "The text, icon or menu, from the Elements tab.",
+    "where": "The location. The middle of the element is in the middle of it, also when the location moves.",
+    "to": "The players who see the element."
+  },
+  "act.drawshowhere": {
+    "drawing": "The text, icon or menu, from the Elements tab. It needs a place on the map.",
+    "to": "The players who see the element."
+  },
+  "act.drawhide": {
+    "drawing": "The text, icon or menu, from the Elements tab.",
+    "to": "The players for whom the element hides."
+  },
+  "act.drawturn": {
+    "state": "Off: nobody of these players can click it. On: they can.",
+    "button": "The button, from a menu of the Elements tab.",
+    "to": "The players for whom the button changes."
+  },
+  "act.drawsettext": {
+    "label": "The label or the button, from the Elements tab.",
+    "text": "The new text. It can have values.",
+    "to": "The players who see the new text."
+  },
+  "act.drawtext": {
+    "name": "The name that the triggers use for the label.",
+    "text": "One line of English letters, digits and signs. It can have values. A number has sprites for 4 digits, and longer ones can lose pixels.",
+    "x": "The distance in pixels from the left edge of the element.",
+    "y": "The distance in pixels from the top edge of the element.",
+    "font": "The size of the letters. Larger letters need more sprites.",
+    "color": "The color of the letters.",
+    "outline": "The dark line around the letters. A strong one needs two times the sprites of a thin one."
+  },
+  "act.drawicon": {
+    "icon": "The command icon of the game.",
+    "x": "The distance in pixels from the left edge of the element.",
+    "y": "The distance in pixels from the top edge of the element.",
+    "pixels": "Which pixels the icon has. The dark pixels use more sprites.",
+    "color": "The color of the icon. Its brightest pixels are always white.",
+    "outline": "The dark line around the icon. A strong one needs two times the sprites of a thin one."
+  },
+  "act.drawbox": {
+    "fill": "A frame has only its border. A filled box needs many more sprites.",
+    "x": "The distance in pixels from the left edge of the element.",
+    "y": "The distance in pixels from the top edge of the element.",
+    "w": "The width in pixels.",
+    "h": "The height in pixels.",
+    "color": "The color of the box.",
+    "outline": "The dark line around the box. A strong one needs two times the sprites of a thin one."
+  },
+  "act.drawbutton": {
+    "name": "The name that the triggers use for the button.",
+    "text": "The text in the middle of the button. It can have values.",
+    "x": "The distance in pixels from the left edge of the element.",
+    "y": "The distance in pixels from the top edge of the element.",
+    "w": "The width in pixels.",
+    "h": "The height in pixels.",
+    "font": "The size of the letters. A larger font needs more sprites.",
+    "color": "The color of the text.",
+    "frame": "Brackets at the left and the right, a whole frame, or nothing. Brackets need fewer sprites than a frame.",
+    "framecolor": "The color of the brackets or the frame.",
+    "outline": "The dark line around the letters and the frame. It needs many sprites.",
+    "key": "The key that clicks the button while the element shows. Its first letter in the text has another color.",
+    "iconat": "Where the icon of the button is. With no text, the icon is in the middle.",
+    "icon": "The command icon of the game. It has the color of the text, and needs about 200 sprites."
+  },
   "act.setunitvartarget": {
     "unit": "The unit whose order target is kept.",
     "var": "The unit variable that keeps the target. It gets no unit when the order has no unit target."
@@ -866,19 +938,19 @@
     "value": "The result of the condition."
   },
   "act.effectshow": {
-    "effect": "The effect to show, from Assets > Effects.",
+    "effect": "The effect to show, from the Elements tab.",
     "where": "The location whose center the effect shows at."
   },
   "act.effectface": {
-    "effect": "The effect to show, from Assets > Effects.",
+    "effect": "The effect to show, from the Elements tab.",
     "where": "The location whose center the effect shows at.",
     "a": "The direction, 0 to 255: 0 is up, 64 is right, 128 is down, 192 is left."
   },
   "act.effectmove": {
-    "effect": "The effect to move, from Assets > Effects.",
+    "effect": "The effect to move, from the Elements tab.",
     "where": "The location whose center the effect moves to."
   },
   "act.effecthide": {
-    "effect": "The effect to hide, from Assets > Effects."
+    "effect": "The effect to hide, from the Elements tab."
   }
 }

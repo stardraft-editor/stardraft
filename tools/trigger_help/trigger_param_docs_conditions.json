@@ -615,5 +615,9 @@
     "x": "The x of the point, in pixels.",
     "y": "The y of the point, in pixels.",
     "state": "Walkable: a ground unit can stand on the tile. Buildable: a player can put a building on it."
+  },
+  "cond.drawclick": {
+    "player": "The player who clicks.",
+    "button": "The button, from a menu of the Elements tab."
   }
 }

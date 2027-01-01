@@ -1,18 +1,35 @@
 // The drags on the map, the tools of each mode and the layers: portable (core.inc), moved from main.cpp as they were.
 
-const wchar_t* kModeNames[] = {L"Terrain", L"Units", L"Doodads", L"Locations", L"Sprites", L"Map layers", L"Notes"};
+const wchar_t* kModeNames[] = {L"Terrain", L"Units", L"Doodads", L"Locations", L"Sprites", L"Map layers", L"Notes", L"Elements"};
 
 enum class Drag { None, Pan, AutoPan, PlaceStroke, MoveUnits, BoxSelect, PendingPlace, Paint, Spray, TerrainSelect, LocCreate, LocMove, LocResize,
-                  MoveDoodad, MoveSprite, Tiles, PasteStroke, PasteUnitsStroke, Shape, Jumble, Erase, SymmetryCenter, LayerTool, TerrainMove, TerrainLasso, Fog, ResizeMap, Remix, Notes };  // Erase: Units, Doodads, Sprites, Locations  // Shape: a Line or Contour press (core/terrain_shapes.inc)
+                  MoveDoodad, MoveSprite, Tiles, PasteStroke, PasteUnitsStroke, Shape, Jumble, Erase, SymmetryCenter, LayerTool, TerrainMove, TerrainLasso, Fog, ResizeMap, Remix, Notes, Elements };  // Erase: Units, Doodads, Sprites, Locations  // Shape: a Line or Contour press (core/terrain_shapes.inc)
 
 // Tools per mode (index into these lists).
 const wchar_t* kTerrainTools[] = {L"Brush", L"Spray", L"Fill", L"Replace (click terrain)", L"Select", L"Line", L"Contour", L"Polygon", L"Jumble", L"Erase", L"Rectangle", L"Filled rectangle", L"Ellipse", L"Filled ellipse", L"Diamond", L"Filled diamond", L"Bridge", L"Ramp", L"Magic wand", L"Move", L"Lasso", L"Paint fog", L"Erase fog", L"Remix brush", L"Measure brush", L"Measure rectangle", L"Measure polygon", L"Measure line", L"Edges"};
 const wchar_t* kLayersTools[] = {L"Move layer"};
 const wchar_t* kNotesTools[] = {L"Select", L"Brush", L"Erase", L"Line", L"Contour", L"Polygon", L"Rectangle", L"Filled rectangle", L"Ellipse", L"Filled ellipse", L"Diamond", L"Filled diamond", L"Text"};
+const wchar_t* kElementsTools[] = {L"Select", L"Text", L"Button", L"Icon", L"Box", L"Picture", L"Menu"};
 const wchar_t* kUnitTools[] = {L"Place / select", L"Spray", L"Replace (click unit)", L"Fill", L"Erase"};
 const wchar_t* kDoodadTools[] = {L"Place", L"Spray", L"Fill", L"Erase"};
 enum TerrainTool { TBrush, TSpray, TFill, TReplace, TSelect, TLine, TContour, TPolygon, TJumble, TErase, TRect, TRectFill, TEllipse, TEllipseFill, TDiamond, TDiamondFill, TBridge, TRamp, TWand, TMoveSel, TLasso, TFog, TFogErase, TRemix, TMeasure, TMeasureRect, TMeasurePoly, TMeasureLine, TEdges };
 enum NotesTool { NSelect, NBrush, NErase, NLine, NContour, NPolygon, NRect, NRectFill, NEllipse, NEllipseFill, NDiamond, NDiamondFill, NText };  // (core/notes_tool.inc)
+// Elements: the texts, icons, menus, pictures and effects of an EUD project, put on the map (core/elements_tool.inc).
+enum ElementsTool { ESelect, EText, EButton, EIcon, EBox, EPicture, EMenu };
+bool elementsToolOn();            // Elements mode, a map of an EUD project
+bool elementsSteps();             // Undo and Redo are the elements' (Elements mode, in the Map workspace)
+void elementsDown(float x, float y, unsigned mods);
+void elementsMove(float x, float y, unsigned mods);
+void elementsUp();
+bool elementsCancel();            // Esc: what the mouse does stops. False: nothing was
+bool elementsDeselect();
+bool elementsSelectedAny();
+bool elementsNudge(int dx, int dy);
+bool elementsCommand(int id);     // the Edit menu's commands
+bool elementsPasteGray();
+bool elementsDoubleClick(float x, float y);
+bool elementsEnter();
+bool elementsMenuPick(int pick);
 enum LayersTool { LayersMove };  // Map Layers (core/map_layers.inc)  // (Line to Polygon, Bridge, Ramp: core/terrain_shapes.inc)
 // Rectangle, Ellipse and Diamond, outline or filled: a drag from one corner to the other (core/terrain_shapes.inc).
 inline bool isBoxTool(int tool) { return tool == TRect || tool == TRectFill || tool == TEllipse || tool == TEllipseFill || tool == TDiamond || tool == TDiamondFill; }

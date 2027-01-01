@@ -155,6 +155,7 @@ bool sdlRuns(int id) {
     case ID_WS_HELP:
     case ID_WS_AISCRIPTS:
     case ID_WS_SCREENS:
+    case ID_WS_ELEMENTS:
     case ID_GO_TRIGGERS:  // Ctrl+Shift+T, B, Enter, A, D: the tab's triggers, briefing, properties, assets, data
     case ID_GO_BRIEFING:
     case ID_GO_PROPS:
@@ -290,7 +291,7 @@ bool simBarShown();  // (sdl_simulation.inc)
 bool simCommandEnabled(int id);  // (sdl_simulation.inc)
 bool simLocksCommand(int id) {
     return (id >= ID_EDIT_UNDO && id <= ID_EDIT_DUPLICATE) || id == ID_CREATE_MIRRORED || id == ID_EDIT_HISTORY || id == ID_MAP_HISTORY || id == ID_EDIT_SNAPGRID || (id >= ID_EDIT_ARRANGE && id < ID_EDIT_ARRANGE + 12) || id == ID_EDIT_TERRAINUNITS || id == ID_EDIT_TERRAINDOODADS || id == ID_EDIT_MOVENULL || id == ID_EDIT_SELNEAREST ||
-           (id >= ID_MODE_TERRAIN && id <= ID_MODE_NOTES) || (id >= ID_PLAYER_1 && id < ID_PLAYER_1 + 12) || id == ID_QUICKPICK ||
+           (id >= ID_MODE_TERRAIN && id <= ID_MODE_ELEMENTS) || (id >= ID_PLAYER_1 && id < ID_PLAYER_1 + 12) || id == ID_QUICKPICK ||
            (id >= ID_TOOL_KEY && id < ID_TOOL_KEY + 4) || (id >= ID_SHAPE_KEY && id < ID_SHAPE_KEY + 19) || id == ID_TERRAIN_KIND_NEXT || (id >= ID_TERRAIN_KIND && id < ID_TERRAIN_KIND + kTerrainKinds) || (id >= ID_MIRROR_KEY && id < ID_MIRROR_KEY + 7) || id == ID_REVEAL_PLACE || id == ID_REVEAL_REMOVE || id == ID_SCEN_PLAYERS ||
            (id >= ID_MEASURE_AREA && id <= ID_MEASURE_AREA_CLEAR) || id == ID_SCEN_PROPS || id == ID_SCEN_CLASSIC || id == ID_SCEN_CLASSICTRIG || id == ID_PROJ_FROMMAP;
 }
@@ -317,6 +318,7 @@ bool sdlEnabled(int id) {
     if (sdlCollabRuns(id)) return sdlCollabEnabled(id);
     if (sdlCollabLocks(id)) return false;
     if ((id == ID_MODE_LAYERS || (id >= ID_LAYER_CMD && id < ID_LAYER_CMD + 10) || id == ID_VIEW_FLOATPAL + int(Mode::Layers)) && !mapLayersShown()) return false;
+    if ((id == ID_MODE_ELEMENTS || id == ID_VIEW_FLOATPAL + int(Mode::Elements)) && !elementsModeShown()) return false;
     if (id == ID_LAYER_UNITWARNINGS && !gUnitWarningsOption) return false;  // (off for every map in Program options)
     if ((id == ID_CMBW_REPAIRISOM || id == ID_CMBW_CHECKCOMMENTS) && !modTab()) return false;  // (a Cosmonarchy map's tab only)
     if ((id == ID_CMBW_TERRAINMAPPER || id == ID_CMBW_PASSAGES || id == ID_CMBW_NEW) && !cmbwInstalled()) return false;  // (the mod installed)
@@ -348,7 +350,7 @@ bool sdlEnabled(int id) {
     if (mapCommand(id) && (gStartOpen || gNewOpen) && gWorkspace == Workspace::Map) return false;
     // ...and the other workspaces (the side bar's items, Ctrl+1 to 9, View and Scenario's pages): the page stays until
     // Create or Cancel.
-    if (newPageCovers() && ((id > ID_WS_MAP && id <= ID_WS_FILES) || id == ID_WS_AISCRIPTS || id == ID_WS_SCREENS || id == ID_SCEN_PROPS || id == ID_SCEN_PLAYERS || id == ID_SCEN_CLASSIC ||
+    if (newPageCovers() && ((id > ID_WS_MAP && id <= ID_WS_FILES) || id == ID_WS_AISCRIPTS || id == ID_WS_SCREENS || id == ID_WS_ELEMENTS || id == ID_SCEN_PROPS || id == ID_SCEN_PLAYERS || id == ID_SCEN_CLASSIC ||
                             id == ID_SCEN_CLASSICTRIG))
         return false;
     if (id == ID_PROJ_COMPILE && gBuilding) return false;  // (a build runs)
@@ -2026,6 +2028,14 @@ void commandSdl(int id) {
             }
             return;
         }
+        // Cosmonarchy's multiplayer lobby can stop on the start locations of Players 9 to 12 (MOD-142).
+        if (const std::vector<int> extra = cmbwMode() && gState.ed && gState.ed->isOpen() ? gState.ed->startLocationsPastPlayer8() : std::vector<int>{}; problems.empty() && !extra.empty() && gRoot) {
+            std::wstring list;
+            for (int p : extra) list += L"\r\n" + playerLabel(p);
+            msgbox::ask(*gRoot, shellTr(L"Check map"), shellTr(L"Cosmonarchy can stop when you make a multiplayer lobby with this map. Delete the start locations of these players:") + L"\r\n" + list,
+                        {L"OK"}, msgbox::Icon::Warning);
+            return;
+        }
         if (problems.empty()) setMessage(L"StarCraft can start this map");
         else if (gRoot)
             msgbox::ask(*gRoot, shellTr(L"Check map"), shellTr(L"StarCraft will not start this map:") + L"\r\n\r\n" + problems,
@@ -2064,7 +2074,7 @@ void commandSdl(int id) {
     default:
         // (the workspaces in their order; a command this system does not run is gray in the menus, and its key does nothing)
         if (id == ID_WS_HELP) return sdlShowHelp("");  // (the Help workspace; on the start page, the window)
-        if ((id >= ID_WS_MAP && id <= ID_WS_FILES) || id == ID_WS_AISCRIPTS || id == ID_WS_SCREENS) return setWorkspace(Workspace(id - ID_WS_MAP));
+        if ((id >= ID_WS_MAP && id <= ID_WS_FILES) || id == ID_WS_AISCRIPTS || id == ID_WS_SCREENS || id == ID_WS_ELEMENTS) return setWorkspace(Workspace(id - ID_WS_MAP));
         return;
     }
 }

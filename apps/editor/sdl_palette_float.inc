@@ -39,6 +39,10 @@ FloatPaletteParts floatPaletteParts(Mode m) {
         p.list = &gNotesPanel;
         return p;
     }
+    if (m == Mode::Elements) {
+        p.list = &gElementsPanel;
+        return p;
+    }
     if (m == Mode::Locations) {
         p.rows = {{&gFilterSdl, nullptr, &gLocSortBtnSdl}};
         p.list = &gLocList;
@@ -218,7 +222,7 @@ bool floatPaletteSync(Mode m, bool shown, bool alt, draw::Rect slot) {
 
 // The location list's window (gFloatPalView, with the side bar's location views) while the list floats.
 bool locationListSync(bool shown, draw::Rect slot) {
-    const Mode m = gFloatPal[int(Mode::Layers)].floating && mapLayersShown() ? Mode::Layers : gFloatPal[int(Mode::Notes)].floating ? Mode::Notes : Mode::Locations;  // (the Layer List and Notes use this window too)
+    const Mode m = gFloatPal[int(Mode::Layers)].floating && mapLayersShown() ? Mode::Layers : gFloatPal[int(Mode::Elements)].floating && elementsModeShown() ? Mode::Elements : gFloatPal[int(Mode::Notes)].floating ? Mode::Notes : Mode::Locations;  // (the Layer List and Notes use this window too)
     static bool busy = false;
     if (busy) return gFloatPalOpen;
     const bool want = gFloatPal[int(m)].floating && shown && gHost && gRoot;
@@ -282,8 +286,8 @@ void shellFloatPalette(Mode m, bool on) {
     }
     if (p.floating == on) return;
     p.floating = on;
-    if (on)  // (one window for the three)
-        for (const Mode o : {Mode::Locations, Mode::Layers, Mode::Notes})
+    if (on)  // (one window for the four)
+        for (const Mode o : {Mode::Locations, Mode::Layers, Mode::Notes, Mode::Elements})
             if (o != m) gFloatPal[int(o)].floating = false;
     saveDock();
     if (gRoot) gRoot->relayout();

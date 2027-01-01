@@ -970,6 +970,10 @@ Users:
   the minimap as a player, Tile at a point). A pick sets both, in pixels (Alt+click: the middle of the location
   there). "x, y" typed or pasted into x or y sets both (one undo step). Shift a location and Grow a location have no
   point (their x and y are distances).
+- TRG-345: Move a location to a point has a size (the value type `LocationSize`). Keep its size, the default of a new
+  action (`sd_locTo`), moves the four sides by the same distance: the center goes to the point, and the size stays to the
+  pixel, also when a part is outside the map. Shrink it to a point is eudplib's `setloc` with two coordinates: the four
+  sides go to the point. An action saved without a size, and an imported `setloc`, shrink it to a point, as before.
 - TRG-138: A Cosmonarchy BW area or position takes only a location with a name that the mod reads; it gives the name
   (quoted when it has a space). A position takes a point too: "(x y)" (Alt+click: the location there).
 - TRG-139: Find in triggers can show only the triggers that use one location, one unit type or one placed unit (from the
@@ -1043,6 +1047,12 @@ Users:
   on the block. Insert value asks for it when the variable is a list or a player array.
 - TRG-205: A unit type or a location can also be a number variable or an item of a list (`types[wave]`), checked as in a number. The
   picker lists the lists, then asks for the item.
+- TRG-355: Each place that asks for an item of a list asks in the same way (`askListItem`): Change a variable, Change a list item, Check a list
+  item, List item, a unit type or a location from a list, and a value in a text. A list: the pop-out "Item of scores 0-7", as for the other
+  values. It suggests the project's variables, and `current player` for a list of 8 items or more, also outside For each player
+  (`ValuePopSpec::listItem`). A player array: a list with the current player, Player 1 to Player 8, and Type number or expression. A typed
+  value suggests `current player` between the [ ] of a list. Cancel keeps the value of before. A typed `the current player` is the same as
+  `current player`. Tests: `typed-list-item-set`, `typed-item-*`, trigger_test.
 - TRG-203: A leaderboard's label is a text, or one text variable alone (it follows the variable). A sum or a value in it is an error.
 - TRG-204: Set to of a map building's hit points above its maximum (units.dat in use) is a warning: the game can stop when it is hit.
 
@@ -1093,7 +1103,7 @@ An effect is images of the game, blended in layers and shown at a place. What th
   is the unit's direction); all effects and the map's units together over 2500 sprites; an effect block in Run local block
   (a desync). Warnings: an effect with no image; more than half of the 2500 sprites; a map with 8 players (Player 8 then owns
   the Scourge). The totals and the warning for 8 players are for the pictures too (TRG-321), also with no effects. The frames are those of the project's images.dat.
-- TRG-261: An effect has its own page, on the Effects tab of the Assets workspace (TRG-268). The stage shows it on the map's terrain, in the map view's
+- TRG-261: An effect has its own page in the Elements workspace (TRG-340). The stage shows it on the map's terrain, in the map view's
   graphics (SD, HD2, HD or Carbot), as it plays; an effect that does not repeat plays again after a short pause. A click selects the top
   layer there, a drag moves the selected layer (or, when it is not under the mouse, the top layer there), and the handle sets where it moves. A drag is one undo step, and Esc cancels it. Other keys do nothing during a drag.
   The page is compact, so that the stage gets the room: a layer is one line (its tooltip has the color, the frames and the copies;
@@ -1126,18 +1136,112 @@ An effect is images of the game, blended in layers and shown at a place. What th
   game has is a warning. The page shows nothing of sounds until the effect has one: Add sound is in the right-click menu (the
   key S), at the playhead or where the timeline was clicked. With sounds, the timeline has a row for them: a drag changes the time,
   a click plays the sound. The preview plays the sounds after the user pressed Play, not when the page opens.
-- TRG-268: Effects are made in the Assets workspace, on its Effects tab (AST-66), and the blocks take them by name. They are in
+- TRG-268: Effects are made in the Elements workspace (TRG-340), and the blocks take them by name. They are in
   the trigger set's Definitions, but the tree of the Triggers workspace does not show them, and Effect is not a kind of New
-  variable. The list of a block's effects ends with New effect: it makes one, the block takes it, and the tab shows it. Go to
-  definition in a block's menu, and a problem of an effect, show the effect on the tab. Rename also changes the blocks that name
-  it. On the tab, Undo and Redo take the steps of the Triggers workspace. When a step changes only the effects or only the
-  triggers, the workspace that has the change shows.
-- TRG-321: Show picture (`act.pictureshow`) shows a picture of the project (AST-67) with its middle at a location: again and
-  again, one time and it stays, or one time and it goes. Hide picture (`act.picturehide`) hides it. Every player sees it. A picture has one place at a time: Show
+  variable. The list of a block's effects ends with New effect: it makes one, the block takes it, and the workspace shows it. Go to
+  definition in a block's menu, and a problem of an effect, show the effect there. Rename also changes the blocks that name it.
+- TRG-321: Show a picture (`act.pictureshow`) shows a picture of the project (AST-67) with its middle at a location: in a
+  loop, once and it stays, or once and it hides. Hide a picture (`act.picturehide`) hides it. Every player sees it. A picture has one place at a time: Show
   picture again moves it and starts it again. Without EUD Turbo it is an error: the dots get their colors in the first game frames.
 - TRG-322: The dots of all pictures are made at map start, up to 30 in each frame, by units of the effects' player (TRG-259), which
   the unit loops pass over. A picture that a trigger shows
   before its dots are made comes when they are ready (2400 dots take about 80 frames).
+
+### Elements: texts, icons and menus
+
+In the code and the files, an element of these kinds is a "drawing". The program's texts say element, text, icon or menu.
+
+- TRG-330: A drawing is a kind of variable (`drawing`) of the trigger set. It is made in the Elements workspace (TRG-340). Its parts are blocks that only a drawing can have, in the order of
+  the list: a text (`act.drawtext`), a command icon (`act.drawicon`), a frame or a filled box (`act.drawbox`), and a button (`act.drawbutton`). A text and a button have a name, which no other part of the drawing has: a new part, also a pasted one, gets a free one. Each part has its place
+  in the drawing, its color and its outline. The game draws them with sprites of one map pixel.
+- TRG-331: Show an element on the screen (`act.drawshow`), Show an element on the map (`act.drawshowat`) and Hide an element
+  (`act.drawhide`) set which players see it. On the screen, X and Y are from the upper left corner of the game view, and the drawing
+  stays there when the player scrolls. On the map, its middle is in the middle of the location, and it moves with the location. A
+  shown drawing computes its values again in each frame, for the player who sees it. A player has each drawing one time: showing it
+  again moves it. A drawing that no block shows, or with no parts, is a warning. A box is 1 to 200 pixels wide and 1 to 100 high, and only
+  numbers can set its size. A file with a drawing is format version 13.
+- TRG-332: Every computer has the same pixels, made at map start before the pictures' dots (TRG-322), and uses them for its own
+  player's drawings. So of each color, the map makes the pixels of the player who has the most, not of all players together. Which pixels are
+  in use, and where, can differ between the computers. These things keep the game the same on all of them: the unit that moves the
+  pixels has no sight and a negative size while it moves, its path flag (0x40000) is cleared after the moves, and the pixels' sprite type is 0.
+- TRG-333: The map makes exactly the pixels that its slots need (TRG-338), and at most 2400. When they need more, it is a warning.
+  Of each color, a slot needs what its largest drawing needs. A number in a text counts with the digits of its sample, each as the digit with the most pixels. A drawing that
+  gets too few pixels loses its outline first, then its last pixels. When others give pixels back, the game draws it again in full.
+- TRG-334: "Show element errors" (`drawerrors: 1`) shows a message in the game for a part of a drawing with too few pixels: the drawing's name, the
+  pixels that it needs and the free ones, only on the screen of the player who should see the drawing. It is off in a new project. In debug
+  mode (PRJ-64: Debug build or Trace build) the messages always show, and the setting is on and cannot change. It shows on the Project page only when the
+  project has a drawing, and it does not go into the .eds.
+- TRG-335: The icons and letters come from the game's files when the map is built, and the map has only the ones that it uses,
+  packed: run lengths for an icon, one bit a pixel for a letter. An icon has its bright pixels, or all of them (the dark ones
+  in gray). The letters are the codes 33 to 126 of the fonts 8, 10, 12, 14 and 16, without their shadow and smooth edges. Color codes do not show.
+  Two letters that have more room between them than usual are up to 2 pixels nearer; digits keep their places.
+  A text has room for 10 digits of a number and 32 letters of a text value; more than that does not show.
+- TRG-336: The page of a drawing shows it as the game does. A drag
+  moves a part, as long as its place is a number. The selected block that shows a drawing has the same picture.
+- TRG-337: A button of a drawing has a name, a text in the middle of its box, brackets, a frame with round corners or no frame, and a hotkey. It can also have
+  a command icon (`icon`) at the left of the text or over it (`iconat`), or an icon and no text. The icon has the color of the text, its brightest pixels are white (all of it in a white button), and its dark
+  pixels are not drawn. An icon that is larger than the button is a warning. A file with such an icon is format version 15. A button has
+  no conditions and no actions: Button clicked (`cond.drawclick`) is true in one trigger cycle for the player who clicked it. More than one
+  trigger can use the same click. Turn a button on or off (`act.drawturn`) sets it for the selected players; all buttons are on at map start. Under the mouse, its frame is
+  white (green when it is white), and a button with no frame gets brackets. A button that is off is dark blue with no
+  frame. The first letter of the text that is the hotkey is white (green in a white text). The hotkey works while the player sees the drawing
+  and does not type in the chat, and a key that is held counts once. The player's computer finds the click, and MSQC sends it to all computers
+  (M4). It counts in the same frame on all of them, if the player still sees the drawing and the button is on. A click below 346 of the
+  game's 480 lines does nothing, because the console is there. A button that no trigger uses, or with a text that is wider than it, is a warning.
+- TRG-338: A drawing can have a slot (`slot`). A player sees one drawing of a slot at a time: to show one hides the others of the slot for
+  this player. So they share their pixels, as a menu and its submenus do. A drawing without a slot has its own pixels.
+- TRG-339: Set the text of a label (`act.drawsettext`) changes the text of a label or a button for the selected players, with the values of that
+  moment. The text stays until a trigger sets another one, also while the drawing is hidden. The text with the most pixels counts for the slot. A label that a trigger sets
+  has room for 95 bytes.
+
+### The Elements workspace
+
+- TRG-340: An EUD project has the workspace Elements. Its list has the drawings (texts, icons and menus), the pictures (AST-67) and the effects of
+  the project, each with its number of sprites. New element makes one: Text, Icon and Menu are drawings that start with other parts, Picture adds
+  files, Effect starts with the ready-made effects. At the right is the page of the open one. An element has only its look: triggers show it and say what a click does.
+  A right click gives Rename (F2), Duplicate (not for a picture) and Delete (Del). Rename also changes the blocks that name it. Up and Down go through the list. An
+  element with an error has an icon in place of its number. The tree of the Triggers workspace shows no elements.
+- TRG-341: Over the page, a bar shows the game's 2500 sprites: a part for each slot, picture and effect, for the largest extra of a button under the mouse,
+  and for the units on the map. A click on a part opens its element. The text at its right says how many are left for the game. It is amber when half are used, and red when none are left.
+- TRG-342: A drag of a text, icon or menu on another one in the list gives both the same slot (TRG-338), and a drag to the empty part of the list gives it its own again. The
+  right-click menu has the same: Share sprites with, Stop sharing sprites. Rows of one slot are together, with a line at their left. A slot with one element left is removed. Pictures
+  and effects cannot share.
+- TRG-343: Add triggers, for an element that no trigger uses, makes the triggers of it in one undo step: Show <name> in On map start, and for each
+  button <name>: <button> in On every trigger cycle, with For each player and Button clicked, ready for the actions. When triggers use the element, the button says
+  Triggers and their number. Its menu opens one of them, and adds those that are missing.
+- TRG-344: Undo and Redo in Elements take the steps of the triggers while a drawing or an effect is open, and the steps of the lists (AST-70) while a picture is
+  open. When a step changes only the elements or only the triggers, the workspace that has the change shows.
+
+### Elements mode of the map
+
+- TRG-346: An element can have a place on the map: a drawing its upper left corner, a picture and an effect their middle, in map pixels. `triggers.json` has it
+  as `mapX` and `mapY` of the variable, and for a picture in the list `pictures` (its name, `mapX`, `mapY` and `play`). A drawing has `mapStart: false` when it does not
+  show at map start. A file with a place, or with the block of TRG-347, is format version 14.
+- TRG-356: A drawing can be fixed to the player's screen in place of the map (`mapScreen: true`, format version 16): `mapX` and `mapY` are then from the upper left corner of the game view, as in Show an element on the screen (TRG-331).
+  It stays there when the player scrolls, from map start and with Show an element at its place. The setting is Fixed to in the Inspector, and Fix to player's screen or Fix to map in the right-click menu; the element stays where it shows.
+  While an element is fixed to the screen, the map shows the player's screen as a frame: in the middle of the view, or, when it is larger than the view, where the view goes over it. Its size is the game's: 640 x 480, or with HD graphics 853 x 480,
+  with a line at 640, because a player with SD graphics or a narrow screen sees only that part. The part below line 346, where the console takes the clicks, is dark. The element stays in the frame, and a drag snaps to its edges and its middle.
+  Pictures and effects are always on the map.
+- TRG-347: At map start, each element with a place shows there for all players, before the map's own triggers: a drawing with "Show at map start", and each picture
+  and effect. Triggers can hide it. Show an element at its place (`act.drawshowhere`) shows a drawing at its place for the selected players; a drawing with no place is an error.
+- TRG-348: A map of an EUD project has the mode Elements (Shift+E). It has the tools Select, Menu, Text, Button, Icon, Box and Picture. Menu adds a drawing with a frame, a title and three buttons. New element in the
+  panel has the ready-made elements (Menu, Question, Shop, Icon buttons, Resources, Title) and the tools for one part; the next click on the map puts the element there. The mouse shows what a click adds. A click adds an element there
+  and a drag gives a button or a box its size. The new element is selected, with its name ready to type; Enter goes on to its text. A tool that starts in a drawing adds a part to it, and the map shows the
+  drawing that gets the part. Shift adds the part to the selected drawing from any place, and Alt makes a new element. The text of a new part is ready to type. Picture asks for a file, and a picture file dropped on the
+  map goes there. A new element sets the zoom to 100% when it was under 75%. The elements show on the map only in this mode, as the game draws them: one map pixel for each sprite.
+- TRG-349: Select picks elements by a click or a box. A drag or the arrow keys move them (Ctrl: to a grid of 8 pixels). A drag stops
+  at the edges and the middle of the other elements (of a part: of the other parts) and shows that line; Alt: it does not. A click on the selected drawing selects the part there, which then moves alone;
+  a double-click also goes to its text, or opens the list of icons for an icon. The element or the part under the mouse has an outline. Duplicate with a part selected puts a copy under it, at the distance that it has from the part above it, with no hotkey.
+  The copy goes under the other parts of its column, a number at the end of its text goes on (Button 3, Button 4), and the box around it grows with it, up to its limit of 100 pixels.
+  The corners size a button and a box, set the font of a text, and size a picture. Cut, copy, paste, duplicate, delete, rename and Select all work. A picture cannot be copied: a map shows each one once.
+- TRG-350: The Elements panel has the order of the other modes' panels: the preview (TRG-351), a search box with New element, all elements of the project with their sprites (gray: not on the map), and
+  the sum and what is left for the game at the bottom. The Inspector (OBJ-115) has the values of the selected one (of a selected part: the part's): its picture, its name, its place, Show at map start, how a picture plays, its look,
+  Add triggers and Open element. A button with no icon shows None as its icon; to select one puts it at the left of the text, makes the button as large as the two need, moves the parts below it down and makes the box around it larger (up to 100 pixels high). The parts of the selected drawing are rows under it. A change shows at once. In the Elements workspace, Show on map (Put on map) goes to the element in this mode. Of a slot (TRG-338), only one element shows at map start.
+- TRG-351: The preview has four states: all elements (those that do not show at map start are dim), at map start, with the buttons off, and with the mouse over the buttons. In the last three, nothing is
+  selected on the map and a button lights up under the mouse.
+- TRG-352: Undo and Redo in this mode take the steps of the triggers, and the steps that this mode made in the project's lists (a picture's file, name and size). A step that changes only other triggers shows the Triggers workspace.
+- TRG-353: While a project has no elements, the Elements panel and the Elements workspace show a short text on how elements work, the link "Help on elements" to the help page (UX-22), and a card with the picture of each ready-made element. A click on a card selects it for the next click on the map, or in the workspace makes it.
+- TRG-354: New element in the Elements workspace has the same ready-made elements. Add triggers makes the trigger of a button with the name Close hide the element for the player who clicks.
 
 ### Text menus
 
@@ -1164,7 +1268,7 @@ An effect is images of the game, blended in layers and shown at a place. What th
   the last line: typing makes the lines up to it. Enter makes a line of the text after the caret, a pasted text gives a line for each of
   its lines, Up and Down go to the next row, and Backspace in an empty line with no blocks deletes it. The colors, the
   alignment and Insert value are for the selected line, and show only while one is selected.
-- TRG-278: Under the lines are the selected line's conditions ("Can be clicked when") and actions ("When it is clicked"), as a trigger
+- TRG-278: Under the lines are the selected line's conditions ("Click conditions") and actions ("Click actions"), as a trigger
   has them. A name for the line does not exist: the tree, Find in triggers and the code use its text without the colors.
 - TRG-279: Typing goes into the set at once. It is saved, checked and made one step of the undo after 0.7 seconds without typing, and before
   anything else saves, undoes or builds. Ctrl+Z in a line is the program's undo (a new line and a deleted one are its steps), and the
@@ -1204,16 +1308,16 @@ An effect is images of the game, blended in layers and shown at a place. What th
   top row). A button (`button` in the file) has a tooltip as Display text has a text (colors, values, more than one line), an icon, a hotkey (a
   letter, Esc or none), conditions and actions. A file with a command card, or with one of its blocks, has version 10. A button goes only into a
   command card, and nothing else does; a button that is pasted or moved to a place that is taken goes to the first free one, or stays.
-- TRG-301: The card's unit types (`values`) show it from map start, for every player. A unit type has one card. Set a unit type's command card and Give a
-  unit type its own buttons change it later, for some players or for all.
-- TRG-302: A button can be clicked while its conditions are true. While they are false it is gray, or hidden (Else). A button that is off is not on the card.
+- TRG-301: The card's unit types (`values`) show it from map start, for every player. A unit type has one card. Set a unit type's command card and Reset a
+  unit type's command card change it later, for some players or for all.
+- TRG-302: A button can be clicked while its conditions are true. While they are false it is gray, or hidden (Disabled). A button that is off is not on the card.
 - TRG-303: A button can be one of the game's own (Move, Stop, a train button): the game runs its action, with the game's own condition too, and it has the
   game's tooltip and hotkey until the button has a tooltip of its own. Where a unit type has more than one button in a place (Burrow and Unburrow), the
   card's button has them all, and the game shows one of them.
 - TRG-304: A click, or the hotkey, goes to every computer (MSQC); then every computer checks the conditions again and runs the actions, with the player who
   clicked as the current player. The buttons, their icons and their tooltips are written only on the player's own computer and change nothing else (TRG-I2).
 - TRG-305: Variables work as in a text menu (TRG-280): those of the whole game, and the player's own, in the tooltip, the conditions and the actions.
-- TRG-306: Show a command card opens another card for the units that the player has selected: a second page. Go back to the unit's command card closes it, and
+- TRG-306: Show a command card opens another card for the units that the player has selected: a second page. Close the command card closes it, and
   so does another selection. The player sees a card while all the selected units are their own and have the same buttons.
 - TRG-307: The clicks use the button sets 210 to 227, of units that have no buttons (traps, the start location, the flag, crystals), so these unit types cannot
   show a card. The tooltips use the strings 1346 to 1507 of `stat_txt.tbl`. A tooltip has at most 480 letters.
@@ -1239,8 +1343,8 @@ An effect is images of the game, blended in layers and shown at a place. What th
 - TRG-309: The page of a command card has the 9 places as the game shows them. A click on a free place makes a button there, with the caret in its tooltip; a click
   on a button selects it. A drag moves a button; the button that is there takes its place. Del deletes it. The unit types are above
   the places. An empty card can take the buttons of a unit type.
-- TRG-310: Beside the places are the selected button's fields: Button (its own, or one of the game's), Icon, Hotkey, Else (only when the button has conditions),
-  Target and Cost (only for the map's own button) and the tooltip. Under them are its conditions ("Can be clicked when") and actions ("When it is clicked"). One of the game's buttons has no actions.
+- TRG-310: Beside the places are the selected button's fields: Button (its own, or one of the game's), Icon, Hotkey, Disabled (only when the button has conditions),
+  Target and Cost (only for the map's own button) and the tooltip. Under them are its conditions ("Click conditions") and actions ("Click actions"). One of the game's buttons has no actions.
 - TRG-311: The tree, Find in triggers and the code name a button by the first line of its tooltip, without the colors. Typing is saved as in a text menu (TRG-279).
 
 ## 3. Invariants
@@ -1316,9 +1420,11 @@ Classic triggers and settings:
 
 EUD blocks:
 - `include/stardraft/trigger_effects.h`, `src/trigger_effects.cpp`: the code of the effects, the looks and the ready-made effects.
-- `apps/editor/core/views_effect.inc`, `apps/editor/core/views_effects.inc`: the page of an effect (EffectPageView) and its pictures.
+- `apps/editor/core/views_elements.inc`: the Elements workspace (ElementsView); `apps/editor/core/views_effect.inc`: the page of an effect (EffectPageView) and its pictures.
+- `apps/editor/core/elements_tool.inc`: Elements mode of the map; `apps/editor/core/views_elements_panel.inc`: its panel.
 - `include/stardraft/trigger_text_fx.h`, `src/trigger_text_fx.cpp`: the texts with an effect: the game's code and the preview's steps (TRG-290 to TRG-296);
   cases `textfx-play`, `textfx-play-light`, `textfx-play-small`.
+- `include/stardraft/drawing.h`, `src/drawing.cpp`: the drawings (texts, icons and menus of Elements): their pixels, their preview and their code in the map.
 - `include/stardraft/trigger_menus.h`, `src/trigger_menus.cpp`: the code of the text menus; `apps/editor/core/views_text_menu.inc`: their page.
 - `include/stardraft/trigger_cards.h`, `src/trigger_cards.cpp`: the code of the command cards; `apps/editor/core/views_command_card.inc`: their page.
 - `include/stardraft/trigger_timers.h`, `src/trigger_timers.cpp`: the code of the timer variables (tables, helper functions, the lines of each

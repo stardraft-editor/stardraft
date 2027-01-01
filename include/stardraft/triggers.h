@@ -40,6 +40,8 @@ enum class TriggerPicker {
     Unclear,     // no picker yet: the editor shows these in purple (fix the type in the block library)
 };
 
+struct DrawArt;
+
 struct TriggerChoice {
     std::string code, label;
 };
@@ -222,13 +224,24 @@ const TriggerProperty* triggerCallProperty(const TriggerDef& d, const std::vecto
 // a sound path, "the unit" or "@<serial>" (a unit picked on the map), a property's code (hp), a .dat entry's
 // number (0; or an expression), a YesNo (1 / 0).
 
+// Where an element of the Elements tab is on the map, in pixels: a drawing's upper left corner, the middle of a picture or an effect.
+// Or (drawings) where it is on the player's screen, from the upper left corner of the game view: it stays there when the player scrolls.
+struct ElementPlace {
+    bool on = false;
+    int x = 0, y = 0;
+    bool atStart = true;  // (drawings) it shows from map start, else when a trigger shows it at its place
+    int play = 1;         // (pictures) PicturePlay: 1 in a loop, 2 once and it stays, 3 once and it hides
+    bool screen = false;  // (drawings) x and y are on the player's screen
+    bool operator==(const ElementPlace&) const = default;
+};
+
 struct TriggerVariable {
     // (New kinds go at the end: the editor lists them in this order.)
     // Text: a text of the map's own (its value, kept as a string in the map; shown with {name:s}).
     // Code: epScript of the file's own level (imports, globals, functions), as written in `initial`: what an import from EUD
     // Editor 2 or 3 keeps for its epScript blocks to use (its names are its own, not v_<name>). Not offered for new variables.
-    enum class Kind { Number, Flag, PerPlayer, Array, Unit, Constant, Text, UnitGroup, Timer, Menu, Card, Effect, Code } kind = Kind::Number;
-    static constexpr int kKinds = 13;
+    enum class Kind { Number, Flag, PerPlayer, Array, Unit, Constant, Text, UnitGroup, Timer, Menu, Card, Effect, Code, Drawing } kind = Kind::Number;
+    static constexpr int kKinds = 14;
     int size = 8;              // arrays; unit groups: how many units they hold at most; texts: the most letters (bytes)
     static constexpr int kTextRoom = 218, kTextRoomMax = 2000;  // a text's default and largest maximum length
     std::string sizeConstant;  // arrays: the constant giving the size ("" = size)
@@ -258,6 +271,9 @@ struct TriggerVariable {
     std::vector<EffectLayer> layers;
     std::vector<EffectSound> effectSounds;
     bool effectRepeat = false;  // it starts again when it ends, until a trigger hides it
+    // Drawing: texts, icons and boxes that the game draws together (drawing.h). Its parts are the node's actions, a block each.
+    std::string slot;  // drawings with the same slot share their pixels: a player sees one of them at a time ("": its own)
+    ElementPlace place;  // drawings and effects: its place on the map (the map's Elements layer)
     static const char* kindLabel(Kind k);
 };
 
@@ -276,7 +292,7 @@ struct TriggerNode {
     std::string sentence;
     std::string name;
     std::vector<TriggerNode> children;             // categories, folders and text menus
-    std::vector<TriggerCall> conditions, actions;  // triggers
+    std::vector<TriggerCall> conditions, actions;  // triggers (a drawing: its parts are the actions)
     // A line of a text menu (a Trigger node in the menu's children, the first one the top line): its text, as one Display
     // text block. The line can be clicked while its conditions are true, and a click runs its actions; a line with no
     // actions only shows its text. A button of a command card is one too: its block (kCardButton) has the tooltip and how it looks.
@@ -287,6 +303,7 @@ struct TriggerNode {
     std::string comment;
     bool isMenu() const { return kind == Kind::Variable && variable.kind == TriggerVariable::Kind::Menu; }
     bool isCard() const { return kind == Kind::Variable && variable.kind == TriggerVariable::Kind::Card; }
+    bool isDrawing() const { return kind == Kind::Variable && variable.kind == TriggerVariable::Kind::Drawing; }
     bool isLine() const { return !line.empty(); }  // (a card's button too)
     static constexpr const char* kCardButton = "act.cardbutton";
     bool isButton() const { return isLine() && line[0].def == kCardButton; }
@@ -325,6 +342,7 @@ struct TriggerMapInfo {
     // For each tile, row by row, a bit: units can walk on it (false) or players can build on it (true). Empty: no game data.
     std::function<std::vector<uint32_t>(bool)> tileBits;
     bool known = false;                  // false: no map to check names against
+    std::function<std::shared_ptr<const DrawArt>()> drawArt;  // the icons and fonts of the drawings (drawing.h; empty: no game data)
     std::vector<std::string> aiScripts;  // the IDs of the project's AI scripts (aiscripts.json)
     // The AI scripts that need Run an AI script at a location (a town script, ...): the game's by name, the project's by ID.
     std::vector<std::string> aiAtLocation;
@@ -360,6 +378,7 @@ struct TriggerBuildOptions {
     bool turbo = true;
     // The button sets whose buttons Build puts in another order (ButtonSets::gameOrder), for Replace a button.
     std::map<int, std::vector<int>> buttonOrder;
+    int drawPixels = 2400;  // the most pixels of the drawings (drawing.h)
     bool unlimiter = false;   // the project has More units and sprites (eudplib's loops then pass over a unit with the order Die)
 };
 
@@ -385,7 +404,7 @@ struct TriggerCostFix {
 // The file (triggers.json) is the source of the triggers; its format is kept stable.
 class TriggerSet {
 public:
-    static constexpr int kFormatVersion = 12;  // 4: values can be value blocks; 5: timers; 6: more types of parameters; 7: typed and local variables; 8: a unit variable with one unit for each player; 9: a list whose items have their own default values; 10: text menus, texts with an effect; 11: effects (images in layers); 12: epScript code, Before the map's triggers
+    static constexpr int kFormatVersion = 16;  // 4: values can be value blocks; 5: timers; 6: more types of parameters; 7: typed and local variables; 8: a unit variable with one unit for each player; 9: a list whose items have their own default values; 10: text menus, texts with an effect; 11: effects (images in layers); 12: epScript code, Before the map's triggers; 13: drawings; 14: elements on the map; 15: buttons with an icon
     // The version that this set is saved as: 5 only with a timer in it, 6 only with a parameter that is not a number, a player,
     // a unit type, a location or a unit, 7 only with a typed or a local variable, 8 only with a unit for each player, 9 only with a list item's own default value, so that an older StarDraft still opens the
     // others.
@@ -394,6 +413,7 @@ public:
     // The categories: Definitions, On map start, On every trigger cycle, Before the map's triggers (every cycle, before the
     // map's own triggers: beforeTriggerExec; the file has it only when it holds something).
     std::vector<TriggerNode> roots;
+    std::map<std::string, ElementPlace> picturePlaces;  // the pictures of the project (media.json) that are on the map, by name
     static constexpr int kCategories = 4;
 
     static TriggerNode newTrigger(const std::string& name);  // condition Always, no actions
@@ -435,6 +455,7 @@ public:
     // Renames a variable and every use of it in values and expressions. Returns uses changed.
     int renameVariable(const std::string& from, const std::string& to);
     // Renames a trigger in Definitions and the Run a trigger blocks that run it; returns how many blocks changed.
+    int renamePart(const std::string& drawing, const std::string& from, const std::string& to);  // a part of a drawing, in the blocks that use it
     int renameTrigger(const std::string& from, const std::string& to);
     // The own blocks (Definitions' triggers) become findable (TriggerDef::find); true when one of them is new, gone or
     // different. Then each use of a block that came back gets its values (fitCalls).

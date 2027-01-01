@@ -294,6 +294,7 @@ add_library(stardraft
     src/trigger_menus.cpp
     src/trigger_cards.cpp
     src/trigger_text_fx.cpp
+    src/drawing.cpp
     src/trigger_timers.cpp
     src/trigger_effects.cpp
     src/triggers.cpp src/triggers_gen.cpp src/triggers_uses.cpp

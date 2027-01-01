@@ -795,6 +795,7 @@ TriggerCall ImportBlockMapper::map(const std::string& code, bool condition) {
                 importSplitCall(d->code, slotName, slots);
                 if (slots.size() != args.size()) continue;
                 TriggerCall c = TriggerCall::make(*d);
+                if (d->id == "act.setloc") c.args[size_t(d->param("size"))] = "point";  // (what setloc with a point does)
                 bool ok = true;
                 for (size_t i = 0; i < slots.size() && ok; ++i) {
                     const int p = d->param(slots[i].substr(1, slots[i].size() - 2));

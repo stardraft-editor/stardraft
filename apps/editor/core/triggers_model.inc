@@ -72,10 +72,32 @@ TriggerMapInfo trigMapInfo() {
 
 int gEffectSprites = -1, gEffectsHas = -1;  // effectSprites() and hasEffects(); -1: the triggers changed since
 
+stardraft::DrawPlan trigDrawings(const TriggerSet& set, const EudProject* pr) {
+    const AppState& app = appState();
+    if (!app.ed || !app.ed->isOpen()) return {};
+    return stardraft::drawPlan(set.roots, stardraft::drawArt(app.ed->gameData()).get(), stardraft::kDrawPixels, set.variables());
+}
+
+// What the triggers of a project draw, for the Project page: from its file when the Triggers workspace has not read it
+// (read again when the file or the setting changes).
+const stardraft::DrawPlan& trigDrawingsOf(const EudProject& pr) {
+    if (gTE.project == &pr && !gTE.set.loadFailed) return gTrigDrawings;
+    static struct { const EudProject* of = nullptr; std::filesystem::file_time_type time; stardraft::DrawPlan plan; } last;
+    std::error_code ec;
+    const auto time = std::filesystem::last_write_time(triggersFile(pr), ec);
+    if (last.of == &pr && last.time == time) return last.plan;
+    TriggerSet file;
+    std::string err;
+    const bool read = !ec && file.load(triggersFile(pr), err);
+    last.of = &pr, last.time = time, last.plan = read ? trigDrawings(file, &pr) : stardraft::DrawPlan{};
+    return last.plan;
+}
+
 void trigRecheck() {
     gEffectSprites = gEffectsHas = -1;
     gTE.set.publishBlocks();  // (the own blocks: the pickers list them)
     gTE.set.fitCalls();       // (a block that is back, or a pasted use: its values by their names)
+    gTrigDrawings = trigDrawings(gTE.set, gTE.project);
     gTE.issues = gTE.set.check(trigMapInfo(), {.turbo = !gTE.project || gTE.project->turbo(), .unlimiter = gTE.project && gTE.project->unlimiter()});
 }
 
@@ -282,24 +304,37 @@ int trigIssueCount(const TriggerNode& n, TriggerIssue::Level level) { return tri
 // The tree's label of a node: the name, with what to look at (errors, heavy) after it (core/views_triggers_tree.inc).
 
 // --- The effects ------------------------------------------------------------------------------------------------------
-// An effect (a variable of the kind Effect) is made in the Assets workspace, on its Effects tab (core/views_effects.inc).
+// Drawings and effects (variables of those kinds) are made in the Elements workspace (core/views_elements.inc).
 // The tree does not show it, and the blocks name it.
-std::string gEffectOpen;     // the effect that the tab shows
-bool effectsShown();         // the tab shows now
-void effectsShow();          // the program shows the tab
+std::string gEffectOpen;     // the element of the triggers that the workspace shows
+bool gElementMedia = false;  // it shows a picture of the project instead (projectMedia)
+bool effectsShown();         // the workspace shows a drawing or an effect now
+void effectsShow();          // the program shows it
+bool drawingOpen();          // it shows a drawing, which the pane has (gTE.sel)
+// What the Triggers workspace had selected when Elements took the pane: its path and its name (a step in Elements can move it).
+struct TrigBack {
+    std::vector<int> path;
+    std::string name;
+} gTrigBack;
 bool isEffect(const TriggerNode& n) { return n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Effect; }
+bool isElement(const TriggerNode& n) { return isEffect(n) || n.isDrawing(); }
 struct EffectAt {
     TriggerNode* node = nullptr;
     std::vector<int> path;
 };
-// The set's effects, in their order.
-std::vector<EffectAt> effectNodes(TriggerSet& set) {
+// The set's effects and drawings, in their order; only the effects.
+std::vector<EffectAt> elementNodes(TriggerSet& set) {
     std::vector<EffectAt> out;
     std::function<void(TriggerNode&, std::vector<int>)> walk = [&](TriggerNode& n, std::vector<int> path) {
-        if (isEffect(n)) out.push_back({&n, path});
+        if (isElement(n)) out.push_back({&n, path});
         for (size_t i = 0; i < n.children.size(); ++i) path.push_back(int(i)), walk(n.children[i], path), path.pop_back();
     };
     if (!set.roots.empty()) walk(set.roots[0], {0});
+    return out;
+}
+std::vector<EffectAt> effectNodes(TriggerSet& set) {
+    std::vector<EffectAt> out = elementNodes(set);
+    std::erase_if(out, [](const EffectAt& e) { return !isEffect(*e.node); });
     return out;
 }
 // (The Pictures page asks at each paint: counted again after a change of the triggers only.)
@@ -324,10 +359,14 @@ void picturesTriggersLoad() {
     if (!activeProject() || projectMedia().pictures.empty()) return;
     if (activeProject() != gTE.project && trigLoadSet()) trigRefreshTree({1});
 }
-EffectAt effectNamed(const std::string& name) {
-    for (EffectAt& e : effectNodes(gTE.set))
+EffectAt elementNamed(const std::string& name) {
+    for (EffectAt& e : elementNodes(gTE.set))
         if (e.node->name == name) return e;
     return {};
+}
+EffectAt effectNamed(const std::string& name) {
+    const EffectAt e = elementNamed(name);
+    return e.node && isEffect(*e.node) ? e : EffectAt{};
 }
 // An undo step changed the set from `was`: which parts changed. The effect that is new or other now is the open one.
 struct EffectsChange {
@@ -336,19 +375,20 @@ struct EffectsChange {
 EffectsChange effectsChangeFrom(TriggerSet was) {
     const auto split = [](TriggerSet set) {  // (the text of the effects, and of all the rest)
         TriggerSet only = set;
-        const auto all = effectNodes(set);
+        const auto all = elementNodes(set);
         for (TriggerNode& r : only.roots) r.children.clear();
         for (const EffectAt& e : all) only.roots[0].children.push_back(*e.node);
         std::vector<std::vector<int>> paths;
         for (const EffectAt& e : all) paths.push_back(e.path);
         if (!paths.empty()) set.removeAll(paths);
+        set.picturePlaces.clear();  // (a picture's place on the map is the element's)
         return std::pair{only.text(), set.text()};
     };
     if (was.roots.empty() || gTE.set.roots.empty()) return {false, true};
     const auto a = split(was), b = split(gTE.set);
     if (a.first != b.first) {
-        const auto before = effectNodes(was);
-        for (const EffectAt& e : effectNodes(gTE.set)) {
+        const auto before = elementNodes(was);
+        for (const EffectAt& e : elementNodes(gTE.set)) {
             TriggerSet one = gTE.set, other = gTE.set;
             const auto old = std::find_if(before.begin(), before.end(), [&](const EffectAt& x) { return x.node->name == e.node->name; });
             if (old != before.end()) {
@@ -374,8 +414,8 @@ std::vector<int> pathBesideEffects(TriggerSet& was, const std::vector<int>& path
         const TriggerNode* b = gTE.set.at(to);
         if (!a || !b) return {path[0]};
         int nth = 0, i = 0;
-        for (int s = 0; s < path[k] && s < int(a->children.size()); ++s) nth += !isEffect(a->children[size_t(s)]);
-        while (i < int(b->children.size()) && (isEffect(b->children[size_t(i)]) || nth-- > 0)) ++i;
+        for (int s = 0; s < path[k] && s < int(a->children.size()); ++s) nth += !isElement(a->children[size_t(s)]);
+        while (i < int(b->children.size()) && (isElement(b->children[size_t(i)]) || nth-- > 0)) ++i;
         if (i >= int(b->children.size())) return {path[0]};
         to.push_back(i);
     }
@@ -389,19 +429,38 @@ void trigTreeSelected(const std::vector<int>& path);
 // Rebuilds the tree from the model, keeping `select` selected (and its parents open).
 // `select` is a copy: callers often pass gTE.sel. As the native tree did, the selection is made again (the pane's
 // selection and scroll reset, the code pane follows).
-// An effect is not in the tree: a selection that lands on one is its category (trigGoTo shows the effect).
+// An element is not in the tree: a selection that lands on one is its category (trigGoTo shows the element), but the drawing
+// that the Elements workspace shows stays the pane's.
 void trigRefreshTree(std::vector<int> select) {
     const TriggerNode* to = gTE.set.at(select);
-    if (to && isEffect(*to)) select = {select[0]};
+    const std::vector<int> tree = to && isElement(*to) ? std::vector<int>{select[0]} : select;
+    const bool drawing = to && to->isDrawing() && effectsShown();
+    if (drawing && (select != gTE.sel || !elementNamed(gEffectOpen).node)) gEffectOpen = to->name;  // (a new one, or its new name)
     trigRecheck();
-    gTrigTree.rebuild(gTE.set, gTE.issues, select);
-    trigTreeSelected(select);
+    gTrigTree.rebuild(gTE.set, gTE.issues, tree);
+    trigTreeSelected(drawing ? select : tree);
 }
-// What the user asked for shows: a node in the tree, an effect in the Assets workspace.
+bool drawingOpen() {
+    const TriggerNode* n = effectsShown() ? gTE.set.at(gTE.sel) : nullptr;
+    return n && n->isDrawing() && n->name == gEffectOpen;
+}
+// What the Triggers workspace had selected, where it is now (On map start when it is gone).
+std::vector<int> trigBackPath() {
+    const TriggerNode* n = gTE.set.at(gTrigBack.path);
+    if (n && !isElement(*n) && n->name == gTrigBack.name) return gTrigBack.path;
+    if (gTrigBack.path.size() > 1) {
+        std::vector<int> at(gTrigBack.path.begin(), gTrigBack.path.end() - 1);
+        if (const TriggerNode* p = gTE.set.at(at))
+            for (size_t i = 0; i < p->children.size(); ++i)
+                if (!isElement(p->children[i]) && p->children[i].name == gTrigBack.name) return at.push_back(int(i)), at;
+    }
+    return {1};
+}
+// What the user asked for shows: a node in the tree, an element in the Elements workspace.
 void trigGoTo(const std::vector<int>& path) {
     const TriggerNode* n = gTE.set.at(path);
-    if (!n || !isEffect(*n)) return trigRefreshTree(path);
-    gEffectOpen = n->name;
+    if (!n || !isElement(*n)) return trigRefreshTree(path);
+    gEffectOpen = n->name, gElementMedia = false;
     effectsShow();
 }
 
@@ -427,7 +486,7 @@ bool trigLoadSet() {
     gTE.project = pr;
     gTE.set = TriggerSet();
     gEffectSprites = gEffectsHas = -1;
-    gTE.sel.clear();
+    gTE.sel.clear(), gTrigBack = {}, gElementMedia = false;
     trigFileRead();
     gTrigFile.told = told;
     std::string err;
@@ -598,7 +657,7 @@ std::string trigTypeBaseName(const std::string& type) {
 // `what`: the value of an item of trigVariableKindItems.
 void trigAddVariable(std::vector<int> at, const std::string& what) {
     at = trigOutOfMenu(std::move(at));
-    static const char* bases[] = {"number", "flag", "perPlayer", "list", "unit", "CONSTANT", "text", "units", "timer", "menu", "card", "effect", "code"};
+    static const char* bases[] = {"number", "flag", "perPlayer", "list", "unit", "CONSTANT", "text", "units", "timer", "menu", "card", "effect", "code", "drawing"};
     static_assert(std::size(bases) == TriggerVariable::kKinds, "a name for each kind of variable");
     TriggerNode* n = gTE.set.at(at);
     if (!n) return;
@@ -617,24 +676,43 @@ void trigAddVariable(std::vector<int> at, const std::string& what) {
 
 // A new effect ("": the triggers cannot change now). The caller saves it (trigSave) or shows it. It goes to the end of
 // Definitions: no other node gets another path.
-std::string effectAdd(TriggerNode node = TriggerSet::newVariable("effect", TriggerVariable::Kind::Effect)) {
+std::string elementAdd(TriggerNode node, const char* base) {
     if (gTE.set.roots.empty() || !gTE.project) return {};
     if (collabTriggersLocked()) return setMessage(collabTriggersNotice()), std::string();
     while (!node.name.empty() && std::isdigit(static_cast<unsigned char>(node.name.back()))) node.name.pop_back();  // (effect2: the next number)
-    if (node.name.empty()) node.name = "effect";
+    if (node.name.empty()) node.name = base;
+    gElementMedia = false;
     node.name = trigUniqueName(gTE.set.roots[0], node.name, true);
     gTE.set.roots[0].children.push_back(std::move(node));
     return gEffectOpen = gTE.set.roots[0].children.back().name;
 }
+// A slot with one drawing left is that drawing's own again.
+void elementSlotsTidy() {
+    std::map<std::string, std::vector<TriggerNode*>> slots;
+    for (const EffectAt& e : elementNodes(gTE.set))
+        if (!e.node->variable.slot.empty()) slots[e.node->variable.slot].push_back(e.node);
+    for (auto& [name, in] : slots)
+        if (in.size() < 2) in[0]->variable.slot.clear();
+}
+std::string effectAdd(TriggerNode node = TriggerSet::newVariable("effect", TriggerVariable::Kind::Effect)) { return elementAdd(std::move(node), "effect"); }
 void effectNew() {
     if (!effectAdd().empty()) trigSave(), trigRefreshTree(gTE.sel);
 }
+// A copy is beside what it was made from, and of a slot only one element shows at map start.
+void elementCopyPlace(TriggerNode& copy, int dx = 16, int dy = 16) {
+    ElementPlace& p = copy.variable.place;
+    const int w = p.screen ? 632 : 8191, h = p.screen ? 472 : 8191;  // (the smallest screen of a player is 640 x 480)
+    if (p.on) p.x = std::clamp(p.x + dx, 0, w), p.y = std::clamp(p.y + dy, 0, h), p.atStart = p.atStart && copy.variable.slot.empty();
+}
 void effectDuplicate(const std::string& name) {
-    const EffectAt e = effectNamed(name);
-    if (e.node && !effectAdd(TriggerNode(*e.node)).empty()) trigSave(), trigRefreshTree(gTE.sel);
+    const EffectAt e = elementNamed(name);
+    if (!e.node) return;
+    TriggerNode copy = *e.node;
+    elementCopyPlace(copy);
+    if (!effectAdd(std::move(copy)).empty()) trigSave(), trigRefreshTree(gTE.sel);
 }
 void effectDelete(const std::string& name) {
-    const auto all = effectNodes(gTE.set);
+    const auto all = elementNodes(gTE.set);
     const auto at = std::find_if(all.begin(), all.end(), [&](const EffectAt& e) { return e.node->name == name; });
     if (at == all.end()) return;
     if (collabTriggersLocked()) return setMessage(collabTriggersNotice());
@@ -645,13 +723,14 @@ void effectDelete(const std::string& name) {
     const size_t k = path.size() - 1;
     if (sel.size() > k && std::equal(path.begin(), path.end() - 1, sel.begin()) && sel[k] > path[k]) --sel[k];
     gTE.set.removeAll({path});
+    elementSlotsTidy();
     gTE.sel = sel;
     trigSave();
     trigRefreshTree(sel);
 }
 bool trigRenameNode(std::vector<int> path, const std::string& name);
 void effectRename(const std::string& name, const std::string& to) {
-    const EffectAt e = effectNamed(name);
+    const EffectAt e = elementNamed(name);
     if (!e.node || name == to) return;
     if (collabTriggersLocked()) return setMessage(collabTriggersNotice());
     const std::vector<int> sel = gTE.sel;
@@ -840,7 +919,7 @@ bool trigRenameNode(std::vector<int> path, const std::string& name) {
             return false;
         }
         const int uses = gTE.set.renameVariable(n->name, name);
-        setMessage(tr(isEffect(*n) ? L"Renamed the effect and " : L"Renamed the variable and ") + std::to_wstring(uses) + tr(L" uses of it"));
+        setMessage(tr(isElement(*n) ? L"Renamed the element and " : L"Renamed the variable and ") + std::to_wstring(uses) + tr(L" uses of it"));
     } else if (n->kind == TriggerNode::Kind::Trigger && !path.empty() && path[0] == 0) {  // a trigger in Definitions: its uses too
         if (const TriggerDef* other = TriggerDef::find(TriggerDef::kOwnPrefix + name); other && other->own) {
             setMessage(tr(L"Another block in Definitions has this name: ") + widen(name));
@@ -972,6 +1051,7 @@ void trigShowChange() {
 void trigInsert(TriggerNode& t, const TrigListRef& ref, int at, TriggerCall call) {
     std::vector<TriggerCall>* list = trigResolve(t, ref);
     if (!list) return;
+    trigNamePart(t, call);
     for (const char* placeholder : {"act.donothing", "cond.always"})
         if (list->size() == 1 && (*list)[0].def == placeholder && call.def != placeholder) list->clear(), at = 0;
     at = std::clamp(at, 0, int(list->size()));
@@ -989,6 +1069,20 @@ void trigInsertAll(TriggerNode& t, const TrigListRef& ref, int at, std::vector<T
         at = gTP.sel.index + 1;
     }
     trigMark(ref, places);
+}
+
+// The blocks that a drawing has: its parts.
+std::vector<const TriggerDef*> trigDrawParts() { return {TriggerDef::find("act.drawtext"), TriggerDef::find("act.drawicon"), TriggerDef::find("act.drawbox"), TriggerDef::find("act.drawbutton")}; }
+// Whether a list has the parts of a drawing.
+bool trigHasParts(const TriggerNode* t, const TrigListRef& ref) { return t && t->isDrawing() && ref.via.empty(); }
+// The block picker for the selected trigger; for the parts of a drawing, a list of them under the add row ("": none).
+std::string trigPickBlock(bool condition, const std::wstring& search = {}, bool parts = false) {
+    if (!parts) return showBlockPicker(condition, {}, search);
+    std::vector<ListPickItem> items;
+    for (const TriggerDef* d : trigDrawParts()) items.push_back({tr(widen(d->title)), L"", d->id});
+    std::string id;
+    const draw::Point at = gTP.adds.empty() ? draw::Point{scale(20), scale(20)} : draw::Point{gTP.adds.back().r.left, gTP.adds.back().r.bottom};
+    return trigPickFromPane(tr(L"Add part"), std::move(items), at, id) ? id : "";
 }
 
 void trigAddTo(TrigListRef ref, int at, const TriggerDef& d) {
@@ -1011,8 +1105,7 @@ void trigAddTo(TrigListRef ref, int at, const TriggerDef& d) {
 void trigAddWithPicker(TrigListRef ref, int at) {
     TriggerNode* t = trigSelected();
     if (!t) return;
-    const bool cond = trigListIsCondition(*t, ref);
-    const std::string id = showBlockPicker(cond);
+    const std::string id = trigPickBlock(trigListIsCondition(*t, ref), {}, trigHasParts(t, ref));
     if (id.empty()) return;
     t = trigSelected();
     std::vector<TriggerCall>* list = t ? trigResolve(*t, ref) : nullptr;
@@ -1023,8 +1116,9 @@ void trigAddWithPicker(TrigListRef ref, int at) {
 // trigger's conditions or actions.
 std::pair<TrigListRef, int> trigAddTarget(bool condition) {
     TriggerNode* t = trigSelected();
+    if (t && t->isDrawing()) condition = false;
     if (t && trigBlock(*t, gTP.sel) && trigListIsCondition(*t, gTP.sel.list) == condition) return {gTP.sel.list, trigChosen(t).back() + 1};
-    TrigListRef top{{}, condition ? 0 : 1};
+    const TrigListRef top{{}, condition ? 0 : 1};
     return {top, t ? int(trigResolve(*t, top)->size()) : 0};
 }
 
@@ -1156,8 +1250,14 @@ MenuModel trigPaneMenuModel(std::vector<const TriggerDef*>& blocks) {
         }
         m.push_back(menuPopup(cond ? L"Add &condition" : L"Add &action", std::move(sub)));
     };
-    addMenu(true);
-    addMenu(false);
+    if (trigHasParts(t, gTP.sel.list)) {
+        MenuModel parts;
+        for (const TriggerDef* d : trigDrawParts()) parts.push_back(menuItem(kTrigPaneBlock + int(blocks.size()), widen(d->title))), blocks.push_back(d);
+        m.push_back(menuPopup(L"&Add part", std::move(parts)));
+    } else {
+        addMenu(true);
+        addMenu(false);
+    }
     if (sd)
         for (size_t l = 0; l < sd->lists.size(); ++l) m.push_back(menuItem(kTrigPaneInside + int(l), tr(L"Add to ") + widen(sd->lists[l].title) + L"\x2026"));
     m.push_back(menuSeparator());
@@ -1196,7 +1296,7 @@ void trigPaneMenuPick(int pick, const std::vector<const TriggerDef*>& blocks) {
     case kTrigPaneAddCond:
     case kTrigPaneAddAct: {
         const bool cond = pick == kTrigPaneAddCond;
-        const std::string id = showBlockPicker(cond);
+        const std::string id = trigPickBlock(cond, {}, trigHasParts(t, trigAddTarget(cond).first));
         if (id.empty()) return;
         const auto [ref, at] = trigAddTarget(cond);
         trigAddTo(ref, at, *TriggerDef::find(id));
@@ -1250,11 +1350,12 @@ void trigCopy(bool cut) {
     }
     TriggerNode* n = gTE.set.at(gTE.sel);
     if (!n || gTE.sel.size() < 2) return;
-    const std::vector<std::vector<int>> all = gTrigTree.chosenPaths().size() > 1 ? gTrigTree.chosenPaths() : std::vector<std::vector<int>>{gTE.sel};
+    const std::vector<std::vector<int>> all = !drawingOpen() && gTrigTree.chosenPaths().size() > 1 ? gTrigTree.chosenPaths() : std::vector<std::vector<int>>{gTE.sel};
     gTrigClip.nodes.clear();
-    for (const auto& p : all) gTrigClip.nodes.push_back(*gTE.set.at(p)), TriggerSet::nameArgs(gTrigClip.nodes.back());
+    for (const auto& p : all) gTrigClip.nodes.push_back(*gTE.set.at(p)), TriggerSet::nameArgs(gTrigClip.nodes.back()), gTrigClip.nodes.back().variable.slot.clear();  // (a slot is of its project)
     setMessage((cut ? tr(L"Cut ") : tr(L"Copied ")) + (all.size() > 1 ? std::to_wstring(all.size()) + tr(L" items") : widen(n->shownName())));
     if (cut) {
+        if (drawingOpen()) return effectDelete(std::string(n->name));
         gTE.set.removeAll(all);
         trigSave();
         trigRefreshTree(std::vector<int>(all[0].begin(), all[0].end() - 1));
@@ -1307,7 +1408,7 @@ void trigDuplicate() {
     }
     TriggerNode* n = gTE.set.at(gTE.sel);
     if (!n || gTE.sel.size() < 2) return;
-    if (const auto all = gTrigTree.chosenPaths(); all.size() > 1) {  // (the copies after the last of them)
+    if (const auto all = gTrigTree.chosenPaths(); all.size() > 1 && !drawingOpen()) {  // (the copies after the last of them)
         std::vector<TriggerNode> nodes;
         for (const auto& p : all) nodes.push_back(*gTE.set.at(p));
         return trigInsertNodes(all.back(), std::move(nodes), true);
@@ -1326,12 +1427,16 @@ void trigPaste() {
         TriggerNode* t = trigSelected();
         if (!t || gTrigClip.blocks.empty()) return;
         const auto [ref, at] = trigAddTarget(gTrigClip.blockIsCondition);
+        const bool parts = trigHasParts(t, ref);
+        if (std::any_of(gTrigClip.blocks.begin(), gTrigClip.blocks.end(), [&](const TriggerCall& c) { return stardraft::drawBlock(c.def) != parts; }))
+            return setMessage(parts ? L"This element can only have labels, icons, boxes and buttons" : L"The parts of an element can only be on the Elements tab");
         trigInsertAll(*t, ref, at, gTrigClip.blocks);
         trigChanged();
         setMessage(L"Pasted");
         return;
     }
     if (gTrigClip.nodes.empty() || !gTE.set.at(gTE.sel)) return;
+    if (drawingOpen() && !std::all_of(gTrigClip.nodes.begin(), gTrigClip.nodes.end(), [](const TriggerNode& n) { return n.isDrawing(); })) return;  // (a trigger: not here)
     if (gTrigClip.nodes.size() > 1) {
         trigInsertNodes(gTE.sel, gTrigClip.nodes);
         return setMessage(tr(L"Pasted ") + std::to_wstring(gTrigClip.nodes.size()) + tr(L" items"));
@@ -1419,7 +1524,7 @@ std::string trigDefaultValue(const TriggerVariable& v, int param) {
 // The block of the target, as it is now (nullptr: it went, or another block is there).
 TriggerCall* trigMapTargetCall(const TrigMapTarget& t) {
     TriggerNode* n = gTE.set.at(t.node);
-    if (!n || n->kind != TriggerNode::Kind::Trigger) return nullptr;
+    if (!n || (n->kind != TriggerNode::Kind::Trigger && !n->isDrawing())) return nullptr;
     TriggerCall* c = trigValueOwner(trigBlock(*n, t.ref), t.param, t.inner);
     return c && c->def == t.def ? c : nullptr;
 }
@@ -1554,8 +1659,13 @@ void trigRenameMedia(const std::string& type, const std::string& from, const std
         list(n.conditions), list(n.actions);
         for (TriggerNode& k : n.children) node(k);
     };
+    const auto place = [&](TriggerSet& set) {  // (the picture's place on the map)
+        const auto at = type == "Picture" ? set.picturePlaces.extract(from) : decltype(set.picturePlaces.extract(from))();
+        if (!at.empty()) set.picturePlaces[to] = at.mapped(), ++changed;
+    };
     if (gTE.project == pr && !gTE.set.loadFailed) {
         for (TriggerNode& r : gTE.set.roots) node(r);
+        place(gTE.set);
         if (changed) trigSave();
         return;
     }
@@ -1563,5 +1673,6 @@ void trigRenameMedia(const std::string& type, const std::string& from, const std
     std::string err;
     if (!std::filesystem::exists(triggersFile(*pr)) || !set.load(triggersFile(*pr), err)) return;
     for (TriggerNode& r : set.roots) node(r);
+    place(set);
     if (changed && !set.save(triggersFile(*pr), err)) shellLogError(trMessage(err));
 }

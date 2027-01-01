@@ -242,8 +242,8 @@ void quickPickRun(QuickPickKind kind, bool replace, int v) {
 
 // The search field's cue for the kind (the mode's, or Replace with's).
 std::wstring quickPickCue(QuickPickKind kind, bool replace, Mode mode) {
-    static const wchar_t* cues[kModeCount] = {L"Paint terrain", L"Place unit", L"Place doodad", L"Go to location", L"Place sprite", L"", L""};
-    static const wchar_t* replaceCues[kModeCount] = {L"", L"Replace with unit", L"Replace with doodad", L"", L"Replace with sprite", L"", L""};
+    static const wchar_t* cues[kModeCount] = {L"Paint terrain", L"Place unit", L"Place doodad", L"Go to location", L"Place sprite", L"", L"", L""};
+    static const wchar_t* replaceCues[kModeCount] = {L"", L"Replace with unit", L"Replace with doodad", L"", L"Replace with sprite", L"", L"", L""};
     if (kind == QuickPickKind::Open) return tr(L"Go to an open tab, or open a recent project or map");
     if (kind == QuickPickKind::Data) return L"Go to a .dat entry";
     if (kind == QuickPickKind::Custom) return gQuickCustom.cue;

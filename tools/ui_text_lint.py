@@ -7,6 +7,10 @@ messages, tooltips and the trigger block texts) and runs the checks on them. A v
 the baseline file (tools/ui_text_lint_baseline.txt) is an accepted exception. The exit code is 1 if a
 violation is not in the baseline, else 0.
 
+A name over its word budget, with an article or a clause, a text with two ideas, and a text with no line in the
+translation tables (apps/editor/res/lang) are violations too: the older ones are in the baseline, so that only new
+texts must pass.
+
 --warnings shows the heuristic checks too (passive voice, lists of three). They never change the exit code.
 --dump writes all extracted strings to a JSON file.
 """
@@ -64,6 +68,10 @@ def classify(stack, text, line_src):
             return "msgbox.title" if a == 2 else "button" if a >= 4 else "msgbox.text"
         if n == "setMessage":
             return "status"
+        if n == "setLabel":
+            return "label"
+        if n == "add" and "surface_.add(" in line_src:
+            return "tooltip"  # (a hit area of the core's pages: its text shows under the mouse)
         # The portable core's calls (apps/editor/core, apps/kit).
         if n == "menuItem" and a == 2:
             return "nonui"  # the shortcut's name ("Alt+Up")
@@ -101,6 +109,8 @@ def classify(stack, text, line_src):
             return "picker"
         if n == "DrawTextW":
             return "label"
+        if n == "iconButton" or (n in ("button", "check") and a >= 5):
+            return "tooltip"  # (kitui: an icon has no other text; after a button's or a check box's own text comes its tooltip)
         if n in BUTTON_CALLS:
             return "button"
         if n in ("fieldLabel", "label", "rowText", "tableText", "fieldBox"):
@@ -263,8 +273,10 @@ def extract(repo):
         for r in lex(src, rel):
             if skip and skip[0] <= r["line"] < skip[1]:
                 continue
-            in_issue = r["callee"] == "issue" or any(s["name"] == "issue" for s in r["stack"])
-            if rel in CHECKER_FILES and not in_issue:
+            in_issue = r["callee"] == "issue" or any(s["name"] == "issue" for s in r["stack"]) or "issues.push_back(" in r["src"]
+            # The names, choices and help of the blocks' values: add("TextFxIn", "start effect", ..., {{"fade", "fade in"}}).
+            choice = rel == "src/triggers.cpp" and r["callee"] == "add" and r["stack"][-1]["arg"] > 0 and " " in r["text"].strip()
+            if rel in CHECKER_FILES and not in_issue and not choice:
                 continue
             if rel not in CHECKER_FILES and not r["wide"]:
                 continue
@@ -272,7 +284,7 @@ def extract(repo):
                 continue
             if not looks_ui(r["text"]):
                 continue
-            surf = classify(r["stack"], r["text"], r["src"])
+            surf = "choice" if choice else "checker" if rel in CHECKER_FILES else classify(r["stack"], r["text"], r["src"])
             if surf in ("log", "nonui"):
                 continue
             out.append({"file": rel, "line": r["line"], "text": r["text"], "surface": surf})
@@ -463,6 +475,37 @@ def warnings(r):
     return w
 
 
+# The warnings that a new text must not have: each is a count or a yes-or-no question (PRINCIPLES.md, "Text", "Criteria").
+STRICT = {"name-budget", "name-article", "name-clause", "semicolon", "two-colons", "sentence-budget"}
+LANGS = ("de", "es", "fr", "ko", "pt", "ru", "zh")
+
+
+def load_tables(repo):
+    """The English texts of each translation table, and of each the fixed parts of its messages with values (<1>, <t1>)."""
+    out = {}
+    for lang in LANGS:
+        keys, parts = set(), set()
+        for line in (repo / f"apps/editor/res/lang/{lang}.tsv").read_text(encoding="utf-8").split("\n"):
+            if "\t" not in line or line.startswith("#"):
+                continue
+            k = unescape(line.split("\t")[0])
+            keys.add(k.split("\t")[0])
+            if re.search(r"<t?\d>", k):
+                parts.update(x.strip() for x in re.split(r"<t?\d>", k) if x.strip())
+        out[lang] = keys, parts
+    return out
+
+
+def untranslated(r, tables):
+    """Whether a language has no line for the text (UX-68)."""
+    t, s = r["text"].split("\t")[0], r["surface"]
+    if s in ("choice", "doc") or not re.search(r"[A-Za-z]{2}", re.sub(r"\{\w+\}|<t?\d>|%\w", "", t)):
+        return False
+    part = t.strip()  # (a checker message is often made of parts: "The map has no location " + n)
+    return any(t not in keys and not (s == "checker" and any(part in p or (len(p) > 20 and part.endswith(p)) for p in parts))
+               for keys, parts in tables.values())
+
+
 CAPTION_WORDS, CARD_WORDS = 10, 4
 
 
@@ -544,7 +587,9 @@ def main():
     recs = extract(repo)
     if a.dump:
         Path(a.dump).write_text(json.dumps(recs, ensure_ascii=False, indent=0), encoding="utf-8")
-    found = [(r, check(r)) for r in recs] + check_docs(repo)
+    tables = load_tables(repo)
+    found = [(r, check(r) + [w for w in warnings(r) if w in STRICT] + (["not-translated"] if untranslated(r, tables) else []))
+             for r in recs] + check_docs(repo)
     new, used = [], set()
     for r, vs in found:
         for c in vs:
@@ -557,7 +602,7 @@ def main():
         print(f'{r["file"]}:{r["line"]}: {c} [{r["surface"]}] {r["text"].strip()[:140]!r}')
     if a.warnings:
         for r in recs:
-            for w in warnings(r):
+            for w in set(warnings(r)) - STRICT:
                 print(f'warning: {r["file"]}:{r["line"]}: {w} [{r["surface"]}] {r["text"].strip()[:140]!r}')
     stale = base - used
     for k in sorted(stale):

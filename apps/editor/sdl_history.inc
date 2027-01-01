@@ -98,15 +98,19 @@ void sdlUndoSteps(bool redo, size_t steps) {
         if (done > 1 && done < steps) setMessage(historyMessage(redo, done, {}));
         return;
     }
-    if (gWorkspace == Workspace::Triggers || effectsShown()) {  // the Triggers workspace's own steps (core/triggers_model.inc)
+    if (elementsSteps() && elementsPictureUndo(redo, steps)) return;
+    if (gWorkspace == Workspace::Triggers || effectsShown() || elementsSteps()) {  // the Triggers workspace's own steps (core/triggers_model.inc)
         const std::wstring name = steps == 1 ? workspaceNextStep(redo) : std::wstring();
         const size_t can = redo ? gTrigHist.steps.size() - 1 - gTrigHist.at : gTrigHist.at;
         const TriggerSet was = gTE.set;
         if (!trigUndo(redo, steps)) return;
         // The effects have the same steps: what the step changed shows (TRG-268).
         const EffectsChange now = effectsChangeFrom(was);
-        if (effectsShown() ? !now.effects && now.others : now.effects && !now.others) effectsShown() ? setWorkspace(Workspace::Triggers) : effectsShow();
-        gSdlEffects.refresh();
+        if (elementsSteps()) {
+            if (!now.effects && now.others && was.picturePlaces == gTE.set.picturePlaces) setWorkspace(Workspace::Triggers);
+            elementsChanged();
+        } else if (effectsShown() ? !now.effects && now.others : now.effects && !now.others) effectsShown() ? setWorkspace(Workspace::Triggers) : effectsShow();
+        gSdlElements.refresh();
         setMessage(historyMessage(redo, std::min(steps, can), name));
         return;
     }
@@ -132,11 +136,17 @@ void sdlUndoSteps(bool redo, size_t steps) {
         if (modRowsUndo(redo, steps)) setMessage(historyMessage(redo, steps, name));
         return;
     }
-    if (gWorkspace == Workspace::Files) gFilesPage.commitPictures();  // (a control that just moved is a step)
+    if (gWorkspace == Workspace::Elements) {  // (a picture is open: the steps of the project's lists only)
+        gPicturesPane.commit();  // (a control that just moved is a step)
+        for (size_t k = 0; k < steps && mediaCanUndo(redo); ++k) mediaUndo(redo);
+        picturesCheck();
+        gFilesPage.invalidate(), gSdlElements.refresh();
+        return;
+    }
     if (gWorkspace == Workspace::Files && mediaUndoFirst(redo)) {  // the music tracks', dot images' and pictures' steps (core/media_model.inc)
         for (size_t k = 0; k < steps && mediaUndoFirst(redo); ++k) mediaUndo(redo);
         picturesCheck();
-        gFilesPage.invalidate();
+        gFilesPage.invalidate(), gSdlElements.refresh();
         return;
     }
     if (!gState.ed || !gState.ed->isOpen()) return;

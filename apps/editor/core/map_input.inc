@@ -44,6 +44,7 @@ bool tilesMouseDown(float wx, float wy, unsigned mods);
 void tilesPick(int value, bool fromMap);
 void tilesReveal(int value);
 void tilesFill(int tx, int ty, bool every);
+std::wstring pastedCopiesNote();
 void pathOverlayMouseMove(float wx, float wy);
 void pathingLayerMouseMove(float wx, float wy);  // (core/pathing_layer.inc)
 Rect previewLocationRect(float wx, float wy);
@@ -54,6 +55,7 @@ void showUnitProperties(int index);
 void showLocationEdit(int loc);
 bool inSelection();
 int sprayRadius();
+draw::Cursor elementsCursor(int sx, int sy);  // (core/elements_tool.inc)
 int brushSizeIndex(float size);
 const std::vector<float>& brushSizes();
 void dragMoveDelta(float wx, float wy, float& dx, float& dy);
@@ -428,6 +430,7 @@ void mapMouseDown(AppState& app, int sx, int sy, unsigned mods) {
         return;
     }
     if (app.mode == Mode::Notes) return notesDown(app, wx, wy, mods);
+    if (app.mode == Mode::Elements) return elementsDown(wx, wy, mods);
     bool shift = mods & draw::kShift, ctrl = mods & draw::kCtrl;
     if (objectEraseOn() && !app.pastingItems && !app.pasting) {  // Erase: the brush's circle; a drag erases along the way (one undo step)
         ed.beginStroke();
@@ -812,6 +815,10 @@ void mapMouseMove(AppState& app, int sx, int sy, unsigned mods) {
         notesMove(app, wx, wy, mods);
         if (app.drag == Drag::Notes) return updateStatus(app);
     }
+    if (app.drag == Drag::Elements || (app.mode == Mode::Elements && app.drag == Drag::None)) {
+        elementsMove(wx, wy, mods);
+        if (app.drag == Drag::Elements) return updateStatus(app);
+    }
     if (app.drag == Drag::TerrainLasso) {
         if (std::hypot(wx - gLassoPoints.back().first, wy - gLassoPoints.back().second) * app.zoom >= 3) gLassoPoints.push_back({wx, wy}), app.dirty = true;
         updateStatus(app);
@@ -975,6 +982,7 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
     bool shift = mods & draw::kShift;
     if (app.drag == Drag::LayerTool) return mapLayersDragUp(app);
     if (app.drag == Drag::Notes) return notesUp(app);
+    if (app.drag == Drag::Elements) return elementsUp();
     if (app.drag == Drag::TerrainLasso) {
         app.drag = Drag::None;
         // The tiles whose middle is inside the line, closed from its end to its start.
@@ -1042,7 +1050,8 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
         if (app.dragMoved) {
             float dx, dy;
             dragMoveDelta(wx, wy, dx, dy);
-            const bool held = app.dragSnapBack && !app.allowIllegalUnits;  // the offset fits already
+            const bool held = app.dragSnapBack && !placeUnitsAnywhere(app);  // the offset fits already
+            const PlaceKeys keys(app, ed);
             if (dx || dy) {
                 const int moved = ed.moveSelection(int(std::lround(dx)), int(std::lround(dy)), held ? false : app.correction);
                 setMessage(app, moved ? tr(L"Moved ") + std::to_wstring(moved) + tr(L" units") : tr(L"The units do not fit there. They stay where they were."));
@@ -1082,7 +1091,8 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
         break;
     case Drag::PasteStroke:
         ed.endStroke();
-        setMessage(app, L"Pasted terrain. To stop pasting, right-click or press Esc.");
+        setMessage(app, tr(L"Pasted terrain. To stop pasting, right-click or press Esc.") +
+                            (ed.terrainPasteCornerSets(int(app.lastPlaceX), int(app.lastPlaceY), Editor::PasteAt::Middle).size() > 1 ? pastedCopiesNote() : std::wstring()));
         break;
     case Drag::PlaceStroke:
         ed.endStroke();
@@ -1197,10 +1207,12 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
         if (app.dragMoved && !app.selDoodads.empty()) {
             std::string why;
             const int n = int(app.selDoodads.size());
+            const bool intoTerrain = moveDoodadsToTerrain(app);
             if (moveSelectedDoodads(int(wx - app.dragWX), int(wy - app.dragWY), why)) {
                 app.selDoodads.clear();  // the moved ones are the last ones now
-                for (int i = int(ed.doodads().size()) - n; i < int(ed.doodads().size()); ++i) app.selDoodads.push_back(i);
-                setMessage(app, tr(L"Moved ") + std::to_wstring(n) + tr(L" doodads"));
+                for (int i = int(ed.doodads().size()) - n; i < int(ed.doodads().size()) && !intoTerrain; ++i) app.selDoodads.push_back(i);
+                setMessage(app, intoTerrain ? tr(L"Converted ") + std::to_wstring(n) + (n == 1 ? tr(L" doodad") : tr(L" doodads")) + tr(L" to terrain")
+                                            : tr(L"Moved ") + std::to_wstring(n) + tr(L" doodads"));
             } else setMessage(app, tr(L"The doodads stay: ") + trMessage(why));
         }
         break;
@@ -1219,6 +1231,7 @@ void mapMouseUp(AppState& app, int sx, int sy, unsigned mods) {
     }
     app.drag = Drag::None;
     app.dirty = true;
+    updateStatus(app);  // (the drag's key hints go)
     shellMenusChanged();
 }
 
@@ -1270,6 +1283,7 @@ stardraft::draw::Cursor mapCursorAt(AppState& app, int x, int y) {
     if (app.drag == Drag::Pan || app.drag == Drag::AutoPan || app.drag == Drag::SymmetryCenter) return Cursor::SizeAll;
     if (app.drag == Drag::None && symmetryHandleAt(app, x, y)) return Cursor::SizeAll;
     if (notesToolOn() && !modeLayerHidden() && !mapPickActive()) return notesCursor(app, x, y);
+    if (elementsToolOn() && !mapPickActive()) return elementsCursor(x, y);
     if (fillClickFills(app)) return Cursor::Fill;
     if (app.mode == Mode::Units || app.mode == Mode::Doodads || app.mode == Mode::Sprites) {
         // Over one that is not selected: the arrow (a click selects it).
@@ -1313,6 +1327,7 @@ bool shapeOn();
 bool mapEscIdle(const AppState& app) {
     if (app.drag != Drag::None || shapeOn() || !inSelection()) return false;
     if (app.mode == Mode::Notes && (!gNotes.selected.empty() || !gNotes.corners.empty())) return false;
+    if (app.mode == Mode::Elements && elementsSelectedAny()) return false;
     if (app.hasTerrainSel || !app.selDoodads.empty() || !app.selSprites.empty()) return false;
     return !app.ed || (app.ed->selection().empty() && (app.mode != Mode::Locations || app.ed->selectedLocation() < 0));
 }
@@ -1325,6 +1340,8 @@ bool mapCancelStep(AppState& app) {
     if (app.drag == Drag::LayerTool) return mapLayersDragCancel(app), true;
     if (const bool pressed = app.drag == Drag::Notes; notesCancel()) return pressed;  // (Notes: what is under way only)
     if (notesToolOn() && inSelection() && notesDeselect()) return false;
+    if (const bool pressed = app.drag == Drag::Elements; elementsCancel()) return pressed;
+    if (elementsToolOn() && inSelection() && elementsDeselect()) return false;
     if (app.drag == Drag::TerrainMove) return app.drag = Drag::None, app.dirty = true, true;
     if (app.drag == Drag::TerrainLasso) return gLassoPoints.clear(), app.drag = Drag::None, app.dirty = true, true;
     if (app.drag == Drag::SymmetryCenter) {  // (the center's drag: it goes back; the selection stays)
@@ -1477,6 +1494,7 @@ bool mapArrowKey(AppState& app, int dx, int dy, bool big, bool ctrl) {
         notesMoveSelected(dx * (big ? 8 : 1), dy * (big ? 8 : 1), 100);
         return true;
     }
+    if (elementsToolOn() && !ctrl && elementsNudge(dx * (big ? 8 : 1), dy * (big ? 8 : 1))) return true;
     // Sprites: an arrow moves the selected ones 1 pixel, Shift+arrow 8 (GitHub #274, iDoodler's spec).
     if (app.mode == Mode::Sprites && app.ed && !app.selSprites.empty() && !app.pasting && !ctrl) {
         const int px = big ? 8 : 1;
@@ -1533,7 +1551,7 @@ bool mapBrushWheel(AppState& app, bool up) {
 // comes to the map). The release would end it; with the drag gone, nothing would.
 void mapStrokeEnd(AppState& app) {
     if (!app.ed) return;
-    notesFinish();
+    notesFinish(), elementsCancel();
     if (app.drag == Drag::Remix) remixStrokeCancel();  // (the Remix brush's area: nothing changed yet)
     if (app.mode == Mode::Terrain && (app.drag == Drag::Paint || app.drag == Drag::Spray || app.drag == Drag::Jumble)) app.ed->endTerrainStroke();
     else if (app.drag == Drag::PlaceStroke || app.drag == Drag::PasteStroke || app.drag == Drag::PasteUnitsStroke || app.drag == Drag::Spray ||

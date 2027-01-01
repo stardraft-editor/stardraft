@@ -22,8 +22,29 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
     auto add = [&](const std::wstring& keys, const wchar_t* what, unsigned mod = 0) {
         if (out.size() < 5 && !keys.empty()) out.push_back({keys, what, mod});
     };
+    if (movesOnMap(app)) {  // (a drag of what is on the map: only what its keys do. placeUnitsAnywhere and the others)
+        const bool units = app.mode == Mode::Units, sprites = app.mode == Mode::Sprites;
+        if (app.mode == Mode::Doodads) {
+            if (app.doodadCheck) add(L"Shift", L"Place anywhere", draw::kShift);
+            if (!app.doodadsToTerrain) add(L"Ctrl", L"Convert to terrain", draw::kCtrl);
+            return out;
+        }
+        if (units && (!app.allowIllegalUnits || placesNearZone(app))) add(L"Shift", L"Place anywhere", draw::kShift);
+        add(L"Ctrl", (units ? app.snapUnits : sprites ? app.snapSprites : app.snapLocations) ? L"Do not snap" : L"Snap to grid", draw::kCtrl);
+        return out;
+    }
     if (gShowFog && !(app.mode == Mode::Terrain && isFogTool(tool))) add(keymapMenuText(ID_FOG), L"Hide fog of war");  // (its key is easy to press by accident: Discord feedback #271)
     switch (app.mode) {
+    case Mode::Elements:  // (core/elements_tool.inc)
+        if (tool == ESelect) {
+            add(L"Shift+click", L"Add to selection", draw::kShift), add(L"Double-click", L"Edit text");
+            add(L"Ctrl", L"Snap to grid", draw::kCtrl), add(L"Alt", L"Do not snap", draw::kAlt);
+            if (elementsSelectedAny()) add(L"Arrows", L"Move"), add(L"Shift+arrows", L"Move 8 pixels", draw::kShift);
+        } else if (tool != EPicture && tool != EMenu) {
+            add(L"Alt", L"New element", draw::kAlt);
+            if (elementsSelectedAny()) add(L"Shift", L"Add to selected element", draw::kShift);
+        }
+        break;
     case Mode::Notes:  // (core/notes_tool.inc)
         if (tool == NSelect) {
             add(L"Shift+click", L"Add to selection", draw::kShift), add(L"Double-click", L"Edit text");

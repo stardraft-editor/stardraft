@@ -62,8 +62,12 @@ except that layers are flattened into the sections.
   resource distance (OBJ-13) does not hold. The
   overlap check of doodads stays. While Ctrl (Cmd on macOS) is held, units, sprites and locations are placed with the
   opposite of their Snap to grid option, and doodads with the opposite of Auto convert to terrain (OBJ-124). Both keys
-  together do both. It holds for a click, a drag, a paste, Spray and Fill, not for a move of what is on the map. The ghost
-  at the mouse, the mark next to the mouse and the key hints show it.
+  together do both. It holds for a click, a drag, a paste, Spray and Fill, and for a drag that moves units, doodads, sprites
+  or locations of the map. In such a move the keys count while the drag is under way and at the drop: at the press they
+  change the selection (OBJ-21, OBJ-67). A moved doodad stays a doodad unless Ctrl converts it, so Ctrl does nothing there
+  with Auto convert to terrain on. A location's new size and the arrow keys (OBJ-25, OBJ-26) do not follow these keys. The
+  ghost at the mouse, the mark next to the mouse and the key hints show it. Tests: `map-place-keys-units`,
+  `map-place-keys-doodads`, `map-place-keys-locations`, `map-drag-keys`.
 - OBJ-16: With "Place anywhere" off, a terrain edit removes the units that it made unplaceable (units that were
   placeable before it). The status bar says how many.
 - OBJ-17: The map's unit limit (Program options > Map: 3400 for standard maps and 1700 for EUD projects by default, 0 for none; Cosmonarchy BW sets its own) stops placing,
@@ -166,7 +170,7 @@ except that layers are flattened into the sections.
   Convert to terrain keeps the tiles as placed tiles and removes the entries; the overlay sprites stay as sprites.
 - OBJ-124: With Options > Doodads > Auto convert to terrain on (the default value is off), each doodad that is placed,
   pasted, sprayed or filled becomes placed tiles at once, as Convert to terrain (OBJ-53) makes them, in the same undo step.
-  Decorate and a paste of terrain still make doodads.
+  Decorate and a paste of terrain still make doodads. A drag of a doodad converts it only with Ctrl (OBJ-123).
 - OBJ-54: Moving doodads is all or none: each moves by the same step, with the same rules as placing. After a move
   the moved doodads are the last ones of the list.
 - OBJ-55: Painting terrain over doodads keeps them by default (Options > Doodads > Keep doodads under painted
@@ -271,6 +275,10 @@ except that layers are flattened into the sections.
   Each change of the layers is one undo step.
 - OBJ-75: A layer's opacity changes only the view; the map does not change. File > Export flattens the layers and
   leaves out the files that "keep in export" turned off.
+
+### Elements
+
+- The Elements mode of a map in an EUD project puts texts, buttons, icons, boxes and pictures on the map: TRG-346 to TRG-354 in `triggers.md`.
 
 ### Map notes
 
@@ -407,7 +415,7 @@ except that layers are flattened into the sections.
   it, as a hidden one: a map protection writes random numbers in the locations, and their fills together hid the map.
   The list keeps it with its eye off; a click on the eye shows it, and the map's data keeps that.
 - OBJ-115: The Inspector (View > Panels > Inspector, shown by default) is a panel beside the map with the properties of what is
-  selected: units, a location, sprites, doodads or a terrain selection. A changed value applies to every selected thing at
+  selected: units, a location, sprites, doodads, a terrain selection or an element (TRG-350). A changed value applies to every selected thing at
   Enter or when the field loses the keyboard, a list or a check box at once; each change is one undo step. A value that the
   selected things do not share shows as Mixed, and stays as it is in each of them until the user gives one. A row shows
   only when a selected thing can have the value. Over a live game or an earlier state it only shows.
@@ -530,6 +538,8 @@ Other files of this area:
   `map-protect-undo`, `map-locmenu-find` (OBJ-100, OBJ-101, OBJ-102), `map-dialog-decorate`, `map-decorate-options`,
   `map-decorate-card`, `map-decorate-cancel` (OBJ-105, OBJ-106).
 
+- Elements mode: `tools/tests/trigger_test.cpp` (the places, the file and the generated code); snapshot cases `map-elements-menu`, `map-elements-edit`, `map-elements-picture`, `map-elements-rclick`,
+  `map-elements-no-project`, `map-elements-empty`, `map-elements-empty-help`.
 - Map notes: `tools/tests/map_notes_test.cpp`, `collab_test.cpp` (notes in a shared map); snapshot cases `map-notes-draw`, `map-notes-image` (and `-jpeg`, `-photo`, `-dialog`, `-refused`), `map-notes-text`,
   `map-notes-select`.
 

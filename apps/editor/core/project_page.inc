@@ -460,6 +460,19 @@ public:
         projectFormRefresh();
         if (o == BuildOption::DebugBuild || o == BuildOption::TraceBuild) shellMenusChanged();  // the bug button beside Build
     }
+    Drawings drawings() override {
+        EudProject* p = activeProject();
+        if (!p) return {};
+        const stardraft::DrawPlan& plan = trigDrawingsOf(*p);
+        return {!plan.empty(), p->drawErrors(), p->debugMode()};
+    }
+    void toggleDrawErrors(bool set) override {
+        EudProject* p = activeProject();
+        if (!p) return;
+        p->setDrawErrors(!set);
+        projectSave(*p, set ? L"Turned off Show element errors" : L"Turned on Show element errors");
+        projectFormRefresh();
+    }
     Music music() override {
         Music m;
         EudProject* pr = activeProject();

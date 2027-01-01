@@ -1537,7 +1537,7 @@ bool sdlCollabLocks(int id) {
     case ID_MAP_HISTORY:
     case ID_VIEW_TIMELINE:
         return true;
-    default: return (id > ID_WS_MAP && id <= ID_WS_FILES) || id == ID_WS_AISCRIPTS || id == ID_WS_SCREENS || (id >= ID_GO_TRIGGERS && id <= ID_GO_DATA) || (id >= ID_RAIL_KEY + 1 && id < ID_RAIL_KEY + 9);
+    default: return (id > ID_WS_MAP && id <= ID_WS_FILES) || id == ID_WS_AISCRIPTS || id == ID_WS_SCREENS || id == ID_WS_ELEMENTS || (id >= ID_GO_TRIGGERS && id <= ID_GO_DATA) || (id >= ID_RAIL_KEY + 1 && id < ID_RAIL_KEY + 9);
     }
 }
 
