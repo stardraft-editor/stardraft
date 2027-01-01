@@ -308,6 +308,7 @@ ImportCodeContext codeContext(const fs::path& map, const GameData& data) {
     for (int i = 0; i < 256; ++i) c.switchNames.push_back(ed.switchName(i));
     for (int p = 0; p < 8; ++p) c.playerForces.push_back(ed.player(p).force), c.playerControls.push_back(int(ed.player(p).controller));
     c.triggerMap = triggerMapInfo(ed);
+    c.triggerMap.tileBits = nullptr;  // (it reads `ed`, which ends here)
     return c;
 }
 

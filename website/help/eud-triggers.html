@@ -1520,7 +1520,7 @@
 <li><strong>[orders]</strong> (orders, default: it stops): The unit stops at the new place, or it keeps its orders.</li>
 </ul>
 <p><strong>Example:</strong> move the unit to Exit, and it keeps its orders: inside For each unit, a portal does not stop the units that go through it.</p>
-<p><strong>Watch out:</strong> Buildings do not move, and neither do units in a bunker or a transport. A unit that patrols or holds a place goes back to that place. For an exact point, use Place unit at point.</p>
+<p><strong>Watch out:</strong> Buildings do not move, and neither do units in a bunker or a transport. A unit that patrols or holds a place goes back to that place. Workers and Ghosts do not move while another unit of the same type is on exactly the same point. For an exact point, use Place unit at point.</p>
 <h3 id="act-unitplace">Place unit at point</h3>
 <p><em>Place <em>[unit]</em> at x <em>[x]</em>, y <em>[y]</em></em></p>
 <p>Places a unit exactly on a point of the map, in pixels. It does not check for free ground. It also places doors and traps. The unit then stops, or follows the next Order one unit action.</p>
@@ -1551,7 +1551,7 @@
 <li><strong>[pct]</strong> (number, 10 to 800, default: 50): The speed, in percent of the normal speed, 10 to 800. 50 is half as fast, and 200 is two times as fast.</li>
 </ul>
 <p><strong>Example:</strong> change the unit's speed to 50%: inside For each unit, slow each enemy that walks through the swamp.</p>
-<p><strong>Watch out:</strong> The animation of a walking unit keeps its pace, so a fast unit slides a little. The speed is for movement only, not for attacks.</p>
+<p><strong>Watch out:</strong> The animation of a walking unit keeps its pace, so a fast unit slides a little. The speed is for movement only, not for attacks. Buildings keep their speed.</p>
 <h3 id="act-unitblock">Block unit attacks</h3>
 <p><em><em>[state]</em> attacks and spells of <em>[unit]</em></em></p>
 <p>Blocks or allows the attacks and spells of one unit. A blocked unit still moves and takes orders.</p>
@@ -1573,7 +1573,7 @@
 <li><strong>[v]</strong> (number, 1 to 32, default: 12): The speed of the push, 1 to 32 pixels for each frame. A Terran Marine walks 4.</li>
 </ul>
 <p><strong>Example:</strong> push the unit 96 pixels in direction 64 at speed 12: inside For each unit, a blast throws the units 3 tiles to the right.</p>
-<p><strong>Watch out:</strong> The unit stops after the push. Buildings, burrowed units, units in siege mode, and units in a bunker or a transport do not move.</p>
+<p><strong>Watch out:</strong> The unit stops after the push. Buildings, burrowed units, units in siege mode, and units in a bunker or a transport do not move. Workers that mine or build, and Ghosts that call a nuclear strike, do not move either.</p>
 <h3 id="act-unitsurvive">Survive deadly hit</h3>
 <p><em>If <em>[unit]</em> would die, keep it alive with <em>[n]</em> hit points</em></p>
 <p>Keeps a unit alive when a hit takes its last hit points. The unit stops, gets the new hit points, and the actions in Then run.</p>
@@ -1780,7 +1780,7 @@
 <li><strong>[priority]</strong> (priority, default: first): Attack the type first, last, or as in the normal game.</li>
 </ul>
 <p><strong>Example:</strong> computer players attack Terran Medic first: the enemy tries to kill the healers of the team.</p>
-<p><strong>Watch out:</strong> A unit changes its target when it looks for a new one. Siege Tanks have one type for each mode. AI scripts use the same values to see how dangerous an enemy is, so they can send more units. Terran Marine also changes the priority of bunkers and Medics.</p>
+<p><strong>Watch out:</strong> A unit changes its target when it looks for a new one, and it still fights back against a unit that attacks it. Siege Tanks have one type for each mode. AI scripts use the same values to see how dangerous an enemy is, so they can send more units.</p>
 <h3 id="act-setkills">Set kills</h3>
 <p><em><em>[mod]</em> <em>[n]</em> kills of <em>[unit]</em> for <em>[player]</em></em></p>
 <p>Changes the kill count of a unit type for a player. Kills reads this counter.</p>

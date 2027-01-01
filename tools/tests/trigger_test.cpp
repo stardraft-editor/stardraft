@@ -2620,9 +2620,21 @@ int main(int argc, char** argv) {
         has(block("act.victoryone", {"P3"}), "sd_victoryOne(2);", "Single victory");
         unitCode(block("act.victoryone", {"P9"}), found);
         check(hasIssue(found, "accepts Player 1 to Player 8"), "Single victory: only Players 1 to 8");
-        code = has(block("act.lb.resources", {"Gold", "Ore", "P2"}), "if (IsUserCP()) sd_board(19, EncodeResource(Ore), 0, $T(\"Gold\"));", "A leaderboard for one player");
+        code = has(block("act.lb.resources", {"Gold", "Ore", "P2"}), "sd_board(19, EncodeResource(Ore), 0, $T(\"Gold\"));", "A leaderboard for one player");
         check(code.find("setcurpl(1);") != std::string::npos && code.find("LeaderBoardResources") == std::string::npos, "only that player's computer shows it");
         has(block("act.lb.goalkills", {"Kills", "229", "50", "P1"}), "sd_board(36, $U(\"Any unit\"), 50, $T(\"Kills\"));", "A leaderboard with a goal for one player");
+        {
+            const auto both = [&](const char* to) {
+                TriggerSet s;
+                TriggerNode t = TriggerSet::newTrigger("boards");
+                t.actions = {block("act.lb.control", {"Units", "0"}), block("act.lb.kills", {"Kills", "229", to})};
+                s.roots[2].children.push_back(t);
+                std::vector<TriggerIssue> is;
+                s.generate(map, is);
+                return hasIssue(is, "Together they can desync the game", TriggerIssue::Level::Warning);
+            };
+            check(both("P1") && !both("all"), "A leaderboard of units and one for one player: a warning");
+        }
         has(block("act.lb.greed", {"5000", "P1"}), "sd_board(40, 0, 5000, 0);", "The greed leaderboard for one player");
         has(block("act.lb.kills", {"Kills", "229", "all"}), "LeaderBoardKills($U(\"Any unit\"), \"Kills\");", "A leaderboard for all players is the game's action");
         has(block("act.lb.kills", {"Kills", "229"}), "LeaderBoardKills($U(\"Any unit\"), \"Kills\");", "a leaderboard from an older project too");

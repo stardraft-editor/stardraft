@@ -454,24 +454,26 @@ Users:
   its orders and their queue as they are. Buildings, Carriers and Reavers, and a unit whose target belongs to the new player,
   stop as before. For Move Unit, the flag "finished" (0x01) is off for that moment; then a move or an attack move starts again from
   state 0, which looks for a new path. A Ghost with a nuclear strike stops. Move this unit uses the locations 254 and 255, as TRG-342
-  does for workers. When more units of the same type and owner are on the same point, it puts the unit exactly on the center (TRG-342).
+  does for workers. When more units of the same type and owner are on the same point, it puts the unit exactly on the center (TRG-342). Workers and ghosts cannot use that, so they stay, with their orders.
 - TRG-348: Change a unit's speed keeps a list of units with their percent, and `sd_speedAll` writes the top speed (0x34) in each cycle,
-  because the game sets it again after Stim Packs, Ensnare and upgrades. Those still count: half more, or half. A walking unit (flingy.dat
+  because the game sets it again after Stim Packs, Ensnare and upgrades. Those still count (the timers at 0x115 and 0x116): half more, or half. A walking unit (flingy.dat
   movement control 2) moves by the steps of its animation, so it gets movement control 1 (0x27) and the most acceleration
-  (0x48), and its normal speed comes from a table in the helper: flingy.dat has none. 100% puts the type's own values back. At most 32 pixels in a frame.
+  (0x48), and its normal speed comes from a table in the helper: flingy.dat has none. 100% puts the type's own values back. Buildings are left out. At most 32 pixels in a frame.
 - TRG-349: Block unit attacks sets the bit 0x02 of the pathing flags (0x105) and clears 0x04, of the unit and its turret, in each
   cycle: the game clears it after burrow, siege mode and other changes. A unit with Hold Position gets the order Guard, because that
   order attacks without the check. A warning without EUD Turbo.
 - TRG-350: Push this unit gives the order Hold Position, waits until the unit stands (at most 4 cycles), then writes its speeds on x and
   y with movement state 9 and movement control 3. The game moves it and checks terrain, buildings and units itself; the speed 0 tells of a hit.
   The turn radius is 1, never 0: the game divides by it. At the end the type's own values are back and the unit gets Stop, or goes on with an
-  order that it got in the push. A building, a burrowed or unfinished unit, a unit that cannot move, and one in a bunker or a transport stay. An error without EUD Turbo.
+  order that it got in the push. A unit that Place unit at point moves in the same cycle is pushed after that. A building, a burrowed or unfinished unit, a unit that cannot move, one in a bunker or a transport, one that builds or gathers
+  (orders 33, 83, 87), and one that calls a nuclear strike (125 to 128) stay. An error without EUD Turbo.
 - TRG-351: Custom unit color writes the number of Player 9, 10 or 11 into the unit's sprite, and that player's color (0x581D76).
   The helper keeps the three colors; units with the same color share one. A warning for more than 3 colors. Build takes the map's
   CRGB section out, as for Change player color (PRJ-130). This block and Change a unit's color also color a turret.
-- TRG-352: The leaderboards of kills, resources, score and greed can be for one player. The block then writes the board's settings
-  (0x58D70C to 0x58D717) on that player's computer only, the type last. The leaderboards of units owned are always for all
-  players: the game counts the units for them again, in the table that conditions read, and another board on one computer could desync.
+- TRG-352: The leaderboards of kills, resources, score and greed can be for one player. `sd_board` then writes the board's settings
+  (0x58D70C to 0x58D717) on that player's computer only, the type last; each computer makes the values, so a random goal is safe. The leaderboards of units owned are always for all
+  players: the game counts the units for them again, in the table that conditions read, and another board on one computer could desync. A warning when a
+  project has both kinds.
 - TRG-353: Civil war writes 0 to the player's own place in the table of alliances (0x58D634 + 13 x player), in each cycle, because the alliance
   window writes it back. Off writes 1 and runs Set alliance of the player to itself: it changes no alliance, and the units
   lose their targets. Only a human player (0x57EEE8): the units of a computer player would attack their own base.

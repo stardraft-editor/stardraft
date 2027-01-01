@@ -251,6 +251,7 @@ struct Gen {
     int whileDepth = 0;       // inside a While loop, or its conditions
     bool turbo = true;        // the project has EUD Turbo (TriggerBuildOptions)
     bool unlimiter = false;   // the project has More units and sprites
+    bool boardOfOne = false, boardOfUnits = false, boardsTold = false;  // the leaderboards for one player, and those of units owned
     std::set<std::string> unitPaints;  // the colors of Custom unit color (the game has room for 3)
     int localDepth = 0;   // inside Run local block, or an action only this computer sees (text, sound)
     std::set<uint32_t> pickedUnits;
@@ -1059,10 +1060,18 @@ struct Gen {
 
     std::string arg(const TriggerCall& c, const TriggerDef& d, const char* name) { return value(c, d, d.param(name)); }
 
-    // A leaderboard for one player: its settings (0x58D70C), on this player's computer only. Not the leaderboards of units owned:
+    // The game counts the units again for a leaderboard of units owned: on the computers that show another one, it does not.
+    void boardsCheck(const TriggerCall& c) {
+        if (!boardOfOne || !boardOfUnits || std::exchange(boardsTold, true)) return;
+        issue(TriggerIssue::Level::Warning, &c, -1, "The map has a leaderboard of units and a leaderboard for only some players. Together they can desync the game. Show all leaderboards to all players, or remove the leaderboards of units");
+    }
+
+    // A leaderboard for one player: its settings (0x58D70C), on this player's computer only: sd_board
+    // checks that, so each computer makes the values (a random number in a goal). Not the leaderboards of units owned:
     // the game counts the units for them again, in the table that conditions read.
     std::string boardFor(const TriggerCall& c, const TriggerDef& d, const std::string& label) {
         helpers.insert("board");
+        boardOfOne = true, boardsCheck(c);
         if (raw(c, d, "to") == "current" && noCurrentPlayer())
             issue(TriggerIssue::Level::Warning, &c, d.param("to"), "\"the current player\" has a value only in For each player");
         const bool goal = d.id.rfind("act.lb.goal", 0) == 0;
@@ -1072,7 +1081,7 @@ struct Gen {
         if (kind == "resources") what = "EncodeResource(" + arg(c, d, "res") + ")";
         else if (kind == "kills") what = arg(c, d, "unit");
         else if (kind == "score") what = "EncodeScore(" + arg(c, d, "score") + ")";
-        return "if (IsUserCP()) sd_board(" + std::to_string(type) + ", " + what + ", " + (d.param("n") >= 0 ? arg(c, d, "n") : std::string("0")) + ", " +
+        return "sd_board(" + std::to_string(type) + ", " + what + ", " + (d.param("n") >= 0 ? arg(c, d, "n") : std::string("0")) + ", " +
                (!label.empty() && label[0] == '"' ? "$T(" + label + ")" : label) + ");";
     }
     static std::string raw(const TriggerCall& c, const TriggerDef& d, const char* name) {
@@ -1940,6 +1949,7 @@ struct Gen {
                 }
                 label = words.empty() ? "0" : quote(words);  // (string 0: no text)
             }
+            if (id.rfind("act.lb.control", 0) == 0 || id.rfind("act.lb.goalcontrol", 0) == 0) boardOfUnits = true, boardsCheck(c);
             if (const std::string to = raw(c, *d, "to"); !to.empty() && to != "all") return boardFor(c, *d, label) + tag + "\n";
             std::string code = d->code;
             const size_t at = code.find("{label}");
