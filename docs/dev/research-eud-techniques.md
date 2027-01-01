@@ -101,17 +101,33 @@ harmless. `src/data/unit_looks.inc` has the cheapest safe ones: 70 frames, 46 lo
 
 ## What crashes or breaks the game
 
-For checks in the data editor and in Build:
+The data editor and Build report these (docs/spec/data-editor.md, DAT-122 to DAT-124). All were tried in the game
+(docs/dev/in-game-checks.md, "Data checks"):
 
-- A unit with a script that ends its only image, or a sprite with no image left.
-- Bullet scripts (`sigorder` or `domissiledmg` in the first tick) on a unit or a sprite.
-- `.lo` opcodes (`imgoluselo` and others) or a subunit on an image with no .lo file.
-- Attack or flingy opcodes in the script of a sprite that no unit has.
-- Draw function 11 on anything but a health bar; 2, 4, 5 and 7 on a sprite with no unit.
-- A weapon against air with a script that has no air attack animation, and the same for ground and Cast Spell: the "rock"
-  doodad shows, and the unit stops. "Use Full Iscript" off limits the image to Init and Death.
+- A unit with a script that ends its main image: when it is made, or later in an animation such as Walking.
+- Bullet scripts (`sigorder` or `domissiledmg` in the first tick) on a unit or a sprite. Other commands that change a unit
+  (attack, turn, `move`, `setfldirect`, `nobrkcodestart`) crash there too, and in a bullet. They are fine once a unit is there.
+- `.lo` opcodes (`imgoluselo` and others) or a subunit on an image with no .lo file. A new value in the overlay fields does not
+  help: Remastered keeps the image's own files (the same for GRP File).
+- Attack or flingy opcodes in the script of a sprite that no unit has, after the sprite's first tick.
+- Draw function 11 on anything but a health bar; 2, 4, 5 and 7 on a sprite with no unit; 4 and 7 on a bullet.
+- `switchul` in an overlay, and an overlay with no Death animation that never ends: the game crashes when the unit dies.
+- A weapon against air with a script that has no air attack animation, and the same for ground: the "rock" doodad shows, and
+  the unit does no damage. With no Cast Spell animation, the order never ends.
+- "Use Full Iscript" off limits the image to Init and Death. It takes the crash away, but the unit does not move or attack.
 - A frame that the image does not have: it is invisible.
 - Move Control "iscript.bin" with a script that has no `move`.
+
+Not reported, because they did not hold in the game or are not proved:
+
+- A sprite whose image ends: the sprite goes, no crash. An image that makes itself: no crash.
+- `nobrkcodeend` and `gotorepeatattk` with no unit: no crash.
+- Movement Control "flingy.dat control" as the fix for a script without `move`: the Marine did not move with it.
+- Sprites that the map places: the game makes them before the first trigger, so with the game's own values. Not tried.
+- Building animations that a script does not have (Built, Is Working): not tried in the game.
+
+Not checked in the data, because it is not a .dat value:
+
 - Unit types with fixed behavior: triggers cannot make a Scarab or an Interceptor; doors, traps and Nuclear Missiles cannot
   be moved; only Carriers, Reavers, Vultures and heroes have a hangar; a transport takes 8 units at most.
 

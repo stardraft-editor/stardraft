@@ -395,5 +395,13 @@ static Json cmdProjectDataApply(Session& s) {
         }
     }
     d.save(pr);
-    return Obj().add("project", ustr(pr.file())).add("tables", datTablesJson(d)).add("strings_changed", d.strings.changedCount());
+    Json problems = jarr();  // (what crashes the game or stops a unit now: DAT-122)
+    std::vector<const DatTable*> list;
+    for (const auto& t : d.tables) list.push_back(t.get());
+    std::vector<std::string> names;
+    for (uint16_t i = 0; i < d.unitTypes.size(); ++i) names.push_back(d.unitTypes[i].name);
+    const auto found = stardraft::datProblems(s.data, list);
+    for (const bool crash : {true, false})
+        for (const std::string& m : stardraft::datProblemNotes(found, crash, names)) problems.items.push_back(Obj().add("crash", crash).add("problem", m));
+    return Obj().add("project", ustr(pr.file())).add("tables", datTablesJson(d)).add("strings_changed", d.strings.changedCount()).add("problems", problems);
 }

@@ -178,6 +178,7 @@ public:
     // A field's note (the name of its value) and why it cannot be changed (empty: it can).
     virtual std::wstring fieldNote(const DatField& f, uint32_t v) = 0;
     virtual std::wstring readOnlyWhy(const DatField& f) = 0;
+    virtual std::vector<std::pair<bool, std::wstring>> fieldProblems(const DatField&) { return {}; }  // what its value breaks (true: a crash)
     virtual draw::Image refIcon(const std::string& dat, uint32_t v) = 0;  // the picture of entry v of a .dat (empty: none)
     // The program's parts, each from y down; each returns the y under it.
     virtual int widgets(draw::Canvas& c, int section, int x, int y, int w) = 0;  // a section's pictures
@@ -421,6 +422,17 @@ inline void DataFormView::paint(draw::Canvas& c) {
             auto cutTip = [&](const draw::Rect& r, const std::wstring& text) {
                 if (c.measure(text) > r.right - r.left) host_.area(r, nullptr, text, draw::Cursor::Arrow);
             };
+            // Under a value that crashes the game or stops a unit together with others (DAT-122): what goes wrong.
+            const auto problems = [&](const DatField& f) {
+                for (const auto& [crash, text] : host_.fieldProblems(f)) {
+                    const int left = x0 + labelW, icon = scale(16), textLeft = left + icon + scale(8);
+                    const int h = std::max(rowH, int(c.measureBox(text, colRight - textLeft, draw::kWrap).y) + scale(8));
+                    c.icon({left, y + scale(4), left + icon, y + scale(4) + icon}, int(crash ? UiIcon::Error : UiIcon::Warning), crash ? kBad : kWarn, icon);
+                    c.text({textLeft, y + scale(4), colRight, y + h}, text, crash ? kBad : kWarn, draw::kWrap);
+                    parts_.push_back({"problem " + f.name, {left, y, colRight, y + h}});
+                    y += h;
+                }
+            };
             for (const DatField* fp : fields) {
                 const DatField& f = *fp;
                 const bool has = f.covers(u), mod = has && t.changed(f, u);
@@ -450,6 +462,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
                     paintDataBool(c, fr, v, ro, mod, hotRect);
                     if (!ro) hits_.push_back({fr.boolCell, f.index, -5});
                     y += rowH;
+                    problems(f);
                     continue;
                 }
                 // A reference or a choice: a dropdown (icon, name, number, the chevron). Anything else: a number to type.
@@ -474,6 +487,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
                     }
                     if (refDat == "iscript") host_.fieldMenu(c, f, v, {after, y + scale(2), after + scale(stardraft::kit::kIconBox), y + rowH - scale(2)});
                     y += rowH;
+                    problems(f);
                     continue;
                 }
                 const draw::Rect vb = fr.box;
@@ -512,6 +526,7 @@ inline void DataFormView::paint(draw::Canvas& c) {
                                         [this, &f](draw::Rect cell, int b) { hits_.push_back({cell, f.index, b}); });
                     if (ro) host_.area({x0, gridTop, colRight, y}, nullptr, readOnlyWhy, draw::Cursor::No);
                 }
+                problems(f);
             }
             if (y > fieldsTop) parts_.push_back({"fields " + std::to_string(si), {x0, fieldsTop, colRight, y}});
             if (dat == "images" && si == 1) {  // (a mod's: under the fields, beside the animation)

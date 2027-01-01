@@ -12016,3 +12016,36 @@ as usual	comme d'habitude
 last	en dernier
 The game cannot show colored pictures when triggers change a player's color. Remove these actions from the triggers, or remove the pictures on the Elements tab	Le jeu ne peut pas afficher d'images en couleur quand des déclencheurs changent la couleur d'un joueur. Retirez ces actions des déclencheurs, ou retirez les images dans l'onglet Éléments
 The game cannot show colored pictures together with colors from More colors. Select other player colors in Map properties, or remove the pictures on the Elements tab	Le jeu ne peut pas afficher d'images en couleur avec des couleurs de Plus de couleurs. Sélectionnez d'autres couleurs de joueur dans Propriétés de la carte, ou retirez les images dans l'onglet Éléments
+The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers or dots	Les effets et les images prennent <1> des <2> sprites du jeu, et la carte a <3> unités. Utilisez moins d'images, de calques ou de points
+The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	Les effets et les images prennent <1> des <2> sprites du jeu, et la carte a <3> unités. Les unités, les tirs et les explosions ont aussi besoin de sprites
+The game crashes when <t1>. <t2>	Le jeu plante quand <1>. <2>
+the unit is created	l'unité est créée
+the animation of the unit ends	l'animation de l'unité se termine
+the unit dies	l'unité meurt
+the unit moves	l'unité se déplace
+the unit attacks	l'unité attaque
+the unit casts a spell	l'unité lance un sort
+the building changes its animation	le bâtiment change d'animation
+the weapon fires	l'arme tire
+Its script is not made for units.	Son script n'est pas fait pour les unités.
+Its script is not made for weapons.	Son script n'est pas fait pour les armes.
+The script of sprite <1> needs a unit.	Le script du sprite <1> a besoin d'une unité.
+The script needs an overlay file that image <1> does not have.	Le script a besoin d'un fichier d'overlay que l'image <1> n'a pas.
+Its script removes the image.	Son script supprime l'image.
+The script of image <1> is not made for overlays.	Le script de l'image <1> n'est pas fait pour les overlays.
+The script of image <1> has no death animation.	Le script de l'image <1> n'a pas d'animation de mort.
+Subunits need a Special Overlay file, and image <1> has none.	Les sous-unités ont besoin d'un fichier Special Overlay, et l'image <1> n'en a pas.
+Draw function <1> of image <2> needs a unit.	La fonction de dessin <1> de l'image <2> a besoin d'une unité.
+Draw function 11 is only for health bars.	La fonction de dessin 11 est réservée aux barres de vie.
+Image <1> is invisible at times. Its script uses frames that the image does not have.	L'image <1> est parfois invisible. Son script utilise des images d'animation qu'elle n'a pas.
+The unit stays on the map after its death. Its script has no death animation.	L'unité reste sur la carte après sa mort. Son script n'a pas d'animation de mort.
+The unit cannot move. <t1>	L'unité ne peut pas se déplacer. <1>
+The unit cannot attack. <t1>	L'unité ne peut pas attaquer. <1>
+The unit cannot attack ground units. <t1>	L'unité ne peut pas attaquer les unités terrestres. <1>
+The unit cannot attack air units. <t1>	L'unité ne peut pas attaquer les unités aériennes. <1>
+The unit cannot cast spells. <t1>	L'unité ne peut pas lancer de sorts. <1>
+The unit cannot attack and turns into a rock. <t1>	L'unité ne peut pas attaquer et se transforme en rocher. <1>
+The unit cannot attack ground units and turns into a rock. <t1>	L'unité ne peut pas attaquer les unités terrestres et se transforme en rocher. <1>
+The unit cannot attack air units and turns into a rock. <t1>	L'unité ne peut pas attaquer les unités aériennes et se transforme en rocher. <1>
+Its script has no animation for this.	Son script n'a pas d'animation pour cela.
+Turn on Use Full Iscript.	Activez Use Full Iscript.

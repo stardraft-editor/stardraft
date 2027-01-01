@@ -31,6 +31,7 @@
 #include "json.h"     // src: the library's JSON reader and writer
 #include "stardraft/classic_settings.h"
 #include "stardraft/classic_triggers.h"
+#include "stardraft/dat_checks.h"
 #include "stardraft/dat_edit.h"
 #include "stardraft/dat_extras.h"
 #include "stardraft/dat_units.h"

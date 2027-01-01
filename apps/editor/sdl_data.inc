@@ -789,6 +789,7 @@ public:
         return sdlArtPickForUnit;
     }
     std::wstring fieldNote(const DatField& f, uint32_t v) override { return ::fieldNote(f, v); }
+    std::vector<std::pair<bool, std::wstring>> fieldProblems(const DatField& f) override { return dataFieldProblems(dat(), entry(), f.name); }
     std::wstring readOnlyWhy(const DatField& f) override { return datFieldReadOnly(dat(), f); }
     draw::Image refIcon(const std::string& d, uint32_t v) override { return sdlDataImage(dataRefPicture(d, v)); }
     int widgets(draw::Canvas& c, int section, int x, int y, int w) override {  // (the window paints each frame while they move: the image plays on)

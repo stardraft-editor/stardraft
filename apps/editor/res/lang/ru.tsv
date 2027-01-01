@@ -12016,3 +12016,36 @@ as usual	как обычно
 last	в последнюю очередь
 The game cannot show colored pictures when triggers change a player's color. Remove these actions from the triggers, or remove the pictures on the Elements tab	Игра не может показывать цветные изображения, когда триггеры меняют цвет игрока. Удалите эти действия из триггеров или удалите изображения на вкладке «Элементы»
 The game cannot show colored pictures together with colors from More colors. Select other player colors in Map properties, or remove the pictures on the Elements tab	Игра не может показывать цветные изображения вместе с цветами из «Больше цветов». Выберите другие цвета игроков в «Свойства карты» или удалите изображения на вкладке «Элементы»
+The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers or dots	Эффекты и картинки занимают <1> из <2> спрайтов игры, а на карте <3> юнитов. Используйте меньше кадров, слоёв или точек
+The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	Эффекты и картинки занимают <1> из <2> спрайтов игры, а на карте <3> юнитов. Юнитам, выстрелам и взрывам тоже нужны спрайты
+The game crashes when <t1>. <t2>	Сбой игры, когда <1>. <2>
+the unit is created	создаётся юнит
+the animation of the unit ends	заканчивается анимация юнита
+the unit dies	юнит умирает
+the unit moves	юнит движется
+the unit attacks	юнит атакует
+the unit casts a spell	юнит применяет заклинание
+the building changes its animation	здание меняет анимацию
+the weapon fires	оружие стреляет
+Its script is not made for units.	Его скрипт не предназначен для юнитов.
+Its script is not made for weapons.	Его скрипт не предназначен для оружия.
+The script of sprite <1> needs a unit.	Скрипту спрайта <1> нужен юнит.
+The script needs an overlay file that image <1> does not have.	Скрипту нужен файл оверлея, которого нет у изображения <1>.
+Its script removes the image.	Его скрипт удаляет изображение.
+The script of image <1> is not made for overlays.	Скрипт изображения <1> не предназначен для оверлеев.
+The script of image <1> has no death animation.	В скрипте изображения <1> нет анимации смерти.
+Subunits need a Special Overlay file, and image <1> has none.	Субъюнитам нужен файл Special Overlay, а у изображения <1> его нет.
+Draw function <1> of image <2> needs a unit.	Функции отрисовки <1> изображения <2> нужен юнит.
+Draw function 11 is only for health bars.	Функция отрисовки 11 только для полосок здоровья.
+Image <1> is invisible at times. Its script uses frames that the image does not have.	Изображение <1> иногда невидимо. Его скрипт использует кадры, которых нет в изображении.
+The unit stays on the map after its death. Its script has no death animation.	Юнит остаётся на карте после смерти. В его скрипте нет анимации смерти.
+The unit cannot move. <t1>	Юнит не может двигаться. <1>
+The unit cannot attack. <t1>	Юнит не может атаковать. <1>
+The unit cannot attack ground units. <t1>	Юнит не может атаковать наземных юнитов. <1>
+The unit cannot attack air units. <t1>	Юнит не может атаковать воздушных юнитов. <1>
+The unit cannot cast spells. <t1>	Юнит не может применять заклинания. <1>
+The unit cannot attack and turns into a rock. <t1>	Юнит не может атаковать и превращается в камень. <1>
+The unit cannot attack ground units and turns into a rock. <t1>	Юнит не может атаковать наземных юнитов и превращается в камень. <1>
+The unit cannot attack air units and turns into a rock. <t1>	Юнит не может атаковать воздушных юнитов и превращается в камень. <1>
+Its script has no animation for this.	В его скрипте нет анимации для этого.
+Turn on Use Full Iscript.	Включите Use Full Iscript.

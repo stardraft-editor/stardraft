@@ -8,6 +8,7 @@
 
 #include "stardraft/ai_blocks.h"
 #include "stardraft/classic_triggers.h"
+#include "stardraft/dat_checks.h"
 #include "stardraft/dat_edit.h"
 #include "stardraft/drawing.h"
 #include "stardraft/editor.h"
@@ -242,7 +243,7 @@ std::vector<std::string> gameAiScriptsRun(const EudProject& pr, const Editor& ed
 namespace {
 
 // The .dat edits: every table's edits saved, and generated/<name>.eps written for each that has some; then the extras.
-bool writeDatEdits(EudProject& pr, const GameData& data, const BuildOpen& open, BuildReport& report, std::string& err) {
+bool writeDatEdits(EudProject& pr, const Editor& ed, const GameData& data, const BuildOpen& open, BuildReport& report, std::string& err) {
     std::vector<std::unique_ptr<DatTable>> loaded;
     const std::vector<std::unique_ptr<DatTable>>* tables = open.tables;
     if (!tables) {
@@ -269,6 +270,11 @@ bool writeDatEdits(EudProject& pr, const GameData& data, const BuildOpen& open, 
         for (std::string& m : t->editNotes()) report.datNotes.push_back(std::move(m));
         list.push_back(t);
     }
+    std::vector<std::string> names;
+    for (uint16_t i = 0; i < ed.unitTypes().size(); ++i) names.push_back(ed.unitTypes()[i].name);
+    const std::vector<DatProblem> problems = datProblems(data, list);  // (DAT-122)
+    for (std::string& m : datProblemNotes(problems, true, names)) report.datNotes.push_back(std::move(m));
+    report.datWarnings = datProblemNotes(problems, false, names);
     return pr.writeGenerated(list, err) && writeExtrasEdits(pr, data, open, err);
 }
 
@@ -657,7 +663,7 @@ bool prepareBuild(EudProject& pr, Editor& ed, const GameData& data, const BuildO
     if (!writeTriggerCode(pr, ed, media, open.triggers, open.strings && open.reqs && open.buttons && open.looks ? open.buttons : nullptr, report, error)) return report.failedStep = "triggers", false;
     if (!writePictureCode(pr, ed, media, report.triggerSet, error)) return report.failedStep = "media", false;
     if (!writePlayerColors(pr, ed, report, error)) return report.failedStep = "media", false;
-    if (!writeDatEdits(pr, data, open, report, error)) return report.failedStep = "dat", false;
+    if (!writeDatEdits(pr, ed, data, open, report, error)) return report.failedStep = "dat", false;
     if (!writeAiScripts(pr, ed, data, error)) return report.failedStep = "aiscripts", false;
     if (!writeRemakeCode(pr, ed, data, open, report, error)) return report.failedStep = "remake", false;
     if ((ed.modified() || ed.path() != pr.inputMap() || !ed.slotsSaved()) && !ed.save(pr.inputMap(), error)) return report.failedStep = "save", false;

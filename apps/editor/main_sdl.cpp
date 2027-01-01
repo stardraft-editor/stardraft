@@ -129,6 +129,7 @@
 #include "res/ui_icons.h"
 #include "stardraft/commands.h"
 #include "stardraft/classic_text.h"  // the Classic triggers as text (core/views_classic_text.inc)
+#include "stardraft/dat_checks.h"
 #include "stardraft/dat_edit.h"
 #include "stardraft/dat_preview.h"
 #include "stardraft/dat_extras.h"

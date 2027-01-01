@@ -12016,3 +12016,36 @@ as usual	평소대로
 last	가장 나중에
 The game cannot show colored pictures when triggers change a player's color. Remove these actions from the triggers, or remove the pictures on the Elements tab	트리거가 플레이어의 색을 바꾸면 게임이 컬러 그림을 표시할 수 없습니다. 트리거에서 이 액션들을 제거하거나 요소 탭에서 그림을 제거하세요
 The game cannot show colored pictures together with colors from More colors. Select other player colors in Map properties, or remove the pictures on the Elements tab	게임은 더 많은 색상의 색과 컬러 그림을 함께 표시할 수 없습니다. 맵 속성에서 다른 플레이어 색을 선택하거나 요소 탭에서 그림을 제거하세요
+The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers or dots	효과와 그림이 게임의 스프라이트 <2>개 중 <1>개를 사용하고, 맵에 유닛이 <3>개 있습니다. 프레임, 레이어 또는 점을 줄이세요
+The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	효과와 그림이 게임의 스프라이트 <2>개 중 <1>개를 사용하고, 맵에 유닛이 <3>개 있습니다. 유닛, 투사체, 폭발에도 스프라이트가 필요합니다
+The game crashes when <t1>. <t2>	<1> 게임이 강제 종료됩니다. <2>
+the unit is created	유닛이 생성될 때
+the animation of the unit ends	유닛의 애니메이션이 끝날 때
+the unit dies	유닛이 죽을 때
+the unit moves	유닛이 이동할 때
+the unit attacks	유닛이 공격할 때
+the unit casts a spell	유닛이 마법을 사용할 때
+the building changes its animation	건물의 애니메이션이 바뀔 때
+the weapon fires	무기가 발사될 때
+Its script is not made for units.	유닛용 스크립트가 아닙니다.
+Its script is not made for weapons.	무기용 스크립트가 아닙니다.
+The script of sprite <1> needs a unit.	스프라이트 <1>의 스크립트에는 유닛이 필요합니다.
+The script needs an overlay file that image <1> does not have.	스크립트에 필요한 오버레이 파일이 이미지 <1>에 없습니다.
+Its script removes the image.	스크립트가 이미지를 제거합니다.
+The script of image <1> is not made for overlays.	이미지 <1>의 스크립트는 오버레이용이 아닙니다.
+The script of image <1> has no death animation.	이미지 <1>의 스크립트에 죽음 애니메이션이 없습니다.
+Subunits need a Special Overlay file, and image <1> has none.	서브유닛에는 Special Overlay 파일이 필요하지만 이미지 <1>에는 없습니다.
+Draw function <1> of image <2> needs a unit.	이미지 <2>의 그리기 함수 <1>에는 유닛이 필요합니다.
+Draw function 11 is only for health bars.	그리기 함수 11은 체력 바 전용입니다.
+Image <1> is invisible at times. Its script uses frames that the image does not have.	이미지 <1>이(가) 가끔 보이지 않습니다. 이미지에 없는 프레임을 스크립트가 사용합니다.
+The unit stays on the map after its death. Its script has no death animation.	유닛이 죽은 뒤에도 맵에 남습니다. 스크립트에 죽음 애니메이션이 없습니다.
+The unit cannot move. <t1>	유닛이 이동할 수 없습니다. <1>
+The unit cannot attack. <t1>	유닛이 공격할 수 없습니다. <1>
+The unit cannot attack ground units. <t1>	유닛이 지상 유닛을 공격할 수 없습니다. <1>
+The unit cannot attack air units. <t1>	유닛이 공중 유닛을 공격할 수 없습니다. <1>
+The unit cannot cast spells. <t1>	유닛이 마법을 사용할 수 없습니다. <1>
+The unit cannot attack and turns into a rock. <t1>	유닛이 공격할 수 없고 바위로 변합니다. <1>
+The unit cannot attack ground units and turns into a rock. <t1>	유닛이 지상 유닛을 공격할 수 없고 바위로 변합니다. <1>
+The unit cannot attack air units and turns into a rock. <t1>	유닛이 공중 유닛을 공격할 수 없고 바위로 변합니다. <1>
+Its script has no animation for this.	스크립트에 해당 애니메이션이 없습니다.
+Turn on Use Full Iscript.	Use Full Iscript를 켜세요.
