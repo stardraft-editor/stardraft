@@ -1089,6 +1089,13 @@ struct Gen {
         return "sd_board(" + std::to_string(type) + ", " + what + ", " + (d.param("n") >= 0 ? arg(c, d, "n") : std::string("0")) + ", " +
                (!label.empty() && label[0] == '"' ? "$T(" + label + ")" : label) + ");";
     }
+    // A block's "to" is all players: not one of them, and not a value block (its text is then still the one from before, "all").
+    static bool toAll(const TriggerCall& c, const TriggerDef& d) {
+        const int pi = d.param("to");
+        if (pi >= 0 && size_t(pi) < c.argBlocks.size() && !c.argBlocks[size_t(pi)].empty()) return false;
+        const std::string to = raw(c, d, "to");
+        return to == "all" || to.empty();
+    }
     static std::string raw(const TriggerCall& c, const TriggerDef& d, const char* name) {
         const int pi = d.param(name);
         return pi >= 0 && pi < int(c.args.size()) ? c.args[size_t(pi)] : std::string();
@@ -1777,7 +1784,7 @@ struct Gen {
         }
         if (id == "act.brightness") {  // the screen's brightness is this computer's (local data)
             const std::string set = "dwwrite(0x657A9C, " + arg(c, *d, "n") + ");";
-            return raw(c, *d, "to") == "all" ? set + tag + "\n" : "if (IsUserCP()) { " + set + " }" + tag + "\n";
+            return toAll(c, *d) ? set + tag + "\n" : "if (IsUserCP()) { " + set + " }" + tag + "\n";
         }
         if (id == "act.playercolor") {
             helpers.insert("playercolor");
@@ -1785,7 +1792,7 @@ struct Gen {
         }
         if (id == "act.circlecolor") {  // this computer's own table: a byte for each owner (local data)
             const std::string set = "bwrite(0x581D6A + " + playerNumber(c, d->param("player"), raw(c, *d, "player")) + ", " + raw(c, *d, "color") + ");";
-            return raw(c, *d, "to") == "all" ? set + tag + "\n" : "if (IsUserCP()) { " + set + " }" + tag + "\n";
+            return toAll(c, *d) ? set + tag + "\n" : "if (IsUserCP()) { " + set + " }" + tag + "\n";
         }
         if (id == "act.stars") {  // the map's tileset (the EUD Book: Tileset, 2 bytes): the game draws the stars on Space Platform, 1
             const std::string on = "SetMemoryX(0x57F1DC, SetTo, 1, 0xFFFF);", off = "SetMemoryX(0x57F1DC, SetTo, 0, 0xFFFF);", m = raw(c, *d, "mode");
@@ -1816,8 +1823,7 @@ struct Gen {
                 if (const size_t n = size_t(std::strtoul(u.c_str(), nullptr, 10)); n < map.unitNotMade.size() && map.unitNotMade[n])
                     issue(TriggerIssue::Level::Warning, &c, d->param("unit"), "The game does not create this unit type with a trigger: the block makes no unit");
         }
-        const int toAt = d->param("to");
-        const bool all = raw(c, *d, "to") == "all" && !(toAt >= 0 && size_t(toAt) < c.argBlocks.size() && !c.argBlocks[size_t(toAt)].empty());  // (not a value block)
+        const bool all = toAll(c, *d);
         if (id == "act.display") return std::string(all ? "DisplayTextAll(" : "DisplayText(") + shown(arg(c, *d, "text")) + ");" + tag + "\n";
         if (id == "act.objectives") return std::string(all ? "SetMissionObjectivesAll(" : "SetMissionObjectives(") + (raw(c, *d, "text").empty() ? std::string("0") : arg(c, *d, "text")) + ");" + tag + "\n";
         if (id == "act.playsound") return std::string(all ? "PlayWAVAll(" : "PlayWAV(") + arg(c, *d, "sound") + ");" + tag + "\n";
@@ -2081,14 +2087,14 @@ struct Gen {
                 label = words.empty() ? "0" : quote(words);  // (string 0: no text)
             }
             if (id.rfind("act.lb.control", 0) == 0 || id.rfind("act.lb.goalcontrol", 0) == 0) boardOfUnits = true, boardsCheck(c);
-            if (const std::string to = raw(c, *d, "to"); !to.empty() && to != "all") return boardFor(c, *d, label) + tag + "\n";
+            if (d->param("to") >= 0 && !toAll(c, *d)) return boardFor(c, *d, label) + tag + "\n";
             std::string code = d->code;
             const size_t at = code.find("{label}");
             code.replace(at, 7, "{}");  // (fill leaves {}: the label is not one of its values)
             code = fill(c, *d, code);
             return code.replace(code.find("{}"), 2, label) + ";" + tag + "\n";
         }
-        if (id == "act.lb.greed" && !raw(c, *d, "to").empty() && raw(c, *d, "to") != "all") return boardFor(c, *d, "0") + tag + "\n";
+        if (id == "act.lb.greed" && !toAll(c, *d)) return boardFor(c, *d, "0") + tag + "\n";
         if (id == "act.text.clear") {
             const std::string v = textVar("var");
             return v.empty() ? std::string() : v + ".insert(0, \"\");" + tag + "\n" + v + ".append(\"\");\n";

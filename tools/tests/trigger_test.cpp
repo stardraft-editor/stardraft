@@ -2598,6 +2598,24 @@ int main(int argc, char** argv) {
           "upgrades and technology: set, add, check (with their helper functions)");
     {
         const std::string lib = TriggerSet::helperLibrary();
+        {  // epScript knows a function only after its line: a use before it stops every build
+            std::set<std::string> known;
+            std::string early;
+            size_t line = 0;
+            const auto named = [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; };
+            while (line < lib.size()) {
+                const size_t end = std::min(lib.find('\n', line), lib.size());
+                const std::string text = lib.substr(line, std::min(end, std::max(line, lib.find("//", line))) - line);
+                if (text.rfind("function ", 0) == 0) known.insert(text.substr(9, text.find('(') - 9));
+                for (size_t at = text.find("sd_"); at != std::string::npos; at = text.find("sd_", at + 3)) {
+                    size_t to = at;
+                    while (to < text.size() && named(text[to])) ++to;
+                    if (to < text.size() && text[to] == '(' && (at == 0 || !named(text[at - 1])) && !known.count(text.substr(at, to - at))) early += " " + text.substr(at, to - at);
+                }
+                line = end + 1;
+            }
+            check(known.size() > 50 && early.empty(), "the library's functions are defined before their use:" + early);
+        }
         // The game does not show an empty text, so the lines get a text that shows nothing (character 13).
         check(lib.find("printAt(line, \"\\x0D\");") != std::string::npos && lib.find("printAllAt(line, \"\\x0D\");") != std::string::npos &&
                   lib.find("printAt(line, \"\");") == std::string::npos,
@@ -2923,6 +2941,12 @@ int main(int argc, char** argv) {
     }
     {  // Selection circle color (TRG-365): this computer's own data
         std::vector<TriggerIssue> found;
+        {  // a value from the game for "who sees it": not all players (the text of the value is still "all")
+            TriggerCall circle = block("act.circlecolor", {"P8", "1", "all"}), board = block("act.lb.greed", {"5000", "all"}), ore = block("act.lb.resources", {"Ore", "Ore", "all"});
+            for (TriggerCall* c : {&circle, &board, &ore}) c->argBlocks.resize(c->args.size()), c->argBlocks[size_t(TriggerDef::find(c->def)->param("to"))] = {block("val.random", {"0", "1"})};
+            check(unitCode(circle, found).find("if (IsUserCP()) { bwrite(0x581D6A") != std::string::npos, "the circle colors of a player from a value");
+            check(unitCode(board, found).find("sd_board(40") != std::string::npos && unitCode(ore, found).find("sd_board(19") != std::string::npos, "the leaderboard of a player from a value");
+        }
         std::string code = unitCode(block("act.circlecolor", {"P8", "1", "all"}), found);
         check(code.find("bwrite(0x581D6A + 7, 1);") != std::string::npos && found.empty(), "Selection circle color for all players");
         code = unitCode(block("act.circlecolor", {"P2", "0", "P1"}), found);

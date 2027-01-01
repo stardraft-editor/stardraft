@@ -175,8 +175,8 @@ bool writePlayerColors(EudProject& pr, const Editor& ed, BuildReport& report, st
     std::error_code ec;
     // (the pictures' colors need the section that these take out)
     if ((!code.empty() || triggers) && std::filesystem::exists(gen / "sd_piccolors.py", ec))
-        return err = triggers ? "The game cannot show colored pictures when triggers change a player's color. Remove these actions from the triggers, or remove the pictures in the Assets workspace"
-                              : "The game cannot show colored pictures together with colors from More colors. Select other player colors in Map properties, or remove the pictures in the Assets workspace", false;
+        return err = triggers ? "The game cannot show colored pictures when triggers change a player's color. Remove these actions from the triggers, or remove the pictures on the Elements tab"
+                              : "The game cannot show colored pictures together with colors from More colors. Select other player colors in Map properties, or remove the pictures on the Elements tab", false;
     report.datNotes.insert(report.datNotes.end(), notes.begin(), notes.end());
     return pr.writeGeneratedScript("player_colors.py", code, err);
 }
