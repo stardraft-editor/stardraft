@@ -9,6 +9,9 @@
 # With the hint STARDRAFT_D3D12_KNOWN set, SDL does not make a Direct3D 12 device only to see that it can (it makes the
 # device two times: about 170 ms of the start). The renderer sets it when an earlier start made the device on the same
 # video cards and drivers.
+# Linux (X11): a thread that pushes an event wakes the event loop through a pipe. SDL 3.4 sent an X11 message to a window
+# for it: when the window closed at that moment, Xlib ended the program (BadWindow, X_SendEvent). SDL's main branch has a
+# pipe too: take this out when a release with it is used. Test: tools/tests/sdl_wakeup_test.cpp.
 
 # Each change: the text as SDL has it, and as it becomes. A change that does not find its text stops the configure.
 function(change old new)
@@ -19,6 +22,84 @@ function(change old new)
     string(REPLACE "${old}" "${new}" text "${text}")
     set(text "${text}" PARENT_SCOPE)
 endfunction()
+
+set(file src/video/x11/SDL_x11video.h)
+file(READ ${file} text)
+if(NOT text MATCHES "wakeup_pipe")
+    change("    Display *request_display;
+" "    int wakeup_pipe[2];  // StarDraft: a byte in it ends the wait for events
+")
+    file(WRITE ${file} "${text}")
+
+    set(file src/video/x11/SDL_x11video.c)
+    file(READ ${file} text)
+    change("#include <unistd.h> // For getpid() and readlink()"
+"#include <fcntl.h>
+#include <unistd.h> // For getpid() and readlink()")
+    change("    if (data->request_display) {
+        X11_XCloseDisplay(data->request_display);
+    }"
+"    close(data->wakeup_pipe[0]);
+    close(data->wakeup_pipe[1]);")
+    change("    data->request_display = X11_XOpenDisplay(display);
+    if (!data->request_display) {"
+"    const bool piped = pipe(data->wakeup_pipe) == 0;
+    for (int i = 0; piped && i < 2; ++i) {
+        fcntl(data->wakeup_pipe[i], F_SETFD, FD_CLOEXEC);
+        fcntl(data->wakeup_pipe[i], F_SETFL, O_NONBLOCK);
+    }
+    if (!piped) {")
+    file(WRITE ${file} "${text}")
+
+    set(file src/video/x11/SDL_x11events.c)
+    file(READ ${file} text)
+    change("#include <unistd.h>
+" "#include <unistd.h>
+#include <errno.h>
+#include <poll.h>
+")
+    change("    SDL_VideoData *data = _this->internal;
+    Display *req_display = data->request_display;
+    Window xwindow = window->internal->xwindow;
+    XClientMessageEvent event;
+
+    SDL_zero(event);
+    event.type = ClientMessage;
+    event.display = req_display;
+    event.send_event = True;
+    event.message_type = data->atoms._SDL_WAKEUP;
+    event.format = 8;
+
+    X11_XSendEvent(req_display, xwindow, False, NoEventMask, (XEvent *)&event);
+    /* XSendEvent returns a status and it could be BadValue or BadWindow. If an
+      error happens it is an SDL's internal error and there is nothing we can do here. */
+    X11_XFlush(req_display);
+}"
+"    const char byte = 0;
+    (void)window;  // (it may be gone already)
+    if (write(_this->internal->wakeup_pipe[1], &byte, 1) < 0) {
+        // (the pipe is full: the loop wakes anyway)
+    }
+}
+
+// Waits for an X11 event or a wakeup; more than 0: there is one, 0: the time is over, less: as poll().
+static int X11_WaitForInput(SDL_VideoData *data, Display *display, Sint64 timeoutNS)
+{
+    struct pollfd fds[2] = { { ConnectionNumber(display), POLLIN | POLLPRI, 0 }, { data->wakeup_pipe[0], POLLIN, 0 } };
+    const int timeoutMS = timeoutNS < 0 ? -1 : (int)SDL_min(SDL_NS_TO_MS(timeoutNS + (SDL_NS_PER_MS - 1)), SDL_MAX_SINT32);
+    const int result = poll(fds, 2, timeoutMS);
+    if (result > 0 && fds[1].revents) {
+        char bytes[64];
+        while (read(data->wakeup_pipe[0], bytes, sizeof(bytes)) > 0) {
+        }
+    }
+    return result;
+}")
+    change("SDL_IOReady(ConnectionNumber(display), SDL_IOR_READ | SDL_IOR_NO_RETRY, timeoutNS)"
+           "X11_WaitForInput(videodata, display, timeoutNS)")
+    file(WRITE ${file} "${text}")
+    message(STATUS "SDL: the event loop on X11 wakes through a pipe")
+endif()
 
 set(file src/gpu/d3d12/SDL_gpu_d3d12.c)
 file(READ ${file} text)

@@ -637,6 +637,10 @@ if(STARDRAFT_RENDERER)
         PATCH_COMMAND ${CMAKE_COMMAND} -DDEBUG_IME=${STARDRAFT_SDL_DEBUG_IME} -DPATCH_HASH=${STARDRAFT_SDL_PATCH_HASH} -P ${CMAKE_SOURCE_DIR}/cmake/patch_sdl.cmake  # (macOS: Hanja; Windows: WARP; see the script)
     )
     FetchContent_MakeAvailable(SDL3)
+    if(UNIX AND NOT APPLE)
+        add_executable(sdl_wakeup_test tools/tests/sdl_wakeup_test.cpp)  # (the change to SDL on X11; needs a display)
+        target_link_libraries(sdl_wakeup_test PRIVATE SDL3::SDL3-static ${CMAKE_DL_LIBS})
+    endif()
 
     # Shaders: SPIR-V and MSL are made once by tools/gen_shaders.py into shaders/gen/ (in git). On Windows the build
     # also makes DXIL: HLSL -> DXIL with dxc from the Windows SDK, embedded as byte-array headers.

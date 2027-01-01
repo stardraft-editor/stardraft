@@ -387,7 +387,7 @@ jobs:
           sudo apt-get install -y ninja-build ccache pkg-config mesa-vulkan-drivers libasound2-dev libpulse-dev \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev \
             libxkbcommon-dev libwayland-dev libdecor-0-dev libdrm-dev libgbm-dev libegl1-mesa-dev libdbus-1-dev libudev-dev \
-            desktop-file-utils appstream shared-mime-info
+            desktop-file-utils appstream shared-mime-info xvfb
 
       # The SPIR-V and MSL shaders in shaders/gen/ are made from the shaders as they are now.
       - name: Check the shaders for Vulkan and Metal
@@ -451,6 +451,7 @@ jobs:
           build-gcc/ui_lang_test
           build-gcc/platform_test "$RUNNER_TEMP"
           build-gcc/kit_test
+          xvfb-run -a build-gcc/sdl_wakeup_test
           build-gcc/pathing_regions_test
           build-gcc/creep_test
           build-gcc/classic_text_test
