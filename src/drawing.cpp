@@ -323,19 +323,52 @@ DrawPlan drawPlan(const std::vector<TriggerNode>& roots, const DrawArt* art, int
     const auto most = [](Counts& a, const Counts& b) { for (size_t i = 0; i < a.size(); ++i) a[i] = std::max(a[i], b[i]); };
     std::vector<Counts> over;  // of each slot: what the button under the mouse needs more
     std::set<std::string> shows;
+    // An own block runs with the texts of each use in the places of its text parameters (as the generator's copies of it).
+    std::map<std::string, const TriggerNode*> blocks;
+    const std::function<void(const TriggerNode&)> own = [&](const TriggerNode& n) {
+        if (n.kind == TriggerNode::Kind::Trigger) blocks.emplace(TriggerDef::kOwnPrefix + n.name, &n);
+        for (const TriggerNode& c : n.children) own(c);
+    };
+    if (!roots.empty()) own(roots[0]);
+    using Words = std::map<std::string, std::string>;  // (the text parameters of the block, and what the use gives them)
+    std::set<std::pair<const TriggerNode*, Words>> seen;
+    std::set<const TriggerNode*> open;  // (a block that uses itself is an error of its own)
+    Words words;
+    const auto withWords = [&](std::string text) {
+        std::vector<TriggerTextPart> parts = triggerTextParts(text);
+        bool found = false;
+        for (TriggerTextPart& p : parts)
+            if (const auto it = p.kind == TriggerTextPart::Kind::Expression ? words.find(p.text) : words.end(); it != words.end()) p = {TriggerTextPart::Kind::Words, it->second, -1}, found = true;
+        return found ? triggerTextJoin(parts) : text;
+    };
     const std::function<void(const std::vector<TriggerCall>&)> list = [&](const std::vector<TriggerCall>& calls) {
         for (const TriggerCall& c : calls) {
+            if (const auto at = c.enabled ? blocks.find(c.def) : blocks.end(); at != blocks.end()) {
+                const TriggerNode& block = *at->second;
+                Words use;
+                for (size_t i = 0; i < block.params.size(); ++i)
+                    if (TriggerSet::paramType(block.params[i]) == "Text") use[block.params[i].name] = withWords(i < c.args.size() ? c.args[i] : block.params[i].variable.initial);
+                if (block.enabled && !use.empty() && !open.count(&block) && seen.emplace(&block, use).second) {
+                    open.insert(&block);
+                    std::swap(words, use);
+                    list(block.conditions), list(block.actions);
+                    std::swap(words, use);
+                    open.erase(&block);
+                }
+            }
+            if (c.enabled) for (const auto& in : c.argBlocks) list(in);
             const TriggerDef* d = c.enabled ? TriggerDef::find(c.def) : nullptr;
             if (!d) continue;
             if (c.def == "act.drawshow" || c.def == "act.drawshowat") shows.insert(value(c, *d, "drawing"));
             if (c.def == "act.drawturn" && value(c, *d, "state") == "off") plan.turned.insert(value(c, *d, "button"));
-            if (c.def == "act.drawsettext") plan.says[value(c, *d, "label")].push_back(value(c, *d, "text"));
+            if (c.def == "act.drawsettext") plan.says[value(c, *d, "label")].push_back(withWords(value(c, *d, "text")));
             for (const auto& l : c.lists) list(l);
         }
     };
     const std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& n) {
         if (!n.enabled) return;
-        if (!n.isDrawing()) list(n.actions);
+        const bool texts = std::any_of(n.params.begin(), n.params.end(), [](const TriggerNode& p) { return TriggerSet::paramType(p) == "Text"; });
+        if (!n.isDrawing() && !texts) list(n.conditions), list(n.actions);  // (a block with text parameters: at its uses)
         for (const TriggerNode& c : n.children) walk(c);
     };
     for (const TriggerNode& r : roots) walk(r);

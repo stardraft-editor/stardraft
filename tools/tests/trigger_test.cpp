@@ -1179,6 +1179,21 @@ static void effectTests(const fs::path& dir) {
             check(has(made, "sd_draw.sd_drawTurn(255, 1, 1);") && has(made, "sd_draw.sd_drawSay(getcurpl(), 0, sd_drawNew);") && has(made, "sd_draw.sd_drawSaid(0, Db("), "a trigger turns a button off, and sets its text");
             const auto lines = msqcSection({}, made);
             check(std::any_of(lines.begin(), lines.end(), [](const std::string& l) { return l == "msqc_draw_send.Exactly(1); val, msqc_draw_local : msqc_draw_recv"; }), "the click goes to every player");
+            // An own block that gives a label its text: the map has the letters of each use, also through another own block.
+            TriggerSet says = with({{"Sign", {block("act.drawtext", {"Name", "A", "0", "0", "10", "white", "off"})}}}, {show("Sign", "all")});
+            TriggerNode say = TriggerSet::newTrigger("Say"), twice = TriggerSet::newTrigger("Twice");
+            say.own = twice.own = TriggerNode::Own::Action;
+            say.params = {TriggerSet::newParam("msg", "Text")}, twice.params = {TriggerSet::newParam("words", "Text")};
+            say.actions = {block("act.drawsettext", {"Sign/Name", "{msg}", "all"})};
+            const auto useOf = [](const char* id, const char* text) { TriggerCall c; c.def = id, c.args = {text}; return c; };
+            twice.actions = {useOf("own:Say", "{words}"), useOf("own:Twice", "{words}8")};  // (one that uses itself ends too)
+            says.roots[0].children.push_back(say), says.roots[0].children.push_back(twice);
+            says.publishBlocks();
+            const size_t bare = drawPlan(says.roots, art.get(), 1200, says.variables()).fonts[10].size();
+            trigger(says, {}, {useOf("own:Say", "B"), useOf("own:Twice", "8")});
+            DrawPlan said = drawPlan(says.roots, art.get(), 1200, says.variables());
+            check(bare == 1 && said.fonts[10] == std::set<char>{'A', 'B', '8'}, "the letters of a text that an own block gives a label");
+            menu.publishBlocks();
             const TriggerCall first = menu.roots[0].children.back().actions[0];
             const DrawUse u = drawUse(first, *TriggerDef::find("act.drawbutton"), art.get(), {});
             check(u.picture.shape.at(0, 5) == 3 && u.picture.shape.at(10, 0) == 0 && u.over.shape.level == u.picture.shape.level && u.over.looks[2] == DrawLook::White, "brackets, in another color under the mouse");
