@@ -547,7 +547,11 @@ Users:
   is. Multiplayer game reads the byte at 0x57F0B4. It is the same on every computer.
 - TRG-72: A debug build routes every index that is worked out in the game through `sd_idx`. An index out of range shows
   a message once for each place and uses item 0. A constant index is checked in the editor and gets no check in the
-  code.
+  code. The same check is on a player (12), a unit type (228), another .dat entry, an upgrade and a technology that the
+  game works out, where a block uses it as an entry of a table. An address or an EPD that the game works out goes
+  through `sd_adr` or `sd_adrEpd`: outside 0x500000 to 0x6DFFFF and 0x19000000 to 0x1FFFFFFF, and in the .dat fields
+  that stop a map, it shows a message and uses empty memory. The message names the trigger and the block. An address in
+  these ranges that StarCraft: Remastered does not permit still stops the map. A comparison gets no check.
 - TRG-73: Variables of the kind Text become a `StringBuffer`. Their default text is set in `onPluginStart` as each
   player, on that player's computer. The buffer has 4 bytes for each letter of the maximum length and 4 more: eudplib
   writes each part of a text (a text between values, or a value) in whole groups of 4 bytes and ends it with one more

@@ -3634,6 +3634,38 @@ int main(int argc, char** argv) {
               "the debug build: an index worked out in the game is checked, with a message on the screen; a normal build has no checks");
     }
 
+    // The debug build also checks the addresses, and the players and types in the game's tables, that the game works out
+    // (Discord feedback #522): StarCraft: Remastered stops a map at an address that it does not permit, and names no block.
+    {
+        TriggerSet as;
+        as.roots[0].children = {TriggerSet::newVariable("where", TriggerVariable::Kind::Number)};
+        TriggerNode t = TriggerSet::newTrigger("Bonus");
+        auto block = [](const char* id, std::vector<std::string> args) {
+            TriggerCall c;
+            c.def = id, c.args = std::move(args);
+            return c;
+        };
+        t.actions = {block("act.setmemory", {"SetTo", "1", "where"}),      block("act.setmemoryepd", {"SetTo", "1", "where"}), block("act.setmemory", {"SetTo", "1", "0x58A364"}),
+                     block("act.unitallow", {"where", "0", "1"}),          block("act.unitallow", {"P1", "0", "1"}),           block("act.tech", {"where", "1", "P1"})};
+        as.roots[2].children = {t};
+        std::vector<TriggerIssue> di;
+        const std::string plain = as.generate(map, di), dc = as.generate(map, di, TriggerBuildOptions{true});
+        for (const auto& i : di)
+            if (i.level == TriggerIssue::Level::Error) std::printf("      %s\n", i.message.c_str());
+        auto in = [&](const char* what) {
+            const bool found = dc.find(what) != std::string::npos;
+            if (!found) std::printf("      not in the code: %s\n", what);
+            return found;
+        };
+        check(plain.find("sd_adr") == std::string::npos && plain.find("sd_idx") == std::string::npos && plain.find("SetMemory(v_where, SetTo, 1)") != std::string::npos,
+              "a normal build has no checks of addresses");
+        check(in("SetMemory(sd_adr(v_where, 0), SetTo, 1)") && in("SetMemoryEPD(sd_adrEpd(v_where, 1), SetTo, 1)") && in("SetMemory(0x58A364, SetTo, 1)"),
+              "a debug build checks an address and an EPD that the game works out, not a typed one");
+        check(in("228 * sd_idx((v_where), 12, 2)") && in("bwrite(0x57F27C + 228 * 0 + ") && in("sd_techAddr(0, sd_idx(v_where, 44, 3))"), "a debug build checks a player and a technology that the game works out");
+        check(in("Db(\"Bonus / Change memory\")") && in("function sd_adr(a, site) {") && in("StarCraft does not permit address 0x{:x}"), "its message names the trigger and the block");
+        std::ofstream(dir / "debug_addresses.txt", std::ios::binary) << dc;
+    }
+
     // T.11: the editor offers "the unit", counter and the current player inside a block by the block's effects (theunit,
     // counter, curplayer); the code generator agrees for every container.
     {

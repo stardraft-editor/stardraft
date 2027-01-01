@@ -2092,6 +2092,28 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                    "function sd_idx(i, n, site) {\n    if (i < n) return i;\n    if (sd_idxShown[site] == 0) {\n        sd_idxShown[site] = 1;\n"
                    "        printAll(\"Debug: {:s}: index {} is not from 0 to {}\", sd_idxSites[site], i, n - 1);\n    }\n    return 0;\n}\n";
         }
+        if (g.helpers.count("address")) {  // the debug build: addresses that the game works out
+            // StarCraft's own data, and what the map adds to it (from 0x19000000: its texts and the triggers' code). At any other
+            // address, and in the tables that stop a map, StarCraft: Remastered ends the game with an EUD error.
+            std::string stops;
+            uint32_t from = 0, to = 0;
+            auto add = [&] {
+                char m[64];
+                if (std::snprintf(m, sizeof m, " && (a < 0x%06X || a >= 0x%06X)", from, to); to) stops += m;
+            };
+            for (const auto& [lo, hi] : Gen::stoppedMemory()) {
+                if (lo > to) add(), from = lo;
+                to = std::max(to, hi);
+            }
+            add();
+            out += "// Debug build: an address that StarCraft does not permit shows a message one time, and empty memory is used in its place.\n"
+                   "const sd_adrEmpty = Db(16);\n"
+                   "function sd_adrOk(a, site) {\n    if (a >= 0x500000 && a < 0x6E0000" + stops + ") return 1;\n"
+                   "    if (a >= 0x19000000 && a < 0x20000000) return 1;\n    if (sd_idxShown[site] == 0) {\n        sd_idxShown[site] = 1;\n"
+                   "        printAll(\"Debug: {:s}: StarCraft does not permit address 0x{:x}\", sd_idxSites[site], a);\n    }\n    return 0;\n}\n"
+                   "function sd_adr(a, site) {\n    if (sd_adrOk(a, site) == 1) return a;\n    return sd_adrEmpty;\n}\n"
+                   "function sd_adrEpd(e, site) {\n    if (sd_adrOk(0x58A364 + 4 * e, site) == 1) return e;\n    return EPD(sd_adrEmpty);\n}\n";
+        }
         out += "\n";
     }
     functions += menuParts.functions + cardParts.functions;

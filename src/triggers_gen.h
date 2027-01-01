@@ -107,8 +107,8 @@ struct Gen {
     std::map<const TriggerNode*, std::set<const TriggerNode*>> runs;
     // The address of a player's upgrade level, technology, a location's corners (BWAPI's tables; two blocks each for
     // the original and Brood War entries).
-    std::string upgradeAddr(const std::string& pl, const std::string& u) { return helpers.insert("upgrade"), "sd_upgradeAddr(" + pl + ", " + u + ")"; }
-    std::string techAddr(const std::string& pl, const std::string& t) { return helpers.insert("tech"), "sd_techAddr(" + pl + ", " + t + ")"; }
+    std::string upgradeAddr(const std::string& pl, const std::string& u) { return helpers.insert("upgrade"), "sd_upgradeAddr(" + pl + ", " + tableIndex(u, 61) + ")"; }
+    std::string techAddr(const std::string& pl, const std::string& t) { return helpers.insert("tech"), "sd_techAddr(" + pl + ", " + tableIndex(t, 44) + ")"; }
     std::string locAddr(const std::string& loc) { return helpers.insert("loc"), "sd_locAddr(" + loc + ")"; }
     int timers = 0;
     int counters = 0;     // Repeat depth
@@ -298,9 +298,42 @@ struct Gen {
     // Debug build: an index worked out in the game, checked against the list's size.
     std::string checkIndex(const std::string& code, int size) {
         if (!debug || code == "getcurpl()") return code;
+        return "sd_idx(" + code + ", " + std::to_string(size) + ", " + debugSite() + ")";
+    }
+    std::string debugSite() {  // the number of this block's place in the messages
         helpers.insert("index");
         sites.push_back((trigger ? trigger->name : std::string("?")) + " / " + curTitle);
-        return "sd_idx(" + code + ", " + std::to_string(size) + ", " + std::to_string(sites.size() - 1) + ")";
+        return std::to_string(sites.size() - 1);
+    }
+    // Whether the code is a value that only the game knows, not a number, a name of the game's data or a player group.
+    static bool workedOut(const std::string& code) {
+        if (code.empty() || code == "getcurpl()" || code == "CurrentPlayer" || playerGroupName(code)) return false;
+        if (code[0] == '$' || code[0] == '"' || code.rfind("EncodeUnit(", 0) == 0) return false;
+        if (code.size() > 1 && code[0] == 'P' && isNumber(code.substr(1))) return false;
+        char* end = nullptr;
+        std::strtoull(code.c_str(), &end, 0);
+        return *end != 0;
+    }
+    // Debug build: an entry of one of the game's tables (a player, a unit type) that the game works out. Past the table's
+    // end is other memory, and StarCraft: Remastered stops the map at an address that it does not permit ("EUD ERROR").
+    std::string tableIndex(const std::string& code, int size) { return debug && workedOut(code) ? checkIndex(code, size) : code; }
+    // Debug build: an address (or an EPD) that the game works out.
+    std::string checkAddress(const std::string& code, bool epd) {
+        if (!debug || !workedOut(code)) return code;
+        helpers.insert("address");
+        return std::string(epd ? "sd_adrEpd(" : "sd_adr(") + code + ", " + debugSite() + ")";
+    }
+    // Debug build: a value that a block's own code (the table in data/trigger_blocks.inc) puts in a table or an address.
+    std::string checkedValue(const TriggerCall& c, const TriggerDef& d, int i) {
+        const std::string code = value(c, d, i);
+        if (!debug) return code;
+        const TriggerParam& p = d.params[size_t(i)];
+        if (p.type == "Address") return checkAddress(code, false);
+        if (p.name == "epd") return checkAddress(code, true);
+        if (i < int(c.args.size()) && vars.count(c.args[size_t(i)]) && vars.at(c.args[size_t(i)])->variable.kind == TriggerVariable::Kind::Constant) return code;
+        if (p.type == "UnitType" || p.type == "UnitFilter") return tableIndex(code, 233);  // (with the groups, and 228: no unit type)
+        if (triggerPlayerType(p.type)) return tableIndex(code, 27);                          // (with the groups)
+        return code;
     }
     std::function<std::string(const std::string&, int)> indexCheck = [this](const std::string& code, int size) { return checkIndex(code, size); };
     TriggerExprResult gx(const std::string& text) { return triggerExpressionChecked(text, vars, counters, debug ? &indexCheck : nullptr); }
@@ -334,8 +367,9 @@ struct Gen {
 
     // A player as a number: P1 -> 0, the current player -> getcurpl().
     // The player of a block whose game table has Player 1 to Player 8 only (the selections, the start locations).
-    std::string player8(const TriggerCall& c, const TriggerDef& d) {
-        const std::string p = playerNumber(c, d.param("player"), raw(c, d, "player"));
+    std::string player8(const TriggerCall& c, const TriggerDef& d) { return tableIndex(player8Value(c, d), 8); }
+    std::string player8Value(const TriggerCall& c, const TriggerDef& d) {
+        const std::string p = playerValue(c, d.param("player"), raw(c, d, "player"));
         // A constant can be a number, a constant variable or a hex number: its value counts, not its text.
         const int i = d.param("player");
         const std::string v = raw(c, d, "player");
@@ -345,7 +379,9 @@ struct Gen {
         if (past) issue(TriggerIssue::Level::Error, &c, i, d.title + " accepts Player 1 to Player 8");
         return p;
     }
-    std::string playerNumber(const TriggerCall& c, int i, const std::string& v) {
+    // A player as an entry of a table; playerValue: to compare.
+    std::string playerNumber(const TriggerCall& c, int i, const std::string& v) { return tableIndex(playerValue(c, i, v), 12); }
+    std::string playerValue(const TriggerCall& c, int i, const std::string& v) {
         if (v == "getcurpl()" || v == "CurrentPlayer") {
             if (noCurrentPlayer()) issue(TriggerIssue::Level::Warning, &c, i, "\"the current player\" has a value only in For each player");
             return "getcurpl()";
@@ -387,7 +423,7 @@ struct Gen {
             issue(TriggerIssue::Level::Error, &c, pi, error);
             return {};
         }
-        return cu + ".owner == " + playerNumber(c, pi, owner);
+        return cu + ".owner == " + playerValue(c, pi, owner);
     }
 
     // A camera block's movement: the part of the way that is left which the camera goes in each frame (1 / n); 0: at once.
@@ -519,7 +555,7 @@ struct Gen {
             return res == "Gas" ? gas : res == "OreAndGas" ? "(" + ore + " + " + gas + ")" : ore;
         }
         if (id == "val.deaths")
-            return "dwread_epd(EPD(0x58A364) + 12 * " + value(c, *d, d->param("unit")) + " + " + playerNumber(c, d->param("player"), raw(c, *d, "player")) + ")";
+            return "dwread_epd(EPD(0x58A364) + 12 * " + tableIndex(value(c, *d, d->param("unit")), 228) + " + " + playerNumber(c, d->param("player"), raw(c, *d, "player")) + ")";
         if (id == "val.listitem") return listItem(c, *d);
         if (id == "val.max" || id == "val.min") {
             helpers.insert(id == "val.max" ? "max" : "min");
@@ -539,13 +575,13 @@ struct Gen {
         }
         if (id == "val.upgrade") return "bread(" + upgradeAddr(playerNumber(c, d->param("player"), raw(c, *d, "player")), value(c, *d, d->param("upgrade"))) + ")";
         if (id == "val.unitcount" || id == "val.kills")
-            return std::string("dwread_epd(EPD(") + (id == "val.kills" ? "0x5878A4" : "0x582324") + ") + 12 * " + value(c, *d, d->param("unit")) + " + " +
+            return std::string("dwread_epd(EPD(") + (id == "val.kills" ? "0x5878A4" : "0x582324") + ") + 12 * " + tableIndex(value(c, *d, d->param("unit")), 228) + " + " +
                    playerNumber(c, d->param("player"), raw(c, *d, "player")) + ")";
         // Game data read at its address (the layouts are the game's): the finished units of a type for each player, the
         // score screen's counts, the countdown timer, the start locations (x and y, 2 bytes each), the selections
         // (12 unit pointers for each player) and the damage of a damage type against a unit size (256: all of it).
         if (id == "val.unitcountdone")
-            return "dwread_epd(EPD(0x584DE4) + 12 * " + value(c, *d, d->param("unit")) + " + " + playerNumber(c, d->param("player"), raw(c, *d, "player")) + ")";
+            return "dwread_epd(EPD(0x584DE4) + 12 * " + tableIndex(value(c, *d, d->param("unit")), 228) + " + " + playerNumber(c, d->param("player"), raw(c, *d, "player")) + ")";
         if (id == "val.playerstat") return "dwread_epd(EPD(" + raw(c, *d, "stat") + ") + " + playerNumber(c, d->param("player"), raw(c, *d, "player")) + ")";
         if (id == "val.countdown") return "dwread(0x58D6F4)";
         if (id == "val.startx" || id == "val.starty") {  // (the game has these tables for Player 1 to Player 8)
@@ -1053,7 +1089,7 @@ struct Gen {
                 const bool number = end != std::string::npos && tmpl[i + 1] == '#';  // {#player}: a player as a number (P1 is 0)
                 const int pi = end == std::string::npos ? -1 : d.param(tmpl.substr(i + 1 + number, end - i - 1 - number));
                 if (pi >= 0) {
-                    out += number ? playerNumber(c, pi, raw(c, d, d.params[size_t(pi)].name.c_str())) : value(c, d, pi);
+                    out += number ? playerNumber(c, pi, raw(c, d, d.params[size_t(pi)].name.c_str())) : checkedValue(c, d, pi);
                     i = end + 1;
                     continue;
                 }
@@ -1295,7 +1331,7 @@ struct Gen {
         // (12 bytes for each player; 0: enemy), shared vision (for each player, a bit for each player that gives it
         // vision) and the selections.
         if (d->id == "cond.unitallowed")
-            return "(bread(0x57F27C + 228 * " + playerNumber(c, d->param("player"), raw(c, *d, "player")) + " + " + value(c, *d, d->param("unit")) + ") != 0)";
+            return "(bread(0x57F27C + 228 * " + playerNumber(c, d->param("player"), raw(c, *d, "player")) + " + " + tableIndex(value(c, *d, d->param("unit")), 228) + ") != 0)";
         if (d->id == "cond.allied")
             return "(bread(0x58D634 + 12 * " + playerNumber(c, d->param("player"), raw(c, *d, "player")) + " + " + playerNumber(c, d->param("other"), raw(c, *d, "other")) + ") != 0)";
         if (d->id == "cond.sharesvision") {
@@ -1360,7 +1396,7 @@ struct Gen {
             return "(bread(" + upgradeAddr(playerNumber(c, d->param("player"), raw(c, *d, "player")), arg(c, *d, "upgrade")) + ") " + arg(c, *d, "cmp") + " " +
                    arg(c, *d, "n") + ")";
         if (d->id == "cond.unitcount")  // (the game's own tables of units, as val.unitcount and val.unitcountdone: for each type, a count for each player)
-            return std::string("MemoryEPD(EPD(") + (raw(c, *d, "of") == "done" ? "0x584DE4" : "0x582324") + ") + 12 * " + value(c, *d, d->param("unit")) + " + " +
+            return std::string("MemoryEPD(EPD(") + (raw(c, *d, "of") == "done" ? "0x584DE4" : "0x582324") + ") + 12 * " + tableIndex(value(c, *d, d->param("unit")), 228) + " + " +
                    playerNumber(c, d->param("player"), raw(c, *d, "player")) + ", " + arg(c, *d, "cmp") + ", " + arg(c, *d, "n") + ")";
         if (d->id == "cond.tech") return "(bread(" + techAddr(playerNumber(c, d->param("player"), raw(c, *d, "player")), arg(c, *d, "tech")) + ") != 0)";
         if (d->id == "cond.unitin") {
@@ -1414,6 +1450,13 @@ struct Gen {
     }
 
     // A property block: "<structure>.<member> = value" (actions) or "<structure>.<member> >= value" (conditions).
+    // Debug build: the entry of a .dat table that the game works out.
+    std::string structureEntry(const std::string& structure, const std::string& code) {
+        static const std::map<std::string, int> sizes = {{"TrgUnit", 228}, {"Weapon", 130}, {"Flingy", 209}, {"Sprite", 517}, {"Image", 999},
+                                                         {"Upgrade", 61},  {"Tech", 44},    {"UnitOrder", 189}, {"TrgPlayer", 12}};
+        const auto it = sizes.find(structure);
+        return it == sizes.end() ? code : tableIndex(code, it->second);
+    }
     std::string property(const TriggerCall& c, const TriggerDef& d, bool condition) {
         const std::string structure = d.code.substr(6);
         const TriggerProperty* prop = triggerCallProperty(d, c.args);
@@ -1421,7 +1464,7 @@ struct Gen {
             noProperty(c, d);
             return condition ? "Never()" : "";
         }
-        const std::string ref = structure == "CUnit" ? unitRef(c, d.param("unit"), raw(c, d, "unit")) : structure + "(" + value(c, d, 0) + ")";
+        const std::string ref = structure == "CUnit" ? unitRef(c, d.param("unit"), raw(c, d, "unit")) : structure + "(" + structureEntry(structure, value(c, d, 0)) + ")";
         std::string v = value(c, d, d.param("value"));
         if (prop->scale > 1) {
             const bool literal = !v.empty() && std::all_of(v.begin(), v.end(), [](char ch) { return std::isdigit(static_cast<unsigned char>(ch)); });
@@ -1778,7 +1821,7 @@ struct Gen {
         }
         if (id == "act.comment") return "// " + raw(c, *d, "text") + "\n";
         if (id == "act.unitallow")
-            return "bwrite(0x57F27C + 228 * " + playerNumber(c, d->param("player"), raw(c, *d, "player")) + " + " + value(c, *d, d->param("unit")) + ", " +
+            return "bwrite(0x57F27C + 228 * " + playerNumber(c, d->param("player"), raw(c, *d, "player")) + " + " + tableIndex(value(c, *d, d->param("unit")), 228) + ", " +
                    (raw(c, *d, "state") == "0" ? "0" : "1") + ");" + tag + "\n";
         if (id == "act.sharevision") {
             helpers.insert("vision");
@@ -1808,7 +1851,7 @@ struct Gen {
             return "sd_setDamagePct(" + raw(c, *d, "dtype") + ", " + raw(c, *d, "size") + ", " + arg(c, *d, "pct") + ");" + tag + "\n";
         }
         if (id == "act.foreachselected") {  // the player's selection: up to 12 unit pointers, the first 0 ends it
-            const std::string p = player8(c, *d);  // (a player from a value that is not Player 1 to 8: no units; the value is read one time)
+            const std::string p = player8Value(c, *d);  // (a player from a value that is not Player 1 to 8: no units; the value is read one time)
             ++unitLoops, ++loops;
             const std::string n = std::to_string(unitLoops), each = body(c, 0);
             --unitLoops, --loops;
@@ -2188,7 +2231,7 @@ struct Gen {
         // computer gets them.
         if (id.rfind("act.qgc.", 0) == 0) {
             const std::string p = raw(c, *d, "player");
-            const std::string who = p == "getcurpl()" || p == "CurrentPlayer" ? "IsUserCP()" : "getuserplayerid() == " + playerNumber(c, d->param("player"), p);
+            const std::string who = p == "getcurpl()" || p == "CurrentPlayer" ? "IsUserCP()" : "getuserplayerid() == " + playerValue(c, d->param("player"), p);
             std::string cmd;
             if (id == "act.qgc.rightclick") cmd = "QueueGameCommand_RightClick((" + arg(c, *d, "x") + ") + (" + arg(c, *d, "y") + ") * 65536);";
             else if (id == "act.qgc.train") cmd = "QueueGameCommand_TrainUnit(" + arg(c, *d, "unit") + ");";
@@ -2660,6 +2703,15 @@ struct Gen {
 
     // The .dat field whose memory stops a map (DatSchema::stopsMap) at an address ("" if none). An access takes the
     // whole dword.
+    static std::vector<std::pair<uint32_t, uint32_t>> stoppedMemory() {  // all of it, in order
+        std::vector<std::pair<uint32_t, uint32_t>> r;
+        for (const DatSchema& s : DatSchema::all())
+            for (const DatField& f : s.fields)
+                if (s.stopsMap(f))
+                    for (const auto& [lo, hi] : f.memoryRanges()) r.push_back({lo & ~3u, (hi + 3) & ~3u});
+        std::sort(r.begin(), r.end());
+        return r;
+    }
     static std::string stopsMapMemory(uint32_t a) {
         for (const DatSchema& s : DatSchema::all())
             for (const DatField& f : s.fields) {

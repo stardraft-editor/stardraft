@@ -179,7 +179,7 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 
 - PRJ-105: Show element errors is on the Project page when the project has a text, an icon or a menu in Elements (TRG-334).
 - PRJ-56: Debug build (`debug: 1` in `[project]`) makes the triggers' code check list indexes that the game works out. An
-  index out of range shows a message, and the triggers use the first item. It is not written to the `.eds`.
+  index out of range shows a message, and the triggers use the first item. It also checks addresses (TRG-72). It is not written to the `.eds`.
 - PRJ-57: Trace build (`trace: 1` in `[project]`) is written to the `.eds` as euddraft's `debug: 1`, and only when it is on.
   euddraft then writes `<output>.epmap`, an id for each script line that the code records.
 - PRJ-58: A build with Trace build off removes an old `.epmap`, because it does not fit the new map.
