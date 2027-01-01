@@ -38,6 +38,9 @@ The sight of 1 is put back after the moves, because Scanner Sweep needs it. With
 - The dots are not divided between the players. Eight players with eight menus need as many dots as the largest menu.
 - The view's top left is at `0x62848C` and `0x6284A8`. Triggers run before the view moves, so the drawing uses the speed of the last frame
   to be at the right place. When the view changes its direction, the drawing is off for a moment.
+- Decided 2027-01-02: the map does not take over the scrolling. In a test map it set the scroll speeds (`0x513B68`) to 0 and moved the view with
+  CenterView in the same step as the drawing. The drawing then stayed exactly in place, but triggers would have to do again what the game does:
+  the player's scroll speed, the focus of the window, menus, the chat and the wide screen. The view would also move only 24 times a second.
 - The first version has the corner top left only. Later: bottom left (above the console). The right side needs the width of the view (640 in SD, 853 in HD
   widescreen), and no address of it is known.
 

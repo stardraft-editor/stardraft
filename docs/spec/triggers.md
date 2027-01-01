@@ -1229,7 +1229,7 @@ In the code and the files, an element of these kinds is a "drawing". The program
   as `mapX` and `mapY` of the variable, and for a picture in the list `pictures` (its name, `mapX`, `mapY` and `play`). A drawing has `mapStart: false` when it does not
   show at map start. A file with a place, or with the block of TRG-347, is format version 14.
 - TRG-356: A drawing can be fixed to the player's screen in place of the map (`mapScreen: true`, format version 16): `mapX` and `mapY` are then from the upper left corner of the game view, as in Show an element on the screen (TRG-331).
-  It stays there when the player scrolls, from map start and with Show an element at its place. The setting is Fixed to in the Inspector, and Fix to player's screen or Fix to map in the right-click menu; the element stays where it shows.
+  It goes back there in each game step (24 a second), from map start and with Show an element at its place. The game scrolls on its own clock, so the element lags a little while the player scrolls, most at a start, a stop or a turn. The setting is Fixed to in the Inspector, and Fix to player's screen or Fix to map in the right-click menu; the element stays where it shows.
   While an element is fixed to the screen, the map shows the player's screen as a frame: in the middle of the view, or, when it is larger than the view, where the view goes over it. Its size is the game's: 640 x 480, or with HD graphics 853 x 480,
   with a line at 640, because a player with SD graphics or a narrow screen sees only that part. The part below line 346, where the console takes the clicks, is dark. The element stays in the frame, and a drag snaps to its edges and its middle.
   Pictures and effects are always on the map.
