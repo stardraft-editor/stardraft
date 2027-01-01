@@ -112,13 +112,18 @@ std::string value(const TriggerCall& c, const TriggerDef& d, const char* name) {
 DrawLook lookOf(const std::string& color) { return color == "green" ? DrawLook::Green : color == "blue" ? DrawLook::Blue : DrawLook::White; }
 // A button's frame (level 3): 0 none, 1 brackets, 2 whole. (The game's code, sd_drawButton, makes the same.)
 int bracketArm(int width, int height) { return std::min(std::max(3, height / 5), width / 2); }
+constexpr int kRound = 4;  // a whole frame's corners are round, as those of the game's menus (sd_dwButton does the same)
 DrawShape buttonShape(int width, int height, int frame, const std::string& letters, const DrawFont* font, char key) {
     DrawShape s{width, height, std::vector<uint8_t>(size_t(width) * size_t(height), 0)};
     const int arm = bracketArm(width, height);
     const auto set = [&](int x, int y, uint8_t level) { if (x >= 0 && y >= 0 && x < width && y < height) s.level[size_t(y) * size_t(width) + size_t(x)] = level; };
-    for (int y = 0; frame && y < height; ++y) set(0, y, 3), set(width - 1, y, 3);
-    for (int x = 0; frame && x < width; ++x)
+    const int cut = frame == 2 && width >= 3 * kRound && height >= 3 * kRound ? kRound : 0;
+    for (int y = cut; frame && y < height - cut; ++y) set(0, y, 3), set(width - 1, y, 3);
+    for (int x = cut; frame && x < width - cut; ++x)
         if (frame == 2 || x < arm || x >= width - arm) set(x, 0, 3), set(x, height - 1, 3);
+    for (int k = 1; k < cut; ++k)  // (1, 3), (1, 2), (2, 1) and (3, 1) of each corner
+        for (const int x : {k, width - 1 - k})
+            for (const int y : {k == 1 ? 2 : 1, k == 1 ? 3 : 1}) set(x, y, 3), set(x, height - 1 - y, 3);
     if (!font) return s;
     std::string fits;
     for (const char c : letters) {
@@ -795,9 +800,19 @@ function sd_dwButton(s, n, text, font, looks, over, style, key, w, h, can, place
         var arm = h / 5; if (arm < 3) arm = 3;
         if (arm > w / 2) arm = w / 2;
         const low = h * wide;
-        var i = wide + 1;
-        for (var k = 0; k < h; k++) { sd_dwMark(i, wide, 3); sd_dwMark(i + w - 1, wide, 3); i += wide; }
-        for (var k = 0; k < w; k++) { if (frame == 2 || k < arm || k + arm >= w) { sd_dwMark(wide + 1 + k, wide, 3); sd_dwMark(low + 1 + k, wide, 3); } }
+        var i = wide + 1; var cut = 0;
+        if (frame == 2 && w >= 12 && h >= 12) {  // (a whole frame has round corners)
+            cut = 4;
+            const r2 = wide * 3; const r3 = wide * 4; const l2 = low - wide * 2; const l3 = low - wide * 3; const l1 = low - wide;
+            sd_dwMark(r2 + 2, wide, 3); sd_dwMark(r3 + 2, wide, 3); sd_dwMark(r2 + w - 1, wide, 3); sd_dwMark(r3 + w - 1, wide, 3);
+            sd_dwMark(l2 + 2, wide, 3); sd_dwMark(l3 + 2, wide, 3); sd_dwMark(l2 + w - 1, wide, 3); sd_dwMark(l3 + w - 1, wide, 3);
+            for (var k = 3; k < 5; k++) {
+                sd_dwMark(wide * 2 + k, wide, 3); sd_dwMark(wide * 2 + w + 1 - k, wide, 3);
+                sd_dwMark(l1 + k, wide, 3); sd_dwMark(l1 + w + 1 - k, wide, 3);
+            }
+        }
+        for (var k = 0; k < h; k++) { if (k >= cut && k + cut < h) { sd_dwMark(i, wide, 3); sd_dwMark(i + w - 1, wide, 3); } i += wide; }
+        for (var k = cut; k + cut < w; k++) { if (frame == 2 || k < arm || k + arm >= w) { sd_dwMark(wide + 1 + k, wide, 3); sd_dwMark(low + 1 + k, wide, 3); } }
     }
     var end = p;
     p = text;

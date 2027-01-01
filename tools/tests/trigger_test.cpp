@@ -1179,6 +1179,8 @@ static void effectTests(const fs::path& dir) {
             check(u.picture.shape.at(0, 5) == 3 && u.picture.shape.at(10, 0) == 0 && u.over.shape.level == u.picture.shape.level && u.over.looks[2] == DrawLook::White, "brackets, in another color under the mouse");
             const auto levels = [](const DrawShape& d, uint8_t l) { return std::count(d.level.begin(), d.level.end(), l); };
             check(levels(u.picture.shape, 2) == 3 && levels(u.picture.shape, 1) == 4, "the letter of the hotkey has its own color");
+            const DrawShape round = drawUse(block("act.drawbutton", {"", "0", "0", "30", "20", "10", "green", "frame", "green", "off", "none"}), *TriggerDef::find("act.drawbutton"), art.get(), {}).picture.shape;
+            check(levels(round, 3) == 2 * (30 + 18) - 4 * 3 && round.at(0, 0) == 0 && round.at(0, 4) == 3 && round.at(1, 2) == 3 && round.at(27, 18) == 3 && round.at(4, 19) == 3, "a whole frame has round corners");
             const DrawPlan p = drawPlan(menu.roots, art.get(), 1200, {});
             check(p.buttons && p.need[3] == 7 && p.need[0] == 3 + levels(u.over.shape, 3), "pixels for a dim button and for the one under the mouse");
             // A menu and two submenus replace each other: the largest counts. A fourth drawing counts on its own.

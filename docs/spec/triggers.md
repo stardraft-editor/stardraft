@@ -1095,7 +1095,7 @@ An effect is images of the game, blended in layers and shown at a place. What th
   A text has room for 10 digits of a number and 32 letters of a text value; more than that does not show.
 - TRG-336: The page of a drawing shows it as the game does, how many pixels it needs, and how many all drawings of the map need. A drag
   moves a part, as long as its place is a number. The selected block that shows a drawing has the same picture.
-- TRG-337: A button of a drawing has a text in the middle of its box, brackets, a frame or no frame, a hotkey, and two lists: "Can be
+- TRG-337: A button of a drawing has a text in the middle of its box, brackets, a frame with round corners or no frame, a hotkey, and two lists: "Can be
   clicked when" (conditions) and "When clicked" (actions, for the player who clicked, as the current player). Under the mouse, its frame is
   white (green when it is white), and a button with no frame gets brackets. While its conditions are not true, it is dark blue with no
   frame. The first letter of the text that is the hotkey is white (green in a white text). The hotkey works while the player sees the drawing
