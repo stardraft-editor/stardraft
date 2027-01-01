@@ -11635,7 +11635,6 @@ constexpr UiText kRows[] = {
     {L"There is no button. Add one on the Elements tab.", L"N\u00E3o h\u00E1 bot\u00E3o. Adicione um na aba Elementos."},
     {L"There is no label. Add one on the Elements tab.", L"N\u00E3o h\u00E1 r\u00F3tulo. Adicione um na aba Elementos."},
     {L"Added %1 triggers", L"%1 gatilhos adicionados"},
-    {L"Texts, icons, menus, pictures and effects that triggers show", L"Textos, \u00EDcones, menus, imagens e efeitos que os gatilhos mostram"},
     {L"The button under the mouse", L"O bot\u00E3o sob o mouse"},
     {L"Units on the map", L"Unidades no mapa"},
     {L"Shares its sprites: a player sees one element of the group at a time", L"Compartilha os seus sprites: um jogador v\u00EA um s\u00F3 elemento do grupo por vez"},
@@ -11779,7 +11778,6 @@ constexpr UiText kRows[] = {
     {L"In a loop", L"Em loop"},
     {L"Once, then stays", L"Uma vez e fica"},
     {L"Once, then hides", L"Uma vez e some"},
-    {L"None. Select a tool, then click the map.", L"Nenhum. Selecione uma ferramenta e clique no mapa."},
     {L"Not on the map", L"Fora do mapa"},
     {L"Sprites: %1", L"Sprites: %1"},
     {L"Frame color", L"Cor da moldura"},
@@ -11798,6 +11796,9 @@ constexpr UiText kRows[] = {
     {L"Box: click the map, or drag its size. Shift+drag adds it to the selected element.", L"Caixa: clique no mapa ou arraste o tamanho. Shift+arrastar a adiciona ao elemento selecionado."},
     {L"Picture: click the map, then select a PNG or GIF file", L"Imagem: clique no mapa e selecione um arquivo PNG ou GIF"},
     {L"Add to selected element", L"Adicionar ao elemento selecionado"},
+    {L"Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Select a tool, then click the map.", L"Os elementos s\u00E3o textos, bot\u00F5es, \u00EDcones e imagens que aparecem sobre o jogo, por exemplo um menu. Selecione uma ferramenta e clique no mapa."},
+    {L"Elements are texts, icons, menus, pictures and effects that show over the game. Make one with New element, or put it directly on the map in the map's Elements mode. Triggers show and hide elements, and say what a click on a button does.", L"Os elementos s\u00E3o textos, \u00EDcones, menus, imagens e efeitos que aparecem sobre o jogo. Crie um com Novo elemento, ou coloque-o diretamente no mapa no modo Elementos do mapa. Os gatilhos mostram e ocultam os elementos, e dizem o que faz um clique em um bot\u00E3o."},
+    {L"Help on elements", L"Ajuda sobre os elementos"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

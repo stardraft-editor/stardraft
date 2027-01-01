@@ -11635,7 +11635,6 @@ constexpr UiText kRows[] = {
     {L"There is no button. Add one on the Elements tab.", L"\u6CA1\u6709\u6309\u94AE\u3002\u8BF7\u5728\u201C\u5143\u7D20\u201D\u9009\u9879\u5361\u4E2D\u6DFB\u52A0\u4E00\u4E2A\u3002"},
     {L"There is no label. Add one on the Elements tab.", L"\u6CA1\u6709\u6807\u7B7E\u3002\u8BF7\u5728\u201C\u5143\u7D20\u201D\u9009\u9879\u5361\u4E2D\u6DFB\u52A0\u4E00\u4E2A\u3002"},
     {L"Added %1 triggers", L"\u5DF2\u6DFB\u52A0 %1 \u4E2A\u89E6\u53D1\u5668"},
-    {L"Texts, icons, menus, pictures and effects that triggers show", L"\u89E6\u53D1\u5668\u663E\u793A\u7684\u6587\u672C\u3001\u56FE\u6807\u3001\u83DC\u5355\u3001\u56FE\u7247\u548C\u7279\u6548"},
     {L"The button under the mouse", L"\u9F20\u6807\u4E0B\u7684\u6309\u94AE"},
     {L"Units on the map", L"\u5730\u56FE\u4E0A\u7684\u5355\u4F4D"},
     {L"Shares its sprites: a player sees one element of the group at a time", L"\u5171\u7528\u7CBE\u7075\uFF1A\u73A9\u5BB6\u6BCF\u6B21\u53EA\u80FD\u770B\u5230\u8BE5\u7EC4\u4E2D\u7684\u4E00\u4E2A\u5143\u7D20"},
@@ -11779,7 +11778,6 @@ constexpr UiText kRows[] = {
     {L"In a loop", L"\u5FAA\u73AF"},
     {L"Once, then stays", L"\u4E00\u6B21\uFF0C\u7136\u540E\u4FDD\u7559"},
     {L"Once, then hides", L"\u4E00\u6B21\uFF0C\u7136\u540E\u9690\u85CF"},
-    {L"None. Select a tool, then click the map.", L"\u65E0\u3002\u8BF7\u9009\u62E9\u5DE5\u5177\uFF0C\u7136\u540E\u70B9\u51FB\u5730\u56FE\u3002"},
     {L"Not on the map", L"\u4E0D\u5728\u5730\u56FE\u4E0A"},
     {L"Sprites: %1", L"\u7CBE\u7075\uFF1A%1"},
     {L"Frame color", L"\u8FB9\u6846\u989C\u8272"},
@@ -11798,6 +11796,9 @@ constexpr UiText kRows[] = {
     {L"Box: click the map, or drag its size. Shift+drag adds it to the selected element.", L"\u65B9\u6846\uFF1A\u70B9\u51FB\u5730\u56FE\uFF0C\u6216\u62D6\u51FA\u5176\u5927\u5C0F\u3002Shift+\u62D6\u52A8\u5C06\u5176\u6DFB\u52A0\u5230\u9009\u4E2D\u7684\u5143\u7D20\u3002"},
     {L"Picture: click the map, then select a PNG or GIF file", L"\u56FE\u7247\uFF1A\u70B9\u51FB\u5730\u56FE\uFF0C\u7136\u540E\u9009\u62E9 PNG \u6216 GIF \u6587\u4EF6"},
     {L"Add to selected element", L"\u6DFB\u52A0\u5230\u9009\u4E2D\u7684\u5143\u7D20"},
+    {L"Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Select a tool, then click the map.", L"\u5143\u7D20\u662F\u663E\u793A\u5728\u6E38\u620F\u753B\u9762\u4E0A\u7684\u6587\u5B57\u3001\u6309\u94AE\u3001\u56FE\u6807\u548C\u56FE\u7247\uFF0C\u4F8B\u5982\u83DC\u5355\u3002\u8BF7\u9009\u62E9\u4E00\u4E2A\u5DE5\u5177\uFF0C\u7136\u540E\u70B9\u51FB\u5730\u56FE\u3002"},
+    {L"Elements are texts, icons, menus, pictures and effects that show over the game. Make one with New element, or put it directly on the map in the map's Elements mode. Triggers show and hide elements, and say what a click on a button does.", L"\u5143\u7D20\u662F\u663E\u793A\u5728\u6E38\u620F\u753B\u9762\u4E0A\u7684\u6587\u5B57\u3001\u56FE\u6807\u3001\u83DC\u5355\u3001\u56FE\u7247\u548C\u7279\u6548\u3002\u7528\u201C\u65B0\u5EFA\u5143\u7D20\u201D\u521B\u5EFA\uFF0C\u6216\u5728\u5730\u56FE\u7684\u201C\u5143\u7D20\u201D\u6A21\u5F0F\u4E2D\u76F4\u63A5\u653E\u5230\u5730\u56FE\u4E0A\u3002\u89E6\u53D1\u5668\u663E\u793A\u548C\u9690\u85CF\u5143\u7D20\uFF0C\u5E76\u51B3\u5B9A\u70B9\u51FB\u6309\u94AE\u65F6\u505A\u4EC0\u4E48\u3002"},
+    {L"Help on elements", L"\u5143\u7D20\u5E2E\u52A9"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

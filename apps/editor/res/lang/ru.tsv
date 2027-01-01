@@ -11639,7 +11639,6 @@ There is no element. Add one on the Elements tab.	Элемента нет. До�
 There is no button. Add one on the Elements tab.	Кнопки нет. Добавьте её на вкладке «Элементы».
 There is no label. Add one on the Elements tab.	Метки нет. Добавьте её на вкладке «Элементы».
 Added %1 triggers	Добавлено триггеров: %1
-Texts, icons, menus, pictures and effects that triggers show	Тексты, значки, меню, изображения и эффекты, которые показывают триггеры
 The button under the mouse	Кнопка под мышью
 Units on the map	Юниты на карте
 Shares its sprites: a player sees one element of the group at a time	Общие спрайты: игрок видит только один элемент группы за раз
@@ -11783,7 +11782,6 @@ Plays	Воспроизведение
 In a loop	По кругу
 Once, then stays	Один раз, затем остаётся
 Once, then hides	Один раз, затем исчезает
-None. Select a tool, then click the map.	Нет. Выберите инструмент и щёлкните по карте.
 Not on the map	Не на карте
 Sprites: %1	Спрайтов: %1
 Frame color	Цвет рамки
@@ -11802,3 +11800,6 @@ Icon: click the map to add a command icon. Shift+click adds it to the selected e
 Box: click the map, or drag its size. Shift+drag adds it to the selected element.	Прямоугольник: щёлкните по карте или растяните размер. Shift+перетаскивание добавляет его к выбранному элементу.
 Picture: click the map, then select a PNG or GIF file	Картинка: щёлкните по карте и выберите файл PNG или GIF
 Add to selected element	Добавить к выбранному элементу
+Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Select a tool, then click the map.	Элементы — это тексты, кнопки, значки и изображения поверх игры, например меню. Выберите инструмент, затем щёлкните по карте.
+Elements are texts, icons, menus, pictures and effects that show over the game. Make one with New element, or put it directly on the map in the map's Elements mode. Triggers show and hide elements, and say what a click on a button does.	Элементы — это тексты, значки, меню, изображения и эффекты поверх игры. Создайте элемент кнопкой «Новый элемент» или поместите его прямо на карту в режиме карты «Элементы». Триггеры показывают и скрывают элементы и задают, что делает щелчок по кнопке.
+Help on elements	Справка об элементах

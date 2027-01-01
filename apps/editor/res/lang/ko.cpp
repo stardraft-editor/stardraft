@@ -11635,7 +11635,6 @@ constexpr UiText kRows[] = {
     {L"There is no button. Add one on the Elements tab.", L"\uBC84\uD2BC\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. \uC694\uC18C \uD0ED\uC5D0\uC11C \uCD94\uAC00\uD558\uC138\uC694."},
     {L"There is no label. Add one on the Elements tab.", L"\uB77C\uBCA8\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. \uC694\uC18C \uD0ED\uC5D0\uC11C \uCD94\uAC00\uD558\uC138\uC694."},
     {L"Added %1 triggers", L"\uD2B8\uB9AC\uAC70 %1\uAC1C\uB97C \uCD94\uAC00\uD588\uC2B5\uB2C8\uB2E4"},
-    {L"Texts, icons, menus, pictures and effects that triggers show", L"\uD2B8\uB9AC\uAC70\uAC00 \uD45C\uC2DC\uD558\uB294 \uD14D\uC2A4\uD2B8, \uC544\uC774\uCF58, \uBA54\uB274, \uADF8\uB9BC, \uD6A8\uACFC"},
     {L"The button under the mouse", L"\uB9C8\uC6B0\uC2A4 \uC544\uB798\uC758 \uBC84\uD2BC"},
     {L"Units on the map", L"\uB9F5\uC5D0 \uC788\uB294 \uC720\uB2DB"},
     {L"Shares its sprites: a player sees one element of the group at a time", L"\uC2A4\uD504\uB77C\uC774\uD2B8\uB97C \uD568\uAED8 \uC501\uB2C8\uB2E4: \uD50C\uB808\uC774\uC5B4\uB294 \uADF8\uB8F9\uC758 \uC694\uC18C\uB97C \uD55C \uBC88\uC5D0 \uD558\uB098\uB9CC \uBD05\uB2C8\uB2E4"},
@@ -11779,7 +11778,6 @@ constexpr UiText kRows[] = {
     {L"In a loop", L"\uBC18\uBCF5"},
     {L"Once, then stays", L"\uD55C \uBC88, \uADF8\uB300\uB85C \uB0A8\uC74C"},
     {L"Once, then hides", L"\uD55C \uBC88, \uADF8 \uB4A4 \uC228\uAE40"},
-    {L"None. Select a tool, then click the map.", L"\uC5C6\uC74C. \uB3C4\uAD6C\uB97C \uC120\uD0DD\uD55C \uB2E4\uC74C \uB9F5\uC744 \uD074\uB9AD\uD558\uC138\uC694."},
     {L"Not on the map", L"\uB9F5\uC5D0 \uC5C6\uC74C"},
     {L"Sprites: %1", L"\uC2A4\uD504\uB77C\uC774\uD2B8: %1"},
     {L"Frame color", L"\uD14C\uB450\uB9AC \uC0C9"},
@@ -11798,6 +11796,9 @@ constexpr UiText kRows[] = {
     {L"Box: click the map, or drag its size. Shift+drag adds it to the selected element.", L"\uC0C1\uC790: \uB9F5\uC744 \uD074\uB9AD\uD558\uAC70\uB098 \uB04C\uC5B4\uC11C \uD06C\uAE30\uB97C \uC815\uD569\uB2C8\uB2E4. Shift+\uB04C\uAE30\uB294 \uC120\uD0DD\uD55C \uC694\uC18C\uC5D0 \uCD94\uAC00\uD569\uB2C8\uB2E4."},
     {L"Picture: click the map, then select a PNG or GIF file", L"\uADF8\uB9BC: \uB9F5\uC744 \uD074\uB9AD\uD55C \uB2E4\uC74C PNG \uB610\uB294 GIF \uD30C\uC77C\uC744 \uC120\uD0DD\uD569\uB2C8\uB2E4"},
     {L"Add to selected element", L"\uC120\uD0DD\uD55C \uC694\uC18C\uC5D0 \uCD94\uAC00"},
+    {L"Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Select a tool, then click the map.", L"\uC694\uC18C\uB294 \uAC8C\uC784 \uC704\uC5D0 \uD45C\uC2DC\uB418\uB294 \uD14D\uC2A4\uD2B8, \uBC84\uD2BC, \uC544\uC774\uCF58, \uADF8\uB9BC\uC785\uB2C8\uB2E4. \uC608\uB97C \uB4E4\uBA74 \uBA54\uB274\uC785\uB2C8\uB2E4. \uB3C4\uAD6C\uB97C \uC120\uD0DD\uD55C \uB2E4\uC74C \uB9F5\uC744 \uD074\uB9AD\uD558\uC138\uC694."},
+    {L"Elements are texts, icons, menus, pictures and effects that show over the game. Make one with New element, or put it directly on the map in the map's Elements mode. Triggers show and hide elements, and say what a click on a button does.", L"\uC694\uC18C\uB294 \uAC8C\uC784 \uC704\uC5D0 \uD45C\uC2DC\uB418\uB294 \uD14D\uC2A4\uD2B8, \uC544\uC774\uCF58, \uBA54\uB274, \uADF8\uB9BC, \uD6A8\uACFC\uC785\uB2C8\uB2E4. \uC0C8 \uC694\uC18C\uB85C \uB9CC\uB4E4\uAC70\uB098 \uB9F5\uC758 \uC694\uC18C \uBAA8\uB4DC\uC5D0\uC11C \uB9F5\uC5D0 \uBC14\uB85C \uB193\uC73C\uC138\uC694. \uD2B8\uB9AC\uAC70\uAC00 \uC694\uC18C\uB97C \uD45C\uC2DC\uD558\uACE0 \uC228\uAE30\uBA70, \uBC84\uD2BC\uC744 \uD074\uB9AD\uD558\uBA74 \uBB34\uC5C7\uC744 \uD560\uC9C0 \uC815\uD569\uB2C8\uB2E4."},
+    {L"Help on elements", L"\uC694\uC18C \uB3C4\uC6C0\uB9D0"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

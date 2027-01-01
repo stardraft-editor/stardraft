@@ -11639,7 +11639,6 @@ There is no element. Add one on the Elements tab.	Não há elemento. Adicione um
 There is no button. Add one on the Elements tab.	Não há botão. Adicione um na aba Elementos.
 There is no label. Add one on the Elements tab.	Não há rótulo. Adicione um na aba Elementos.
 Added %1 triggers	%1 gatilhos adicionados
-Texts, icons, menus, pictures and effects that triggers show	Textos, ícones, menus, imagens e efeitos que os gatilhos mostram
 The button under the mouse	O botão sob o mouse
 Units on the map	Unidades no mapa
 Shares its sprites: a player sees one element of the group at a time	Compartilha os seus sprites: um jogador vê um só elemento do grupo por vez
@@ -11783,7 +11782,6 @@ Plays	Reprodução
 In a loop	Em loop
 Once, then stays	Uma vez e fica
 Once, then hides	Uma vez e some
-None. Select a tool, then click the map.	Nenhum. Selecione uma ferramenta e clique no mapa.
 Not on the map	Fora do mapa
 Sprites: %1	Sprites: %1
 Frame color	Cor da moldura
@@ -11802,3 +11800,6 @@ Icon: click the map to add a command icon. Shift+click adds it to the selected e
 Box: click the map, or drag its size. Shift+drag adds it to the selected element.	Caixa: clique no mapa ou arraste o tamanho. Shift+arrastar a adiciona ao elemento selecionado.
 Picture: click the map, then select a PNG or GIF file	Imagem: clique no mapa e selecione um arquivo PNG ou GIF
 Add to selected element	Adicionar ao elemento selecionado
+Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Select a tool, then click the map.	Os elementos são textos, botões, ícones e imagens que aparecem sobre o jogo, por exemplo um menu. Selecione uma ferramenta e clique no mapa.
+Elements are texts, icons, menus, pictures and effects that show over the game. Make one with New element, or put it directly on the map in the map's Elements mode. Triggers show and hide elements, and say what a click on a button does.	Os elementos são textos, ícones, menus, imagens e efeitos que aparecem sobre o jogo. Crie um com Novo elemento, ou coloque-o diretamente no mapa no modo Elementos do mapa. Os gatilhos mostram e ocultam os elementos, e dizem o que faz um clique em um botão.
+Help on elements	Ajuda sobre os elementos

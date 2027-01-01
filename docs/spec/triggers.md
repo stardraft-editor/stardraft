@@ -1147,6 +1147,7 @@ In the code and the files, an element of these kinds is a "drawing". The program
 - TRG-351: The preview has four states: all elements (those that do not show at map start are dim), at map start, with the buttons off, and with the mouse over the buttons. In the last three, nothing is
   selected on the map and a button lights up under the mouse.
 - TRG-352: Undo and Redo in this mode take the steps of the triggers, and the steps that this mode made in the project's lists (a picture's file, name and size). A step that changes only other triggers shows the Triggers workspace.
+- TRG-353: While a project has no elements, the Elements panel and the Elements workspace show a short text on how elements work, and the link "Help on elements" to the help page (UX-22).
 
 ### Text menus
 

@@ -279,8 +279,12 @@ public:
         paintBar(c);
         if (pictures_.visible())
             if (const auto* p = pictureOpen()) kitpaint::drawTitle(c, listW() + scale(12), kitpaint::pageTabsH() + scale(7), width() - scale(180), {}, false, UiIcon{}, widen(p->name), L"", false);
-        if (!gElementMedia && gEffectOpen.empty())
-            c.text({listW() + scale(24), scale(70), width() - scale(24), scale(130)}, gTE.project ? L"Texts, icons, menus, pictures and effects that triggers show" : L"", kDim, draw::kWrap);
+        if (!gElementMedia && gEffectOpen.empty() && gTE.project) {  // (none yet: how elements work, and the help page)
+            const std::wstring info = tr(L"Elements are texts, icons, menus, pictures and effects that show over the game. Make one with New element, or put it directly on the map in the map's Elements mode. Triggers show and hide elements, and say what a click on a button does.");
+            const int x = listW() + scale(24), y = kitpaint::pageTabsH() + scale(24), w = std::max(scale(80), std::min(width() - x - scale(24), scale(560))), h = c.measureBox(info, w, draw::kWrap).y;
+            c.text({x, y, x + w, y + h + scale(4)}, info, kDim, draw::kWrap);
+            kitui::link(c, surface_, x, y + h + scale(10), scale(22), tr(L"Help on elements"), [] { shellShowHelp("eud-triggers#elements"); });
+        }
         surface_.paintFocus(c, *this);
     }
     bool mouse(const draw::MouseEvent& e) override {

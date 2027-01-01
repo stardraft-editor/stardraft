@@ -683,6 +683,11 @@ CASES += [
                            "--drag", "660,275-760,475", "--key", "Ctrl+D", "--key", "Ctrl+C", "--move", "900,700", "--key", "Ctrl+V", "--key", "Del", "--key", "Ctrl+Z"], "data"),
     ("map-elements-picture", ELEMENTS_MAP + ["--pick", "{dotpng}", "--click", "259,433", "--click", "800,400", "--wait", "1500"], "data"),
     ("map-elements-rclick", ELEMENTS_MAP + ["--click", "157,433", "--drag", "560,250-760,300", "--type", "buy", "--key", "Enter", "--rclick", "660,275"], "data"),
+    # No elements yet: the panel and the Elements workspace say how elements work (UX-22). The link opens the help page.
+    ("map-elements-empty", ["--newproject", "{newdir}", "--mode", "elements"], "data"),
+    ("map-elements-empty-help", ["--newproject", "{newdir}", "--mode", "elements", "--click", "110,560"], "data"),
+    ("elements-empty", ["--newproject", "{newdir}", "--workspace", "elements"], "data"),
+    ("elements-empty-help", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "300,230"], "data"),
     # A map with no EUD project has no Elements mode: it says why.
     ("map-elements-no-project", ["--mode", "elements"], "map"),
     # OBJ-135: a picture dropped in Notes mode goes on the map (the drop comes before the other inputs), a line is drawn over it;
@@ -8808,6 +8813,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-elements-edit": check_lines("Added the element Button", "Changed the size", "Moved 1 element", "Copied 1 element", "Pasted 1 element", "Deleted 1 element", "Undo: Delete buy"),
           "map-elements-picture": check_lines("Put 1 element on the map"),
           "map-elements-rclick": check_lines("menu: Remove from map", "menu: Add triggers", "menu: Open element"),
+          "map-elements-empty-help": check_lines('page map-objects, place "elements"'),
+          "elements-empty-help": check_lines('page eud-triggers, place "elements"'),
           "map-elements-no-project": check_lines("Elements need an EUD project."),
           "map-notes-image-jpeg": lambda o: None if 'note image: "Photo" shows' in o else "the image does not show",
           "map-notes-image-photo": lambda o: None if 'note image: "Photo" shows' in o else "the image does not show",

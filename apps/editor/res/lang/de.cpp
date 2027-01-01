@@ -11635,7 +11635,6 @@ constexpr UiText kRows[] = {
     {L"There is no button. Add one on the Elements tab.", L"Es gibt keine Schaltfl\u00E4che. Auf der Registerkarte Elemente eine hinzuf\u00FCgen."},
     {L"There is no label. Add one on the Elements tab.", L"Es gibt kein Label. Auf der Registerkarte Elemente eines hinzuf\u00FCgen."},
     {L"Added %1 triggers", L"%1 Ausl\u00F6ser hinzugef\u00FCgt"},
-    {L"Texts, icons, menus, pictures and effects that triggers show", L"Texte, Symbole, Men\u00FCs, Bilder und Effekte, die Ausl\u00F6ser anzeigen"},
     {L"The button under the mouse", L"Die Schaltfl\u00E4che unter der Maus"},
     {L"Units on the map", L"Einheiten auf der Karte"},
     {L"Shares its sprites: a player sees one element of the group at a time", L"Teilt seine Sprites: Ein Spieler sieht immer nur ein Element der Gruppe"},
@@ -11779,7 +11778,6 @@ constexpr UiText kRows[] = {
     {L"In a loop", L"In einer Schleife"},
     {L"Once, then stays", L"Einmal, dann bleibt es"},
     {L"Once, then hides", L"Einmal, dann verschwindet es"},
-    {L"None. Select a tool, then click the map.", L"Keine. W\u00E4hlen Sie ein Werkzeug und klicken Sie dann auf die Karte."},
     {L"Not on the map", L"Nicht auf der Karte"},
     {L"Sprites: %1", L"Sprites: %1"},
     {L"Frame color", L"Rahmenfarbe"},
@@ -11798,6 +11796,9 @@ constexpr UiText kRows[] = {
     {L"Box: click the map, or drag its size. Shift+drag adds it to the selected element.", L"Kasten: auf die Karte klicken oder die Gr\u00F6\u00DFe aufziehen. Umschalt+Ziehen f\u00FCgt ihn dem ausgew\u00E4hlten Element hinzu."},
     {L"Picture: click the map, then select a PNG or GIF file", L"Bild: auf die Karte klicken, dann eine PNG- oder GIF-Datei ausw\u00E4hlen"},
     {L"Add to selected element", L"Zum ausgew\u00E4hlten Element hinzuf\u00FCgen"},
+    {L"Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Select a tool, then click the map.", L"Elemente sind Texte, Schaltfl\u00E4chen, Symbole und Bilder \u00FCber dem Spiel, zum Beispiel ein Men\u00FC. W\u00E4hlen Sie ein Werkzeug und klicken Sie dann auf die Karte."},
+    {L"Elements are texts, icons, menus, pictures and effects that show over the game. Make one with New element, or put it directly on the map in the map's Elements mode. Triggers show and hide elements, and say what a click on a button does.", L"Elemente sind Texte, Symbole, Men\u00FCs, Bilder und Effekte \u00FCber dem Spiel. Erstellen Sie eines mit \u201ENeues Element\u201C, oder setzen Sie es im Modus Elemente direkt auf die Karte. Ausl\u00F6ser zeigen und verbergen Elemente und legen fest, was ein Klick auf eine Schaltfl\u00E4che tut."},
+    {L"Help on elements", L"Hilfe zu Elementen"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

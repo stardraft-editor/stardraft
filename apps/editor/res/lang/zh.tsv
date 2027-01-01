@@ -11639,7 +11639,6 @@ There is no element. Add one on the Elements tab.	没有元素。请在“元素
 There is no button. Add one on the Elements tab.	没有按钮。请在“元素”选项卡中添加一个。
 There is no label. Add one on the Elements tab.	没有标签。请在“元素”选项卡中添加一个。
 Added %1 triggers	已添加 %1 个触发器
-Texts, icons, menus, pictures and effects that triggers show	触发器显示的文本、图标、菜单、图片和特效
 The button under the mouse	鼠标下的按钮
 Units on the map	地图上的单位
 Shares its sprites: a player sees one element of the group at a time	共用精灵：玩家每次只能看到该组中的一个元素
@@ -11783,7 +11782,6 @@ Plays	播放
 In a loop	循环
 Once, then stays	一次，然后保留
 Once, then hides	一次，然后隐藏
-None. Select a tool, then click the map.	无。请选择工具，然后点击地图。
 Not on the map	不在地图上
 Sprites: %1	精灵：%1
 Frame color	边框颜色
@@ -11802,3 +11800,6 @@ Icon: click the map to add a command icon. Shift+click adds it to the selected e
 Box: click the map, or drag its size. Shift+drag adds it to the selected element.	方框：点击地图，或拖出其大小。Shift+拖动将其添加到选中的元素。
 Picture: click the map, then select a PNG or GIF file	图片：点击地图，然后选择 PNG 或 GIF 文件
 Add to selected element	添加到选中的元素
+Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Select a tool, then click the map.	元素是显示在游戏画面上的文字、按钮、图标和图片，例如菜单。请选择一个工具，然后点击地图。
+Elements are texts, icons, menus, pictures and effects that show over the game. Make one with New element, or put it directly on the map in the map's Elements mode. Triggers show and hide elements, and say what a click on a button does.	元素是显示在游戏画面上的文字、图标、菜单、图片和特效。用“新建元素”创建，或在地图的“元素”模式中直接放到地图上。触发器显示和隐藏元素，并决定点击按钮时做什么。
+Help on elements	元素帮助

@@ -539,7 +539,7 @@ Other files of this area:
   `map-decorate-card`, `map-decorate-cancel` (OBJ-105, OBJ-106).
 
 - Elements mode: `tools/tests/trigger_test.cpp` (the places, the file and the generated code); snapshot cases `map-elements-menu`, `map-elements-edit`, `map-elements-picture`, `map-elements-rclick`,
-  `map-elements-no-project`.
+  `map-elements-no-project`, `map-elements-empty`, `map-elements-empty-help`.
 - Map notes: `tools/tests/map_notes_test.cpp`, `collab_test.cpp` (notes in a shared map); snapshot cases `map-notes-draw`, `map-notes-image` (and `-jpeg`, `-photo`, `-dialog`, `-refused`), `map-notes-text`,
   `map-notes-select`.
 

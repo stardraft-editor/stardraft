@@ -6,9 +6,12 @@ class ElementsListView final : public draw::View {
 public:
     ElementsListView() {
         add(bar_, {0, 0, 0, 0});
+        add(help_, {0, 0, 0, 0});
         bar_.onScroll = [this](int p) { scrollTo(p); };
+        help_.setVisible(false);
     }
-    ~ElementsListView() override { remove(bar_); }
+    ~ElementsListView() override { remove(help_), remove(bar_); }
+    bool empty() const { return rows_.empty(); }
     std::wstring feedbackName(draw::Point) override { return L"the elements"; }
     int fullHeight() const { return std::max(1, int(rows_.size())) * rowH(); }
     void resized() override { place(); }
@@ -29,7 +32,13 @@ public:
         const MutedAccent muted(appState().mode != Mode::Elements);
         c.fill({0, 0, width(), height()}, kPanel);
         const int w = bar_.visible() ? bar_.frame().left : width();
-        if (rows_.empty()) return c.text({scale(4), 0, width() - scale(4), height()}, tr(L"None. Select a tool, then click the map."), kDim, draw::kWrap);
+        if (rows_.empty()) {  // (how elements work, and the link to the help page under it)
+            const std::wstring info = tr(L"Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Select a tool, then click the map.");
+            const int x = scale(4), h = c.measureBox(info, width() - 2 * x, draw::kWrap).y;
+            c.text({x, 0, width() - x, h + scale(4)}, info, kDim, draw::kWrap);
+            help_.setText(tr(L"Help on elements"));
+            return help_.setFrame({x, h + scale(10), std::min(width(), x + help_.preferredWidth(c)), h + scale(32)});
+        }
         for (size_t i = size_t(scroll_ / rowH()); i < rows_.size() && int(i) * rowH() < scroll_ + height(); ++i) {
             const auto& row = rows_[i];
             const draw::Rect r{0, int(i) * rowH() - scroll_, w, int(i + 1) * rowH() - scroll_};
@@ -97,6 +106,7 @@ private:
         bar_.setFrame({width() - scale(10), 0, width(), height()});
         bar_.setRange(all, height());
         bar_.setVisible(all > height());
+        help_.setVisible(rows_.empty());
         scrollTo(scroll_);
     }
     // The map goes to an element that is out of view.
@@ -117,6 +127,7 @@ private:
         });
     }
     kit::ScrollBar bar_{kit::Axis::Vertical};
+    kit::Link help_{L"", [] { shellShowHelp("map-objects#elements"); }};
     std::vector<ElementsView::Row> rows_;
     ElementRef shown_;
     draw::Point pointer_{};
@@ -467,6 +478,7 @@ public:
             });
             c.fill({seg.left, seg.top, seg.width() > 2 ? seg.right - 1 : seg.right, seg.bottom}, on ? kAccent : p.open.empty() ? kFaint : kBorderHot);
         }
+        if (list_.empty()) return;
         const draw::Rect f = preview_.frame();
         c.fill({0, f.top - scale(8), width(), f.top - scale(7)}, kBorder);
         c.text({0, f.top, f.left - scale(6), f.bottom}, tr(L"Preview"), kText, draw::kMiddle | draw::kEllipsis);
@@ -482,6 +494,8 @@ private:
     }
     void place() {
         const int top = scale(38), w = width(), rest = std::max(0, height() - top);
+        preview_.setVisible(!list_.empty()), look_.setVisible(!list_.empty());
+        if (list_.empty()) return list_.setFrame({0, top, w, top + rest});  // (only its text on how elements work)
         const int list = std::min(std::max(list_.fullHeight(), scale(40)), std::max(scale(48), rest * 2 / 5));
         list_.setFrame({0, top, w, top + list});
         int y = top + list + scale(16);

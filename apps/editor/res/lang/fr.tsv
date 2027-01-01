@@ -11639,7 +11639,6 @@ There is no element. Add one on the Elements tab.	Il n'y a pas d'élément. Ajou
 There is no button. Add one on the Elements tab.	Il n'y a pas de bouton. Ajoutez-en un dans l'onglet Éléments.
 There is no label. Add one on the Elements tab.	Il n'y a pas d'étiquette. Ajoutez-en une dans l'onglet Éléments.
 Added %1 triggers	%1 déclencheurs ajoutés
-Texts, icons, menus, pictures and effects that triggers show	Textes, icônes, menus, images et effets que les déclencheurs affichent
 The button under the mouse	Le bouton sous la souris
 Units on the map	Unités sur la carte
 Shares its sprites: a player sees one element of the group at a time	Partage ses sprites : un joueur voit un seul élément du groupe à la fois
@@ -11783,7 +11782,6 @@ Plays	Lecture
 In a loop	En boucle
 Once, then stays	Une fois, puis reste
 Once, then hides	Une fois, puis disparaît
-None. Select a tool, then click the map.	Aucun. Sélectionnez un outil, puis cliquez sur la carte.
 Not on the map	Pas sur la carte
 Sprites: %1	Sprites : %1
 Frame color	Couleur du cadre
@@ -11802,3 +11800,6 @@ Icon: click the map to add a command icon. Shift+click adds it to the selected e
 Box: click the map, or drag its size. Shift+drag adds it to the selected element.	Rectangle : cliquez sur la carte ou tracez sa taille. Maj+glisser l'ajoute à l'élément sélectionné.
 Picture: click the map, then select a PNG or GIF file	Image : cliquez sur la carte, puis sélectionnez un fichier PNG ou GIF
 Add to selected element	Ajouter à l'élément sélectionné
+Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Select a tool, then click the map.	Les éléments sont des textes, des boutons, des icônes et des images affichés par-dessus le jeu, par exemple un menu. Sélectionnez un outil, puis cliquez sur la carte.
+Elements are texts, icons, menus, pictures and effects that show over the game. Make one with New element, or put it directly on the map in the map's Elements mode. Triggers show and hide elements, and say what a click on a button does.	Les éléments sont des textes, des icônes, des menus, des images et des effets affichés par-dessus le jeu. Créez-en un avec Nouvel élément, ou mettez-le directement sur la carte dans le mode Éléments de la carte. Les déclencheurs affichent et masquent les éléments, et disent ce que fait un clic sur un bouton.
+Help on elements	Aide sur les éléments

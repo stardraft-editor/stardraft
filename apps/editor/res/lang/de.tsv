@@ -11639,7 +11639,6 @@ There is no element. Add one on the Elements tab.	Es gibt kein Element. Auf der 
 There is no button. Add one on the Elements tab.	Es gibt keine Schaltfläche. Auf der Registerkarte Elemente eine hinzufügen.
 There is no label. Add one on the Elements tab.	Es gibt kein Label. Auf der Registerkarte Elemente eines hinzufügen.
 Added %1 triggers	%1 Auslöser hinzugefügt
-Texts, icons, menus, pictures and effects that triggers show	Texte, Symbole, Menüs, Bilder und Effekte, die Auslöser anzeigen
 The button under the mouse	Die Schaltfläche unter der Maus
 Units on the map	Einheiten auf der Karte
 Shares its sprites: a player sees one element of the group at a time	Teilt seine Sprites: Ein Spieler sieht immer nur ein Element der Gruppe
@@ -11783,7 +11782,6 @@ Plays	Wiedergabe
 In a loop	In einer Schleife
 Once, then stays	Einmal, dann bleibt es
 Once, then hides	Einmal, dann verschwindet es
-None. Select a tool, then click the map.	Keine. Wählen Sie ein Werkzeug und klicken Sie dann auf die Karte.
 Not on the map	Nicht auf der Karte
 Sprites: %1	Sprites: %1
 Frame color	Rahmenfarbe
@@ -11802,3 +11800,6 @@ Icon: click the map to add a command icon. Shift+click adds it to the selected e
 Box: click the map, or drag its size. Shift+drag adds it to the selected element.	Kasten: auf die Karte klicken oder die Größe aufziehen. Umschalt+Ziehen fügt ihn dem ausgewählten Element hinzu.
 Picture: click the map, then select a PNG or GIF file	Bild: auf die Karte klicken, dann eine PNG- oder GIF-Datei auswählen
 Add to selected element	Zum ausgewählten Element hinzufügen
+Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Select a tool, then click the map.	Elemente sind Texte, Schaltflächen, Symbole und Bilder über dem Spiel, zum Beispiel ein Menü. Wählen Sie ein Werkzeug und klicken Sie dann auf die Karte.
+Elements are texts, icons, menus, pictures and effects that show over the game. Make one with New element, or put it directly on the map in the map's Elements mode. Triggers show and hide elements, and say what a click on a button does.	Elemente sind Texte, Symbole, Menüs, Bilder und Effekte über dem Spiel. Erstellen Sie eines mit „Neues Element“, oder setzen Sie es im Modus Elemente direkt auf die Karte. Auslöser zeigen und verbergen Elemente und legen fest, was ein Klick auf eine Schaltfläche tut.
+Help on elements	Hilfe zu Elementen
