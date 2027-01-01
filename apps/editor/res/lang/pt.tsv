@@ -11822,3 +11822,197 @@ Fixed to the player's screen	Fixado na tela do jogador
 Fixed to the map	Fixado no mapa
 Only on a wide screen, in HD	Só em tela larga, em HD
 Game console	Console do jogo
+More colors…	Mais cores…
+The map has a leaderboard of units and a leaderboard for only some players. Together they can desync the game. Show all leaderboards to all players, or remove the leaderboards of units	O mapa tem um placar de unidades e um placar só para alguns jogadores. Juntos, eles podem dessincronizar o jogo. Mostre todos os placares a todos os jogadores ou remova os placares de unidades
+Run local block: Unit attack started desyncs the game here. Check it outside the block	Executar bloco local: Ataque de unidade iniciado dessincroniza o jogo aqui. Verifique-o fora do bloco
+Turn on EUD Turbo for Unit attack started	Ative o EUD Turbo para Ataque de unidade iniciado
+The unit can still attack at times. Turn on EUD Turbo	A unidade ainda pode atacar às vezes. Ative o EUD Turbo
+Turn on EUD Turbo for Push this unit	Ative o EUD Turbo para Empurrar esta unidade
+A map can use 3 colors with Custom unit color. Select a color that it uses already	Um mapa pode usar 3 cores com Cor personalizada de uma unidade. Selecione uma cor que ele já usa
+Turn on EUD Turbo for Survive deadly hit	Ative o EUD Turbo para Sobreviver a um golpe mortal
+For each unit misses deadly hits with More units and sprites. Select one player in For each unit	Para cada unidade não detecta alguns golpes mortais com Mais unidades e sprites. Selecione um só jogador em Para cada unidade
+Flying units still push each other apart. Turn on EUD Turbo	As unidades voadoras ainda se empurram. Ative o EUD Turbo
+The unit takes no orders for 2 seconds. Turn on EUD Turbo	A unidade não aceita ordens por 2 segundos. Ative o EUD Turbo
+A unit cannot stay beside itself. Select another unit	Uma unidade não pode ficar ao lado de si mesma. Selecione outra unidade
+The unit moves only every 2 seconds. Turn on EUD Turbo	A unidade só se move a cada 2 segundos. Ative o EUD Turbo
+Tile state at a location	Estado do bloco em um local
+the tile at {where} is {state}	o bloco em {where} é {state}
+Checks if ground units can walk, or if players can build, on the tile at the center of the location.	Verifica se as unidades terrestres podem andar, ou se os jogadores podem construir, no bloco no centro do local.
+It knows the terrain and the doodads of the map file. Buildings, units and creep do not count. A point outside the map is never walkable or buildable.	Conhece o terreno e os adornos do arquivo do mapa. Construções, unidades e creep não contam. Um ponto fora do mapa nunca é andável nem edificável.
+the tile at Drop is walkable: create the next wave only on ground where the units can walk.	o bloco em Drop é andável: crie a próxima onda só em chão por onde as unidades podem andar.
+Tile state at a point	Estado do bloco em um ponto
+the tile at x {x}, y {y} is {state}	o bloco em x {x}, y {y} é {state}
+Checks if ground units can walk, or if players can build, on the tile at a point of the map, in pixels. One tile is 32 pixels.	Verifica se as unidades terrestres podem andar, ou se os jogadores podem construir, no bloco em um ponto do mapa, em pixels. Um bloco são 32 pixels.
+the tile at x 1024, y 960 is buildable: check the place first, then create a tower there.	o bloco em x 1024, y 960 é edificável: verifique primeiro o lugar e depois crie uma torre ali.
+give {unit} to {player}, and {orders}	dar {unit} a {player}, e {orders}
+Gives one unit to another player, as Give units does: the unit's color, the units owned and the supply change too. The unit stops, or it keeps its orders and its queue of orders.	Dá uma unidade a outro jogador, como Dar unidades: a cor da unidade, as unidades possuídas e o suprimento também mudam. A unidade para, ou mantém suas ordens e sua fila de ordens.
+Do not give away units inside a loop over the units of that player. This breaks the loop. Collect the units first. The block uses location 255 for a moment, then puts it back. Sometimes only the owner and the color change. This happens when another unit of the same type and owner is on the same point, for example air units. It also happens when the unit is in a transport or a bunker. Then Units owned and the supply still count the unit for the old player. Buildings, Carriers and Reavers always stop.	Não dê unidades dentro de um loop sobre as unidades desse jogador. Isso quebra o loop. Reúna primeiro as unidades. O bloco usa o local 255 por um instante e depois o restaura. Às vezes só o dono e a cor mudam. Isso acontece quando outra unidade do mesmo tipo e dono está no mesmo ponto, por exemplo unidades aéreas. Também acontece quando a unidade está em um transporte ou um bunker. Então Unidades que possui e o suprimento ainda contam a unidade para o jogador anterior. Construções, Carriers e Reavers sempre param.
+give hero to Player 2, and it stops: the hero in the unit variable changes sides in the story.	dar hero ao Jogador 2, e a unidade para: o herói da variável de unidade muda de lado na história.
+Keep unit beside unit	Manter uma unidade ao lado de outra
+keep {unit} {d} pixels from {target} in direction {a} {turn}	manter {unit} a {d} pixels de {target} na direção {a} {turn}
+Keeps a unit at a distance and a direction from another unit, also while that unit moves. In the direction, 0 is up, 64 is right and 128 is down. From its front, 0 is the direction in which the other unit looks.	Mantém uma unidade a uma distância e em uma direção de outra unidade, também enquanto essa unidade se move. Na direção, 0 é para cima, 64 é para a direita e 128 é para baixo. A partir da sua frente, 0 é a direção para a qual a outra unidade olha.
+Run it on every trigger cycle. The unit takes no orders while the other unit moves. For ground units, add Remove unit collision. The limits of Place unit at point apply.	Execute-o a cada ciclo de gatilhos. A unidade não aceita ordens enquanto a outra unidade se move. Para unidades terrestres, adicione Remover a colisão com unidades. Os limites de Colocar uma unidade em um ponto se aplicam.
+keep drone 64 pixels from hero in direction 128 from its front: a flying drone stays behind the hero.	manter drone a 64 pixels de hero na direção 128 a partir da sua frente: um drone voador fica atrás do herói.
+Move this unit	Mover esta unidade
+move {unit} to {where}, and {orders}	mover {unit} para {where}, e {orders}
+Teleports one unit to the center of a location, or to the nearest free place, as Move units does. The unit stops, or it keeps its orders and its queue of orders.	Teletransporta uma unidade para o centro de um local, ou para o lugar livre mais próximo, como Mover unidades. A unidade para, ou mantém suas ordens e sua fila de ordens.
+Buildings do not move, and neither do units in a bunker or a transport. A unit that patrols or holds a place goes back to that place. Workers and Ghosts do not move while another unit of the same type is on exactly the same point. For an exact point, use Place unit at point.	Construções não se movem, nem unidades em um bunker ou um transporte. Uma unidade que patrulha ou mantém posição volta para aquele lugar. Trabalhadores e Ghosts não se movem enquanto outra unidade do mesmo tipo está exatamente no mesmo ponto. Para um ponto exato, use Colocar uma unidade em um ponto.
+move the unit to Exit, and it keeps its orders: inside For each unit, a portal does not stop the units that go through it.	mover a unidade para Exit, e a unidade mantém suas ordens: dentro de Para cada unidade, um portal não para as unidades que passam por ele.
+Place unit at point	Colocar uma unidade em um ponto
+place {unit} at x {x}, y {y}	colocar {unit} em x {x}, y {y}
+Places a unit exactly on a point of the map, in pixels. It does not check for free ground. It also places doors and traps. The unit then stops, or follows the next Order one unit action.	Coloca uma unidade exatamente em um ponto do mapa, em pixels. Não verifica se o chão está livre. Também coloca portas e armadilhas. Depois a unidade para, ou segue a próxima ação Dar ordem a uma unidade.
+A ground unit on a cliff, on water or inside a building cannot walk away. Workers and Ghosts go to the nearest free place, as with Move Unit. Other buildings do not move, and neither do units in a bunker or a transport.	Uma unidade terrestre em um penhasco, na água ou dentro de uma construção não consegue sair andando. Trabalhadores e Ghosts vão para o lugar livre mais próximo, como com Mover unidades. Outras construções não se movem, nem unidades em um bunker ou um transporte.
+place the door at x 1024, y 960: the door slides away one tile when the player has the key.	colocar door em x 1024, y 960: a porta desliza um bloco quando o jogador tem a chave.
+Remove unit collision	Remover a colisão com unidades
+{state} unit collision for {unit}	{state} a colisão com unidades para {unit}
+Removes or restores the collision of one unit with the units of all players. Without collision, a ground unit and other units pass through each other, and flying units do not push each other apart.	Remove ou restaura a colisão de uma unidade com as unidades de todos os jogadores. Sem colisão, uma unidade terrestre e outras unidades passam umas através das outras, e as unidades voadoras não se empurram.
+Buildings, walls and cliffs still stop a ground unit. Flying units need EUD Turbo.	Construções, muros e penhascos ainda param uma unidade terrestre. Unidades voadoras precisam do EUD Turbo.
+remove unit collision for the unit: inside For each new unit, the waves of a defense map do not get stuck.	remover a colisão com unidades para a unidade: dentro de Para cada unidade nova, as ondas de um mapa de defesa não ficam presas.
+Change a unit's speed	Alterar a velocidade de uma unidade
+change {unit}'s speed to {pct}%	alterar a velocidade de {unit} para {pct}%
+Changes how fast one unit moves, in percent of its normal speed. Other units of the same type keep their speed. Speed upgrades, Stim Packs and Ensnare still count. 100 gives the normal speed back.	Muda a rapidez com que uma unidade se move, em porcentagem da sua velocidade normal. Outras unidades do mesmo tipo mantêm a velocidade. Melhorias de velocidade, Stim Packs e Ensnare ainda contam. 100 restaura a velocidade normal.
+The animation of a walking unit keeps its pace, so a fast unit slides a little. The speed is for movement only, not for attacks. Buildings keep their speed.	A animação de uma unidade que anda mantém o ritmo, então uma unidade rápida desliza um pouco. A velocidade é só para o movimento, não para os ataques. Construções mantêm a velocidade.
+change the unit's speed to 50%: inside For each unit, slow each enemy that walks through the swamp.	alterar a velocidade da unidade para 50%: dentro de Para cada unidade, deixe mais lento cada inimigo que atravessa o pântano.
+Block unit attacks	Bloquear os ataques de uma unidade
+{state} attacks and spells of {unit}	{state} os ataques e as magias de {unit}
+Blocks or allows the attacks and spells of one unit. A blocked unit still moves and takes orders.	Bloqueia ou permite os ataques e as magias de uma unidade. Uma unidade bloqueada ainda se move e aceita ordens.
+A computer unit can still walk to its target. Carriers, Reavers, towers, bunkers, Spider Mines and Infested Terrans still attack. Healing, Stim Packs, Scanner Sweep and nuclear strikes work too.	Uma unidade do computador ainda pode andar até o alvo. Carriers, Reavers, torres, bunkers, Spider Mines e Infested Terrans ainda atacam. Cura, Stim Packs, Scanner Sweep e ataques nucleares também funcionam.
+block attacks and spells of the unit: inside For each unit, no one can fight in the safe zone. Allow them outside it.	bloquear os ataques e as magias da unidade: dentro de Para cada unidade, ninguém pode lutar na zona segura. Permita-os fora dela.
+Push this unit	Empurrar esta unidade
+push {unit} {d} pixels in direction {a} at speed {v}	empurrar {unit} {d} pixels na direção {a} com velocidade {v}
+Pushes a unit in a straight line, for a knockback or a dash. Walls, cliffs, buildings and other units stop it. The direction is 0 to 255: 0 is up, 64 is right, 128 is down and 192 is left. The speed is in pixels for each frame.	Empurra uma unidade em linha reta, para um recuo ou uma investida. Muros, penhascos, construções e outras unidades a param. A direção vai de 0 a 255: 0 é para cima, 64 é para a direita, 128 é para baixo e 192 é para a esquerda. A velocidade é em pixels por quadro.
+The unit stops after the push. Buildings, burrowed units, units in siege mode, and units in a bunker or a transport do not move. Workers that mine or build, and Ghosts that call a nuclear strike, do not move either.	A unidade para depois do empurrão. Construções, unidades enterradas, unidades em modo de cerco e unidades em um bunker ou um transporte não se movem. Trabalhadores que coletam ou constroem e Ghosts que lançam um ataque nuclear também não se movem.
+push the unit 96 pixels in direction 64 at speed 12: inside For each unit, a blast throws the units 3 tiles to the right.	empurrar a unidade 96 pixels na direção 64 com velocidade 12: dentro de Para cada unidade, uma explosão joga as unidades 3 blocos para a direita.
+Survive deadly hit	Sobreviver a um golpe mortal
+if {unit} would die, keep it alive with {n} hit points	se {unit} for morrer, evitar a morte e deixar {n} pontos de vida
+Keeps a unit alive when a hit takes its last hit points. The unit stops, gets the new hit points, and the actions in Then run.	Mantém uma unidade viva quando um golpe tira seus últimos pontos de vida. A unidade para, recebe os novos pontos de vida, e as ações em Depois são executadas.
+Run it on every trigger cycle. Kill actions and timed life still kill the unit. A survived hit does not count for Deaths or Kill. Two units with this block can still kill each other at close range.	Execute-o a cada ciclo de gatilhos. As ações de matar e a vida temporária ainda matam a unidade. Um golpe sobrevivido não conta para as mortes nem para os abates. Duas unidades com este bloco ainda podem matar uma à outra a curta distância.
+if boss would die, keep it alive with 500 hit points: in Then, show a text and create the guards of the second phase.	se boss for morrer, evitar a morte e deixar 500 pontos de vida: em Depois, mostre um texto e crie os guardas da segunda fase.
+Keep location beside unit	Manter um local ao lado de uma unidade
+keep {where} {d} pixels from {unit} in direction {a} {turn}	manter {where} a {d} pixels de {unit} na direção {a} {turn}
+Keeps a location at a distance and a direction from a unit. The location keeps its size. For the direction, see Keep unit beside unit.	Mantém um local a uma distância e em uma direção de uma unidade. O local mantém o tamanho. Para a direção, veja Manter uma unidade ao lado de outra.
+Run it on every trigger cycle.	Execute-o a cada ciclo de gatilhos.
+keep Shield 48 pixels from hero in direction 0 from its front: Move an effect to Shield then shows a shield there.	manter Shield a 48 pixels de hero na direção 0 a partir da sua frente: depois, Mover um efeito para Shield mostra um escudo ali.
+Set alliance for own units	Definir aliança entre unidades próprias
+set the stance of {player}'s units toward each other to {status}	definir a postura entre as unidades de {player} como {status}
+Makes all the units of one player enemies or allies of each other. Enemies attack each other. The player still owns and controls them.	Torna todas as unidades de um jogador inimigas ou aliadas entre si. Inimigas atacam umas às outras. O jogador ainda as possui e as controla.
+It works only for human players, and for all units of the player, not for one unit. While they are enemies, a right-click on an own unit is an attack, so use the buttons to load, repair and heal.	Só funciona para jogadores humanos, e para todas as unidades do jogador, não para uma só unidade. Enquanto elas são inimigas, um clique direito em uma unidade própria é um ataque, então use os botões para carregar, reparar e curar.
+set the stance of Player 1's units toward each other to enemy: a mind control event turns the army against itself. Set it to ally to stop the fights.	definir a postura entre as unidades do Jogador 1 como inimigo: um evento de controle mental volta o exército contra si mesmo. Defina-a como aliado para parar as lutas.
+Selection circle color	Cor do círculo de seleção
+make the selection circles of {player}'s units {color} for {to}	deixar os círculos de seleção das unidades de {player} na cor {color} para {to}
+Changes the selection circle color for all units of one player. Each player can see a different color.	Muda a cor do círculo de seleção de todas as unidades de um jogador. Cada jogador pode ver uma cor diferente.
+A selected unit gets the new color at its next selection. A change of alliances resets the colors.	Uma unidade selecionada recebe a nova cor na próxima vez que for selecionada. Uma mudança de alianças restaura as cores.
+make the selection circles of Player 8's units yellow for all players: the merchants of Player 8 do not look like enemies.	deixar os círculos de seleção das unidades do Jogador 8 na cor amarelo para todos os jogadores: os mercadores do Jogador 8 não parecem inimigos.
+show {to} a leaderboard {label} of kills of {unit}	mostrar para {to} um placar {label} de abates de {unit}
+Ranks players by kills. Each player can see another leaderboard.	Classifica os jogadores por abates. Cada jogador pode ver um placar diferente.
+show all players a leaderboard "Kills" of kills of Any unit: show which player killed the most units.	mostrar para todos os jogadores um placar "Kills" de abates de Any unit: mostre qual jogador matou mais unidades.
+show {to} a leaderboard {label} of {res}	mostrar para {to} um placar {label} de {res}
+Ranks players by resources. Each player can see another leaderboard.	Classifica os jogadores por recursos. Cada jogador pode ver um placar diferente.
+show all players a leaderboard "Richest" of minerals: show which player has the most minerals.	mostrar para todos os jogadores um placar "Richest" de minerais: mostre qual jogador tem mais minerais.
+show {to} a leaderboard {label} of {score} score	mostrar para {to} um placar {label} de pontuação {score}
+Ranks players by a score. Each player can see another leaderboard.	Classifica os jogadores por uma pontuação. Cada jogador pode ver um placar diferente.
+show all players a leaderboard "Score" of custom score: show the rounds that each player won.	mostrar para todos os jogadores um placar "Score" de pontuação personalizada: mostre as rodadas que cada jogador venceu.
+show {to} a greed leaderboard, first to {n} resources	mostrar para {to} um placar de ganância, o primeiro a {n} recursos
+Ranks players by minerals plus gas, toward a goal. Each player can see another leaderboard.	Classifica os jogadores por minério mais gás, rumo a uma meta. Cada jogador pode ver um placar diferente.
+show all players a greed leaderboard, first to 10000 resources: show how near each player is to the resource goal.	mostrar para todos os jogadores um placar de ganância, o primeiro a 10000 recursos: mostre o quanto cada jogador está perto da meta de recursos.
+show {to} a leaderboard {label} of kills of {unit}, goal {n}	mostrar para {to} um placar {label} de abates de {unit}, meta {n}
+Shows kills on the leaderboard and counts down to a goal. Each player can see another leaderboard.	Mostra os abates no placar e faz a contagem regressiva até uma meta. Cada jogador pode ver um placar diferente.
+show all players a leaderboard "Kills" of kills of Any unit, goal 50: show how many kills each player needs to win.	mostrar para todos os jogadores um placar "Kills" de abates de Any unit, meta 50: mostre de quantos abates cada jogador precisa para vencer.
+show {to} a leaderboard {label} of {score} score, goal {n}	mostrar para {to} um placar {label} de pontuação {score}, meta {n}
+Shows a score on the leaderboard and counts down to a goal. Each player can see another leaderboard.	Mostra uma pontuação no placar e faz a contagem regressiva até uma meta. Cada jogador pode ver um placar diferente.
+show all players a leaderboard "Score" of total score, goal 1000: show how far each player is from the score goal.	mostrar para todos os jogadores um placar "Score" de pontuação total, meta 1000: mostre a que distância cada jogador está da meta de pontuação.
+Computer target priority	Prioridade de alvo do computador
+computer players attack {unit} {priority}	os jogadores de computador atacam {unit} {priority}
+Changes which unit type the units of computer players attack first. It is for all computer players.	Muda qual tipo de unidade as unidades dos jogadores de computador atacam primeiro. Vale para todos os jogadores de computador.
+A unit changes its target when it looks for a new one, and it still fights back against a unit that attacks it. Siege Tanks have one type for each mode. AI scripts use the same values to see how dangerous an enemy is, so they can send more units.	Uma unidade muda de alvo quando procura um novo, e ainda revida contra uma unidade que a ataca. Os Siege Tanks têm um tipo para cada modo. Os scripts de IA usam os mesmos valores para ver o quanto um inimigo é perigoso, então podem enviar mais unidades.
+computer players attack Terran Medic first: the enemy tries to kill the healers of the team.	os jogadores de computador atacam Terran Medic primeiro: o inimigo tenta matar os curandeiros da equipe.
+Single victory	Vitória individual
+end the game in victory for {player} only	terminar a partida com vitória só para {player}
+Ends the game in victory for one player. The other players do not lose, and they play on. Use it again for the next player who finishes.	Termina a partida com vitória para um jogador. Os outros jogadores não perdem e continuam jogando. Use-o de novo para o próximo jogador que terminar.
+It works for Player 1 to Player 8. The winner can select Continue Playing. Each player can win only once.	Funciona do Jogador 1 ao Jogador 8. O vencedor pode selecionar Continue Playing. Cada jogador pode vencer só uma vez.
+end the game in victory for Player 1 only: the first player at the finish wins, and the race goes on for the others.	terminar a partida com vitória só para o Jogador 1: o primeiro jogador na chegada vence, e a corrida continua para os outros.
+show {to} a leaderboard {label} of {res}, goal {n}	mostrar para {to} um placar {label} de {res}, meta {n}
+Shows a leaderboard of resources, with a goal. Each player can see another leaderboard.	Mostra um placar de recursos, com uma meta. Cada jogador pode ver um placar diferente.
+show all players a leaderboard "Richest" of minerals, goal 5000: show how near each player is to 5000 minerals.	mostrar para todos os jogadores um placar "Richest" de minerais, meta 5000: mostre o quão perto cada jogador está de 5000 minerais.
+Custom unit color	Cor personalizada de uma unidade
+change {unit}'s color to {color}	alterar a cor de {unit} para {color}
+Gives one unit a color of its own. The owner of the unit does not change. The colors are the same on every tileset.	Dá a uma unidade uma cor própria. O dono da unidade não muda. As cores são as mesmas em todos os conjuntos de blocos.
+A map can use 3 of these colors. They take the colors of Players 9, 10 and 11. The dot on the minimap keeps the owner's color. The unit gets its owner's color back when it changes owner, or with Change a unit's color.	Um mapa pode usar 3 destas cores. Elas ocupam as cores dos Jogadores 9, 10 e 11. O ponto no minimapa mantém a cor do dono. A unidade recupera a cor do dono quando muda de dono, ou com Alterar a cor de uma unidade.
+change hero's color to Red: players see quickly which unit is the hero.	alterar a cor de hero para Vermelho: os jogadores veem rapidamente qual unidade é o herói.
+Change player color	Alterar a cor de um jogador
+change {player}'s color to {color}	alterar a cor de {player} para {color}
+Changes the color of all units of a player, and of their dots on the minimap. The colors are the same on every tileset.	Muda a cor de todas as unidades de um jogador e dos pontos delas no minimapa. As cores são as mesmas em todos os conjuntos de blocos.
+It does not change the color of the player's name. For the color at the start, use Map properties. For one unit, use Change a unit's color: it gives the unit any player's color.	Não muda a cor do nome do jogador. Para a cor no início, use Propriedades do mapa. Para uma só unidade, use Alterar a cor de uma unidade: ele dá à unidade a cor de qualquer jogador.
+change Player 2's color to Red: a neutral village turns against the players.	alterar a cor do Jogador 2 para Vermelho: uma vila neutra se volta contra os jogadores.
+Unit attack started	Ataque de unidade iniciado
+{unit} starts an attack	{unit} inicia um ataque
+True once for each shot or close-range hit of a unit. It includes the turret of a tank or a Goliath.	Verdadeira uma vez para cada disparo ou golpe corpo a corpo de uma unidade. Inclui a torre de um tanque ou de um Goliath.
+Check it on every trigger cycle. It does not see spells, units that explode, Protoss Carriers, Protoss Reavers or bunkers.	Verifique-a a cada ciclo de gatilhos. Ela não detecta magias, unidades que explodem, Protoss Carriers, Protoss Reavers nem bunkers.
+hero starts an attack: play a sound and show an effect with each shot of the hero.	hero inicia um ataque: toque um som e mostre um efeito com cada disparo do herói.
+Teal	Verde-azulado
+Azure	Azul-celeste
+Olive	Oliva
+Tan	Marrom-claro
+tile state	estado do bloco
+stance	postura
+fade in	surgir gradualmente
+fade in from the left	surgir gradualmente da esquerda
+type letter by letter	digitar letra por letra
+type with a cursor	digitar com um cursor
+appear word by word	surgir palavra por palavra
+decode	decifrar
+flash in	surgir piscando
+appear immediately	surgir imediatamente
+Decode changes random letters into the text. Flash in shows and hides the text three times.	Decifrar transforma letras aleatórias no texto. Surgir piscando mostra e oculta o texto três vezes.
+while it shows	enquanto é mostrado
+stay	permanecer
+shine	brilhar
+pulse	pulsar
+blink	piscar
+show a gradient	mostrar um gradiente
+move a gradient	mover um gradiente
+move a rainbow	mover um arco-íris
+Shine moves a light over the letters. Pulse makes the color darker and brighter. A gradient or a rainbow replaces the colors of the text.	Brilhar move uma luz sobre as letras. Pulsar escurece e clareia a cor. Um gradiente ou um arco-íris substitui as cores do texto.
+fade out	desaparecer gradualmente
+fade out from the right	desaparecer gradualmente da direita
+delete letter by letter	apagar letra por letra
+delete with a cursor	apagar com um cursor
+disappear word by word	desaparecer palavra por palavra
+scramble	embaralhar as letras
+flash out	desaparecer piscando
+disappear immediately	desaparecer imediatamente
+stay on the screen	permanecer na tela
+gray	cinza
+white	branco
+fire	de fogo
+ice	de gelo
+green	verde
+purple	roxo
+gold	dourado
+red	vermelho
+blue	azul
+The colors of the letters in the start effect, the end effect, shine, pulse and gradients.	As cores das letras no efeito inicial, no efeito final, em brilhar, pulsar e nos gradientes.
+circle color	cor do círculo
+yellow	amarelo
+The colors that the game has for selection circles: green for your own units, yellow for allies, red for enemies.	As cores que o jogo tem para os círculos de seleção: verde para as próprias unidades, amarelo para aliados, vermelho para inimigos.
+player color	cor do jogador
+A color for a player's units and minimap dots. It is the same on every tileset.	Uma cor para as unidades e os pontos no minimapa de um jogador. É a mesma em todos os conjuntos de blocos.
+direction from	direção a partir de
+of the map	do mapa
+from its front	a partir da sua frente
+What the direction counts from: up on the map, or where the unit looks. From its front, the place turns with the unit.	De onde a direção é contada: de cima no mapa, ou de onde a unidade olha. A partir da sua frente, o lugar gira com a unidade.
+unit collision	colisão com unidades
+remove	remover
+restore	restaurar
+orders	ordens
+it stops	a unidade para
+it keeps its orders	a unidade mantém suas ordens
+attacks	ataques
+block	bloquear
+allow	permitir
+priority	prioridade
+first	primeiro
+as usual	como sempre
+last	por último
+The game cannot show colored pictures when triggers change a player's color. Remove these actions from the triggers, or remove the pictures on the Elements tab	O jogo não pode mostrar imagens coloridas quando gatilhos mudam a cor de um jogador. Remova estas ações dos gatilhos ou remova as imagens na aba Elementos
+The game cannot show colored pictures together with colors from More colors. Select other player colors in Map properties, or remove the pictures on the Elements tab	O jogo não pode mostrar imagens coloridas junto com cores de Mais cores. Selecione outras cores de jogador em Propriedades do mapa ou remova as imagens na aba Elementos

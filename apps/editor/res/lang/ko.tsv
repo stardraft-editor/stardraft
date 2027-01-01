@@ -11822,3 +11822,197 @@ Fixed to the player's screen	플레이어 화면에 고정했습니다
 Fixed to the map	맵에 고정했습니다
 Only on a wide screen, in HD	와이드 화면 HD만
 Game console	게임 콘솔
+More colors…	더 많은 색상…
+The map has a leaderboard of units and a leaderboard for only some players. Together they can desync the game. Show all leaderboards to all players, or remove the leaderboards of units	맵에 유닛 순위표와 일부 플레이어에게만 표시되는 순위표가 있습니다. 둘을 함께 쓰면 게임 동기화가 깨질 수 있습니다. 모든 순위표를 모든 플레이어에게 표시하거나 유닛 순위표를 제거하세요
+Run local block: Unit attack started desyncs the game here. Check it outside the block	로컬 블록 실행: 여기서 유닛 공격 시작을 쓰면 게임 동기화가 깨집니다. 블록 밖에서 확인하세요
+Turn on EUD Turbo for Unit attack started	유닛 공격 시작을 쓰려면 EUD 터보를 켜세요
+The unit can still attack at times. Turn on EUD Turbo	유닛이 여전히 가끔 공격할 수 있습니다. EUD 터보를 켜세요
+Turn on EUD Turbo for Push this unit	이 유닛 밀기를 쓰려면 EUD 터보를 켜세요
+A map can use 3 colors with Custom unit color. Select a color that it uses already	맵에서 사용자 지정 유닛 색상으로 쓸 수 있는 색은 3가지입니다. 이미 사용 중인 색을 선택하세요
+Turn on EUD Turbo for Survive deadly hit	치명적 공격에서 생존을 쓰려면 EUD 터보를 켜세요
+For each unit misses deadly hits with More units and sprites. Select one player in For each unit	더 많은 유닛과 스프라이트를 켜면 각 유닛마다가 치명적인 공격을 놓칩니다. 각 유닛마다에서 플레이어 하나를 선택하세요
+Flying units still push each other apart. Turn on EUD Turbo	공중 유닛은 여전히 서로 밀어냅니다. EUD 터보를 켜세요
+The unit takes no orders for 2 seconds. Turn on EUD Turbo	유닛이 2초 동안 명령을 받지 않습니다. EUD 터보를 켜세요
+A unit cannot stay beside itself. Select another unit	유닛을 자기 자신 옆에 유지할 수 없습니다. 다른 유닛을 선택하세요
+The unit moves only every 2 seconds. Turn on EUD Turbo	유닛이 2초마다 한 번만 움직입니다. EUD 터보를 켜세요
+Tile state at a location	로케이션의 타일 상태
+the tile at {where} is {state}	{where}의 타일이 {state}
+Checks if ground units can walk, or if players can build, on the tile at the center of the location.	로케이션 중심의 타일에서 지상 유닛이 걸을 수 있는지, 또는 플레이어가 건설할 수 있는지 확인합니다.
+It knows the terrain and the doodads of the map file. Buildings, units and creep do not count. A point outside the map is never walkable or buildable.	맵 파일의 지형과 장식물만 압니다. 건물, 유닛, 크립은 세지 않습니다. 맵 밖의 지점은 항상 이동도 건설도 할 수 없습니다.
+the tile at Drop is walkable: create the next wave only on ground where the units can walk.	Drop의 타일이 이동 가능: 유닛이 걸을 수 있는 땅에만 다음 웨이브를 생성합니다.
+Tile state at a point	지점의 타일 상태
+the tile at x {x}, y {y} is {state}	x {x}, y {y}의 타일이 {state}
+Checks if ground units can walk, or if players can build, on the tile at a point of the map, in pixels. One tile is 32 pixels.	맵의 한 지점(픽셀)에 있는 타일에서 지상 유닛이 걸을 수 있는지, 또는 플레이어가 건설할 수 있는지 확인합니다. 1타일은 32픽셀입니다.
+the tile at x 1024, y 960 is buildable: check the place first, then create a tower there.	x 1024, y 960의 타일이 건설 가능: 먼저 장소를 확인한 다음 그곳에 타워를 생성합니다.
+give {unit} to {player}, and {orders}	{unit}을(를) {player}에게 주고 {orders}
+Gives one unit to another player, as Give units does: the unit's color, the units owned and the supply change too. The unit stops, or it keeps its orders and its queue of orders.	유닛 지급과 같이 유닛 하나를 다른 플레이어에게 줍니다. 유닛의 색, 소유 유닛 수, 인구수도 바뀝니다. 유닛은 정지하거나, 명령과 명령 대기열을 유지합니다.
+Do not give away units inside a loop over the units of that player. This breaks the loop. Collect the units first. The block uses location 255 for a moment, then puts it back. Sometimes only the owner and the color change. This happens when another unit of the same type and owner is on the same point, for example air units. It also happens when the unit is in a transport or a bunker. Then Units owned and the supply still count the unit for the old player. Buildings, Carriers and Reavers always stop.	어떤 플레이어의 유닛을 도는 반복 안에서 그 플레이어의 유닛을 주지 마세요. 반복이 깨집니다. 먼저 유닛을 모아 두세요. 이 블록은 로케이션 255를 잠깐 사용한 뒤 되돌려 놓습니다. 때로는 소유자와 색만 바뀝니다. 종류와 소유자가 같은 다른 유닛이 같은 지점에 있을 때 그렇습니다(예: 공중 유닛). 유닛이 수송선이나 벙커 안에 있을 때도 그렇습니다. 그러면 소유한 유닛과 인구수는 그 유닛을 계속 이전 플레이어의 것으로 셉니다. 건물, 캐리어, 리버는 항상 정지합니다.
+give hero to Player 2, and it stops: the hero in the unit variable changes sides in the story.	hero를 플레이어 2에게 주고 정지시키기: 유닛 변수에 있는 영웅이 이야기 속에서 편을 바꿉니다.
+Keep unit beside unit	유닛을 다른 유닛 옆에 유지
+keep {unit} {d} pixels from {target} in direction {a} {turn}	{unit}을(를) {target}에서 {turn} 방향 {a}(으)로 {d}픽셀 거리에 유지
+Keeps a unit at a distance and a direction from another unit, also while that unit moves. In the direction, 0 is up, 64 is right and 128 is down. From its front, 0 is the direction in which the other unit looks.	유닛을 다른 유닛에서 일정한 거리와 방향에 유지합니다. 그 유닛이 움직이는 동안에도 유지됩니다. 방향에서 0은 위, 64는 오른쪽, 128은 아래입니다. 정면 기준이면 0은 다른 유닛이 바라보는 방향입니다.
+Run it on every trigger cycle. The unit takes no orders while the other unit moves. For ground units, add Remove unit collision. The limits of Place unit at point apply.	매 트리거 주기마다 실행하세요. 다른 유닛이 움직이는 동안 이 유닛은 명령을 받지 않습니다. 지상 유닛에는 유닛 충돌 제거를 추가하세요. 유닛을 지점에 배치의 제한이 적용됩니다.
+keep drone 64 pixels from hero in direction 128 from its front: a flying drone stays behind the hero.	drone을 hero에서 정면 기준 방향 128로 64픽셀 거리에 유지: 날아다니는 드론이 영웅의 뒤에 머뭅니다.
+Move this unit	이 유닛 옮기기
+move {unit} to {where}, and {orders}	{unit}을(를) {where}(으)로 옮기고 {orders}
+Teleports one unit to the center of a location, or to the nearest free place, as Move units does. The unit stops, or it keeps its orders and its queue of orders.	유닛 이동과 같이 유닛 하나를 로케이션의 중심이나 가장 가까운 빈 곳으로 순간 이동시킵니다. 유닛은 정지하거나, 명령과 명령 대기열을 유지합니다.
+Buildings do not move, and neither do units in a bunker or a transport. A unit that patrols or holds a place goes back to that place. Workers and Ghosts do not move while another unit of the same type is on exactly the same point. For an exact point, use Place unit at point.	건물은 움직이지 않으며, 벙커나 수송선 안의 유닛도 움직이지 않습니다. 순찰하거나 위치를 사수하는 유닛은 원래 자리로 돌아갑니다. 일꾼과 고스트는 같은 종류의 다른 유닛이 정확히 같은 지점에 있는 동안 움직이지 않습니다. 정확한 지점으로 옮기려면 유닛을 지점에 배치를 사용하세요.
+move the unit to Exit, and it keeps its orders: inside For each unit, a portal does not stop the units that go through it.	유닛을 Exit로 옮기고 명령 유지하기: 각 유닛마다 안에서, 포털이 통과하는 유닛을 멈추게 하지 않습니다.
+Place unit at point	유닛을 지점에 배치
+place {unit} at x {x}, y {y}	{unit}을(를) x {x}, y {y}에 배치
+Places a unit exactly on a point of the map, in pixels. It does not check for free ground. It also places doors and traps. The unit then stops, or follows the next Order one unit action.	유닛을 맵의 한 지점(픽셀)에 정확히 놓습니다. 빈 땅인지는 확인하지 않습니다. 문과 함정도 놓을 수 있습니다. 그 뒤 유닛은 정지하거나, 다음 유닛 하나에 명령 액션을 따릅니다.
+A ground unit on a cliff, on water or inside a building cannot walk away. Workers and Ghosts go to the nearest free place, as with Move Unit. Other buildings do not move, and neither do units in a bunker or a transport.	절벽이나 물 위, 건물 안에 놓인 지상 유닛은 걸어 나올 수 없습니다. 일꾼과 고스트는 유닛 이동처럼 가장 가까운 빈 곳으로 갑니다. 다른 건물은 움직이지 않으며, 벙커나 수송선 안의 유닛도 움직이지 않습니다.
+place the door at x 1024, y 960: the door slides away one tile when the player has the key.	door를 x 1024, y 960에 배치: 플레이어가 열쇠를 가지면 문이 한 타일 옆으로 밀려납니다.
+Remove unit collision	유닛 충돌 제거
+{state} unit collision for {unit}	{unit}의 유닛 충돌 {state}
+Removes or restores the collision of one unit with the units of all players. Without collision, a ground unit and other units pass through each other, and flying units do not push each other apart.	한 유닛과 모든 플레이어의 유닛 사이의 충돌을 제거하거나 복원합니다. 충돌이 없으면 지상 유닛과 다른 유닛이 서로 통과하고, 공중 유닛은 서로 밀어내지 않습니다.
+Buildings, walls and cliffs still stop a ground unit. Flying units need EUD Turbo.	건물, 벽, 절벽은 여전히 지상 유닛을 막습니다. 공중 유닛에는 EUD 터보가 필요합니다.
+remove unit collision for the unit: inside For each new unit, the waves of a defense map do not get stuck.	유닛의 유닛 충돌 제거: 새 유닛마다 반복 안에서, 디펜스 맵의 웨이브가 서로 끼지 않습니다.
+Change a unit's speed	유닛 속도 변경
+change {unit}'s speed to {pct}%	{unit}의 속도를 {pct}%로 변경
+Changes how fast one unit moves, in percent of its normal speed. Other units of the same type keep their speed. Speed upgrades, Stim Packs and Ensnare still count. 100 gives the normal speed back.	유닛 하나의 이동 속도를 보통 속도에 대한 퍼센트로 바꿉니다. 같은 종류의 다른 유닛은 속도를 유지합니다. 속도 업그레이드, 스팀팩, 인스네어는 여전히 적용됩니다. 100이면 보통 속도로 돌아갑니다.
+The animation of a walking unit keeps its pace, so a fast unit slides a little. The speed is for movement only, not for attacks. Buildings keep their speed.	걷는 유닛의 애니메이션 속도는 그대로이므로 빠른 유닛은 조금 미끄러지듯 움직입니다. 이동 속도만 바뀌고 공격 속도는 바뀌지 않습니다. 건물은 속도를 유지합니다.
+change the unit's speed to 50%: inside For each unit, slow each enemy that walks through the swamp.	유닛의 속도를 50%로 변경: 각 유닛마다 안에서, 늪을 지나는 적을 느리게 합니다.
+Block unit attacks	유닛 공격 차단
+{state} attacks and spells of {unit}	{unit}의 공격과 기술 {state}
+Blocks or allows the attacks and spells of one unit. A blocked unit still moves and takes orders.	유닛 하나의 공격과 기술을 차단하거나 허용합니다. 차단된 유닛도 움직이고 명령을 받습니다.
+A computer unit can still walk to its target. Carriers, Reavers, towers, bunkers, Spider Mines and Infested Terrans still attack. Healing, Stim Packs, Scanner Sweep and nuclear strikes work too.	컴퓨터의 유닛은 여전히 대상 쪽으로 걸어갈 수 있습니다. 캐리어, 리버, 타워, 벙커, 스파이더 마인, 감염된 테란은 여전히 공격합니다. 치료, 스팀팩, 스캐너 탐색, 핵 공격도 작동합니다.
+block attacks and spells of the unit: inside For each unit, no one can fight in the safe zone. Allow them outside it.	유닛의 공격과 기술 차단: 각 유닛마다 안에서, 안전 지대에서는 아무도 싸울 수 없습니다. 밖에서는 허용하세요.
+Push this unit	이 유닛 밀기
+push {unit} {d} pixels in direction {a} at speed {v}	{unit}을(를) 방향 {a}(으)로 {d}픽셀, 속도 {v}(으)로 밀기
+Pushes a unit in a straight line, for a knockback or a dash. Walls, cliffs, buildings and other units stop it. The direction is 0 to 255: 0 is up, 64 is right, 128 is down and 192 is left. The speed is in pixels for each frame.	넉백이나 돌진을 위해 유닛을 직선으로 밉니다. 벽, 절벽, 건물, 다른 유닛에 막히면 멈춥니다. 방향은 0~255입니다: 0은 위, 64는 오른쪽, 128은 아래, 192는 왼쪽입니다. 속도는 프레임당 픽셀입니다.
+The unit stops after the push. Buildings, burrowed units, units in siege mode, and units in a bunker or a transport do not move. Workers that mine or build, and Ghosts that call a nuclear strike, do not move either.	밀린 뒤 유닛은 정지합니다. 건물, 버로우한 유닛, 시즈 모드의 유닛, 벙커나 수송선 안의 유닛은 움직이지 않습니다. 채취하거나 건설하는 일꾼과 핵 공격을 유도하는 고스트도 움직이지 않습니다.
+push the unit 96 pixels in direction 64 at speed 12: inside For each unit, a blast throws the units 3 tiles to the right.	유닛을 방향 64로 96픽셀, 속도 12로 밀기: 각 유닛마다 안에서, 폭발이 유닛을 오른쪽으로 3타일 날려 보냅니다.
+Survive deadly hit	치명적 공격에서 생존
+if {unit} would die, keep it alive with {n} hit points	{unit}이(가) 죽게 되면 체력 {n}(으)로 살려 두기
+Keeps a unit alive when a hit takes its last hit points. The unit stops, gets the new hit points, and the actions in Then run.	공격으로 마지막 체력을 잃을 때 유닛을 살려 둡니다. 유닛은 정지하고 새 체력을 얻으며, 그다음에 있는 액션이 실행됩니다.
+Run it on every trigger cycle. Kill actions and timed life still kill the unit. A survived hit does not count for Deaths or Kill. Two units with this block can still kill each other at close range.	매 트리거 주기마다 실행하세요. 죽이기 액션과 제한된 수명은 여전히 유닛을 죽입니다. 살아남은 공격은 사망이나 죽이기에 세지 않습니다. 이 블록을 쓰는 두 유닛은 가까운 거리에서 여전히 서로를 죽일 수 있습니다.
+if boss would die, keep it alive with 500 hit points: in Then, show a text and create the guards of the second phase.	boss가 죽게 되면 체력 500으로 살려 두기: 그다음에서 텍스트를 표시하고 두 번째 단계의 호위병을 생성합니다.
+Keep location beside unit	로케이션을 유닛 옆에 유지
+keep {where} {d} pixels from {unit} in direction {a} {turn}	{where}을(를) {unit}에서 {turn} 방향 {a}(으)로 {d}픽셀 거리에 유지
+Keeps a location at a distance and a direction from a unit. The location keeps its size. For the direction, see Keep unit beside unit.	로케이션을 유닛에서 일정한 거리와 방향에 유지합니다. 로케이션의 크기는 유지됩니다. 방향은 유닛을 다른 유닛 옆에 유지를 참고하세요.
+Run it on every trigger cycle.	매 트리거 주기마다 실행하세요.
+keep Shield 48 pixels from hero in direction 0 from its front: Move an effect to Shield then shows a shield there.	Shield를 hero에서 정면 기준 방향 0으로 48픽셀 거리에 유지: 그러면 효과 옮기기로 Shield에 방패를 표시할 수 있습니다.
+Set alliance for own units	자기 유닛끼리의 동맹 설정
+set the stance of {player}'s units toward each other to {status}	{player}의 유닛끼리의 태도를 {status}(으)로 설정
+Makes all the units of one player enemies or allies of each other. Enemies attack each other. The player still owns and controls them.	한 플레이어의 모든 유닛을 서로 적이나 동맹으로 만듭니다. 적이면 서로 공격합니다. 플레이어는 여전히 그 유닛들을 소유하고 조종합니다.
+It works only for human players, and for all units of the player, not for one unit. While they are enemies, a right-click on an own unit is an attack, so use the buttons to load, repair and heal.	인간 플레이어에게만 작동하며, 유닛 하나가 아니라 플레이어의 모든 유닛에 적용됩니다. 서로 적인 동안에는 자기 유닛을 오른쪽 클릭하면 공격하므로, 태우기, 수리, 치료에는 버튼을 사용하세요.
+set the stance of Player 1's units toward each other to enemy: a mind control event turns the army against itself. Set it to ally to stop the fights.	플레이어 1의 유닛끼리의 태도를 적으로 설정: 정신 지배 이벤트로 군대가 자기편끼리 싸웁니다. 싸움을 멈추려면 동맹으로 설정하세요.
+Selection circle color	선택 원 색상
+make the selection circles of {player}'s units {color} for {to}	{to}에게 {player} 유닛의 선택 원을 {color}(으)로 표시
+Changes the selection circle color for all units of one player. Each player can see a different color.	한 플레이어의 모든 유닛의 선택 원 색을 바꿉니다. 플레이어마다 다른 색을 볼 수 있습니다.
+A selected unit gets the new color at its next selection. A change of alliances resets the colors.	선택된 유닛은 다음에 선택할 때 새 색이 됩니다. 동맹이 바뀌면 색이 초기화됩니다.
+make the selection circles of Player 8's units yellow for all players: the merchants of Player 8 do not look like enemies.	모든 플레이어에게 플레이어 8 유닛의 선택 원을 노랑으로 표시: 플레이어 8의 상인이 적처럼 보이지 않습니다.
+show {to} a leaderboard {label} of kills of {unit}	{to}에게 순위표 {label} 표시: {unit} 킬
+Ranks players by kills. Each player can see another leaderboard.	킬 수로 플레이어의 순위를 매깁니다. 플레이어마다 다른 순위표를 볼 수 있습니다.
+show all players a leaderboard "Kills" of kills of Any unit: show which player killed the most units.	모든 플레이어에게 순위표 "Kills" 표시: 모든 유닛 킬: 어느 플레이어가 유닛을 가장 많이 죽였는지 보여 줍니다.
+show {to} a leaderboard {label} of {res}	{to}에게 순위표 {label} 표시: {res}
+Ranks players by resources. Each player can see another leaderboard.	자원으로 플레이어의 순위를 매깁니다. 플레이어마다 다른 순위표를 볼 수 있습니다.
+show all players a leaderboard "Richest" of minerals: show which player has the most minerals.	모든 플레이어에게 순위표 "Richest" 표시: 미네랄: 미네랄이 가장 많은 플레이어를 보여 줍니다.
+show {to} a leaderboard {label} of {score} score	{to}에게 순위표 {label} 표시: {score} 점수
+Ranks players by a score. Each player can see another leaderboard.	점수로 플레이어의 순위를 매깁니다. 플레이어마다 다른 순위표를 볼 수 있습니다.
+show all players a leaderboard "Score" of custom score: show the rounds that each player won.	모든 플레이어에게 순위표 "Score" 표시: 사용자 지정 점수: 각 플레이어가 이긴 라운드를 보여 줍니다.
+show {to} a greed leaderboard, first to {n} resources	{to}에게 탐욕 순위표 표시, 먼저 자원 {n}까지
+Ranks players by minerals plus gas, toward a goal. Each player can see another leaderboard.	미네랄과 가스의 합으로 목표를 향한 플레이어의 순위를 매깁니다. 플레이어마다 다른 순위표를 볼 수 있습니다.
+show all players a greed leaderboard, first to 10000 resources: show how near each player is to the resource goal.	모든 플레이어에게 탐욕 순위표 표시, 먼저 자원 10000까지: 각 플레이어가 자원 목표에 얼마나 가까운지 보여 줍니다.
+show {to} a leaderboard {label} of kills of {unit}, goal {n}	{to}에게 순위표 {label} 표시: {unit} 킬, 목표 {n}
+Shows kills on the leaderboard and counts down to a goal. Each player can see another leaderboard.	순위표에 킬 수를 표시하고 목표까지 카운트다운합니다. 플레이어마다 다른 순위표를 볼 수 있습니다.
+show all players a leaderboard "Kills" of kills of Any unit, goal 50: show how many kills each player needs to win.	모든 플레이어에게 순위표 "Kills" 표시: 모든 유닛 킬, 목표 50: 각 플레이어가 이기려면 몇 킬이 필요한지 보여 줍니다.
+show {to} a leaderboard {label} of {score} score, goal {n}	{to}에게 순위표 {label} 표시: {score} 점수, 목표 {n}
+Shows a score on the leaderboard and counts down to a goal. Each player can see another leaderboard.	순위표에 점수를 표시하고 목표까지 카운트다운합니다. 플레이어마다 다른 순위표를 볼 수 있습니다.
+show all players a leaderboard "Score" of total score, goal 1000: show how far each player is from the score goal.	모든 플레이어에게 순위표 "Score" 표시: 합계 점수, 목표 1000: 각 플레이어가 점수 목표에서 얼마나 떨어져 있는지 보여 줍니다.
+Computer target priority	컴퓨터의 공격 우선순위
+computer players attack {unit} {priority}	컴퓨터 플레이어가 {unit}을(를) {priority} 공격
+Changes which unit type the units of computer players attack first. It is for all computer players.	컴퓨터 플레이어의 유닛이 어떤 유닛 종류를 먼저 공격하는지 바꿉니다. 모든 컴퓨터 플레이어에게 적용됩니다.
+A unit changes its target when it looks for a new one, and it still fights back against a unit that attacks it. Siege Tanks have one type for each mode. AI scripts use the same values to see how dangerous an enemy is, so they can send more units.	유닛은 새 대상을 찾을 때 대상을 바꾸며, 자신을 공격하는 유닛에는 여전히 반격합니다. 시즈 탱크는 모드마다 종류가 하나씩 있습니다. AI 스크립트도 같은 값으로 적이 얼마나 위험한지 판단하므로 유닛을 더 많이 보낼 수 있습니다.
+computer players attack Terran Medic first: the enemy tries to kill the healers of the team.	컴퓨터 플레이어가 Terran Medic을 가장 먼저 공격: 적이 팀의 치료 유닛을 죽이려고 합니다.
+Single victory	단독 승리
+end the game in victory for {player} only	{player}만 승리로 게임 종료
+Ends the game in victory for one player. The other players do not lose, and they play on. Use it again for the next player who finishes.	한 플레이어의 게임을 승리로 끝냅니다. 다른 플레이어는 패배하지 않고 계속 플레이합니다. 다음으로 완주한 플레이어에게 다시 사용하세요.
+It works for Player 1 to Player 8. The winner can select Continue Playing. Each player can win only once.	플레이어 1~8에게 작동합니다. 승리한 플레이어는 계속 플레이를 선택할 수 있습니다. 플레이어마다 한 번만 승리할 수 있습니다.
+end the game in victory for Player 1 only: the first player at the finish wins, and the race goes on for the others.	플레이어 1만 승리로 게임 종료: 결승선에 가장 먼저 도착한 플레이어가 승리하고, 나머지는 경주를 계속합니다.
+show {to} a leaderboard {label} of {res}, goal {n}	{to}에게 순위표 {label} 표시: {res}, 목표 {n}
+Shows a leaderboard of resources, with a goal. Each player can see another leaderboard.	목표가 있는 자원 순위표를 표시합니다. 플레이어마다 다른 순위표를 볼 수 있습니다.
+show all players a leaderboard "Richest" of minerals, goal 5000: show how near each player is to 5000 minerals.	모든 플레이어에게 순위표 "Richest" 표시: 미네랄, 목표 5000: 각 플레이어가 미네랄 5000에 얼마나 가까운지 보여 줍니다.
+Custom unit color	사용자 지정 유닛 색상
+change {unit}'s color to {color}	{unit}의 색을 {color}(으)로 변경
+Gives one unit a color of its own. The owner of the unit does not change. The colors are the same on every tileset.	유닛 하나에 고유한 색을 줍니다. 유닛의 소유자는 바뀌지 않습니다. 색은 모든 타일셋에서 같습니다.
+A map can use 3 of these colors. They take the colors of Players 9, 10 and 11. The dot on the minimap keeps the owner's color. The unit gets its owner's color back when it changes owner, or with Change a unit's color.	맵에서 이 색을 3가지까지 쓸 수 있습니다. 플레이어 9, 10, 11의 색 자리를 사용합니다. 미니맵의 점은 소유자의 색을 유지합니다. 유닛은 소유자가 바뀌거나 유닛 색상 변경을 쓰면 소유자의 색으로 돌아갑니다.
+change hero's color to Red: players see quickly which unit is the hero.	hero의 색을 빨강으로 변경: 플레이어가 어느 유닛이 영웅인지 빨리 알아봅니다.
+Change player color	플레이어 색상 변경
+change {player}'s color to {color}	{player}의 색을 {color}(으)로 변경
+Changes the color of all units of a player, and of their dots on the minimap. The colors are the same on every tileset.	플레이어의 모든 유닛과 미니맵에 있는 점의 색을 바꿉니다. 색은 모든 타일셋에서 같습니다.
+It does not change the color of the player's name. For the color at the start, use Map properties. For one unit, use Change a unit's color: it gives the unit any player's color.	플레이어 이름의 색은 바꾸지 않습니다. 시작할 때의 색은 맵 속성에서 정하세요. 유닛 하나에는 유닛 색상 변경을 사용하세요. 유닛에 원하는 플레이어의 색을 줍니다.
+change Player 2's color to Red: a neutral village turns against the players.	플레이어 2의 색을 빨강으로 변경: 중립 마을이 플레이어들에게 등을 돌립니다.
+Unit attack started	유닛 공격 시작
+{unit} starts an attack	{unit}이(가) 공격을 시작함
+True once for each shot or close-range hit of a unit. It includes the turret of a tank or a Goliath.	유닛이 한 번 쏘거나 근접 공격을 할 때마다 한 번 참입니다. 탱크나 골리앗의 포탑도 포함합니다.
+Check it on every trigger cycle. It does not see spells, units that explode, Protoss Carriers, Protoss Reavers or bunkers.	매 트리거 주기마다 확인하세요. 기술, 자폭하는 유닛, Protoss Carrier, Protoss Reaver, 벙커는 감지하지 않습니다.
+hero starts an attack: play a sound and show an effect with each shot of the hero.	hero가 공격을 시작함: 영웅이 쏠 때마다 사운드를 재생하고 효과를 표시합니다.
+Teal	암청록
+Azure	하늘색
+Olive	올리브색
+Tan	황갈색
+tile state	타일 상태
+stance	태도
+fade in	서서히 나타나기
+fade in from the left	왼쪽부터 서서히 나타나기
+type letter by letter	한 글자씩 입력하기
+type with a cursor	커서와 함께 입력하기
+appear word by word	한 단어씩 나타나기
+decode	해독하기
+flash in	깜박이며 나타나기
+appear immediately	즉시 나타나기
+Decode changes random letters into the text. Flash in shows and hides the text three times.	해독하기는 무작위 글자를 텍스트로 바꿉니다. 깜박이며 나타나기는 텍스트를 세 번 표시했다 숨깁니다.
+while it shows	표시되는 동안
+stay	그대로 유지
+shine	빛나기
+pulse	맥동
+blink	깜박임
+show a gradient	그라데이션 표시
+move a gradient	그라데이션 움직이기
+move a rainbow	무지개 움직이기
+Shine moves a light over the letters. Pulse makes the color darker and brighter. A gradient or a rainbow replaces the colors of the text.	빛나기는 글자 위로 빛을 움직입니다. 맥동은 색을 어둡게 했다 밝게 합니다. 그라데이션이나 무지개는 텍스트의 색을 대체합니다.
+fade out	서서히 사라지기
+fade out from the right	오른쪽부터 서서히 사라지기
+delete letter by letter	한 글자씩 지우기
+delete with a cursor	커서와 함께 지우기
+disappear word by word	한 단어씩 사라지기
+scramble	뒤섞기
+flash out	깜박이며 사라지기
+disappear immediately	즉시 사라지기
+stay on the screen	화면에 남기
+gray	회색
+white	흰색
+fire	불
+ice	얼음
+green	초록
+purple	보라
+gold	금색
+red	빨강
+blue	파랑
+The colors of the letters in the start effect, the end effect, shine, pulse and gradients.	시작 효과, 끝 효과, 빛나기, 맥동, 그라데이션에서 글자의 색입니다.
+circle color	원 색상
+yellow	노랑
+The colors that the game has for selection circles: green for your own units, yellow for allies, red for enemies.	게임이 선택 원에 쓰는 색입니다. 자기 유닛은 초록, 동맹은 노랑, 적은 빨강입니다.
+player color	플레이어 색상
+A color for a player's units and minimap dots. It is the same on every tileset.	플레이어의 유닛과 미니맵 점의 색입니다. 모든 타일셋에서 같습니다.
+direction from	방향 기준
+of the map	맵 기준
+from its front	정면 기준
+What the direction counts from: up on the map, or where the unit looks. From its front, the place turns with the unit.	방향을 세는 기준입니다. 맵의 위쪽 또는 유닛이 바라보는 쪽입니다. 정면 기준이면 유닛이 돌 때 위치도 함께 돕니다.
+unit collision	유닛 충돌
+remove	제거
+restore	복원
+orders	명령
+it stops	정지시키기
+it keeps its orders	명령 유지하기
+attacks	공격
+block	차단
+allow	허용
+priority	우선순위
+first	가장 먼저
+as usual	평소대로
+last	가장 나중에
+The game cannot show colored pictures when triggers change a player's color. Remove these actions from the triggers, or remove the pictures on the Elements tab	트리거가 플레이어의 색을 바꾸면 게임이 컬러 그림을 표시할 수 없습니다. 트리거에서 이 액션들을 제거하거나 요소 탭에서 그림을 제거하세요
+The game cannot show colored pictures together with colors from More colors. Select other player colors in Map properties, or remove the pictures on the Elements tab	게임은 더 많은 색상의 색과 컬러 그림을 함께 표시할 수 없습니다. 맵 속성에서 다른 플레이어 색을 선택하거나 요소 탭에서 그림을 제거하세요
