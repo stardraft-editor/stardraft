@@ -812,22 +812,11 @@ bool collabModeLocked(int mode);  // (sdl_collab.inc)
 void setMessage(const std::wstring& m);
 bool mapPickActive();  // (core/map_pick.inc)
 void inspectorFlush();  // (sdl_inspector.inc: a value that is being typed in the Inspector goes into the map)
-bool shellAfter(int ms, std::function<void()> fn);
-bool shellAskYesNo(const std::wstring& text, const std::wstring& title, const std::wstring& yes, const std::wstring& no);
-void command(int id);  // (sdl_menus.inc)
 void setMode(Mode m) {
     inspectorFlush();
     if (mapPickActive()) return;  // (a trigger value's pick on the map: the mode stays until it ends, VIEW-77)
     if (m == Mode::Layers && !mapLayersShown()) return setMessage(L"Map layers are off. Turn them on in Options > Program options > Map.");
-    if (m == Mode::Elements && elementsModeOffered()) {  // (after this event: the question is a dialog)
-        shellAfter(0, [] {
-            if (!elementsModeOffered() || !shellAskYesNo(tr(L"Elements need an EUD project. Make a project from this map?"), L"Elements", tr(L"Convert map"), tr(L"Cancel"))) return;
-            command(ID_PROJ_FROMMAP);
-            if (elementsModeShown()) setMode(Mode::Elements);
-        });
-        return;
-    }
-    if (m == Mode::Elements && !elementsModeShown()) return setMessage(tr(L"Elements need an EUD project. To make one from this map, use File > Project > Convert map to project."));
+    if (m == Mode::Elements && !elementsModeShown()) return;  // (a classic map has no elements, and nothing in it names them)
     if (collabModeLocked(int(m))) return setMessage(tr(L"Collaborative editing (experimental): Map layers are not shared"));
     cancelMirroredCopy();
     activatePanel(panelHomeOf(m));

@@ -294,7 +294,6 @@ bool mapLayersShown();          // (core/map_layers.inc)
 stardraft::HistoryLook* timelineLook();  // the earlier state in the map's place, or null (core/views_timeline.inc)
 bool mapHeld();                          // the map view shows a live game or an earlier state: nothing changes the map (the same)
 void mapLayersShownUpdate();
-bool elementsModeOffered();      // (a classic map: the command says what the mode needs, and can make the project)
 bool elementsModeShown();        // (core/elements_tool.inc: the tab has an EUD project)
 // The modes that the tab has: they show in the mode bar, the menus and the side bars.
 inline bool modeShown(Mode m) { return m == Mode::Layers ? mapLayersShown() : m != Mode::Elements || elementsModeShown(); }

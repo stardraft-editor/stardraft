@@ -325,7 +325,7 @@ MenuModel buildMenuModel() {
     MenuModel mode, terrainTools;
     menuCommands(mode, "Mode");
     if (!mapLayersShown()) std::erase_if(mode, [](const MenuItem& it) { return it.id == ID_MODE_LAYERS; });
-    if (!elementsModeShown() && !elementsModeOffered()) std::erase_if(mode, [](const MenuItem& it) { return it.id == ID_MODE_ELEMENTS; });
+    if (!elementsModeShown()) std::erase_if(mode, [](const MenuItem& it) { return it.id == ID_MODE_ELEMENTS; });
     menuCommands(terrainTools, "Mode/Terrain tools");
     MenuModel layerCommands;
     menuCommands(layerCommands, "Mode/Layer");

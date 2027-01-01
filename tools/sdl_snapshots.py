@@ -728,8 +728,8 @@ CASES += [
     ("map-elements-empty-help", ["--newproject", "{newdir}", "--mode", "elements", "--click", "110,584"], "data"),
     ("elements-empty", ["--newproject", "{newdir}", "--workspace", "elements"], "data"),
     ("elements-empty-help", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "300,230"], "data"),
-    # A map with no EUD project has no Elements mode: the command asks to make one.
-    ("map-elements-no-project", ["--mode", "elements", "--box", "1", "--wait", "300"], "map"),
+    # A map with no EUD project has no Elements mode: its key does nothing, and no text names it.
+    ("map-elements-no-project", ["--mode", "units", "--key", "Shift+E", "--wait", "300"], "map"),
     # OBJ-135: a picture dropped in Notes mode goes on the map (the drop comes before the other inputs), a line is drawn over it;
     # Select: a drag moves the image, Undo puts it back.
     ("map-notes-image", ["--mode", "notes", "--drop", "{wirepng}", "--key", "B", "--drag", "480,250-700,400", "--key", "V",
@@ -8898,7 +8898,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "elements-show-on-map": check_lines("Put 1 element on the map", "mode=Elements"),
           "map-elements-empty-help": check_lines('page map-objects, place "elements"'),
           "elements-empty-help": check_lines('page eud-triggers, place "elements"'),
-          "map-elements-no-project": check_lines('box: "Elements": Cancel'),
+          "map-elements-no-project": lambda o: "the mode is there" if "Elements" in o or "mode=Units" not in o else None,
           "map-notes-image-jpeg": lambda o: None if 'note image: "Photo" shows' in o else "the image does not show",
           "map-notes-image-photo": lambda o: None if 'note image: "Photo" shows' in o else "the image does not show",
           "map-notes-image-dialog": lambda o: None if 'note image: "Photo" shows' in o else "the image does not show",

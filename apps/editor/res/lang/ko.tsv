@@ -11771,7 +11771,6 @@ Deleted the part	부분을 삭제했습니다
 Changed the size	크기를 바꿨습니다
 Select the elements to copy first	복사할 요소를 먼저 선택하세요
 A map can show each picture once. To show it again, add its file again.	맵은 각 그림을 한 번만 표시할 수 있습니다. 다시 표시하려면 파일을 다시 추가하세요.
-Elements need an EUD project. To make one from this map, use File > Project > Convert map to project.	요소에는 EUD 프로젝트가 필요합니다. 이 맵으로 만들려면 파일 > 프로젝트 > 맵을 프로젝트로 변환을 사용하세요.
 At map start	맵 시작 때
 Buttons off	버튼 꺼짐
 Mouse over buttons	버튼 위에 마우스
@@ -12058,7 +12057,6 @@ button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {f
 %1 elements show one at a time and share their sprites	요소 %1개가 한 번에 하나씩 표시되고 스프라이트를 함께 씁니다
 Share sprites	스프라이트 함께 쓰기
 Use its own sprites	자체 스프라이트 사용
-Elements need an EUD project. Make a project from this map?	요소에는 EUD 프로젝트가 필요합니다. 이 맵으로 프로젝트를 만들까요?
 This element shows without a trigger, and it has no buttons	이 요소는 트리거 없이 표시되며 버튼이 없습니다
 Added %s. Click it to change its values.	%s 추가됨. 클릭하면 값을 바꿀 수 있습니다.
 Each player sees it while one of their units is at the location.	각 플레이어는 자신의 유닛이 로케이션에 있는 동안 이 요소를 봅니다.

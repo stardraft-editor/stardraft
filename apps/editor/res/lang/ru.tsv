@@ -11771,7 +11771,6 @@ Deleted the part	Часть удалена
 Changed the size	Размер изменён
 Select the elements to copy first	Сначала выберите элементы для копирования
 A map can show each picture once. To show it again, add its file again.	Карта может показать каждую картинку один раз. Чтобы показать её ещё раз, добавьте файл снова.
-Elements need an EUD project. To make one from this map, use File > Project > Convert map to project.	Для элементов нужен проект EUD. Чтобы создать его из этой карты, используйте Файл > Проект > Преобразовать карту в проект.
 At map start	В начале карты
 Buttons off	Кнопки выключены
 Mouse over buttons	Мышь над кнопками
@@ -12058,7 +12057,6 @@ button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {f
 %1 elements show one at a time and share their sprites	Элементы (%1) показываются по одному и делят свои спрайты
 Share sprites	Общие спрайты
 Use its own sprites	Использовать свои спрайты
-Elements need an EUD project. Make a project from this map?	Для элементов нужен проект EUD. Создать проект из этой карты?
 This element shows without a trigger, and it has no buttons	Этот элемент показывается без триггера, и у него нет кнопок
 Added %s. Click it to change its values.	Добавлено: %s. Нажмите, чтобы изменить значения.
 Each player sees it while one of their units is at the location.	Каждый игрок видит его, пока в локации есть его юнит.

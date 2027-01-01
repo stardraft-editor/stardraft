@@ -11771,7 +11771,6 @@ Deleted the part	已删除该部分
 Changed the size	已更改大小
 Select the elements to copy first	请先选择要复制的元素
 A map can show each picture once. To show it again, add its file again.	地图中每张图片只能显示一次。要再次显示，请再次添加其文件。
-Elements need an EUD project. To make one from this map, use File > Project > Convert map to project.	元素需要 EUD 项目。要用此地图创建项目，请使用“文件 > 项目 > 将地图转换为项目”。
 At map start	地图开始时
 Buttons off	按钮关闭
 Mouse over buttons	鼠标在按钮上
@@ -12058,7 +12057,6 @@ button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {f
 %1 elements show one at a time and share their sprites	%1 个元素一次显示一个，并共用其精灵
 Share sprites	共用精灵
 Use its own sprites	使用自己的精灵
-Elements need an EUD project. Make a project from this map?	元素需要 EUD 项目。要用此地图创建项目吗？
 This element shows without a trigger, and it has no buttons	此元素无需触发器即可显示，并且没有按钮
 Added %s. Click it to change its values.	已添加 %s。点击它可更改其值。
 Each player sees it while one of their units is at the location.	每个玩家在自己的单位位于该位置时可看到它。

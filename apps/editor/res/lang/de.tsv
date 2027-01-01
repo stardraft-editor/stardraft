@@ -11771,7 +11771,6 @@ Deleted the part	Teil gelöscht
 Changed the size	Größe geändert
 Select the elements to copy first	Zuerst die zu kopierenden Elemente auswählen
 A map can show each picture once. To show it again, add its file again.	Eine Karte kann jedes Bild einmal zeigen. Um es noch einmal zu zeigen, fügen Sie die Datei erneut hinzu.
-Elements need an EUD project. To make one from this map, use File > Project > Convert map to project.	Elemente brauchen ein EUD-Projekt. Um aus dieser Karte eines zu machen, verwenden Sie Datei > Projekt > Karte in ein Projekt umwandeln.
 At map start	Beim Kartenstart
 Buttons off	Schaltflächen aus
 Mouse over buttons	Maus über Schaltflächen
@@ -12058,7 +12057,6 @@ button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {f
 %1 elements show one at a time and share their sprites	%1 Elemente werden einzeln gezeigt und teilen ihre Sprites
 Share sprites	Sprites teilen
 Use its own sprites	Eigene Sprites verwenden
-Elements need an EUD project. Make a project from this map?	Elemente brauchen ein EUD-Projekt. Aus dieser Karte ein Projekt machen?
 This element shows without a trigger, and it has no buttons	Dieses Element wird ohne Auslöser gezeigt und hat keine Schaltflächen
 Added %s. Click it to change its values.	%s hinzugefügt. Klicken Sie darauf, um die Werte zu ändern.
 Each player sees it while one of their units is at the location.	Jeder Spieler sieht es, solange eine seiner Einheiten am Ort ist.

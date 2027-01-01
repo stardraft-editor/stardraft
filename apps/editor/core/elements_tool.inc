@@ -63,7 +63,6 @@ bool prompt(const wchar_t* title, std::wstring& text);
 bool shellAfter(int ms, std::function<void()> fn);
 
 bool elementsModeShown() { return activeProject() != nullptr; }
-bool elementsModeOffered() { return !activeProject() && !activeGameMod() && classicMode() && appState().ed && appState().ed->isOpen(); }
 bool elementsToolOn() {
     const AppState& app = appState();
     return app.mode == Mode::Elements && elementsModeShown() && app.ed && app.ed->isOpen();
