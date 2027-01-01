@@ -81,6 +81,10 @@ start of a frame.
 RND-20: Sprites are instanced quads, one draw for each image. Their order comes from depth, and the depth comes from the
 sprite's y position (a sprite may give a sort y of its own). An air sprite is above all ground sprites.
 
+RND-85: A unit whose elevation level in units.dat is 0 to 3 (beacons, start locations, traps, eggs, bunkers) is under all other ground
+units, as in the game, and a lower level is under a higher one. The shadows and selection circles of the other units fall on it; its
+own are under it. The simulation draws the same levels. Test: `map-image-beacon`.
+
 RND-21: Sprites that are part of the terrain (creep edges) draw first, so that the depth they write does not hide shadows
 and circles. A shadow is below every unit. A ground sprite (a selection circle) is above shadows and below units.
 Sprites that bend what is under them (cloak, EMP shockwave) draw after the other sprites and read their picture. Glows

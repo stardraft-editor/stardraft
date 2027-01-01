@@ -23,6 +23,10 @@ struct SpriteDraw {
     uint8_t owner = 0;   // player color 0..11
     float alpha = 1;
     bool air = false;    // drawn above all ground sprites
+    // A unit that the game draws under the usual ground units (units.dat's elevation level 0 to 3: beacons, start locations, traps,
+    // eggs, bunkers): its level. Its shadow and its selection circle are under it, those of the other units over it. -1: none.
+    int low = -1;
+    static int lowLevel(int elevation) { return elevation >= 0 && elevation < 4 ? elevation : -1; }
     float depthBias = 0; // small tie-breaker (e.g. turrets above their base)
     // The sprite's place for the drawing order when this image sits away from it (a turret at its base's overlay
     // point, an overlay): the game orders sprites, so an image's offset inside its sprite does not count.

@@ -1293,6 +1293,8 @@ CASES += [
     # parts: the whole map at 1/2 (16 pixels a tile: 2048 x 2048, 4 parts in 2 bands; each band goes into the PNG on a
     # thread while the next is drawn). cancel: the same file at 1/4, then again at 1/2 with cancel=2 (the export stops
     # after 2 parts, as the progress window's Cancel does): the file of the first export stays, and no .part file.
+    # RND-85: a Marine at the back of a beacon is over the beacon, as in the game.
+    ("map-image-beacon", [MAP_IMAGE[0], "32,whole,units", *MAP_IMAGE[1:], "{out}/map-image-beacon-map.png", "{beaconmap}"], "map"),
     ("map-image-parts", [MAP_IMAGE[0], "16,whole,units", *MAP_IMAGE[1:], "{out}/map-image-parts-map.png"], "map"),
     ("map-image-cancel", [MAP_IMAGE[0], "8,whole,units", *MAP_IMAGE[1:], "{out}/map-image-cancel-map.png",
                           MAP_IMAGE[0], "16,whole,units,cancel=2", *MAP_IMAGE[1:], "{out}/map-image-cancel-map.png"], "map"),
@@ -5594,6 +5596,21 @@ def check_map_image(want_w, want_h):
     return check
 
 
+def check_map_image_beacon(output):
+    """None when the Marine behind the middle of the beacon (write_beacon_map) shows: the same beacon without it is at 1700,600."""
+    lines = MAP_IMAGE_LINE.findall(output)
+    if len(lines) != 1:
+        return f"{len(lines)} map image lines, not 1"
+    got = png_rows_to(lines[0][0], 700)
+    if isinstance(got, str):
+        return got
+    ch, rows = got[2], got[3]
+    at = lambda x, y: rows[y][x * ch:x * ch + 3]
+    # (the beacon's inside; its glows differ a little from one to the other)
+    shown = sum(sum(abs(p - q) for p, q in zip(at(500 + x, y), at(1700 + x, y))) > 100 for y in range(578, 592) for x in range(-8, 9))
+    return None if shown > 40 else f"the beacon covers the Marine ({shown} of its pixels show)"
+
+
 def check_map_image_parts(output):
     """None when the export in 4 parts (2 bands) wrote 2048 x 2048 pixels that decode, and a row of the second band
     is not one flat color (the band was drawn and written)."""
@@ -9012,7 +9029,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-files-search": check_files_search, "map-briefing-add": check_briefing_add, "map-briefing-keys": check_block_steps("briefkeys"),
           "map-dyntrig-keys": check_block_steps("dynkeys"), "map-classictrig-keys": check_block_steps("classickeys"), "mod-ai-keys": check_block_steps("aikeys"),
           "map-image-quarter": check_map_image(1024, 1024), "map-image-region": check_map_image(1024, 768),
-          "map-image-parts": check_map_image_parts, "map-image-cancel": check_map_image_cancel,
+          "map-image-beacon": check_map_image_beacon, "map-image-parts": check_map_image_parts, "map-image-cancel": check_map_image_cancel,
           "map-dialog-mapimage-progress": check_map_image_progress,
           "start-noinstall": check_banner(True, "none", False),
           "start-noinstall-nodata": check_banner(True, "That folder has no StarCraft game data.", False),
@@ -10628,6 +10645,18 @@ def write_starts_map(path):
                 section(b"MTXM", struct.pack("<H", 32) * 64 * 64) + section(b"UNIT", units))
 
 
+def write_beacon_map(path):
+    # A 64 x 64 jungle map: a Terran Beacon with a Marine behind its middle, and the beacon alone.
+    def section(name, data):
+        return name + struct.pack("<I", len(data)) + data
+
+    units = b"".join(struct.pack("<IHHHHHHBBBBIHHII", i + 1, x, y, kind, 0, 0, 0, 0, 100, 100, 100, 0, 0, 0, 0, 0)
+                     for i, (kind, x, y) in enumerate([(0, 500, 582), (195, 500, 600), (195, 1700, 600)]))
+    with open(path, "wb") as f:
+        f.write(section(b"TYPE", b"RAWB") + section(b"VER ", struct.pack("<H", 205)) + section(b"DIM ", struct.pack("<HH", 64, 64)) +
+                section(b"ERA ", struct.pack("<H", 4)) + section(b"MTXM", struct.pack("<H", 32) * 64 * 64) + section(b"UNIT", units))
+
+
 def write_korean_map(path):
     # A 64 x 64 jungle map whose title and Marine's name are Korean in CP949, as editors before UTF-8 wrote them.
     def section(name, data):
@@ -11278,7 +11307,7 @@ def main():
         if os.path.exists(png):
             os.replace(png, png + ".old")  # (a PNG from an earlier run does not count; never deleted)
         cmd = [a.exe]
-        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{snapmap}", "{protectedmap}", "{koreanmap}", "{startsmap}", "{timers}", "{effects}", "{menus}", "{cards}", "{buttons}", "{errproject}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
+        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{snapmap}", "{protectedmap}", "{koreanmap}", "{startsmap}", "{beaconmap}", "{timers}", "{effects}", "{menus}", "{cards}", "{buttons}", "{errproject}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
         # {newdir}: a new empty folder in --out for each run (a folder is never deleted)
         newdir = tempfile.mkdtemp(prefix=name + "-", dir=a.out) if any("{newdir}" in x for x in args) else ""
         # {kodir}: the same, its name in Korean with spaces (a path that is not ASCII: the save and the open)
@@ -11441,6 +11470,9 @@ def main():
         startsmap = os.path.join(a.out, "starts.chk")
         if any("{startsmap}" in x for x in args):
             write_once(startsmap, lambda: write_starts_map(startsmap))
+        beaconmap = os.path.join(a.out, "beacons.chk")
+        if any("{beaconmap}" in x for x in args):
+            write_once(beaconmap, lambda: write_beacon_map(beaconmap))
         koreanmap = os.path.join(a.out, "korean.chk")
         if any("{koreanmap}" in x for x in args):
             write_once(koreanmap, lambda: write_korean_map(koreanmap))
@@ -11521,7 +11553,7 @@ def main():
             os.makedirs(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase"), exist_ok=True)
             with open(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase", "mtl_map.ini"), "wb") as f:
                 f.write("[timers]\r\nstim = 5\r\n".encode("utf-16"))
-        paths = dict(map2=map2, snapmap=os.path.join(ROOT, "tools", "tests", "data", "snapshots", "map.scx"), errproject=errproject, brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, xmlmod=xmlmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, protectedmap=protectedmap, koreanmap=koreanmap, startsmap=startsmap, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        paths = dict(map2=map2, snapmap=os.path.join(ROOT, "tools", "tests", "data", "snapshots", "map.scx"), errproject=errproject, brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, xmlmod=xmlmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, protectedmap=protectedmap, koreanmap=koreanmap, startsmap=startsmap, beaconmap=beaconmap, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, sheetpng=sheetpng, dotpng=dotpng, wirepng=wirepng, photojpg=photojpg, photopng=photopng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, htmllong=htmllong, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      timers=os.path.join(timers, "project.stardraft"), effects=os.path.join(effects, "project.stardraft"), menus=os.path.join(menus, "project.stardraft"), cards=os.path.join(cards, "project.stardraft"), buttons=os.path.join(buttons, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), typededit=os.path.join(typededit, "project.stardraft"), typedlocs=os.path.join(typededit, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),

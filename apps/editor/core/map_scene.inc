@@ -453,6 +453,7 @@ void addUnitSprites(render::Scene& s, const Unit& u, float dx, float dy, float a
     d.owner = drawOwner(u.owner);
     d.alpha = alpha;
     d.air = t.is(UnitFlag::Flyer) && !t.is(UnitFlag::Building);
+    d.low = render::SpriteDraw::lowLevel(t.elevation);
     d.tintRed = red;
     const size_t firstSprite = s.sprites.size();
     const UnitStateAnim st = unitStateAnim(u);
@@ -1010,6 +1011,7 @@ render::Scene buildScene() {
         if (!(m.flags & SpriteFlag::DrawAsSprite) && m.id < ed.unitTypes().size()) {
             const UnitType& ut = ed.unitTypes()[m.id];
             d.air = ut.is(UnitFlag::Flyer) && !ut.is(UnitFlag::Building);
+            d.low = render::SpriteDraw::lowLevel(ut.elevation);
         }
         const bool state = spriteHasState(sp, m, d.image);  // (a door or a trap: as its Disabled flag has it)
         if ((app.animateSprites || state) && d.image >= 0) {  // (View > Graphics > Animate sprites: its script's frames)
@@ -1148,6 +1150,7 @@ render::Scene buildScene() {
             c.image = img;
             c.x = at.x, c.y = at.y + float(off);
             c.ground = true;
+            if (at.type < ed.unitTypes().size()) c.low = render::SpriteDraw::lowLevel(ed.unitTypes()[at.type].elevation);
             s.sprites.push_back(c);
         } else {
             outline(s, ed.unitBox(units[i]), kOutlineSelect, 1.5f, moveDX, moveDY);

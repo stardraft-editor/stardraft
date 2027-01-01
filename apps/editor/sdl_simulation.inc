@@ -523,11 +523,15 @@ void simScene(render::Scene& s) {
         d.hasSortY = true, d.sortY = float(li.sortY);
         // The drawing order is the game's: by elevation level (0 to 19: remnants, ground units, their hits above them,
         // air units), then by place within a level. The renderer's depth (renderer.cpp: by air and sortY, less the
-        // bias) gets the bias that gives depth = 0.95 - 0.045 x elevation - 0.04 x (the place down the map, 0 to 1).
-        {
+        // bias) gets the bias that gives depth = 0.85 - 0.045 x (elevation - 4) - 0.04 x (the place down the map, 0 to 1).
+        // The levels under the ground units have their own places there (SpriteDraw::low).
+        d.low = render::SpriteDraw::lowLevel(li.elevation);
+        if (d.low >= 0) {
+            d.air = false, d.depthBias = li.order * 0.0001f;
+        } else {
             const float yn = std::clamp(float(li.sortY) / float(std::max(1, gState.ed->height() * 32)), 0.0f, 1.0f);
-            const float base = li.air ? 0.2f - 0.15f * yn : 0.95f - 0.7f * yn;
-            const float want = 0.95f - 0.045f * float(std::clamp(li.elevation, 0, 19)) - 0.04f * yn;
+            const float base = li.air ? 0.2f - 0.15f * yn : 0.85f - 0.6f * yn;
+            const float want = 0.85f - 0.045f * float(std::clamp(li.elevation, 4, 19) - 4) - 0.04f * yn;
             d.depthBias = base - want + li.order * 0.0001f;
         }
         // The image's draw function: images.dat's (LiveImage does not give the one the game has now, as a unit's cloak).

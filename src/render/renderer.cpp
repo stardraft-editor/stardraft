@@ -1696,11 +1696,14 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
         const float* rgb = kPlayerRgb[std::clamp<int>(s.owner, 0, kPlayerColors - 1)];
         in.color[0] = rgb[0], in.color[1] = rgb[1], in.color[2] = rgb[2], in.color[3] = s.alpha;
         float yn = std::clamp((s.hasSortY ? s.sortY : s.y) / mapPxH, 0.0f, 1.0f);
-        in.depth = std::clamp((s.air ? 0.2f - 0.15f * yn : 0.95f - 0.7f * yn) - s.depthBias, 0.0f, 1.0f);
+        // (the places: air 0.05 to 0.2, ground 0.25 to 0.85, the circles and shadows on the ground, then the low units 0.89 to 0.98
+        // with their own circles and shadows, and the terrain's sprites)
+        const bool low = s.low >= 0 && !s.air;
+        in.depth = std::clamp((s.air ? 0.2f - 0.15f * yn : low ? 0.98f - 0.02f * float(std::min(s.low, 3)) - 0.015f * yn : 0.85f - 0.6f * yn) - s.depthBias, 0.0f, 1.0f);
         const bool shadow = s.shadow || df == 10, glow = s.glow || df == 9;
-        if (shadow) in.depth = 0.99f;  // on the ground: never covers a unit
+        if (shadow) in.depth = low ? 0.99f : 0.88f;  // on the ground: never covers a unit
         if (s.ground) {
-            in.depth = 0.985f;  // over shadows, under every unit
+            in.depth = low ? 0.985f : 0.87f;  // over shadows, under every unit
             in.color[0] = 0.2f, in.color[1] = 1.0f, in.color[2] = 0.2f;  // the game's selection green
             if (t->sd) in.level = 1.0f;  // an SD circle (also in HD, where an image has no HD art): each pixel the same green
         }
@@ -1728,11 +1731,11 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
         in.flags = float((shadow ? 1 : 0) | (s.tintRed ? 2 : 0) | (s.ground ? 4 : 0) | (glow ? 8 : 0) | look);
         SDL_GPUTexture* diffuse = t->sd ? pages[size_t(uf.page)].diffuse : t->diffuse;
         SDL_GPUTexture* mask = t->sd ? (t->row < 0 ? pages[size_t(uf.page)].mask : nullptr) : t->mask;
-        raw.push_back({diffuse, mask, warpTex, s.terrain ? 0 : glow ? 2 : (look == 16 || look == 32) ? 3 : 1, in});
+        raw.push_back({diffuse, mask, warpTex, s.terrain ? -1 : glow ? 2 : (look == 16 || look == 32) ? 3 : low ? 0 : 1, in});
     }
     sendPageUploads(cmd);
     // The terrain's sprites first (else the depth that they write would hide the shadows and circles over them), then
-    // the others, then the sprites that bend what is under them (cloaks, the EMP shockwave: they read the picture of the
+    // the low units (the shadows of the others fall on them), then the others, then the sprites that bend what is under them (cloaks, the EMP shockwave: they read the picture of the
     // others), then glows in their own batches (additive pipeline; drawn last, as they write no depth).
     // (raw's indexes sorted by batch, in the order the sprites came within one; the instances go to the upload in this
     // order)
@@ -2066,7 +2069,7 @@ bool Renderer::Impl::draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, uin
             ++stats.drawCalls;
         }
     };
-    drawSprites(0, 1, nullptr);
+    drawSprites(-1, 1, nullptr);
     if (bends) {
         // The picture so far goes to the target, and the sprites that bend what is under them read it there.
         SDL_EndGPURenderPass(pass);

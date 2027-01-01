@@ -223,6 +223,7 @@ inline render::Scene mapImageScene(const MapImageOptions& o, float x, float y, f
         if (!(m.flags & SpriteFlag::DrawAsSprite) && m.id < ed.unitTypes().size()) {
             const UnitType& ut = ed.unitTypes()[m.id];
             d.air = ut.is(UnitFlag::Flyer) && !ut.is(UnitFlag::Building);
+            d.low = render::SpriteDraw::lowLevel(ut.elevation);
         }
         if (spriteHasState(sp, m, d.image)) addSimSprites(s, mapSpriteAnim(m).main, d, &sp);  // (a door or a trap: open or closed, as on the map)
         else addImage(s, d, &sp);
