@@ -1772,7 +1772,7 @@ struct Gen {
             if (id == "act.drawshowhere") {
                 const ElementPlace& p = v->second->variable.place;
                 if (!p.on) return issue(TriggerIssue::Level::Error, &c, d->param("drawing"), name + " has no place on the map. Put it on the map in the map's Elements mode"), "";
-                return "sd_draw.sd_drawShow(" + who + ", 3, " + std::to_string(p.x) + ", " + std::to_string(p.y) + ");" + tag + "\n";
+                return "sd_draw.sd_drawShow(" + who + (p.screen ? ", 2, " : ", 3, ") + std::to_string(p.x) + ", " + std::to_string(p.y) + ");" + tag + "\n";
             }
             return "sd_draw.sd_drawShow(" + who + (id == "act.drawshow" ? ", 2, " + arg(c, *d, "x") + ", " + arg(c, *d, "y") : ", 1, " + arg(c, *d, "where") + ", 0") + ");" + tag + "\n";
         }

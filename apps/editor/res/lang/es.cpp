@@ -11719,7 +11719,7 @@ constexpr UiText kRows[] = {
     {L"The project has no picture \"<1>\". Add it on the Elements tab", L"El proyecto no tiene la imagen \"<1>\". A\u00F1\u00E1dela en la pesta\u00F1a Elementos"},
     {L"The project has no pictures. Add them on the Elements tab.", L"El proyecto no tiene im\u00E1genes. A\u00F1\u00E1delas en la pesta\u00F1a Elementos."},
     {L"brackets", L"corchetes"},
-    {L"Shows an element at the place where you put it on the map, in the Elements mode of the map. Only the selected players see it.", L"Muestra un elemento en el lugar donde lo pusiste en el mapa, en el modo Elementos del mapa. Solo lo ven los jugadores seleccionados."},
+    {L"Shows an element at the place where you put it in the Elements mode of the map: on the map, or on the player's screen. Only the selected players see it.", L"Muestra un elemento en el lugar donde lo puso en el modo Elementos del mapa: en el mapa o en la pantalla del jugador. Solo lo ven los jugadores seleccionados."},
     {L"show shopMenu at its place for Player 1: the player opens the shop.", L"mostrar shopMenu en su lugar para el Jugador 1: el jugador abre la tienda."},
     {L"The fog of war hides elements. An element that shows at map start needs this block only after Hide an element.", L"La niebla de guerra oculta los elementos. Un elemento que se muestra al inicio del mapa necesita este bloque solo despu\u00E9s de Ocultar un elemento."},
     {L"show {drawing} at its place for {to}", L"mostrar {drawing} en su lugar para {to}"},
@@ -11810,6 +11810,14 @@ constexpr UiText kRows[] = {
     {L"Icon place", L"Lugar del icono"},
     {L"Icon buttons", L"Botones con icono"},
     {L"The box cannot be higher than 100 pixels.", L"El recuadro no puede medir m\u00E1s de 100 p\u00EDxeles de alto."},
+    {L"Fixed to", L"Fijado a"},
+    {L"Player's screen", L"Pantalla del jugador"},
+    {L"Fix to player's screen", L"Fijar a la pantalla del jugador"},
+    {L"Fix to map", L"Fijar al mapa"},
+    {L"Fixed to the player's screen", L"Fijado a la pantalla del jugador"},
+    {L"Fixed to the map", L"Fijado al mapa"},
+    {L"Only on a wide screen, in HD", L"Solo en pantalla ancha, en HD"},
+    {L"Game console", L"Consola del juego"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

@@ -11723,7 +11723,7 @@ Add button trigger: 	Adicionar um gatilho para o botão:
 The project has no picture "<1>". Add it on the Elements tab	O projeto não tem a imagem "<1>". Adicione-a na aba Elementos
 The project has no pictures. Add them on the Elements tab.	O projeto não tem imagens. Adicione-as na aba Elementos.
 brackets	colchetes
-Shows an element at the place where you put it on the map, in the Elements mode of the map. Only the selected players see it.	Mostra um elemento no lugar onde você o colocou no mapa, no modo Elementos do mapa. Só os jogadores selecionados o veem.
+Shows an element at the place where you put it in the Elements mode of the map: on the map, or on the player's screen. Only the selected players see it.	Mostra um elemento no lugar em que você o colocou no modo Elementos do mapa: no mapa ou na tela do jogador. Só os jogadores selecionados o veem.
 show shopMenu at its place for Player 1: the player opens the shop.	mostrar shopMenu no seu lugar para o Jogador 1: o jogador abre a loja.
 The fog of war hides elements. An element that shows at map start needs this block only after Hide an element.	A névoa de guerra esconde os elementos. Um elemento que aparece no início do mapa só precisa deste bloco depois de Ocultar um elemento.
 show {drawing} at its place for {to}	mostrar {drawing} no seu lugar para {to}
@@ -11814,3 +11814,11 @@ The icon does not fit in the button. Make the button larger	O ícone não cabe n
 Icon place	Lugar do ícone
 Icon buttons	Botões com ícone
 The box cannot be higher than 100 pixels.	A caixa não pode ter mais de 100 pixels de altura.
+Fixed to	Fixado em
+Player's screen	Tela do jogador
+Fix to player's screen	Fixar na tela do jogador
+Fix to map	Fixar no mapa
+Fixed to the player's screen	Fixado na tela do jogador
+Fixed to the map	Fixado no mapa
+Only on a wide screen, in HD	Só em tela larga, em HD
+Game console	Console do jogo

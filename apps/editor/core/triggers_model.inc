@@ -701,7 +701,8 @@ void effectNew() {
 // A copy is beside what it was made from, and of a slot only one element shows at map start.
 void elementCopyPlace(TriggerNode& copy, int dx = 16, int dy = 16) {
     ElementPlace& p = copy.variable.place;
-    if (p.on) p.x = std::clamp(p.x + dx, 0, 8191), p.y = std::clamp(p.y + dy, 0, 8191), p.atStart = p.atStart && copy.variable.slot.empty();
+    const int w = p.screen ? 632 : 8191, h = p.screen ? 472 : 8191;  // (the smallest screen of a player is 640 x 480)
+    if (p.on) p.x = std::clamp(p.x + dx, 0, w), p.y = std::clamp(p.y + dy, 0, h), p.atStart = p.atStart && copy.variable.slot.empty();
 }
 void effectDuplicate(const std::string& name) {
     const EffectAt e = elementNamed(name);

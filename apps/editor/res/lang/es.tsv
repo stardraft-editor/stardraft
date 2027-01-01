@@ -11723,7 +11723,7 @@ Add button trigger: 	Añadir un disparador para el botón:
 The project has no picture "<1>". Add it on the Elements tab	El proyecto no tiene la imagen "<1>". Añádela en la pestaña Elementos
 The project has no pictures. Add them on the Elements tab.	El proyecto no tiene imágenes. Añádelas en la pestaña Elementos.
 brackets	corchetes
-Shows an element at the place where you put it on the map, in the Elements mode of the map. Only the selected players see it.	Muestra un elemento en el lugar donde lo pusiste en el mapa, en el modo Elementos del mapa. Solo lo ven los jugadores seleccionados.
+Shows an element at the place where you put it in the Elements mode of the map: on the map, or on the player's screen. Only the selected players see it.	Muestra un elemento en el lugar donde lo puso en el modo Elementos del mapa: en el mapa o en la pantalla del jugador. Solo lo ven los jugadores seleccionados.
 show shopMenu at its place for Player 1: the player opens the shop.	mostrar shopMenu en su lugar para el Jugador 1: el jugador abre la tienda.
 The fog of war hides elements. An element that shows at map start needs this block only after Hide an element.	La niebla de guerra oculta los elementos. Un elemento que se muestra al inicio del mapa necesita este bloque solo después de Ocultar un elemento.
 show {drawing} at its place for {to}	mostrar {drawing} en su lugar para {to}
@@ -11814,3 +11814,11 @@ The icon does not fit in the button. Make the button larger	El icono no cabe en 
 Icon place	Lugar del icono
 Icon buttons	Botones con icono
 The box cannot be higher than 100 pixels.	El recuadro no puede medir más de 100 píxeles de alto.
+Fixed to	Fijado a
+Player's screen	Pantalla del jugador
+Fix to player's screen	Fijar a la pantalla del jugador
+Fix to map	Fijar al mapa
+Fixed to the player's screen	Fijado a la pantalla del jugador
+Fixed to the map	Fijado al mapa
+Only on a wide screen, in HD	Solo en pantalla ancha, en HD
+Game console	Consola del juego

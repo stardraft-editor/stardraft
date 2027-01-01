@@ -1264,6 +1264,12 @@ static void effectTests(const fs::path& dir) {
             check(t.save(dir / "places.json", err) && back.load(dir / "places.json", err) && back.text() == t.text() && back.picturePlaces == t.picturePlaces, "the places are in the file");
             const auto& b = back.roots[0].children;
             check(b[b.size() - 3].variable.place == ElementPlace{true, 320, 200} && b[b.size() - 2].variable.place == ElementPlace{true, 64, 96, false} && b.back().variable.place == ElementPlace{true, 500, 600}, "each element keeps its place");
+            // Fixed to the player's screen (TRG-356): at map start and with the block.
+            c[c.size() - 3].variable.place.screen = c[c.size() - 2].variable.place.screen = true;
+            is.clear();
+            const std::string fixed = t.generate(map, is);
+            check(has(fixed, "sd_draw.sd_drawShow(255, 0, 2, 320, 200);") && has(fixed, ", 1, 2, 64, 96);") && !has(fixed, ", 1, 3, 64, 96);") && !hasIssue(is, ""), "elements at a place of the player's screen");
+            check(t.formatVersion() == 16 && t.save(dir / "places.json", err) && back.load(dir / "places.json", err) && back.text() == t.text() && back.roots[0].children[c.size() - 2].variable.place.screen, "the place on the screen is in the file");
             c[c.size() - 2].variable.place = {};
             is.clear(), t.generate(map, is);
             check(hasIssue(is, "Shop has no place on the map"), "show at its place without a place");

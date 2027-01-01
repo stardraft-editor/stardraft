@@ -1143,6 +1143,11 @@ In the code and the files, an element of these kinds is a "drawing". The program
 - TRG-346: An element can have a place on the map: a drawing its upper left corner, a picture and an effect their middle, in map pixels. `triggers.json` has it
   as `mapX` and `mapY` of the variable, and for a picture in the list `pictures` (its name, `mapX`, `mapY` and `play`). A drawing has `mapStart: false` when it does not
   show at map start. A file with a place, or with the block of TRG-347, is format version 14.
+- TRG-356: A drawing can be fixed to the player's screen in place of the map (`mapScreen: true`, format version 16): `mapX` and `mapY` are then from the upper left corner of the game view, as in Show an element on the screen (TRG-331).
+  It stays there when the player scrolls, from map start and with Show an element at its place. The setting is Fixed to in the Inspector, and Fix to player's screen or Fix to map in the right-click menu; the element stays where it shows.
+  While an element is fixed to the screen, the map shows the player's screen as a frame: in the middle of the view, or, when it is larger than the view, where the view goes over it. Its size is the game's: 640 x 480, or with HD graphics 853 x 480,
+  with a line at 640, because a player with SD graphics or a narrow screen sees only that part. The part below line 346, where the console takes the clicks, is dark. The element stays in the frame, and a drag snaps to its edges and its middle.
+  Pictures and effects are always on the map.
 - TRG-347: At map start, each element with a place shows there for all players, before the map's own triggers: a drawing with "Show at map start", and each picture
   and effect. Triggers can hide it. Show an element at its place (`act.drawshowhere`) shows a drawing at its place for the selected players; a drawing with no place is an error.
 - TRG-348: A map of an EUD project has the mode Elements (Shift+E). It has the tools Select, Menu, Text, Button, Icon, Box and Picture. Menu adds a drawing with a frame, a title and three buttons. New element in the

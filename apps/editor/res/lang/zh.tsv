@@ -11723,7 +11723,7 @@ Add button trigger: 	添加按钮触发器:
 The project has no picture "<1>". Add it on the Elements tab	项目没有图片“<1>”。请在元素选项卡中添加
 The project has no pictures. Add them on the Elements tab.	项目中没有图片。请在元素选项卡中添加。
 brackets	方括号
-Shows an element at the place where you put it on the map, in the Elements mode of the map. Only the selected players see it.	在您用地图的“元素”模式放置元素的位置显示该元素。只有选定的玩家能看到。
+Shows an element at the place where you put it in the Elements mode of the map: on the map, or on the player's screen. Only the selected players see it.	在地图的“元素”模式中放置元素的位置显示它：在地图上，或在玩家的屏幕上。只有选中的玩家能看到它。
 show shopMenu at its place for Player 1: the player opens the shop.	为玩家 1 在原位显示 shopMenu：玩家打开商店。
 The fog of war hides elements. An element that shows at map start needs this block only after Hide an element.	战争迷雾会遮住元素。在地图开始时显示的元素，只有在“隐藏元素”之后才需要此块。
 show {drawing} at its place for {to}	为 {to} 在原位显示 {drawing}
@@ -11814,3 +11814,11 @@ The icon does not fit in the button. Make the button larger	图标放不进按�
 Icon place	图标位置
 Icon buttons	图标按钮
 The box cannot be higher than 100 pixels.	方框高度不能超过 100 像素。
+Fixed to	固定到
+Player's screen	玩家的屏幕
+Fix to player's screen	固定到玩家的屏幕
+Fix to map	固定到地图
+Fixed to the player's screen	已固定到玩家的屏幕
+Fixed to the map	已固定到地图
+Only on a wide screen, in HD	仅限宽屏 HD
+Game console	游戏控制台

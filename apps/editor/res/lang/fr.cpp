@@ -11719,7 +11719,7 @@ constexpr UiText kRows[] = {
     {L"The project has no picture \"<1>\". Add it on the Elements tab", L"Le projet n\u2019a pas l\u2019image \u00AB <1> \u00BB. Ajoutez-la dans l\u2019onglet \u00C9l\u00E9ments"},
     {L"The project has no pictures. Add them on the Elements tab.", L"Le projet n\u2019a pas d\u2019images. Ajoutez-les dans l\u2019onglet \u00C9l\u00E9ments."},
     {L"brackets", L"crochets"},
-    {L"Shows an element at the place where you put it on the map, in the Elements mode of the map. Only the selected players see it.", L"Affiche un \u00E9l\u00E9ment \u00E0 l'endroit o\u00F9 vous l'avez mis sur la carte, dans le mode \u00C9l\u00E9ments de la carte. Seuls les joueurs s\u00E9lectionn\u00E9s le voient."},
+    {L"Shows an element at the place where you put it in the Elements mode of the map: on the map, or on the player's screen. Only the selected players see it.", L"Affiche un \u00E9l\u00E9ment \u00E0 l'endroit o\u00F9 vous l'avez mis dans le mode \u00C9l\u00E9ments de la carte : sur la carte ou sur l'\u00E9cran du joueur. Seuls les joueurs s\u00E9lectionn\u00E9s le voient."},
     {L"show shopMenu at its place for Player 1: the player opens the shop.", L"afficher shopMenu \u00E0 sa place pour le joueur 1 : le joueur ouvre la boutique."},
     {L"The fog of war hides elements. An element that shows at map start needs this block only after Hide an element.", L"Le brouillard de guerre cache les \u00E9l\u00E9ments. Un \u00E9l\u00E9ment affich\u00E9 au d\u00E9but de la carte n'a besoin de ce bloc qu'apr\u00E8s Masquer un \u00E9l\u00E9ment."},
     {L"show {drawing} at its place for {to}", L"afficher {drawing} \u00E0 sa place pour {to}"},
@@ -11810,6 +11810,14 @@ constexpr UiText kRows[] = {
     {L"Icon place", L"Place de l'ic\u00F4ne"},
     {L"Icon buttons", L"Boutons \u00E0 ic\u00F4ne"},
     {L"The box cannot be higher than 100 pixels.", L"Le rectangle ne peut pas d\u00E9passer 100 pixels de haut."},
+    {L"Fixed to", L"Fix\u00E9 \u00E0"},
+    {L"Player's screen", L"\u00C9cran du joueur"},
+    {L"Fix to player's screen", L"Fixer \u00E0 l'\u00E9cran du joueur"},
+    {L"Fix to map", L"Fixer \u00E0 la carte"},
+    {L"Fixed to the player's screen", L"Fix\u00E9 \u00E0 l'\u00E9cran du joueur"},
+    {L"Fixed to the map", L"Fix\u00E9 \u00E0 la carte"},
+    {L"Only on a wide screen, in HD", L"\u00C9cran large en HD seulement"},
+    {L"Game console", L"Console du jeu"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

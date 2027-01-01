@@ -908,7 +908,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                               ". Some can lose their outlines and letters. Let elements that do not show at the same time share their sprites"});
     for (size_t i = 0; i < g.drawings.drawings.size(); ++i)
         if (const ElementPlace& p = g.drawings.drawings[i].node->variable.place; p.on && p.atStart)
-            placedStarts += "    sd_draw.sd_drawShow(255, " + std::to_string(i) + ", 3, " + std::to_string(p.x) + ", " + std::to_string(p.y) + ");\n";
+            placedStarts += "    sd_draw.sd_drawShow(255, " + std::to_string(i) + (p.screen ? ", 2, " : ", 3, ") + std::to_string(p.x) + ", " + std::to_string(p.y) + ");\n";
     bool placedPictures = false;
     for (const auto& [name, p] : picturePlaces) {  // (one that is no longer in the project: nothing)
         const auto it = std::find(map.pictures.begin(), map.pictures.end(), name);

@@ -28,6 +28,7 @@ struct ElementsState {
     struct Guide { bool down; int at, from, to; };
     std::vector<Guide> guides;  // a drag: the lines of other elements or parts that it is on, in map pixels
     int corner = 0;
+    float screenX = 0, screenY = 0;  // where the player's screen is on the map now (elementsScreen)
     std::vector<ElementRef> before;       // (a box: what was selected)
     std::map<std::string, TriggerNode> nodes;                // (a drag: the drawings and effects as they were)
     std::map<std::string, ElementPlace> places;  // ... and the pictures' places
@@ -85,16 +86,53 @@ const stardraft::ProjectPicture* elementsPicture(const std::string& name) {
     return nullptr;
 }
 bool elementsThere(const ElementRef& r) { return r.picture ? elementsPicture(r.name) != nullptr : elementNamed(r.name).node != nullptr; }
+// The player's screen on the map, in map pixels: elements that are fixed to it show in it here. It stays in the middle of the view while
+// the map scrolls. When it is larger than the view, the view goes over it, and takes it along at its edges.
+draw::Rect elementsScreen() {
+    const AppState& app = appState();
+    int w = 0, h = 0;
+    viewSize(w, h);
+    const float gw = gameViewW(app), gh = gameViewH();
+    if (w > 0 && h > 0 && app.zoom > 0) {
+        const float edge = float(scale(16)) / app.zoom;
+        const auto axis = [&](float& at, float from, float view, float size) {
+            at = size + 2 * edge <= view ? from + (view - size) / 2 : std::clamp(at, from + view - size - edge, from + edge);
+        };
+        axis(gElem.screenX, app.camX, float(w) / app.zoom, gw), axis(gElem.screenY, app.camY, float(h) / app.zoom, gh);
+    }
+    const int x = int(std::lround(gElem.screenX)), y = int(std::lround(gElem.screenY));
+    return {x, y, x + int(gw), y + int(gh)};
+}
+// A place as the map shows it now.
+ElementPlace elementsOnMap(ElementPlace p) {
+    if (p.on && p.screen) {
+        const draw::Rect s = elementsScreen();
+        p.x += s.left, p.y += s.top;
+    }
+    return p;
+}
+bool elementsFixed(const ElementRef& r) {  // (to the player's screen)
+    const TriggerNode* n = r.picture ? nullptr : elementNamed(r.name).node;
+    return n && n->variable.place.on && n->variable.place.screen;
+}
+draw::Rect elementsBox(const ElementRef& r);
+// (The place on the map, also of an element that is fixed to the screen: as it shows now.)
 ElementPlace elementsPlace(const ElementRef& r) {
     if (r.picture) {
         const auto it = gTE.set.picturePlaces.find(r.name);
         return it == gTE.set.picturePlaces.end() ? ElementPlace{} : it->second;
     }
     const TriggerNode* n = elementNamed(r.name).node;
-    return n ? n->variable.place : ElementPlace{};
+    return n ? elementsOnMap(n->variable.place) : ElementPlace{};
 }
 void elementsSetPlace(const ElementRef& r, ElementPlace p) {
     const Editor& ed = *appState().ed;
+    if (TriggerNode* n = r.picture || !p.on || !p.screen ? nullptr : elementNamed(r.name).node) {  // (all of it stays on the screen)
+        const draw::Rect s = elementsScreen(), b = elementsBox(r);
+        p.x = std::clamp(p.x - s.left, 0, std::max(0, s.width() - b.width())), p.y = std::clamp(p.y - s.top, 0, std::max(0, s.height() - b.height()));
+        n->variable.place = p;
+        return;
+    }
     p.x = std::clamp(p.x, 0, ed.width() * 32 - 1), p.y = std::clamp(p.y, 0, ed.height() * 32 - 1);
     if (r.picture) {
         if (p.on) gTE.set.picturePlaces[r.name] = p;
@@ -314,12 +352,12 @@ ElementArt* elementsEffectArt(const TriggerNode& n) {
 // --- Where they are -----------------------------------------------------------------------------------------------------------
 // The elements on the map, the lowest first.
 std::vector<ElementRef> elementsPlaced() {
-    std::vector<ElementRef> out, drawings;
+    std::vector<ElementRef> out, drawings, fixed;
     for (const EffectAt& e : elementNodes(gTE.set))
-        if (e.node->variable.place.on) (e.node->isDrawing() ? drawings : out).push_back({false, e.node->name});
+        if (e.node->variable.place.on) (!e.node->isDrawing() ? out : e.node->variable.place.screen ? fixed : drawings).push_back({false, e.node->name});
     for (const auto& p : projectMedia().pictures)
         if (gTE.set.picturePlaces.count(p.name)) out.push_back({true, p.name});
-    out.insert(out.end(), drawings.begin(), drawings.end());
+    out.insert(out.end(), drawings.begin(), drawings.end()), out.insert(out.end(), fixed.begin(), fixed.end());
     return out;
 }
 // The part's box in map pixels.
@@ -330,7 +368,8 @@ draw::Rect elementsPartBox(const TriggerNode& n, int part) {
     const auto art = elementsDrawArt();
     const stardraft::DrawUse u = stardraft::drawUse(c, *d, art.get(), gTE.set.variables());
     const int w = std::max({u.picture.shape.width, u.boxWidth, 4}), h = std::max({u.picture.shape.height, u.boxHeight, 4});
-    const int x = n.variable.place.x + std::max(0, u.x), y = n.variable.place.y + std::max(0, u.y);
+    const ElementPlace at = elementsOnMap(n.variable.place);
+    const int x = at.x + std::max(0, u.x), y = at.y + std::max(0, u.y);
     return {x, y, x + w + 2, y + h + 2};  // (with the outline)
 }
 draw::Rect elementsBox(const ElementRef& r) {
@@ -403,8 +442,10 @@ std::vector<draw::Rect> elementsBeside(bool parts) {
             if (i != gElem.part) out.push_back(elementsPartBox(*n, i));
         return out;
     }
+    const bool fixed = !gElem.selected.empty() && elementsFixed(gElem.selected[0]);
     for (const ElementRef& r : elementsPlaced())
-        if (!elementsSelected(r)) out.push_back(elementsBox(r));
+        if (!elementsSelected(r) && elementsFixed(r) == fixed) out.push_back(elementsBox(r));
+    if (fixed) out.push_back(elementsScreen());  // (the edges and the middle of the screen)
     return out;
 }
 int elementsSnapReach() { return std::max(1, int(std::lround(float(scale(5)) / std::max(0.05f, appState().zoom)))); }
@@ -560,7 +601,8 @@ void elementsPut(int tool, int x, int y, int w, int h, const std::string& into) 
     if (elementsLocked()) return;
     TriggerCall part = elementsNewPart(tool, w, h);
     if (TriggerNode* to = into.empty() ? nullptr : elementNamed(into).node; to && to->isDrawing() && to->variable.place.on) {
-        elementsSetNumber(part, "x", x - to->variable.place.x), elementsSetNumber(part, "y", y - to->variable.place.y);
+        const ElementPlace at = elementsOnMap(to->variable.place);
+        elementsSetNumber(part, "x", x - at.x), elementsSetNumber(part, "y", y - at.y);
         elementsNamePart(*to, part);
         to->actions.push_back(std::move(part));
         gElem.selected = {{false, into}};
@@ -780,7 +822,15 @@ bool elementsNudge(int dx, int dy) {
 }
 
 // --- The commands ---------------------------------------------------------------------------------------------------------------
-enum class ElementsDo { Put, TakeOff, Triggers, Open, Last = Open };
+enum class ElementsDo { Put, TakeOff, Triggers, Open, Fix, Unfix, Last = Unfix };
+// Fixes an element to the player's screen, or to the map. It stays where it shows now, as far as all of it is on the screen.
+void elementsFix(const ElementRef& r, bool screen) {
+    ElementPlace p = elementsPlace(r);
+    const TriggerNode* n = r.picture ? nullptr : elementNamed(r.name).node;
+    if (!p.on || p.screen == screen || !n || !n->isDrawing()) return;
+    p.screen = screen;
+    elementsSetPlace(r, p);
+}
 void elementsDelete(const wchar_t* one = L"Deleted 1 element", const wchar_t* many = L"Deleted %1 elements") {
     if (gElem.selected.empty() || elementsLocked()) return;
     if (TriggerNode* n = elementsDrawing(); n && gElem.part >= 0 && n->actions.size() > 1) {
@@ -871,7 +921,7 @@ void elementsPaste(const std::vector<ElementsClip>& from, const std::pair<int, i
     if (elementsLocked()) return;
     int l = INT_MAX, t = INT_MAX;
     for (const ElementsClip& c : from)
-        if (c.node.variable.place.on) l = std::min(l, c.node.variable.place.x), t = std::min(t, c.node.variable.place.y);
+        if (const ElementPlace p = elementsOnMap(c.node.variable.place); p.on) l = std::min(l, p.x), t = std::min(t, p.y);
     std::vector<ElementRef> sel;
     for (const ElementsClip& c : from) {
         TriggerNode n = c.node;
@@ -972,6 +1022,11 @@ void elementsDo(ElementsDo what) {
     case ElementsDo::Open:
         if (gElementsHost.open) gElementsHost.open(r.name, r.picture ? elementsPicture(r.name)->file : std::string());
         return;
+    case ElementsDo::Fix:
+    case ElementsDo::Unfix:
+        if (elementsLocked()) return;
+        for (const ElementRef& s : gElem.selected) elementsFix(s, what == ElementsDo::Fix);
+        return elementsStore(tr(what == ElementsDo::Fix ? L"Fixed to the player's screen" : L"Fixed to the map"));
     }
 }
 MenuModel elementsMenu(bool onElement) {
@@ -988,6 +1043,8 @@ MenuModel elementsMenu(bool onElement) {
     m.push_back(menuItem(ID_EDIT_RENAME, L"Rename\x2026", {}, !one));
     if (elementsPlace(gElem.selected[0]).on) item(ElementsDo::TakeOff, L"Remove from map");
     else item(ElementsDo::Put, L"Put on map");
+    if (std::any_of(gElem.selected.begin(), gElem.selected.end(), [](const ElementRef& r) { const TriggerNode* n = r.picture ? nullptr : elementNamed(r.name).node; return n && n->isDrawing() && n->variable.place.on; }))
+        elementsFixed(gElem.selected[0]) ? item(ElementsDo::Unfix, L"Fix to map") : item(ElementsDo::Fix, L"Fix to player's screen");
     item(ElementsDo::Triggers, L"Add triggers", !one), item(ElementsDo::Open, L"Open element", !one);
     return m;
 }
@@ -1125,6 +1182,7 @@ bool elementsPlacePictures(const std::vector<std::string>& files) {
 }
 
 // --- On the map ---------------------------------------------------------------------------------------------------------------------
+constexpr int kElementsConsole = 346;  // a click below this line of the screen is on the game's console (src/drawing.cpp: sd_dwButton)
 void elementsTickLater() {  // (pictures and effects play: the next frame)
     static bool waits = false;
     if (waits) return;
@@ -1145,7 +1203,20 @@ void elementsPaint(draw::Canvas& c, draw::Rect view) {
     if (app.mouseIn) toWorld(app.mouseX, app.mouseY, mx, my);
     c.pushClip(gameViewClip(view));
     bool plays = false;
-    for (const ElementRef& r : elementsPlaced()) {
+    const auto placed = elementsPlaced();
+    if (std::any_of(placed.begin(), placed.end(), elementsFixed)) {  // the player's screen, and the part of it that the game's console covers
+        const draw::Rect s = elementsScreen(), q = onScreen(s), low = onScreen({s.left, s.top + kElementsConsole, s.right, s.bottom});
+        c.fill(low, draw::rgb(0, 0, 0), 110);
+        c.frame({q.left - 1, q.top - 1, q.right + 1, q.bottom + 1}, draw::rgb(0, 0, 0)), c.frame(q, kAccent);
+        if (s.width() > 640) {  // (a wide screen: what each player sees; the names are over the frame, where no element is)
+            const int x = onScreen({s.left + 640, 0, 0, 0}).left;
+            c.line(x, q.top, x, q.bottom, kAccent, 1, draw::LineStyle::Dot);
+            if (const std::wstring t = tr(L"Only on a wide screen, in HD"); c.measure(t) + scale(12) < q.right - x) c.text({x + scale(6), q.top - scale(22), q.right, q.top}, t, kText, draw::kMiddle);
+        }
+        c.text({q.left + scale(8), low.top, q.right, low.top + scale(22)}, tr(L"Game console"), kText, draw::kMiddle | draw::kEllipsis);
+        c.text({q.left + scale(2), q.top - scale(22), q.right, q.top}, tr(L"Player's screen"), kText, draw::kMiddle | draw::kEllipsis);
+    }
+    for (const ElementRef& r : placed) {
         const ElementPlace p = elementsPlace(r);
         const bool start = r.picture || p.atStart;
         if (gElem.preview == ElementsPreview::Start && !start) continue;

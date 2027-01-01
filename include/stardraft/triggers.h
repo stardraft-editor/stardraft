@@ -225,11 +225,13 @@ const TriggerProperty* triggerCallProperty(const TriggerDef& d, const std::vecto
 // number (0; or an expression), a YesNo (1 / 0).
 
 // Where an element of the Elements tab is on the map, in pixels: a drawing's upper left corner, the middle of a picture or an effect.
+// Or (drawings) where it is on the player's screen, from the upper left corner of the game view: it stays there when the player scrolls.
 struct ElementPlace {
     bool on = false;
     int x = 0, y = 0;
     bool atStart = true;  // (drawings) it shows from map start, else when a trigger shows it at its place
     int play = 1;         // (pictures) PicturePlay: 1 in a loop, 2 once and it stays, 3 once and it hides
+    bool screen = false;  // (drawings) x and y are on the player's screen
     bool operator==(const ElementPlace&) const = default;
 };
 
@@ -399,7 +401,7 @@ struct TriggerCostFix {
 // The file (triggers.json) is the source of the triggers; its format is kept stable.
 class TriggerSet {
 public:
-    static constexpr int kFormatVersion = 15;  // 4: values can be value blocks; 5: timers; 6: more types of parameters; 7: typed and local variables; 8: a unit variable with one unit for each player; 9: a list whose items have their own default values; 10: text menus, texts with an effect; 11: effects (images in layers); 12: epScript code, Before the map's triggers; 13: drawings; 14: elements on the map; 15: buttons with an icon
+    static constexpr int kFormatVersion = 16;  // 4: values can be value blocks; 5: timers; 6: more types of parameters; 7: typed and local variables; 8: a unit variable with one unit for each player; 9: a list whose items have their own default values; 10: text menus, texts with an effect; 11: effects (images in layers); 12: epScript code, Before the map's triggers; 13: drawings; 14: elements on the map; 15: buttons with an icon
     // The version that this set is saved as: 5 only with a timer in it, 6 only with a parameter that is not a number, a player,
     // a unit type, a location or a unit, 7 only with a typed or a local variable, 8 only with a unit for each player, 9 only with a list item's own default value, so that an older StarDraft still opens the
     // others.

@@ -11723,7 +11723,7 @@ Add button trigger: 	버튼 트리거 추가:
 The project has no picture "<1>". Add it on the Elements tab	프로젝트에 그림 "<1>"이(가) 없습니다. 요소 탭에서 추가하세요
 The project has no pictures. Add them on the Elements tab.	프로젝트에 그림이 없습니다. 요소 탭에서 추가하세요.
 brackets	대괄호
-Shows an element at the place where you put it on the map, in the Elements mode of the map. Only the selected players see it.	맵의 요소 모드에서 맵에 놓은 자리에 요소를 표시합니다. 선택한 플레이어만 볼 수 있습니다.
+Shows an element at the place where you put it in the Elements mode of the map: on the map, or on the player's screen. Only the selected players see it.	맵의 요소 모드에서 놓은 자리에 요소를 표시합니다. 맵 위 또는 플레이어의 화면입니다. 선택한 플레이어만 볼 수 있습니다.
 show shopMenu at its place for Player 1: the player opens the shop.	플레이어 1에게 shopMenu를 제자리에 표시: 플레이어가 상점을 엽니다.
 The fog of war hides elements. An element that shows at map start needs this block only after Hide an element.	전장의 안개는 요소를 가립니다. 맵 시작 때 표시되는 요소는 요소 숨기기를 쓴 뒤에만 이 블록이 필요합니다.
 show {drawing} at its place for {to}	{to}에게 {drawing}을(를) 제자리에 표시
@@ -11814,3 +11814,11 @@ The icon does not fit in the button. Make the button larger	아이콘이 버튼�
 Icon place	아이콘 위치
 Icon buttons	아이콘 버튼
 The box cannot be higher than 100 pixels.	상자의 높이는 100픽셀을 넘을 수 없습니다.
+Fixed to	고정 대상
+Player's screen	플레이어 화면
+Fix to player's screen	플레이어 화면에 고정
+Fix to map	맵에 고정
+Fixed to the player's screen	플레이어 화면에 고정했습니다
+Fixed to the map	맵에 고정했습니다
+Only on a wide screen, in HD	와이드 화면 HD만
+Game console	게임 콘솔

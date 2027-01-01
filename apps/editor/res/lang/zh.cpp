@@ -11719,7 +11719,7 @@ constexpr UiText kRows[] = {
     {L"The project has no picture \"<1>\". Add it on the Elements tab", L"\u9879\u76EE\u6CA1\u6709\u56FE\u7247\u201C<1>\u201D\u3002\u8BF7\u5728\u5143\u7D20\u9009\u9879\u5361\u4E2D\u6DFB\u52A0"},
     {L"The project has no pictures. Add them on the Elements tab.", L"\u9879\u76EE\u4E2D\u6CA1\u6709\u56FE\u7247\u3002\u8BF7\u5728\u5143\u7D20\u9009\u9879\u5361\u4E2D\u6DFB\u52A0\u3002"},
     {L"brackets", L"\u65B9\u62EC\u53F7"},
-    {L"Shows an element at the place where you put it on the map, in the Elements mode of the map. Only the selected players see it.", L"\u5728\u60A8\u7528\u5730\u56FE\u7684\u201C\u5143\u7D20\u201D\u6A21\u5F0F\u653E\u7F6E\u5143\u7D20\u7684\u4F4D\u7F6E\u663E\u793A\u8BE5\u5143\u7D20\u3002\u53EA\u6709\u9009\u5B9A\u7684\u73A9\u5BB6\u80FD\u770B\u5230\u3002"},
+    {L"Shows an element at the place where you put it in the Elements mode of the map: on the map, or on the player's screen. Only the selected players see it.", L"\u5728\u5730\u56FE\u7684\u201C\u5143\u7D20\u201D\u6A21\u5F0F\u4E2D\u653E\u7F6E\u5143\u7D20\u7684\u4F4D\u7F6E\u663E\u793A\u5B83\uFF1A\u5728\u5730\u56FE\u4E0A\uFF0C\u6216\u5728\u73A9\u5BB6\u7684\u5C4F\u5E55\u4E0A\u3002\u53EA\u6709\u9009\u4E2D\u7684\u73A9\u5BB6\u80FD\u770B\u5230\u5B83\u3002"},
     {L"show shopMenu at its place for Player 1: the player opens the shop.", L"\u4E3A\u73A9\u5BB6 1 \u5728\u539F\u4F4D\u663E\u793A shopMenu\uFF1A\u73A9\u5BB6\u6253\u5F00\u5546\u5E97\u3002"},
     {L"The fog of war hides elements. An element that shows at map start needs this block only after Hide an element.", L"\u6218\u4E89\u8FF7\u96FE\u4F1A\u906E\u4F4F\u5143\u7D20\u3002\u5728\u5730\u56FE\u5F00\u59CB\u65F6\u663E\u793A\u7684\u5143\u7D20\uFF0C\u53EA\u6709\u5728\u201C\u9690\u85CF\u5143\u7D20\u201D\u4E4B\u540E\u624D\u9700\u8981\u6B64\u5757\u3002"},
     {L"show {drawing} at its place for {to}", L"\u4E3A {to} \u5728\u539F\u4F4D\u663E\u793A {drawing}"},
@@ -11810,6 +11810,14 @@ constexpr UiText kRows[] = {
     {L"Icon place", L"\u56FE\u6807\u4F4D\u7F6E"},
     {L"Icon buttons", L"\u56FE\u6807\u6309\u94AE"},
     {L"The box cannot be higher than 100 pixels.", L"\u65B9\u6846\u9AD8\u5EA6\u4E0D\u80FD\u8D85\u8FC7 100 \u50CF\u7D20\u3002"},
+    {L"Fixed to", L"\u56FA\u5B9A\u5230"},
+    {L"Player's screen", L"\u73A9\u5BB6\u7684\u5C4F\u5E55"},
+    {L"Fix to player's screen", L"\u56FA\u5B9A\u5230\u73A9\u5BB6\u7684\u5C4F\u5E55"},
+    {L"Fix to map", L"\u56FA\u5B9A\u5230\u5730\u56FE"},
+    {L"Fixed to the player's screen", L"\u5DF2\u56FA\u5B9A\u5230\u73A9\u5BB6\u7684\u5C4F\u5E55"},
+    {L"Fixed to the map", L"\u5DF2\u56FA\u5B9A\u5230\u5730\u56FE"},
+    {L"Only on a wide screen, in HD", L"\u4EC5\u9650\u5BBD\u5C4F HD"},
+    {L"Game console", L"\u6E38\u620F\u63A7\u5236\u53F0"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

@@ -11723,7 +11723,7 @@ Add button trigger: 	Добавить триггер для кнопки:
 The project has no picture "<1>". Add it on the Elements tab	В проекте нет изображения «<1>». Добавьте его на вкладке «Элементы»
 The project has no pictures. Add them on the Elements tab.	В проекте нет изображений. Добавьте их на вкладке «Элементы».
 brackets	скобки
-Shows an element at the place where you put it on the map, in the Elements mode of the map. Only the selected players see it.	Показывает элемент там, где вы поместили его на карту в режиме «Элементы». Его видят только выбранные игроки.
+Shows an element at the place where you put it in the Elements mode of the map: on the map, or on the player's screen. Only the selected players see it.	Показывает элемент там, куда вы его поместили в режиме «Элементы» карты: на карте или на экране игрока. Его видят только выбранные игроки.
 show shopMenu at its place for Player 1: the player opens the shop.	показать shopMenu на своём месте для Игрока 1: игрок открывает магазин.
 The fog of war hides elements. An element that shows at map start needs this block only after Hide an element.	Туман войны скрывает элементы. Элементу, который виден с начала карты, этот блок нужен только после «Скрыть элемент».
 show {drawing} at its place for {to}	показать {drawing} на своём месте для {to}
@@ -11814,3 +11814,11 @@ The icon does not fit in the button. Make the button larger	Значок не п
 Icon place	Место значка
 Icon buttons	Кнопки со значками
 The box cannot be higher than 100 pixels.	Прямоугольник не может быть выше 100 пикселей.
+Fixed to	Закреплён на
+Player's screen	Экран игрока
+Fix to player's screen	Закрепить на экране игрока
+Fix to map	Закрепить на карте
+Fixed to the player's screen	Закреплено на экране игрока
+Fixed to the map	Закреплено на карте
+Only on a wide screen, in HD	Только широкий экран, HD
+Game console	Консоль игры

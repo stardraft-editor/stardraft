@@ -11723,7 +11723,7 @@ Add button trigger: 	Ajouter un déclencheur pour le bouton :
 The project has no picture "<1>". Add it on the Elements tab	Le projet n’a pas l’image « <1> ». Ajoutez-la dans l’onglet Éléments
 The project has no pictures. Add them on the Elements tab.	Le projet n’a pas d’images. Ajoutez-les dans l’onglet Éléments.
 brackets	crochets
-Shows an element at the place where you put it on the map, in the Elements mode of the map. Only the selected players see it.	Affiche un élément à l'endroit où vous l'avez mis sur la carte, dans le mode Éléments de la carte. Seuls les joueurs sélectionnés le voient.
+Shows an element at the place where you put it in the Elements mode of the map: on the map, or on the player's screen. Only the selected players see it.	Affiche un élément à l'endroit où vous l'avez mis dans le mode Éléments de la carte : sur la carte ou sur l'écran du joueur. Seuls les joueurs sélectionnés le voient.
 show shopMenu at its place for Player 1: the player opens the shop.	afficher shopMenu à sa place pour le joueur 1 : le joueur ouvre la boutique.
 The fog of war hides elements. An element that shows at map start needs this block only after Hide an element.	Le brouillard de guerre cache les éléments. Un élément affiché au début de la carte n'a besoin de ce bloc qu'après Masquer un élément.
 show {drawing} at its place for {to}	afficher {drawing} à sa place pour {to}
@@ -11814,3 +11814,11 @@ The icon does not fit in the button. Make the button larger	L'icône ne tient pa
 Icon place	Place de l'icône
 Icon buttons	Boutons à icône
 The box cannot be higher than 100 pixels.	Le rectangle ne peut pas dépasser 100 pixels de haut.
+Fixed to	Fixé à
+Player's screen	Écran du joueur
+Fix to player's screen	Fixer à l'écran du joueur
+Fix to map	Fixer à la carte
+Fixed to the player's screen	Fixé à l'écran du joueur
+Fixed to the map	Fixé à la carte
+Only on a wide screen, in HD	Écran large en HD seulement
+Game console	Console du jeu

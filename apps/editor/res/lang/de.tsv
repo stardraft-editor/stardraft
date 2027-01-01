@@ -11723,7 +11723,7 @@ Add button trigger: 	Auslöser für Schaltfläche hinzufügen:
 The project has no picture "<1>". Add it on the Elements tab	Das Projekt hat kein Bild „<1>“. Fügen Sie es auf der Registerkarte Elemente hinzu
 The project has no pictures. Add them on the Elements tab.	Das Projekt hat keine Bilder. Fügen Sie sie auf der Registerkarte Elemente hinzu.
 brackets	Klammern
-Shows an element at the place where you put it on the map, in the Elements mode of the map. Only the selected players see it.	Zeigt ein Element an der Stelle, an die Sie es im Modus Elemente der Karte gesetzt haben. Nur die ausgewählten Spieler sehen es.
+Shows an element at the place where you put it in the Elements mode of the map: on the map, or on the player's screen. Only the selected players see it.	Zeigt ein Element an der Stelle, an die Sie es im Modus Elemente der Karte gesetzt haben: auf der Karte oder auf dem Bildschirm des Spielers. Nur die ausgewählten Spieler sehen es.
 show shopMenu at its place for Player 1: the player opens the shop.	shopMenu an seiner Stelle für Spieler 1 anzeigen: Der Spieler öffnet den Laden.
 The fog of war hides elements. An element that shows at map start needs this block only after Hide an element.	Der Nebel des Krieges verdeckt Elemente. Ein Element, das beim Kartenstart zu sehen ist, braucht diesen Block nur nach „Ein Element ausblenden“.
 show {drawing} at its place for {to}	{drawing} an seiner Stelle für {to} anzeigen
@@ -11814,3 +11814,11 @@ The icon does not fit in the button. Make the button larger	Das Symbol passt nic
 Icon place	Symbolplatz
 Icon buttons	Symbolschaltflächen
 The box cannot be higher than 100 pixels.	Der Kasten kann nicht höher als 100 Pixel sein.
+Fixed to	Fixiert an
+Player's screen	Bildschirm des Spielers
+Fix to player's screen	Am Bildschirm des Spielers fixieren
+Fix to map	An der Karte fixieren
+Fixed to the player's screen	Am Bildschirm des Spielers fixiert
+Fixed to the map	An der Karte fixiert
+Only on a wide screen, in HD	Nur auf Breitbild, in HD
+Game console	Spielkonsole

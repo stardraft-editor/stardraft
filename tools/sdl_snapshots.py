@@ -129,6 +129,9 @@ FITMOD = ["{fitmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
 
 # A new EUD project, its map in Elements mode at about 150%.
 ELEMENTS_MAP = ["--newproject", "{newdir}", "--mode", "elements"] + ["--key", "+"] * 9
+# A menu that is fixed to the player's screen, at 100%.
+ELEMENTS_SCREEN = ["--newproject", "{newdir}", "--mode", "elements", "--key", "+", "--key", "+", "--key", "+", "--click", "285,498:Pick0", "--click", "660,250", "--type", "main", "--key", "Enter",
+                   "--click", "1505,782", "--key", "Down", "--key", "Enter"]
 CASES = [("start", [], "")]
 # No StarCraft install found (--noinstall: no search): the start page's banner asks for the folder. --pickinstall gives
 # Browse's folder dialog an answer: a folder with no game data (the banner says so and stays), or the install (the game
@@ -699,6 +702,8 @@ CASES += [
     ("map-elements-icon-buttons", ELEMENTS_MAP + ["--click", "285,498:Pick3", "--click", "560,250", "--type", "buy", "--key", "Enter", "--click", "630,345"], "data"),
     ("map-elements-button-icon", ELEMENTS_MAP + ["--click", "285,498:Pick0", "--click", "560,250", "--type", "main", "--key", "Enter", "--click", "660,300", "--click", "1498,814", "--key", "Enter"], "data"),
     ("map-elements-button-icon-list", ELEMENTS_MAP + ["--click", "285,498:Pick0", "--click", "560,250", "--type", "main", "--key", "Enter", "--click", "660,300", "--popclick", "1498,814"], "data"),
+    ("map-elements-screen", ELEMENTS_SCREEN + ["--drag", "830,495-462,300", "--click", "183,260"], "data"),
+    ("map-elements-screen-zoom", ELEMENTS_SCREEN + ["--key", "+", "--key", "+", "--key", "+", "--key", "+", "--key", "+", "--key", "+", "--click", "1505,782", "--key", "Up", "--key", "Enter"], "data"),
     ("map-elements-inside", ELEMENTS_MAP + ["--click", "259,433", "--drag", "560,250-869,404", "--type", "shop", "--key", "Enter", "--click", "191,433", "--drag", "580,290-850,335",
                              "--type", "Buy", "--click", "157,433", "--move", "700,270"], "data"),
     # A drag stops at the lines of other elements; with Alt it does not.
@@ -8851,6 +8856,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-elements-new-mouse": check_lines("Click the map to put it there"),
           "map-elements-new-zoom": check_lines("Added the element Question"),
           "map-elements-new-title": check_lines("Added the element Resources", "Added the element Title"),
+          "map-elements-screen": check_lines("Fixed to the player's screen", "Moved 1 element"),
+          "map-elements-screen-zoom": check_lines("Fixed to the player's screen", "Fixed to the map"),
           "map-elements-icon-buttons": check_lines("Added the element IconShop"),
           "map-elements-inside": check_lines("Added the element Box", "Added the part to shop"),
           "elements-show-on-map": check_lines("Put 1 element on the map", "mode=Elements"),

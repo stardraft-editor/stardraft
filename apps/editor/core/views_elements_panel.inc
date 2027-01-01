@@ -394,12 +394,19 @@ private:
         const TriggerNode* n = elementsDrawing();
         const int part = n ? elementsPart(*n) : -1;
         if (elementsPlace(ref).on) {
+            if (n) choice(tr(L"Fixed to"), {{"map", tr(L"Map")}, {"screen", tr(L"Player's screen")}}, [ref] { return std::string(elementsFixed(ref) ? "screen" : "map"); },
+                          [](const std::string& v) { elementsDo(v == "screen" ? ElementsDo::Fix : ElementsDo::Unfix), elementsPanelSync(); });
             for (const bool y : {false, true})
-                number(y ? L"" : tr(L"Position"), [ref, y] { const ElementPlace p = elementsPlace(ref); return std::to_string(y ? p.y : p.x); },
+                number(y ? L"" : tr(L"Position"), [ref, y] {  // (on the screen: from its upper left corner)
+                           const ElementPlace p = elementsPlace(ref);
+                           const draw::Rect s = elementsFixed(ref) ? elementsScreen() : draw::Rect{};
+                           return std::to_string(y ? p.y - s.top : p.x - s.left);
+                       },
                        [ref, y](int v) {
                            if (elementsLocked()) return;
                            ElementPlace p = elementsPlace(ref);
-                           (y ? p.y : p.x) = v;
+                           const draw::Rect s = elementsFixed(ref) ? elementsScreen() : draw::Rect{};
+                           (y ? p.y : p.x) = v + (y ? s.top : s.left);
                            elementsSetPlace(ref, p), changed();
                        }),
                     rows_.back().half = !y;
