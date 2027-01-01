@@ -177,7 +177,7 @@ Looked at in Remastered 1.23.10.13515, a map with one player: Installation and J
 | E24 | A dot whose middle is past the map's edge stays on the edge, and its image's offset (0x0E, 0x0F) shifts it | failed, HD and SD: the offset does nothing |
 | E25 | One map pixel: the image 953, frames 209 to 211 (also 955, frame 213). Blocks of 10 x 10 with the looks 0, 10, 16, 17 and 6 | passed, HD and SD: the same place and size, no gaps. Dark violet, a shadow, blue, white and half see-through. The flat colors of script 193 cannot show these frames |
 | E27 | Flat green: draw function 13 with script 203, on the images 192 and 953 | passed, HD and SD: 36, 152, 36 on any frame, also on one map pixel, for each player |
-| E28 | Flat red, yellow and black on one map pixel (953, frame 209): draw functions 9, 13 and 14, the owner, the remapping of images.dat, and writes to the image after it is made (0x08, 0x0A, 0x18, 0x1A, 0x2C, 0x30) | failed: only script 193 sets the color number, and it starts at frame 0. In a picture, a large rectangle that others cover until one map pixel shows gives these colors. A unit can also hold one of the three colors ([research-eud-techniques.md](research-eud-techniques.md), "Colors"): not tried yet |
+| E28 | Flat red, yellow and black on one map pixel (953, frame 209): draw functions 9, 13 and 14, the owner, the remapping of images.dat, and writes to the image after it is made (0x08, 0x0A, 0x18, 0x1A, 0x2C, 0x30) | failed: only script 193 sets the color number, and it starts at frame 0. In a picture, a large rectangle that others cover until one map pixel shows gives these colors. A unit can hold each of the three on one map pixel: U4 |
 | E29 | All 562 images and frames of the painted pictures' dots, and their drawing in the editor | passed: the same place in HD and SD, but 360, frame 14, is 11 px off in HD (not used now). 979 and 980, frame 14, have two parts 40 px from each other. The outer cells of the test were cut by the edge of the screen |
 | E33 | Text of one map pixel dots (image 953, frame 209) in the letters of the 1.16.1 fonts 8 and 10, on badlands ground: white, blue, green, gray (white with a shadow over it), and a shadow at the lower right | passed, HD and SD, with no units ([screen-drawing-plan.md](screen-drawing-plan.md)) |
 | E34 | The same text in the color of a player: images 954 and 955, frame 213 | failed: nearly black in SD with 954, no color in HD, and no color with 955 |
@@ -234,3 +234,24 @@ the game's memory.
 | U36 | Move this unit, keeping orders, two times in one cycle on a Wraith, with another Wraith on its place | passed: it is at the second place, and goes on to its point |
 | U37 | Place unit at point, a move order and Move this unit (keeping orders) in one cycle on a Wraith alone on its place, and two moves on one with another Wraith on its place (the second does not keep orders) | passed: both are at the second place; the first one goes on to its point, the other one stops |
 | U38 | U25 and U30 again after the merge of 2027-01-01 | passed |
+
+## Unit looks (trigger_looks.h, not in the editor yet)
+
+Looked at in Remastered 1.23.10.13515, a map with one player, HD and SD (2026-12-31). The map is the test's own:
+`unit_looks_test eps main.eps`, built with euddraft on a 64 x 64 map. "Simulator" is 1.17's rules, each game frame read.
+
+| Check | What it answers | Status |
+| --- | --- | --- |
+| L1 | A unit holds one frame (Marine, 106) in its own colors | passed, HD and SD; simulator: 150 frames, always 106 |
+| L2 | The same frame in yellow (188, 184, 52), red (132, 4, 4) and black | passed, HD and SD, for 14 seconds |
+| L3 | The same frame in white (255, 255, 255), held by order 174 each 2 game frames | passed, HD and SD, for 14 seconds. With each 3 frames it was grey in some pictures |
+| L4 | One map pixel (953, frame 209) in yellow, red, black and green | passed, HD and SD: the same colors as L2, and green 36, 152, 36 |
+| L5 | Loops: a script of the game (332), the triggers (213, 0 to 8), a red loop (332), a yellow walk (239, 89 to 96) | passed, HD and SD |
+| L6 | A Vulture that looks like a Zealot and a Wraith that looks like a blue Marine, then Move | passed, HD and SD: they go there and keep the look. Infantry with a look stands still (simulator) |
+| L7 | The unit's own animation by order 185 while a Marine moves | passed, HD: the Marine goes on to the same place. That the animation shows: simulator |
+| L8 | Make and clear again and again, three white units from different frames, an Order trigger for the units of the looks | passed, HD and SD: 17 rounds, the units stay in their places and white. The unit counts and the supply stay right: simulator |
+| L9 | Two players, a computer as the owner, 64 units, a building or a unit with a turret as the wearer | open |
+
+The addresses that count by these runs in Remastered: orders.dat 0x664B00, 0x664D40, 0x664E00 (order 185); the tileset's number
+0x57F1DC; sprites.dat 0x666160; images.dat 0x669E28, 0x66E860, 0x66D4D8, 0x66EC48, 0x66C150; in the unit 0x20, 0x28, 0x4D, 0x4E, 0x4F, 0x54, 0x57,
+0x58, 0x5C, 0x85 and 0xDC.
