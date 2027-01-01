@@ -112,6 +112,7 @@ Users:
 - TRG-185: Run AI script lists only the AI scripts that need no location (as the game's editor); Run AI script at location
   lists them all. The EUD block Run an AI script warns for a script that needs a location (the game's, by its flags, and the
   project's, AIS-57): a town script without one builds at the map's top-left corner.
+  With no StarCraft folder open (only Cosmonarchy BW), the names come from the 1.16.1 MPQs beside the mod (`triggerAiScripts`).
 - TRG-188: The triggers pages (Classic triggers, Dynamic triggers, the Triggers workspace) have `</>` at the top right, which shows
   the code pane, and an arrow beside it with the places: Code at right or at bottom (one choice for the three pages) and, on
   Classic triggers, Details at right or at bottom (the selected condition's or action's values). With both at the bottom the

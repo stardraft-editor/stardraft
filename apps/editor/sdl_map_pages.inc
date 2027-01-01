@@ -592,7 +592,7 @@ bool sdlLoadKind(int kind, MapPageCopies& c) {
         auto& k = sdlClassicTrigCopy(c);
         auto d = std::make_shared<SdlClassicTrigModel>();
         ctModelLoad(*d, *gState.ed);  // the map's triggers (a batch is its template in the list)
-        d->ai = loadClassicAiScripts(gState.data);
+        d->ai = triggerAiScripts(gState.data);
         // The same trigger stays selected (also when the page reads the map again while it is open: an undo, Revert).
         // As many triggers as before: the trigger at its old place (an undo may have changed it). Else the triggers
         // before it may have moved: the trigger equal to it nearest its old place; none equal: the one at its old place.

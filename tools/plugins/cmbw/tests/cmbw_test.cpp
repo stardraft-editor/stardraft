@@ -15,6 +15,7 @@
 #include <set>
 #include <string>
 
+#include "stardraft/classic_triggers.h"
 #include "stardraft/dat_extras.h"
 #include "stardraft/editor.h"
 #include "stardraft/game_data.h"
@@ -2174,6 +2175,15 @@ int main(int argc, char** argv) {
             std::printf("mapSigns: %zu of %zu game maps wrongly found\n", wrong, game);
             CHECK(game && !wrong, "none of the game's own maps looks like a Cosmonarchy map");
         }
+    }
+    {  // The trigger pages' AI scripts on a computer with only the mod: the 1.16.1 MPQs have the names, the mod's texts do not.
+        GameData game;
+        const bool opened = cmbw::openGame(game, argv[1], err);
+        const std::vector<ClassicAiScript> scripts = opened ? loadClassicAiScripts(game) : std::vector<ClassicAiScript>();
+        const auto is = [&](const char* id, const char* name) {
+            return std::any_of(scripts.begin(), scripts.end(), [&](const ClassicAiScript& s) { return classicFourCC(s.id) == id && s.name == name && s.location; });
+        };
+        CHECK(is("EnBk", "Enter Closest Bunker") && is("TMCu", "Terran Custom Level"), "the game's AI scripts have their names without Remastered");
     }
     std::printf("%s\n", failures ? "FAILED" : "all passed");
     return failures ? 1 : 0;

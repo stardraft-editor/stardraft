@@ -82,6 +82,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### Cosmonarchy maps
 
+- Cosmonarchy maps: Run AI script lists the AI scripts by name also when StarCraft: Remastered is not installed. Before, the list was empty.
 - Cosmonarchy maps: Check map warns about start locations of Players 9 to 12. Cosmonarchy can stop when you make a multiplayer lobby with such a map.
 - Data, in a mod: right-click an entry that you added and select Remove entry. Only the last entry of a list can go, and only when nothing in the mod uses it.
 - Isometric terrain list: terrains that differ only in the ground around them also have one entry for all of them, for example High Dirt (Dynamic). It takes the version for the ground beside it, so one cliff can go from Dirt into Jungle.

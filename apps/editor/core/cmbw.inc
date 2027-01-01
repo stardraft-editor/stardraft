@@ -326,6 +326,16 @@ const GameData* cmbwGameData(std::string& err) {
     return data.get();
 }
 
+// The AI scripts that the trigger pages list: the game's. With no StarCraft folder open (only the mod), they come from the
+// 1.16.1 MPQs beside the mod: the mod's own stat_txt.tbl has other texts at the places of their names (TRG-185).
+inline std::vector<stardraft::ClassicAiScript> triggerAiScripts(const GameData& game) {
+    if (game.isOpen() || cmbwInUse().empty()) return stardraft::loadClassicAiScripts(game);
+    static std::vector<stardraft::ClassicAiScript> scripts;  // (read once: the mod's folder stays the same)
+    if (GameData own; scripts.empty())
+        if (std::string err; stardraft::cmbw::openGame(own, cmbwInUse(), err)) scripts = stardraft::loadClassicAiScripts(own);
+    return scripts;
+}
+
 // The game data a map opens with: the mod's for a Cosmonarchy map (openAsCmbw), else the game's.
 const GameData& gameDataForMap(bool cmbw) {
     AppState& app = shellState();
