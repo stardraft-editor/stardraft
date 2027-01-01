@@ -1627,10 +1627,9 @@ struct Gen {
                 issue(TriggerIssue::Level::Warning, &c, d->param("color"), "A map can use 3 colors with Custom unit color. Select a color that it uses already");
             return "if (" + unitLives(u, v) + ") sd_unitPaint(" + u + ", " + color + ");" + tag + "\n";
         }
-        if (id == "act.civilwar") {
-            helpers.insert("civilwar");
-            const std::string state = raw(c, *d, "state");
-            return "sd_civilWar(" + player8(c, *d) + ", " + (state == "Disable" ? "0" : state == "Toggle" ? "2" : "1") + ");" + tag + "\n";
+        if (id == "act.allianceown") {
+            helpers.insert("allianceown");
+            return "sd_allianceOwn(" + player8(c, *d) + ", " + (raw(c, *d, "status") == "Ally" ? "0" : "1") + ");" + tag + "\n";
         }
         if (id == "act.aitarget") {
             helpers.insert("aitarget");

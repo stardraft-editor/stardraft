@@ -927,16 +927,15 @@ std::string TriggerSet::helperLibrary() {
            "        }\n"
            "    }\n"
            "}\n";
-    // Civil war: a player's own place in the table of alliances (12 x 12 bytes at 0x58D634). Set alliance does not change that one.
+    // Set alliance for own units: a player's own place in the table of alliances (12 x 12 bytes at 0x58D634). Set alliance does not change that one.
     // The alliance window writes it back, so it is set in each cycle. Units keep a target that they have, so the end is a Set alliance
     // of the player to itself: it changes no alliance, and the game takes the targets away.
-    out += "const sd_civil = EUDArray(8);\n"
-           "function sd_civilWar(pl, on) {\n"
+    out += "const sd_ownEnemies = EUDArray(8);\n"
+           "function sd_allianceOwn(pl, on) {\n"
            "    if (pl > 7) return;\n"
            "    if (bread(0x57EEE8 + 36 * pl) != 2) return;  // not a human player\n"
-           "    if (on == 2) on = 1 - sd_civil[pl];\n"
-           "    if (on == sd_civil[pl]) return;\n"
-           "    sd_civil[pl] = on;\n"
+           "    if (on == sd_ownEnemies[pl]) return;\n"
+           "    sd_ownEnemies[pl] = on;\n"
            "    bwrite(0x58D634 + 13 * pl, 1 - on);\n"
            "    if (on) return;\n"
            "    const cp = getcurpl();\n"
@@ -944,9 +943,9 @@ std::string TriggerSet::helperLibrary() {
            "    SetAllianceStatus(CurrentPlayer, Enemy);\n"
            "    setcurpl(cp);\n"
            "}\n"
-           "function sd_civilAll() {\n"
+           "function sd_ownEnemiesAll() {\n"
            "    for (var i = 0; i < 8; i++) {\n"
-           "        if (sd_civil[i]) bwrite(0x58D634 + 13 * i, 0);\n"
+           "        if (sd_ownEnemies[i]) bwrite(0x58D634 + 13 * i, 0);\n"
            "    }\n"
            "}\n";
     // Computer target priority: how strong a unit type is for a computer player's units in the air (0x6BB210) and on the ground
@@ -1844,7 +1843,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             {"unitpush", "sd_unitPush sd_pushAll"},
             {"unitcolor", "sd_unitColor"},
             {"unitpaint", "sd_unitPaint"},
-            {"civilwar", "sd_civilWar sd_civilAll"},
+            {"allianceown", "sd_allianceOwn sd_ownEnemiesAll"},
             {"aitarget", "sd_aiTarget"},
             {"victoryone", "sd_victoryOne"},
             {"board", "sd_board"},
@@ -2002,7 +2001,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
            (g.helpers.count("unitpush") ? "    sd_pushAll();\n" : "") +
            (g.helpers.count("unitspeed") ? "    sd_speedAll();\n" : "") +
            (g.helpers.count("unitblock") ? "    sd_blockAll();\n" : "") +
-           (g.helpers.count("civilwar") ? "    sd_civilAll();\n" : "") +
+           (g.helpers.count("allianceown") ? "    sd_ownEnemiesAll();\n" : "") +
            (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + (g.pictures ? "    sd_pictures.sd_pictureCycle();\n" : "") + timer.cycle + calls[2] + (g.textFx ? textFxCycle() : "") + menuParts.cycle + cardParts.cycle + effect.cycle + "}\n";
     if (!g.copies.empty()) {
         mergeCopyIssues(g);

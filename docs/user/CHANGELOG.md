@@ -28,7 +28,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - EUD triggers: Block unit attacks stops the attacks and spells of one unit, for a stun or a safe zone. The unit can still move.
 - EUD triggers: Custom unit color gives one unit any of the player colors, for example to show a hero. Change a unit's color now also colors the turret of tanks and Goliaths.
 - EUD triggers: each player can see another leaderboard of kills, resources or score.
-- EUD triggers: Civil war makes the units of one player fight each other, and stops the fights again.
+- EUD triggers: Set alliance for own units makes the units of one player enemies, so they attack each other, or allies again.
 - EUD triggers: Single victory ends the game for one player who wins, and the others play on, for example in a race.
 - EUD triggers: Computer target priority sets which unit type computer players attack first or last.
 - EUD triggers: Tile state, a new condition, checks if the ground at a location or a point is walkable or buildable.

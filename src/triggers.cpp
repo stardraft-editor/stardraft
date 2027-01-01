@@ -129,6 +129,7 @@ std::map<std::string, TriggerType> makeTypes() {
     add("SwitchAction", "switch change", TriggerPicker::Choice, {{"Set", "turn on"}, {"Clear", "turn off"}, {"Toggle", "flip"}, {"Random", "randomize"}});
     add("AllyStatus", "alliance", TriggerPicker::Choice, {{"Ally", "ally"}, {"Enemy", "enemy"}, {"AlliedVictory", "allied victory"}});
     add("Order", "order", TriggerPicker::Choice, {{"Move", "move"}, {"Patrol", "patrol"}, {"Attack", "attack"}});
+    add("OwnStance", "stance", TriggerPicker::Choice, {{"Enemy", "enemy"}, {"Ally", "ally"}});
     add("OnOff", "on or off", TriggerPicker::Choice, {{"Enable", "on"}, {"Disable", "off"}, {"Toggle", "the other way"}});
     add("CanMake", "can or cannot", TriggerPicker::Choice, {{"1", "can"}, {"0", "cannot"}});
     // The game's counts for the score screen: an array of 12 players at each address.

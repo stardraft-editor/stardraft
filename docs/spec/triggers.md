@@ -474,8 +474,8 @@ Users:
   (0x58D70C to 0x58D717) on that player's computer only, the type last; each computer makes the values, so a random goal is safe. The leaderboards of units owned are always for all
   players: the game counts the units for them again, in the table that conditions read, and another board on one computer could desync. A warning when a
   project has both kinds.
-- TRG-353: Civil war writes 0 to the player's own place in the table of alliances (0x58D634 + 13 x player), in each cycle, because the alliance
-  window writes it back. Off writes 1 and runs Set alliance of the player to itself: it changes no alliance, and the units
+- TRG-353: Set alliance for own units has the words of Set alliance, with the stances enemy and ally. Enemy writes 0 to the player's own place in the table of alliances (0x58D634 + 13 x player), in each cycle, because the alliance
+  window writes it back. Ally writes 1 and runs Set alliance of the player to itself: it changes no alliance, and the units
   lose their targets. Only a human player (0x57EEE8): the units of a computer player would attack their own base.
 - TRG-354: Single victory writes 3 to the player's result (0x58D700), for Players 1 to 8. The action Victory ends the game for all.
 - TRG-355: Computer target priority writes a type's strength for computer players, for attackers in the air (0x6BB210) and on the ground (0x6BB5A0):

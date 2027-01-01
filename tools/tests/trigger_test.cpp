@@ -2612,8 +2612,9 @@ int main(int argc, char** argv) {
             };
             check(!colors({"111", "117", "135", "111"}) && colors({"111", "117", "135", "128"}), "Custom unit color: a warning for a 4th color");
         }
-        code = has(block("act.civilwar", {"Toggle", "P2"}), "sd_civilWar(1, 2);", "Civil war");
-        check(code.find("    sd_civilAll();") != std::string::npos, "Civil war is kept in each cycle");
+        code = has(block("act.allianceown", {"P2", "Enemy"}), "sd_allianceOwn(1, 1);", "Set alliance for own units: enemy");
+        check(code.find("    sd_ownEnemiesAll();") != std::string::npos, "the stance is kept in each cycle");
+        has(block("act.allianceown", {"P2", "Ally"}), "sd_allianceOwn(1, 0);", "Set alliance for own units: ally");
         has(block("act.aitarget", {"34", "first"}), "sd_aiTarget($U(\"Terran Medic\"), 30000);", "Computer target priority: first");
         has(block("act.aitarget", {"34", "last"}), "sd_aiTarget($U(\"Terran Medic\"), 1);", "Computer target priority: last");
         has(block("act.aitarget", {"34", "normal"}), "sd_aiTarget($U(\"Terran Medic\"), 0);", "Computer target priority: as usual");

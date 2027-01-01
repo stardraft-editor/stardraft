@@ -238,9 +238,9 @@
     "status": "The stance: ally, enemy or allied victory.",
     "who": "The player whose stance changes. The current player is the default."
   },
-  "act.civilwar": {
-    "state": "Start the fights, stop them, or change to the other state.",
-    "player": "The player whose units fight each other."
+  "act.allianceown": {
+    "player": "The player whose units change their stance.",
+    "status": "Enemy: the units attack each other. Ally: they stop, as in the normal game."
   },
   "act.unitallow": {
     "player": "The player who can or cannot make the unit type. The current player is the default.",

@@ -210,7 +210,7 @@ the game's memory.
 | U23 | Block unit attacks: Marine (also with Hold Position), Siege Tank, Goliath, Wraith and Zergling at a Supply Depot for 3 seconds, then allowed | passed: no damage while it is on, damage again after it |
 | U24 | Custom unit color on Marine, Siege Tank, Goliath and Bunker, and Change a unit's color on a Siege Tank, HD and SD | passed: body and turret have the color |
 | U25 | Leaderboard for one player, two players with other boards (resources, resources with a goal, kills, greed) | passed: each computer shows its own board |
-| U26 | Civil war on and off | passed: the units shoot each other, and stop when it is off |
+| U26 | Set alliance for own units: enemy, then ally | passed: the units shoot each other, and stop with ally |
 | U27 | Single victory for one player, two players | passed: the winner gets the victory window, the other one plays on, and can win later |
 | U28 | Computer target priority, computer Hydralisks at a Medic, a Marine and an Ultralisk: Medic first, Marine last, and both as usual again | passed: first, they hit the Medic too; last, they hit the Ultralisk and not the Marine. As usual gives the values 1 (Medic) and 100 (Marine) back. A Marine that shoots at them is attacked also when it is last |
 | U29 | Tile state on a map with water and cliffs, 232 places against where a Marine can walk away | passed: 229 are the same; at 3 walkable ones the Marine was held. The game's own table (0x6D1260) leads to zeros |
