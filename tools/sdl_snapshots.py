@@ -6126,7 +6126,7 @@ def check_settings_read(expected):
 OLD_SETTINGS_LINES = ["settings: language es", "settings: theme light, accent Red", "settings: Quality 1", "settings: Carbot 1",
                       "settings: ShowGrid 1", "settings: AllowStacking 1", "settings: SnapUnits 1", "settings: BrushShape 1",
                       "settings: LayerDoodads 0", "settings: PaletteViews 12345",
-                      "settings: layout panels notes,layers,*units|*minimap;terrain,doodads,locations,*sprites;*inspector, minimap hidden",
+                      "settings: layout panels notes,elements,layers,*units|*minimap;terrain,doodads,locations,*sprites;*inspector, minimap hidden",
                       "settings: layout widths 411 248 333, log 294, grid 48x16+3+5, trigger zoom 90, volume 40, unit names 1, code pane yes, "
                       "script preview yes",
                       "settings: recent map C:\\Maps\\(2)Bottleneck.scm", "settings: recent map /home/user/maps/Ice \uc5bc\uc74c.scx",
