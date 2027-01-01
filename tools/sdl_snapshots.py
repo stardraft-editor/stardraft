@@ -4556,6 +4556,13 @@ def check_tabs(output):
 STATE_LINE = re.compile(r"^(key|type|click|drag|move|wait) (.*?): (?:no map|\d+ units)")
 
 
+def check_classic_ctrl(output):
+    """Ctrl+click adds a trigger to the selected one or takes it out (TRG-20), and Del takes the chosen ones."""
+    got = re.findall(r"the page has (\d+), selected (\d+)((?:, chosen [\d+]+)?)", "\n".join(s for _, s in states(output)))
+    want = [("3", "1", ""), ("3", "3", ", chosen 1+3"), ("3", "2", ", chosen 1+2+3"), ("3", "1", ", chosen 1+3"), ("1", "1", "")]
+    return None if got[-5:] == want else f"the triggers chosen: {got[-5:]}"
+
+
 def states(output):
     """The input lines and the state line after each, in the order of the output: [(input, state)]."""
     out, last = [], None
@@ -7118,6 +7125,10 @@ CASES += [("map-gameview", ["--mode", "units", "--key", "Ctrl+Shift+G", "--key",
 CASES += [("map-tiles-walkable", ["--rect", "--click", "walkbox", "--key", "Down", "--key", "Enter", "--click", "walkbox", "--key", "End", "--key", "Enter",
                                   "--click", "walk0"] + [x for k in range(1, 16) for x in ("--click", f"walk{k}")], "map")]
 # A right click on the empty space of the trigger lists: Paste (TRG-220, TRG-221).
+# TRG-20: the first of three triggers, then Ctrl+click on the third (both chosen), on the second (all), on the second again
+# (out), and Del: the two go.
+CASES += [("map-classictrig-ctrl", ["--workspace", "classictriggers", "--click", "200,268", "--click", "200,356:Ctrl", "--click", "200,312:Ctrl",
+                                    "--click", "200,312:Ctrl", "--key", "Del"], "map")]
 CASES += [("map-classictrig-paste-menu", ["--workspace", "classictriggers", "--key", "T", "--click", "200,758", "--key", "Ctrl+C", "--click", "200,778:Menu0"], "map"),
           ("triggers-paste-menu", ["--size", "1600x1000", "--workspace", "triggers", "--trig", "2:0", "--key", "Ctrl+C", "--click", "200,850:Menu4", "{timers}"], "map")]
 # Protected terrain (core/protected_layer.inc): a terrain selection's menu > Protect terrain (item 8); then the
@@ -9562,6 +9573,7 @@ CHECKS.update({
         ("the pattern of the first block is not 1", lambda s: s[6]["walk"] == "5" and s[6]["walkpattern"] == "1"),
         ("the pattern of all blocks does not show the fully walkable tiles", lambda s: s[21]["walkpattern"] == "65535" and
          s[21]["tileslisted"] == s[2]["tileslisted"])]),
+    "map-classictrig-ctrl": check_classic_ctrl,
     "map-classictrig-paste-menu": lambda o: None if "menu: Paste" in o and "Pasted the trigger" in o else "the empty space's Paste did not paste the trigger",
     "triggers-paste-menu": lambda o: None if "menu: Paste" in o and "Pasted Timers 2" in o else "the empty space's Paste did not paste the trigger",
     "map-custom-terrain": check_custom_terrain, "map-custom-other-tileset": check_custom_other_tileset,

@@ -603,8 +603,8 @@ inline std::vector<int> ctModelTargets(const CtModel& m) {
     if (out.empty() && m.sel >= 0) out.push_back(m.sel);
     return out;
 }
-// A click on a trigger's row: a plain click selects it; Ctrl checks or unchecks it; Shift checks the rows of the list
-// from the anchor to it.
+// A click on a trigger's row: a plain click selects it; Ctrl checks or unchecks it (the first one checks the selected
+// trigger too); Shift checks the rows of the list from the anchor to it.
 inline void ctModelClickTrigger(CtModel& m, CtModelHost& h, int i) {
     const bool ctrl = h.ctrl(), shift = h.shift();
     const auto at = std::find(m.shown.begin(), m.shown.end(), i);
@@ -616,9 +616,10 @@ inline void ctModelClickTrigger(CtModel& m, CtModelHost& h, int i) {
         }
         h.selectTrigger(i);
     } else if (ctrl) {
+        if (m.marked.empty() && std::find(m.shown.begin(), m.shown.end(), m.sel) != m.shown.end()) m.marked.insert(m.sel);
         if (!m.marked.erase(i)) m.marked.insert(i);
         m.anchor = i;
-        h.selectTrigger(i);
+        h.selectTrigger(m.marked.empty() || m.marked.count(i) ? i : *m.marked.begin());  // (one taken out does not stay selected)
     } else {
         m.marked.clear(), m.anchor = i;
         if (i != m.sel) h.selectTrigger(i);

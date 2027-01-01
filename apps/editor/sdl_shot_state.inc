@@ -122,6 +122,7 @@ std::string shotClassicState() {
     };
     // The page's triggers, the selected one, and the map's triggers (each one's players: the page's change is in the map).
     std::string s = "classic triggers: the page has " + std::to_string(m.trig.triggers.size()) + ", selected " + std::to_string(m.sel + 1);
+    for (int i : m.marked) s += (i == *m.marked.begin() ? ", chosen " : "+") + std::to_string(i + 1);
     if (m.sel >= 0 && size_t(m.sel) < m.trig.triggers.size()) {
         const ClassicTrigger& t = m.trig.triggers[size_t(m.sel)];
         s += " (players" + players(t) + "; " + std::to_string(t.conditionCount()) + " conditions, " + std::to_string(t.actionCount()) + " actions" +

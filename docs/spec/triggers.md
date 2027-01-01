@@ -87,8 +87,9 @@ Users:
   Turn on takes it out. Other editors show it. A trigger that is off with the flag only (from another editor or an older
   StarDraft) gets the condition when a change to the triggers is saved. With several triggers checked, all go off when the first one is on,
   else all go on.
-- TRG-20: Ctrl-click checks a trigger, Shift-click checks the rows from the anchor. An action (turn off, duplicate,
-  delete, copy) works on the checked triggers, else on the selected one, in the map's order.
+- TRG-20: Ctrl-click checks a trigger or takes its check away (the first one also checks the selected trigger), Shift-click
+  checks the rows from the anchor. An action (turn off, duplicate, delete, copy) works on the checked triggers, else on
+  the selected one, in the map's order.
 - TRG-21: The player filter shows the triggers that run for one group: players 1-8, all players, or forces 1-4. A new
   trigger made under a filter runs for that group.
 - TRG-22: Trigger search matches every word of the query against all the trigger's sentences (units, locations and switch
