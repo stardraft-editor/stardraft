@@ -265,7 +265,7 @@ struct Gen {
     bool musicTracks = false;                  // Play music track and the others: generated/sdmusic.eps (media.h)
     bool dotImages = false;                    // Draw dot image: generated/sddots.eps
     bool pictures = false;                     // Show picture and Hide picture: generated/sdpictures.eps (effect_picture.h)
-    bool survives = false;                     // Survive a deadly hit: its units are at the front of the list of units
+    bool survives = false;                     // Survive deadly hit: its units are at the front of the list of units
     int musics = 0;
     int shares = 0;                    // shared values (MSQC sends them): msqc_share<n>_...
     std::string perCycle;              // code for afterTriggerExec, every cycle
@@ -1201,8 +1201,8 @@ struct Gen {
             helpers.insert("attacks");
             const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v);
             if (localDepth)  // (sd_attacks keeps what it saw: one computer would then see other attacks than the others)
-                issue(TriggerIssue::Level::Error, &c, -1, "Run local block: Unit starts an attack here desyncs the game. Check it outside, and put Run local block in Then");
-            if (!turbo) issue(TriggerIssue::Level::Error, &c, -1, "Unit starts an attack needs EUD Turbo. Turn it on in the project settings");
+                issue(TriggerIssue::Level::Error, &c, -1, "Run local block: Unit attack started desyncs the game here. Check it outside the block");
+            if (!turbo) issue(TriggerIssue::Level::Error, &c, -1, "Turn on EUD Turbo for Unit attack started");
             return "(" + unitLives(u, v) + " && sd_attacks(" + u + ") == 1)";
         }
         if (d->id == "cond.unitkilledby") {  // dying, the same unit as kept (a variable), and its last attacker
@@ -1558,28 +1558,28 @@ struct Gen {
             helpers.insert("survive");
             const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v), gen = unitGen(v);
             const std::string same = gen.empty() ? "" : u + " != 0 && " + u + ".uniquenessIdentifier == " + gen + " && ";
-            if (!turbo) issue(TriggerIssue::Level::Error, &c, -1, "Survive a deadly hit needs EUD Turbo. Turn it on in the project settings");
+            if (!turbo) issue(TriggerIssue::Level::Error, &c, -1, "Turn on EUD Turbo for Survive deadly hit");
             if (unlimiter && v == "the unit" && !unitLoopOnePlayer.empty() && !unitLoopOnePlayer.back())  // (that loop passes over a unit with the order Die)
-                issue(TriggerIssue::Level::Error, &c, d->param("unit"), "With More units and sprites, For each unit misses the hit. Select one player in For each unit");
+                issue(TriggerIssue::Level::Error, &c, d->param("unit"), "For each unit misses deadly hits with More units and sprites. Select one player in For each unit");
             return "if (" + same + "sd_survive(" + u + ", " + arg(c, *d, "n") + ") == 1) {" + tag + "\n" + body(c, 0) + "}\n";
         }
         if (id == "act.unitpass") {
             helpers.insert("pass");
             const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v), state = raw(c, *d, "state");
-            if (!turbo && state != "0") issue(TriggerIssue::Level::Warning, &c, -1, "Flying units still push each other apart. They need EUD Turbo for this");
+            if (!turbo && state != "0") issue(TriggerIssue::Level::Warning, &c, -1, "Flying units still push each other apart. Turn on EUD Turbo");
             return "if (" + unitLives(u, v) + ") sd_pass(" + u + ", " + (state == "0" ? "0" : "1") + ");" + tag + "\n";
         }
         if (id == "act.unitplace") {
             helpers.insert("place");
             const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v);
-            if (!turbo) issue(TriggerIssue::Level::Warning, &c, -1, "Without EUD Turbo, the unit takes no orders for 2 seconds after it");
+            if (!turbo) issue(TriggerIssue::Level::Warning, &c, -1, "The unit takes no orders for 2 seconds. Turn on EUD Turbo");
             return "if (" + unitLives(u, v) + ") sd_place(" + u + ", " + arg(c, *d, "x") + ", " + arg(c, *d, "y") + ");" + tag + "\n";
         }
         if (id == "act.unitbeside") {
             helpers.insert("beside"), helpers.insert("place");
             const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v), tv = raw(c, *d, "target"), t = unitRef(c, d->param("target"), tv);
             if (v == tv) issue(TriggerIssue::Level::Warning, &c, d->param("target"), "A unit cannot stay beside itself. Select another unit");
-            if (!turbo) issue(TriggerIssue::Level::Warning, &c, -1, "Without EUD Turbo, the unit follows every 2 seconds only");
+            if (!turbo) issue(TriggerIssue::Level::Warning, &c, -1, "The unit moves only every 2 seconds. Turn on EUD Turbo");
             return "if (" + unitLives(u, v) + " && " + unitLives(t, tv) + ") sd_beside(" + u + ", " + t + ", " + arg(c, *d, "d") + ", " + arg(c, *d, "a") + ", " +
                    (raw(c, *d, "turn") == "1" ? "1" : "0") + ");" + tag + "\n";
         }
@@ -2157,7 +2157,7 @@ struct Gen {
             ++loops;
             const std::string b = body(c, 0);
             --loops, --unitLoops;
-            // The loop goes from the front of the list of units and ends after 2 units that it knows. Survive a deadly hit keeps its units there.
+            // The loop goes from the front of the list of units and ends after 2 units that it knows. Survive deadly hit keeps its units there.
             return "foreach (cu" + n + " : EUDLoopNewCUnit(" + (survives ? "100" : "") + ")) {" + tag + "\n" + (filter.empty() ? b : "    if (" + filter + ") {\n" + indentLines(b, "    ") + "    }\n") +
                    "}\n";
         }
@@ -2224,7 +2224,7 @@ struct Gen {
                         return false;
                     };
                     if (attacks(in))
-                        issue(TriggerIssue::Level::Error, &in, -1, "Run local block: Unit starts an attack here desyncs the game. Check it outside, and put Run local block in Then");
+                        issue(TriggerIssue::Level::Error, &in, -1, "Run local block: Unit attack started desyncs the game here. Check it outside the block");
                     // An own condition or value with an action that is no choice, loop or Return: it can change the game.
                     const auto changes = [&](const TriggerCall&, const TriggerDef& a) {
                         static const std::set<std::string> none = {"act.return", "act.returncond", "act.donothing", "act.comment", "act.stop"};

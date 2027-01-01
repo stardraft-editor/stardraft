@@ -16,12 +16,12 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - EUD triggers: command cards. In Definitions, build a unit's 9 buttons on a picture of the command card: the icon, the tooltip with colors and values, the hotkey, and the actions that run for the player who clicks. Then select the unit types that show it. While a button's conditions are false, it is gray or hidden. A button can cost minerals, gas and energy, and its tooltip shows the cost. A button can also have a target: the player clicks a place or a unit, and then the actions run. A button can open a second card, and the game's own buttons, such as Move and Stop, can be on the card too. New blocks: Move a location to the target, Show a command card, Go back to the unit's command card, Set a unit type's command card, Give a unit type its own buttons, Command card is open. The project needs EUD Turbo.
 - EUD triggers: Refresh the buttons works in StarCraft: Remastered. Before, it had no effect.
 - EUD triggers: texts with an effect. Show text with an effect makes a text fade in, fade in from the left or type itself letter by letter. The text can shine or pulse while it shows, and then it goes with an effect too. One block does all of it, for a title, a boss warning or a story. The selected block plays the effect. Hide text with an effect takes the text away earlier.
-- EUD triggers: new actions and a condition for one unit. Survive a deadly hit keeps a unit alive when a hit would kill it, and then runs your actions, for example for a hero who falls and gets up.
-- EUD triggers: Pass through other units lets a unit walk or fly through others, so units do not get stuck behind each other.
-- EUD triggers: Place a unit at a point puts a unit exactly where you select, also doors and traps.
-- EUD triggers: Keep a unit beside another unit makes a unit stay at a distance and a direction from another one. Keep a location beside a unit does the same for a location, for example to show an effect in front of a hero.
-- EUD triggers: Unit starts an attack is true once for each shot or hit of a unit.
-- EUD triggers: Selection circle color makes the selection circles of one player's units green, yellow or red, for example yellow for merchants who are not enemies.
+- EUD triggers: Survive deadly hit keeps a unit alive when a hit would kill it, and then runs your actions, for example for a boss with a second phase.
+- EUD triggers: Pass through units lets a unit walk or fly through others, so waves do not get stuck.
+- EUD triggers: Place unit at point puts a unit exactly where you select, also doors and traps.
+- EUD triggers: Keep unit beside unit and Keep location beside unit hold a distance and a direction from a unit that moves, for example to show an effect in front of a hero.
+- EUD triggers: Unit attack started, a new condition, is true once for each shot or hit of a unit.
+- EUD triggers: Selection circle color makes the circles of one player's units green, yellow or red.
 - Briefing: a sound of Play sound or Transmission has a play button, as in triggers.
 - Briefing: the times below a long timeline no longer cover each other. A last text that stays for hours no longer makes the other blocks too small to see.
 - Triggers: the warning icon of a condition or an action no longer covers its text.

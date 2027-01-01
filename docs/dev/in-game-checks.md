@@ -185,18 +185,18 @@ the game's memory.
 
 | Check | What it answers | Status |
 |---|---|---|
-| U1 | Survive a deadly hit: a Zealot against 6 Zerglings, 2 Zealots and a Ghost | passed: 91 hits survived in 10 seconds, no deaths and no kills counted. With the block off, it dies |
+| U1 | Survive deadly hit: a Zealot against 6 Zerglings, 2 Zealots and a Ghost | passed: 91 hits survived in 10 seconds, no deaths and no kills counted. With the block off, it dies |
 | U2 | A unit with the block in a Dropship; then Kill this unit | passed: nothing breaks in 11 seconds, and the kill works |
 | U3 | For each new unit with units at the front of the list | with 5 such units, eudplib's usual loop finds 6 of 46 units; with an allowance of 60 it finds all |
-| U4 | Pass through other units: a Marine in a ring of Zealots that stand | passed: it walks out; one without the block stays |
+| U4 | Pass through units: a Marine in a ring of Zealots that stand | passed: it walks out; one without the block stays |
 | U5 | 8 Wraiths with the block fly to one point; then it is off, and a new Wraith comes | passed: they do not push each other, then they move apart. The new Wraith is not pushed. With zeros in the push values, a later Wraith was pushed 40 pixels |
-| U6 | Place a unit at a point: Marine, Siege Tank (both modes), Goliath, Zergling and Wraith | passed: exactly on the point, the turrets too, and each one then moves by an order |
+| U6 | Place unit at point: Marine, Siege Tank (both modes), Goliath, Zergling and Wraith | passed: exactly on the point, the turrets too, and each one then moves by an order |
 | U7 | A door and a trap (Installation doors, on badlands) | passed: exactly on the point, and they keep their order 167 |
 | U8 | A point outside the map; the placed units die, also in the same cycle | passed: the unit is at the edge, and the game goes on. A Ghost that died in the same cycle stopped the game (0xD0 is its nuke target dot), so Ghosts and workers use Move Unit (at the bottom edge, which has no free ground, they stay) |
 | U9 | Order one unit to a point in the same trigger, after the placement | passed: it moves from its new place. The order 17 clears the order target, so the helper keeps the target until the unit is placed |
-| U10 | Keep a unit beside another unit: a Wraith above a Ghost that walks, and a Marine in front of it that turns with it | passed: at most one step behind, exactly there when the Ghost stands. The two then attack from there |
-| U11 | Keep a location beside a unit | passed: the point is right, and the size stays |
-| U12 | Unit starts an attack: Marine, Siege Tank (both modes), Goliath, Zealot, Hydralisk, Dragoon, Zergling, Wraith, Mutalisk and SCV, against the hits on a target | passed: once for each attack (a Zealot hits two times). It does not see a Reaver's Scarab |
+| U10 | Keep unit beside unit: a Wraith above a Ghost that walks, and a Marine in front of it that turns with it | passed: at most one step behind, exactly there when the Ghost stands. The two then attack from there |
+| U11 | Keep location beside unit | passed: the point is right, and the size stays |
+| U12 | Unit attack started: Marine, Siege Tank (both modes), Goliath, Zealot, Hydralisk, Dragoon, Zergling, Wraith, Mutalisk and SCV, against the hits on a target | passed: once for each attack (a Zealot hits two times). It does not see a Reaver's Scarab |
 | U13 | Selection circle color: 0, 1 and 2, HD and SD | passed: green, yellow and red, from the next selection on. 3 is black, 17 light yellow, 111 and higher change with the ground |
 | U14 | Selection circle color after a change of alliances | the game sets all colors again |
 | U15 | All these blocks at the same time with two players, a circle color for one of them | passed on local UDP: after 25 seconds, position, hit points and order of all units are the same on both computers; the colors are different |

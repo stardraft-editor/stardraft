@@ -161,11 +161,11 @@
     "state": "Make the unit invincible or not invincible. Invincible units take no damage."
   },
   "act.unitbeside": {
-    "unit": "The unit that stays beside the other one.",
-    "d": "The distance between the two, in pixels. One tile is 32 pixels.",
-    "target": "The unit in the middle.",
-    "a": "The direction, 0 to 255: 0 is up, 64 is right, 128 is down and 192 is left. From its front, 0 is in front, 64 is on its right side and 128 is behind it.",
-    "turn": "Count the direction from up on the map, or from where the unit looks. From its front, the place turns with the unit."
+    "unit": "The unit to keep in place.",
+    "d": "The distance, in pixels. One tile is 32 pixels.",
+    "target": "The unit to stay beside.",
+    "a": "The direction, 0 to 255: 0 is up, 64 is right, 128 is down and 192 is left. From its front, 0 is ahead, 64 is its right side and 128 is behind it.",
+    "turn": "Where direction 0 is: up on the map, or the front of the unit. From its front, the place turns with the unit."
   },
   "act.unitplace": {
     "unit": "The unit to place.",
@@ -174,22 +174,22 @@
   },
   "act.unitpass": {
     "unit": "The unit to change.",
-    "state": "Let the unit pass through other units, or make them stop it again."
+    "state": "Pass through units, or stop at them."
   },
   "act.unitsurvive": {
-    "unit": "The unit that survives.",
-    "n": "The hit points that the unit has after the hit, as whole points."
+    "unit": "The unit to keep alive.",
+    "n": "The hit points after the hit."
   },
   "act.unitlocation": {
     "where": "The location to move. Its center goes to the unit.",
     "unit": "The unit that the center of the location goes to."
   },
   "act.locbeside": {
-    "where": "The location to move.",
-    "d": "The distance between the two, in pixels. One tile is 32 pixels.",
-    "unit": "The unit that the location stays beside.",
-    "a": "The direction, 0 to 255: 0 is up, 64 is right, 128 is down and 192 is left. From its front, 0 is in front, 64 is on its right side and 128 is behind it.",
-    "turn": "Count the direction from up on the map, or from where the unit looks. From its front, the place turns with the unit."
+    "where": "The location to keep in place.",
+    "d": "The distance, in pixels. One tile is 32 pixels.",
+    "unit": "The unit to stay beside.",
+    "a": "The direction, 0 to 255: 0 is up, 64 is right, 128 is down and 192 is left. From its front, 0 is ahead, 64 is its right side and 128 is behind it.",
+    "turn": "Where direction 0 is: up on the map, or the front of the unit. From its front, the place turns with the unit."
   },
   "act.unitsethp": {
     "unit": "The unit whose hit points change.",
@@ -234,7 +234,7 @@
   },
   "act.circlecolor": {
     "player": "The owner of the units.",
-    "color": "The color of the circle: green, yellow or red.",
+    "color": "The circle color.",
     "to": "The player who sees the change. All players is the default."
   },
   "act.damagemult": {

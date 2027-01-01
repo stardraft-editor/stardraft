@@ -157,7 +157,7 @@ std::string TriggerSet::helperLibrary() {
     // eudplib keeps one address for each unit variable, but each place that reads .ptr checks for itself if the unit changed. With two
     // places the address can be another unit's: one that is gone, as an order's target, crashes the game. So .ptr is read here only.
     out += "function sd_unitPtr(u: CUnit) {  // the unit's address (read .ptr once for each variable: eudplib can give another unit's the second time)\n    return u.ptr;\n}\n";
-    // The units that Place a unit at a point moves in this frame (sd_place), and the order that each one gets after it.
+    // The units that Place unit at point moves in this frame (sd_place), and the order that each one gets after it.
     out += "const sd_placed = EUDArray(1700);\nconst sd_placedOrder = EUDArray(1700);\nconst sd_placedAt = EUDArray(1700);\nconst sd_placedTo = EUDArray(1700);\nconst sd_placedToGen = EUDArray(1700);\nvar sd_placedCount = 0;\n";
     out += "function sd_order(u: CUnit, order, x, y, t) {  // the unit's order now, with its place and its target unit (0: none)\n"
                "    var later = 0;\n    if (sd_placedCount > 0) {  // placed in this cycle: the order comes after that\n"
@@ -204,7 +204,7 @@ std::string TriggerSet::helperLibrary() {
            "    }\n"
            "    if (u.owner != pl) {  // Give units did not take it: the owner and the color only\n"
            "        u.cgive(pl);\n        u.set_color(pl);\n    }\n}\n";
-    // Survive a deadly hit: the game sets the order Die (0) in the hit, and removes the unit when the unit itself is updated next. A
+    // Survive deadly hit: the game sets the order Die (0) in the hit, and removes the unit when the unit itself is updated next. A
     // hit from a unit before it in the list of units comes in the same frame, so the unit goes to the front of the list.
     out += "function sd_unitFirst(p) {  // the unit is updated before all other units\n"
            "    if (bread(dwread(p + 0x0C) + 0x0E) & 0x20) return;  // hidden (in a bunker, a transport, in training): in the list of hidden units\n"
@@ -243,7 +243,7 @@ std::string TriggerSet::helperLibrary() {
            "    sd_unitFirst(p);\n"
            "    return saved;\n"
            "}\n";
-    // Pass through other units: the units that do, with their generation. Each cycle (sd_passAll), because the game sets the push of
+    // Pass through units: the units that do, with their generation. Each cycle (sd_passAll), because the game sets the push of
     // flying units again in each frame, and orders such as Burrow change the flags of the others.
     out += "const sd_passUnit = EUDArray(1700);\n"
            "const sd_passGen = EUDArray(1700);\n"
@@ -259,7 +259,7 @@ std::string TriggerSet::helperLibrary() {
            "        const p = sd_passUnit[i];\n"
            "        var gone = 0;\n"
            "        if (dwread(p + 0x0C) == 0 || bread(p + 0xA5) != sd_passGen[i]) gone = 1;\n"
-           "        else if (bread(p + 0x4D) == 0 && bread(p + 0x4E) != 0) gone = 1;  // (state 0: Survive a deadly hit can still save it)\n"
+           "        else if (bread(p + 0x4D) == 0 && bread(p + 0x4E) != 0) gone = 1;  // (state 0: Survive deadly hit can still save it)\n"
            "        if (gone) {\n"
            "            sd_passCount -= 1;\n"
            "            sd_passUnit[i] = sd_passUnit[sd_passCount];\n"
@@ -292,7 +292,7 @@ std::string TriggerSet::helperLibrary() {
            "        else dwwrite(p + 0xDC, f & 0xFF5FFFFF);\n"
            "    }\n"
            "}\n";
-    // Place a unit at a point: the order 17 puts a unit on the point at 0xD0. Remastered takes a write there only for a unit type with
+    // Place unit at point: the order 17 puts a unit on the point at 0xD0. Remastered takes a write there only for a unit type with
     // Single entity, so the type has it for the write. The unit then has the order 97 (nothing): sd_placeDone gives it an order a cycle
     // later, and the value that was at 0xD0. Workers and ghosts cannot: 0xD0 has another use for them (a ghost's
     // nuke target dot, which the game follows when the ghost dies: a crash). The game's Move Unit, with locations 254 and 255, moves them.
@@ -420,7 +420,7 @@ std::string TriggerSet::helperLibrary() {
            "    dwwrite(at + 8, left + w);\n"
            "    dwwrite(at + 12, top + h);\n"
            "}\n";
-    // Unit starts an attack: the time to the next attack (the weapon's cooldown, of the turret if there is one) counts down, and only a
+    // Unit attack started: the time to the next attack (the weapon's cooldown, of the turret if there is one) counts down, and only a
     // new attack makes it higher. For each unit: its last value, and what this cycle found, for a second condition in the same cycle.
     out += "const sd_attackGen = EUDArray(1700);\n"
            "const sd_attackLast = EUDArray(1700);\n"

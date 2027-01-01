@@ -2475,15 +2475,15 @@ int main(int argc, char** argv) {
         return s.generate(map, found, options);
     };
     const std::string heroHere = "v_hero != 0 && v_hero.uniquenessIdentifier == v_hero_gen", heroLives = "v_hero != 0 && v_hero.order != 0 && v_hero.uniquenessIdentifier == v_hero_gen";
-    {  // Survive a deadly hit (TRG-340)
+    {  // Survive deadly hit (TRG-340)
         std::vector<TriggerIssue> found;
         TriggerCall c = block("act.unitsurvive", {"hero", "5"});
         c.lists[0] = {block("act.setswitch", {})};
         std::string code = unitCode(c, found);
         check(code.find("if (" + heroHere + " && sd_survive(v_hero, 5) == 1) {") != std::string::npos && code.find("import .sdlib.f_sd_survive;") != std::string::npos,
-              "Survive a deadly hit: also a unit that has the order Die, but not another unit in its slot");
+              "Survive deadly hit: also a unit that has the order Die, but not another unit in its slot");
         check(code.find("EUDLoopNewCUnit(100)") != std::string::npos, "For each new unit looks past the units that survive");
-        check(found.empty(), "Survive a deadly hit has no problems with EUD Turbo");
+        check(found.empty(), "Survive deadly hit has no problems with EUD Turbo");
         {  // More units and sprites: eudplib's loop over all players' units passes over a unit with the order Die
             const auto misses = [&](const char* owner, bool unlimiter) {
                 TriggerSet s;
@@ -2496,61 +2496,61 @@ int main(int argc, char** argv) {
                 options.unlimiter = unlimiter;
                 std::vector<TriggerIssue> is;
                 s.generate(map, is, options);
-                return hasIssue(is, "misses the hit");
+                return hasIssue(is, "misses deadly hits");
             };
             check(misses("AllPlayers", true) && !misses("P1", true) && !misses("AllPlayers", false), "Survive in For each unit with More units and sprites: only for one player");
         }
         unitCode(c, found, false);
-        check(hasIssue(found, "Survive a deadly hit needs EUD Turbo"), "Survive a deadly hit without EUD Turbo is an error");
+        check(hasIssue(found, "Turn on EUD Turbo for Survive deadly hit"), "Survive deadly hit without EUD Turbo is an error");
         code = unitCode(block("act.unitkill", {"hero"}), found);
         check(code.find("EUDLoopNewCUnit()") != std::string::npos, "For each new unit is as before without it");
     }
-    {  // Pass through other units (TRG-341)
+    {  // Pass through units (TRG-341)
         std::vector<TriggerIssue> found;
         const std::string code = unitCode(block("act.unitpass", {"hero", "1"}), found);
         check(code.find("if (" + heroLives + ") sd_pass(v_hero, 1);") != std::string::npos && code.find("import .sdlib.f_sd_passAll;") != std::string::npos,
-              "Pass through other units: only a live unit");
+              "Pass through units: only a live unit");
         const size_t each = code.find("    sd_passAll();"), triggers = code.find("one_unit();", code.find("function afterTriggerExec() {"));
         check(each != std::string::npos && each > code.find("function afterTriggerExec() {") && (triggers == std::string::npos || each < triggers), "its units are kept in each cycle");
-        check(found.empty(), "Pass through other units has no problems with EUD Turbo");
+        check(found.empty(), "Pass through units has no problems with EUD Turbo");
         unitCode(block("act.unitpass", {"hero", "1"}), found, false);
-        check(hasIssue(found, "They need EUD Turbo", TriggerIssue::Level::Warning), "flying units need EUD Turbo to pass through");
+        check(hasIssue(found, "Flying units still push", TriggerIssue::Level::Warning), "flying units need EUD Turbo to pass through");
         check(unitCode(block("act.unitpass", {"hero", "0"}), found, false).find("sd_pass(v_hero, 0);") != std::string::npos && found.empty(), "off: no EUD Turbo needed");
     }
-    {  // Place a unit at a point (TRG-342)
+    {  // Place unit at point (TRG-342)
         std::vector<TriggerIssue> found;
         const std::string code = unitCode(block("act.unitplace", {"hero", "1024", "960"}), found);
         check(code.find("if (" + heroLives + ") sd_place(v_hero, 1024, 960);") != std::string::npos && code.find("    sd_placeDone();") != std::string::npos,
-              "Place a unit at a point: only a live unit, and its order comes back in the next cycle");
-        check(found.empty(), "Place a unit at a point has no problems with EUD Turbo");
+              "Place unit at point: only a live unit, and its order comes back in the next cycle");
+        check(found.empty(), "Place unit at point has no problems with EUD Turbo");
         unitCode(block("act.unitplace", {"hero", "1024", "960"}), found, false);
-        check(hasIssue(found, "takes no orders for 2 seconds", TriggerIssue::Level::Warning), "Place a unit at a point without EUD Turbo is a warning");
+        check(hasIssue(found, "takes no orders for 2 seconds", TriggerIssue::Level::Warning), "Place unit at point without EUD Turbo is a warning");
     }
     {  // Beside a unit (TRG-343)
         std::vector<TriggerIssue> found;
         std::string code = unitCode(block("act.unitbeside", {"pet", "64", "hero", "128", "1"}), found);
         check(code.find(" && " + heroLives + ") sd_beside(v_pet, v_hero, 64, 128, 1);") != std::string::npos && code.find("import .sdlib.f_sd_beside;") != std::string::npos &&
                   code.find("    sd_placeDone();") != std::string::npos,
-              "Keep a unit beside another unit: both are alive");
-        check(found.empty(), "Keep a unit beside another unit has no problems with EUD Turbo");
+              "Keep unit beside unit: both are alive");
+        check(found.empty(), "Keep unit beside unit has no problems with EUD Turbo");
         unitCode(block("act.unitbeside", {"hero", "64", "hero", "128", "1"}), found);
         check(hasIssue(found, "cannot stay beside itself", TriggerIssue::Level::Warning), "a unit beside itself is a warning");
         unitCode(block("act.unitbeside", {"pet", "64", "hero", "128", "1"}), found, false);
-        check(hasIssue(found, "follows every 2 seconds only", TriggerIssue::Level::Warning), "a unit beside another one without EUD Turbo is a warning");
+        check(hasIssue(found, "moves only every 2 seconds", TriggerIssue::Level::Warning), "a unit beside another one without EUD Turbo is a warning");
         code = unitCode(block("act.locbeside", {"1", "48", "hero", "0", "0"}), found);
         check(code.find("if (" + heroLives + ") sd_locBeside(1, 48") == std::string::npos && code.find("if (" + heroLives + ") sd_locBeside(1, v_hero, 48, 0, 0);") != std::string::npos && found.empty(),
-              "Keep a location beside a unit");
+              "Keep location beside unit");
     }
-    {  // Unit starts an attack (TRG-344)
+    {  // Unit attack started (TRG-344)
         std::vector<TriggerIssue> found;
         const std::string code = unitCode(block("cond.unitattacks", {"hero"}), found, true, true);
-        check(code.find("(" + heroLives + " && sd_attacks(v_hero) == 1)") != std::string::npos && code.find("import .sdlib.f_sd_attacks;") != std::string::npos, "Unit starts an attack: a live unit");
-        check(!hasIssue(found, "EUD Turbo"), "Unit starts an attack has no problems with EUD Turbo");
+        check(code.find("(" + heroLives + " && sd_attacks(v_hero) == 1)") != std::string::npos && code.find("import .sdlib.f_sd_attacks;") != std::string::npos, "Unit attack started: a live unit");
+        check(!hasIssue(found, "EUD Turbo"), "Unit attack started has no problems with EUD Turbo");
         TriggerCall when = make("act.if"), local = make("act.local");
         when.lists[0] = {block("cond.unitattacks", {"hero"})};
         local.lists[0] = {when};
         unitCode(local, found);
-        check(hasIssue(found, "Unit starts an attack here desyncs"), "Unit starts an attack in Run local block is an error");
+        check(hasIssue(found, "Unit attack started desyncs"), "Unit attack started in Run local block is an error");
         {  // in an own condition that Run local block uses
             TriggerSet s;
             TriggerNode shoots = TriggerSet::newTrigger("Shoots");
@@ -2567,12 +2567,12 @@ int main(int argc, char** argv) {
             s.roots[2].children.push_back(t);
             std::vector<TriggerIssue> is;
             s.generate(map, is);
-            check(hasIssue(is, "Unit starts an attack here desyncs"), "Unit starts an attack in an own condition in Run local block is an error");
+            check(hasIssue(is, "Unit attack started desyncs"), "Unit attack started in an own condition in Run local block is an error");
         }
         check(TriggerSet::helperLibrary().find("if (t == 1 || t == 16 || t == 99 || t == 100 || t == 104) moves = 1;") != std::string::npos,
-              "Place a unit at a point: Move Unit for ghosts (0xD0 is their nuke target dot)");
+              "Place unit at point: Move Unit for ghosts (0xD0 is their nuke target dot)");
         unitCode(block("cond.unitattacks", {"hero"}), found, false, true);
-        check(hasIssue(found, "Unit starts an attack needs EUD Turbo"), "Unit starts an attack without EUD Turbo is an error");
+        check(hasIssue(found, "Turn on EUD Turbo for Unit attack started"), "Unit attack started without EUD Turbo is an error");
     }
     {  // Selection circle color (TRG-345): this computer's own data
         std::vector<TriggerIssue> found;

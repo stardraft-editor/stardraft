@@ -410,7 +410,7 @@ Users:
   not set or the unit is dead or dies: an order brought a dying unit back, and no unit wrote to address 0. The same is
   true for the target. Cloak and Decloak set the unit's secondary order (109, 110), as the buttons do; Decloak changes
   only a unit whose secondary order is Cloak. Cloak does not take the 25 energy. Unit test: `trigger_test`.
-- TRG-340: Survive a deadly hit is the helper `sd_survive`, once in each cycle. The game sets the order Die (0) and the order
+- TRG-340: Survive deadly hit is the helper `sd_survive`, once in each cycle. The game sets the order Die (0) and the order
   state 0 in the hit, and removes the unit at the unit's next update (state 1). In between, the helper sets the order Stop and the
   hit points, clears the flag "takes no orders" (0x1000), and takes 1 from the owner's deaths and the attacker's kills. A unit with
   less than 1 hit point is also saved, because Irradiate and fires take small parts in the unit's own update. The unit goes to
@@ -420,12 +420,12 @@ Users:
   state 1 is not saved. Only one unit can be first, so two such units can still kill each other at close range. An error without EUD Turbo.
   With More units and sprites, eudplib's loop over all players' units passes over a unit with the order Die, so the block in it is
   an error; a loop over one player is not.
-- TRG-341: Pass through other units keeps a list of units (address and generation), and `sd_passAll` goes through it in each cycle
+- TRG-341: Pass through units keeps a list of units (address and generation), and `sd_passAll` goes through it in each cycle
   before the triggers. On the ground, a unit has the status flags 0x200000 (others do not collide with it) and 0x800000 (it does
   not collide with them). In the air, the push away from other units (0x14C, 0x14D) is up in one frame and down in the next, by the
   game's frame counter, so it adds up to nothing. Zeros there leave a crowd in the game's data, which pushes units that
   come later. Off clears the two flags; a burrowed unit keeps 0x200000. A warning without EUD Turbo (flying units).
-- TRG-342: Place a unit at a point is the helper `sd_place`: the order 17 (state 1), which puts the unit on the point at 0xD0 (x and
+- TRG-342: Place unit at point is the helper `sd_place`: the order 17 (state 1), which puts the unit on the point at 0xD0 (x and
   y, 2 bytes each) with no check of the ground. StarCraft: Remastered takes a write to 0xD0 only for a unit type with Single entity
   (units.dat 0x664080, 0x800), so the type has the flag for the write only. The unit then has the order 97. The order timer
   (0x85) is 0, so the game carries it out in the same frame. `sd_placeDone`, in the next cycle before the triggers, waits until the order 17 is over, puts the old value of 0xD0 back and gives the order Stop; doors, traps and burrowed units get the order
@@ -434,10 +434,10 @@ Users:
   and a unit in a bunker or a transport stay. The three workers and the ghosts (1, 16, 99, 100, 104) do not have the
   point at 0xD0: Move Unit moves them, with the locations 254 and 255 for that moment. (A ghost has its nuke target dot there, which
   the game follows when the ghost dies.) A warning without EUD Turbo.
-- TRG-343: Keep a unit beside another unit and Keep a location beside a unit work out the point with eudplib's `lengthdir_256` (0 is
+- TRG-343: Keep unit beside unit and Keep location beside unit work out the point with eudplib's `lengthdir_256` (0 is
   up). "From its front" adds the direction in which the unit looks (`currentDirection1`). The unit is placed as in TRG-342, and only
   when it is not on the point already, so a unit beside one that stands takes orders and attacks. The location keeps its size.
-- TRG-344: Unit starts an attack is the helper `sd_attacks`: the weapon's cooldown (0x55 and 0x56, of the turret at 0x70 if there is
+- TRG-344: Unit attack started is the helper `sd_attacks`: the weapon's cooldown (0x55 and 0x56, of the turret at 0x70 if there is
   one) is higher than when the helper last looked at the unit. It keeps the last value for each of the 1700 units with the generation,
   so the first look at a unit is never an attack. A second condition for the same unit in the same cycle gives the same answer (the
   game's frame counter, 0x57F23C). An error without EUD Turbo, and in Run local block (also in an own block that it uses): what the helper keeps must be the same on
@@ -928,7 +928,7 @@ Users:
   the Classic triggers page a change that goes into the map at once (one undo step). The page shows the same trigger
   and entry again; when the entry or its type changed, the value does not change and the status bar says so.
 - TRG-137: A point is two values of one block: the value data's fifth field `point.x` and `point.y`
-  (`TriggerDef::pointX`, `pointY`; Order one unit to a point, Place a unit at a point, Move a location to a point, Right-click as a player, Ping
+  (`TriggerDef::pointX`, `pointY`; Order one unit to a point, Place unit at point, Move a location to a point, Right-click as a player, Ping
   the minimap as a player, Tile at a point). A pick sets both, in pixels (Alt+click: the middle of the location
   there). "x, y" typed or pasted into x or y sets both (one undo step). Shift a location and Grow a location have no
   point (their x and y are distances).
