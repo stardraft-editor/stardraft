@@ -2216,6 +2216,15 @@ struct Gen {
                               "Run local block: a random number here changes the random numbers on this computer only, and the game desyncs. Make it outside");
                         continue;
                     }
+                    std::function<bool(const TriggerCall&)> attacks = [&](const TriggerCall& x) {  // (its own code is made outside this block)
+                        if (ownHas(x, [](const TriggerCall& y, const TriggerDef&) { return y.def == "cond.unitattacks"; })) return true;
+                        for (const auto& slot : x.argBlocks)
+                            for (const auto& v : slot)
+                                if (attacks(v)) return true;
+                        return false;
+                    };
+                    if (attacks(in))
+                        issue(TriggerIssue::Level::Error, &in, -1, "Run local block: Unit starts an attack here desyncs the game. Check it outside, and put Run local block in Then");
                     // An own condition or value with an action that is no choice, loop or Return: it can change the game.
                     const auto changes = [&](const TriggerCall&, const TriggerDef& a) {
                         static const std::set<std::string> none = {"act.return", "act.returncond", "act.donothing", "act.comment", "act.stop"};

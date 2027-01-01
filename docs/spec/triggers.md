@@ -430,16 +430,17 @@ Users:
   (units.dat 0x664080, 0x800), so the type has the flag for the write only. The unit then has the order 97. The order timer
   (0x85) is 0, so the game carries it out in the same frame. `sd_placeDone`, in the next cycle before the triggers, waits until the order 17 is over, puts the old value of 0xD0 back and gives the order Stop; doors, traps and burrowed units get the order
   they had. An order of `sd_order` in the same cycle, after the placement, waits for it with its target, which
-  the order 17 clears. The point is moved so that the whole unit is on the map. A building (not a door or a trap), an unfinished unit
-  and a unit in a bunker or a transport stay. The three workers do not have the point at 0xD0: Move Unit moves them, with
-  the locations 254 and 255 for that moment. A warning without EUD Turbo.
+  the order 17 clears. When the target has died by then, or another unit has its place (the generation at 0xA5), the unit gets Stop. The point is moved so that the whole unit is on the map. A building (not a door or a trap), an unfinished unit
+  and a unit in a bunker or a transport stay. The three workers and the ghosts (1, 16, 99, 100, 104) do not have the
+  point at 0xD0: Move Unit moves them, with the locations 254 and 255 for that moment. (A ghost has its nuke target dot there, which
+  the game follows when the ghost dies.) A warning without EUD Turbo.
 - TRG-343: Keep a unit beside another unit and Keep a location beside a unit work out the point with eudplib's `lengthdir_256` (0 is
   up). "From its front" adds the direction in which the unit looks (`currentDirection1`). The unit is placed as in TRG-342, and only
   when it is not on the point already, so a unit beside one that stands takes orders and attacks. The location keeps its size.
 - TRG-344: Unit starts an attack is the helper `sd_attacks`: the weapon's cooldown (0x55 and 0x56, of the turret at 0x70 if there is
   one) is higher than when the helper last looked at the unit. It keeps the last value for each of the 1700 units with the generation,
   so the first look at a unit is never an attack. A second condition for the same unit in the same cycle gives the same answer (the
-  game's frame counter, 0x57F23C). An error without EUD Turbo, and in Run local block: what the helper keeps must be the same on
+  game's frame counter, 0x57F23C). An error without EUD Turbo, and in Run local block (also in an own block that it uses): what the helper keeps must be the same on
   every computer.
 - TRG-345: Selection circle color writes the byte of the units' owner at 0x581D6A (12 players): 0 green, 1 yellow, 2 red. Other values
   show black or colors that change, so they are not offered. It is data of the computer that draws (effect `local`). The game writes

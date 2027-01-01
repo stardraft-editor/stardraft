@@ -158,11 +158,11 @@ std::string TriggerSet::helperLibrary() {
     // places the address can be another unit's: one that is gone, as an order's target, crashes the game. So .ptr is read here only.
     out += "function sd_unitPtr(u: CUnit) {  // the unit's address (read .ptr once for each variable: eudplib can give another unit's the second time)\n    return u.ptr;\n}\n";
     // The units that Place a unit at a point moves in this frame (sd_place), and the order that each one gets after it.
-    out += "const sd_placed = EUDArray(1700);\nconst sd_placedOrder = EUDArray(1700);\nconst sd_placedAt = EUDArray(1700);\nconst sd_placedTo = EUDArray(1700);\nvar sd_placedCount = 0;\n";
+    out += "const sd_placed = EUDArray(1700);\nconst sd_placedOrder = EUDArray(1700);\nconst sd_placedAt = EUDArray(1700);\nconst sd_placedTo = EUDArray(1700);\nconst sd_placedToGen = EUDArray(1700);\nvar sd_placedCount = 0;\n";
     out += "function sd_order(u: CUnit, order, x, y, t) {  // the unit's order now, with its place and its target unit (0: none)\n"
                "    var later = 0;\n    if (sd_placedCount > 0) {  // placed in this cycle: the order comes after that\n"
                "        const p = sd_unitPtr(u);\n        if (bread(p + 0x4D) == 17) {\n            for (var i = 0; i < sd_placedCount; i++) {\n"
-               "                if (sd_placed[i] == p) {\n                    sd_placedOrder[i] = order;\n                    sd_placedAt[i] = x + y * 65536;\n                    sd_placedTo[i] = t;\n                    later = 1;\n                }\n            }\n        }\n    }\n"
+               "                if (sd_placed[i] == p) {\n                    sd_placedOrder[i] = order;\n                    sd_placedAt[i] = x + y * 65536;\n                    sd_placedTo[i] = t;\n                    if (t != 0) sd_placedToGen[i] = bread(t + 0xA5);\n                    later = 1;\n                }\n            }\n        }\n    }\n"
                "    if (later) return;\n    u.orderID = order;\n    u.orderState = 0;\n    u.orderTargetX = x;\n    u.orderTargetY = y;\n    u.orderTarget = t;\n}\n"
                "function sd_orderAt(u: CUnit, order, a) {  // at the middle of a location (its address: left, top, right, bottom)\n"
                "    sd_order(u, order, (dwread(a) + dwread(a + 8)) / 2, (dwread(a + 4) + dwread(a + 12)) / 2, 0);\n}\n"
@@ -294,7 +294,8 @@ std::string TriggerSet::helperLibrary() {
            "}\n";
     // Place a unit at a point: the order 17 puts a unit on the point at 0xD0. Remastered takes a write there only for a unit type with
     // Single entity, so the type has it for the write. The unit then has the order 97 (nothing): sd_placeDone gives it an order a cycle
-    // later, and the value that was at 0xD0. Workers cannot (0xD0 is not theirs): the game's Move Unit with locations 254 and 255.
+    // later, and the value that was at 0xD0. Workers and ghosts cannot: 0xD0 has another use for them (a ghost's
+    // nuke target dot, which the game follows when the ghost dies: a crash). The game's Move Unit, with locations 254 and 255, moves them.
     out += "const sd_placedGen = EUDArray(1700);\n"
            "const sd_placedWas = EUDArray(1700);\n"
            "function sd_placeWrite(p, v) {\n"
@@ -316,8 +317,11 @@ std::string TriggerSet::helperLibrary() {
            "                sd_placeWrite(p, sd_placedWas[i]);\n"
            "                if (now == 97) {  // (the order 17 took the unit's order target away)\n"
            "                    var to = sd_placedTo[i];\n"
-           "                    if (to != 0) {\n"
-           "                        if (dwread(to + 0x0C) == 0) to = 0;  // the target is gone\n"
+           "                    if (to != 0) {  // the target died, or another unit has its place: Stop\n"
+           "                        if (dwread(to + 0x0C) == 0 || bread(to + 0x4D) == 0 || bread(to + 0xA5) != sd_placedToGen[i]) {\n"
+           "                            to = 0;\n"
+           "                            sd_placedOrder[i] = 1;\n"
+           "                        }\n"
            "                    }\n"
            "                    dwwrite(p + 0x58, sd_placedAt[i]);\n"
            "                    dwwrite(p + 0x5C, to);\n"
@@ -335,6 +339,7 @@ std::string TriggerSet::helperLibrary() {
            "            sd_placedWas[i] = sd_placedWas[sd_placedCount];\n"
            "            sd_placedAt[i] = sd_placedAt[sd_placedCount];\n"
            "            sd_placedTo[i] = sd_placedTo[sd_placedCount];\n"
+           "            sd_placedToGen[i] = sd_placedToGen[sd_placedCount];\n"
            "        }\n"
            "    }\n"
            "}\n"
@@ -367,7 +372,10 @@ std::string TriggerSet::helperLibrary() {
            "    else if (x > w) x = w;\n"
            "    if (y < wread(size + 2) || y >= 0x80000000) y = wread(size + 2);\n"
            "    else if (y > h) y = h;\n"
-           "    if (t == 7 || t == 41 || t == 64) {\n"
+           "    var moves = 0;\n"
+           "    if (t == 7 || t == 41 || t == 64) moves = 1;  // workers\n"
+           "    if (t == 1 || t == 16 || t == 99 || t == 100 || t == 104) moves = 1;  // ghosts: Ghost, Kerrigan, Duran, Stukov, Infested Duran\n"
+           "    if (moves) {\n"
            "        if (wread(p + 0x28) != x || wread(p + 0x2A) != y) sd_placeMove(u, x, y);\n"
            "        return;\n"
            "    }\n"

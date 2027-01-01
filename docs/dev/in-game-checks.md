@@ -190,9 +190,9 @@ the game's memory.
 | U3 | For each new unit with units at the front of the list | with 5 such units, eudplib's usual loop finds 6 of 46 units; with an allowance of 60 it finds all |
 | U4 | Pass through other units: a Marine in a ring of Zealots that stand | passed: it walks out; one without the block stays |
 | U5 | 8 Wraiths with the block fly to one point; then it is off, and a new Wraith comes | passed: they do not push each other, then they move apart. The new Wraith is not pushed. With zeros in the push values, a later Wraith was pushed 40 pixels |
-| U6 | Place a unit at a point: Marine, Siege Tank (both modes), Goliath, Ghost, Zergling, Wraith and SCV | passed: exactly on the point, the turrets too, and each one then moves by an order |
+| U6 | Place a unit at a point: Marine, Siege Tank (both modes), Goliath, Zergling and Wraith | passed: exactly on the point, the turrets too, and each one then moves by an order |
 | U7 | A door and a trap (Installation doors, on badlands) | passed: exactly on the point, and they keep their order 167 |
-| U8 | A point outside the map; the placed Ghost and Siege Tank die | passed: the unit is at the edge, and the game goes on |
+| U8 | A point outside the map; the placed units die, also in the same cycle | passed: the unit is at the edge, and the game goes on. A Ghost that died in the same cycle stopped the game (0xD0 is its nuke target dot), so Ghosts and workers use Move Unit (at the bottom edge, which has no free ground, they stay) |
 | U9 | Order one unit to a point in the same trigger, after the placement | passed: it moves from its new place. The order 17 clears the order target, so the helper keeps the target until the unit is placed |
 | U10 | Keep a unit beside another unit: a Wraith above a Ghost that walks, and a Marine in front of it that turns with it | passed: at most one step behind, exactly there when the Ghost stands. The two then attack from there |
 | U11 | Keep a location beside a unit | passed: the point is right, and the size stays |

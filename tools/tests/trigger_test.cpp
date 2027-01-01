@@ -2551,6 +2551,26 @@ int main(int argc, char** argv) {
         local.lists[0] = {when};
         unitCode(local, found);
         check(hasIssue(found, "Unit starts an attack here desyncs"), "Unit starts an attack in Run local block is an error");
+        {  // in an own condition that Run local block uses
+            TriggerSet s;
+            TriggerNode shoots = TriggerSet::newTrigger("Shoots");
+            shoots.own = TriggerNode::Own::Condition;
+            shoots.conditions = {block("cond.unitattacks", {"hero"})};
+            s.roots[0].children = {shoots, TriggerSet::newVariable("hero", TriggerVariable::Kind::Unit)};
+            TriggerNode t = TriggerSet::newTrigger("local");
+            TriggerCall ask = make("act.if"), lb = make("act.local");
+            TriggerCall own;
+            own.def = "own:Shoots";
+            ask.lists[0] = {own};
+            lb.lists[0] = {ask};
+            t.actions = {lb};
+            s.roots[2].children.push_back(t);
+            std::vector<TriggerIssue> is;
+            s.generate(map, is);
+            check(hasIssue(is, "Unit starts an attack here desyncs"), "Unit starts an attack in an own condition in Run local block is an error");
+        }
+        check(TriggerSet::helperLibrary().find("if (t == 1 || t == 16 || t == 99 || t == 100 || t == 104) moves = 1;") != std::string::npos,
+              "Place a unit at a point: Move Unit for ghosts (0xD0 is their nuke target dot)");
         unitCode(block("cond.unitattacks", {"hero"}), found, false, true);
         check(hasIssue(found, "Unit starts an attack needs EUD Turbo"), "Unit starts an attack without EUD Turbo is an error");
     }
