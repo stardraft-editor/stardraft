@@ -232,4 +232,5 @@ the game's memory.
 | U34 | Move this unit, keeping orders: an SCV and a Marine to a place full of Supply Depots | passed: they stay, and keep their orders |
 | U35 | Push this unit on an SCV that gathers minerals | passed: it does nothing, and the SCV brings 8 minerals back |
 | U36 | Move this unit, keeping orders, two times in one cycle on a Wraith, with another Wraith on its place | passed: it is at the second place, and goes on to its point |
-| U37 | U25 and U30 again after the merge of 2027-01-01 | passed |
+| U37 | Place unit at point, a move order and Move this unit (keeping orders) in one cycle on a Wraith alone on its place, and two moves on one with another Wraith on its place (the second does not keep orders) | passed: both are at the second place; the first one goes on to its point, the other one stops |
+| U38 | U25 and U30 again after the merge of 2027-01-01 | passed |

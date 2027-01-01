@@ -707,12 +707,14 @@ std::string TriggerSet::helperLibrary() {
            "    var now = bread(p + 0x4D);\n"
            "    var at = dwread(p + 0x58);\n"
            "    var to = dwread(p + 0x5C);\n"
+           "    var placed = 0;\n"
            "    if (now == 17) {  // placed in this cycle: its orders are in the list\n"
            "        for (var i = 0; i < sd_placedCount; i++) {\n"
            "            if (sd_placed[i] == p) {\n"
            "                now = sd_placedOrder[i];\n"
            "                at = sd_placedAt[i];\n"
            "                to = sd_placedTo[i];\n"
+           "                placed = 1;\n"
            "            }\n"
            "        }\n"
            "    }\n"
@@ -720,9 +722,12 @@ std::string TriggerSet::helperLibrary() {
            "    const a = sd_locAddr(loc);\n"
            "    const x = (dwread(a) + dwread(a + 8)) / 2;\n"
            "    const y = (dwread(a + 4) + dwread(a + 12)) / 2;\n"
-           "    if (sd_placeMove(u, x, y, keep)) return;\n"
+           "    if (placed == 0 || keep == 0) {  // (the game would still put a placed unit that keeps its orders on the first place)\n"
+           "        if (sd_placeMove(u, x, y, keep)) return;\n"
+           "    }\n"
            "    sd_place(u, x, y);\n"
            "    if (keep && bread(p + 0x4D) == 17) sd_order(u, now, at & 0xFFFF, at / 65536, to);  // (not for a unit that stays)\n"
+           "    if (keep == 0 && placed == 1 && (f & 0x10) == 0) sd_order(u, 1, x, y, 0);  // Stop, not the orders that an earlier move kept\n"
            "}\n";
     // Change a unit's speed: a walking unit (flingy.dat's movement control 2) moves by the steps of its animation. With
     // control 1 and the most acceleration, the game moves it by its top speed, as a flying unit. flingy.dat has no speed for those types,
