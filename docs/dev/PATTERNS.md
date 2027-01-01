@@ -195,6 +195,8 @@ is a **floating card** (apps/editor/sdl_floating_card.inc), not a system window:
 - **A value that comes from somewhere else** (a mission's setting from the mod, a page's from the page before) is dim. A
   value of its own has a green label and dot, and Reset in the row and in its menu takes it back.
 - **Two values** that both fit are a segmented choice, not a dropdown and not a button that turns.
+- **Every dropdown steps with the wheel**, also one that opens a picker of its own (icons, units, locations). Give the picker
+  with `Dropdown::pickItems` or `pickValues`; `pickMany` is only for a list with check marks.
 - **The mouse wheel** steps a value only while it is armed, with the ring that shows it (SHL-142). Each new control that
   has steps follows that rule.
 

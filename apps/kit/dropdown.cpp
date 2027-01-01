@@ -415,8 +415,8 @@ void Dropdown::setEnabled(bool e) {
 }
 
 void Dropdown::openList() {
-    if (onOpen) {
-        if (enabled_) onOpen();
+    if (open_) {
+        if (enabled_) open_();
         return;
     }
     if (listOpen_ || !enabled_ || items_.empty()) return;
@@ -482,8 +482,9 @@ void Dropdown::pickNumber(int n) {
 
 // Up and Down: the next or the previous item (from none: the first or the last). No wrap.
 void Dropdown::step(int dir) {
+    if (by_) return enabled_ ? by_(dir) : void();
     const int n = int(items_.size());
-    if (!n || (onOpen && n < 2)) return;
+    if (!n || many_) return;
     int next = value_ < 0 ? (dir > 0 ? 0 : n - 1) : std::clamp(value_ + dir, 0, n - 1);
     while (next >= 0 && next < n && (items_[size_t(next)].heading || items_[size_t(next)].command)) next += value_ < 0 ? (dir > 0 ? 1 : -1) : dir;
     if (next < 0 || next >= n || next == value_) return;

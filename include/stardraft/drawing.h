@@ -46,7 +46,7 @@ struct DrawFont {
 };
 // The command icons and the fonts, from the game's files.
 struct DrawArt {
-    std::vector<DrawShape> icons;
+    std::vector<DrawShape> icons;  // (all in a frame of one size, each in the middle of it)
     std::map<int, DrawFont> fonts;  // by size: 8, 10, 12, 14, 16
 };
 // Read once for each game data (empty lists: the game's files are not there).

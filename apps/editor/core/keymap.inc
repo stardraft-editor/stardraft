@@ -139,7 +139,7 @@ constexpr DefaultKey kDefaultKeys[] = {
     {"file.startPage", kAll, {"Ctrl+N"}}, {"project.new", kAll, {"Ctrl+Shift+N"}}, {"file.open", kAll, {"Ctrl+O"}},
     {"file.quickOpen", kAll, {"Ctrl+Shift+O"}}, {"file.save", kAll, {"Ctrl+S"}}, {"file.saveAs", kAll, {"Ctrl+Shift+S"}},
     {"file.exportImage", kAll, {"Ctrl+Shift+E"}}, {"file.close", kAll, {"Ctrl+W"}}, {"file.closeAll", kAll, {"Ctrl+Shift+W"}},
-    {"project.build", kAll, {"Ctrl+B"}}, {"mod.start", kAll, {"F5"}},  // (Build's key is Build program's in a mod's tab: shortcutRun)
+    {"project.build", kAll, {"Ctrl+B"}}, {"mod.start", kAll, {"Ctrl+F5"}},  // (Build's key is Build program's in a mod's tab: shortcutRun)
 #ifndef __APPLE__  // (macOS: Cmd+, is a fixed key, the application menu's)
     {"options.program", kAll, {"Ctrl+,"}},
 #endif
@@ -183,6 +183,7 @@ constexpr DefaultKey kDefaultKeys[] = {
     {"project.open", kAll, {"Ctrl+Shift+K, O"}}, {"project.fromMap", kAll, {"Ctrl+Shift+K, M"}}, {"file.importProject", kAll, {"Ctrl+Shift+K, I"}},
     {"project.addScript", kAll, {"Ctrl+Shift+K, S"}}, {"project.openFolder", kAll, {"Ctrl+Shift+K, F"}},
     {"project.settings", kAll, {"Ctrl+Shift+K, P"}}, {"file.exit", kAll, {"Ctrl+Shift+K, X"}},
+    {"view.switchHd", kAll, {"F5"}},  // (as in the game)
     {"view.hd2", kAll, {"Ctrl+K, E"}}, {"view.hd", kAll, {"Ctrl+K, K"}}, {"view.sd", kAll, {"Ctrl+K, S"}}, {"view.carbot", kAll, {"Ctrl+K, C"}},
     {"view.grid.8", kAll, {"Ctrl+K, 1"}}, {"view.grid.16", kAll, {"Ctrl+K, 2"}}, {"view.grid.32", kAll, {"Ctrl+K, 3"}},
     {"view.grid.64", kAll, {"Ctrl+K, 4"}}, {"view.grid.128", kAll, {"Ctrl+K, 5"}}, {"view.grid.24", kAll, {"Ctrl+K, 7"}},

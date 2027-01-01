@@ -1179,7 +1179,8 @@ In the code and the files, an element of these kinds is a "drawing". The program
   project has a drawing, and it does not go into the .eds.
 - TRG-335: The icons and letters come from the game's files when the map is built, and the map has only the ones that it uses,
   packed: run lengths for an icon, one bit a pixel for a letter. An icon has its bright pixels, or all of them (the dark ones
-  in gray). The letters are the codes 33 to 126 of the fonts 8, 10, 12, 14 and 16, without their shadow and smooth edges. Color codes do not show.
+  in gray). All icons have a frame of the same size, and the bright pixels of each are in its middle, so another icon changes neither the
+  size nor the place. A few icons lose dark pixels at their edge, which are outside that frame. The letters are the codes 33 to 126 of the fonts 8, 10, 12, 14 and 16, without their shadow and smooth edges. Color codes do not show.
   Two letters that have more room between them than usual are up to 2 pixels nearer; digits keep their places.
   A text has room for 10 digits of a number and 32 letters of a text value; more than that does not show.
 - TRG-336: The page of a drawing shows it as the game does. A drag

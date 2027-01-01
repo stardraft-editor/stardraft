@@ -212,6 +212,8 @@ MenuModel buildMenuModel() {
         MenuModel graphics;
         for (const char* id : {"view.hd2", "view.hd", "view.sd", "view.carbot"}) menuCommand(graphics, id);
         graphics.push_back(menuSeparator());
+        menuCommand(graphics, "view.switchHd");
+        graphics.push_back(menuSeparator());
         menuCommand(graphics, "view.stars");
         graphics.push_back(menuSeparator());
         graphics.push_back(menuItem(ID_OPT_ANIMATE, L"A&nimate units"));         // (the units' idle animations on the map)

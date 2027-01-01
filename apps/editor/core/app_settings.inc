@@ -14,6 +14,8 @@ void setPaletteSizeBits(int first, int v);
 int paletteSortBits();
 void setPaletteSortBits(int v);
 
+extern std::pair<GraphicsQuality, bool> gHdGraphics;  // (core/map_commands.inc)
+
 struct AppSetting {
     const wchar_t* name;
     int (*get)();
@@ -26,6 +28,8 @@ const std::vector<AppSetting>& appSettings() {
         {L"Quality", [] { return gCmbwKeptQuality >= 0 ? gCmbwKeptQuality : int(shellState().quality); },
          [](int v) { shellState().quality = GraphicsQuality(v); }},
         {L"Carbot", [] { return int(gCmbwKeptQuality >= 0 ? gCmbwKeptCarbot : shellState().carbot); }, [](int v) { shellState().carbot = v != 0; }},
+        {L"HdGraphics", [] { return gHdGraphics.second ? 3 : int(gHdGraphics.first); },  // (what F5 goes back to; 3: Carbot)
+         [](int v) { gHdGraphics = {v == int(GraphicsQuality::HD2) ? GraphicsQuality::HD2 : GraphicsQuality::HD, v == 3}; }},
         SD_SETTING("ShowLocations", shellState().showLocations, bool),  // (the default value on since VIEW-79: a new name)
         SD_SETTING("ShowGrid", shellState().showGrid, bool),
         SD_SETTING("ShowStars", gShowStars, bool),

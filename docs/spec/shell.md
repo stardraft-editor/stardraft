@@ -210,7 +210,9 @@ once; on a page that scrolls, when the pointer moved onto it (more than 6 px aft
 250 ms. It stays armed until the pointer leaves it or the page scrolls. A wheel that turned over another place less than
 250 ms ago arms nothing. A control that is not armed does not take the event, and the page under it scrolls: a scroll of a
 page that brings a control under the pointer changes nothing, also after a pause. A sideways scroll never steps a
-control. An open dropdown's list scrolls with the wheel. There is one rule for the program and no dropdown is left out:
+control. An open dropdown's list scrolls with the wheel. A field whose values are only in
+its own picker (an element's icon or location) steps through them: the kit's `Dropdown` takes a picker only together with what the wheel does
+(`pickItems`, `pickValues` or `pickMany`, the last one only for check marks), so a field without wheel steps does not compile. There is one rule for the program and no dropdown is left out:
 `draw::WheelGesture` and `Router::wheelLook` in `apps/common/view.h`; a view gives its controls with `wheelTarget` and says
 with `wheelScrolls` whether it can scroll. `kit_test` `wheel_gesture_test.cpp` checks it. In a snapshot, each dropdown face
 that a view paints (`kitpaint::drawPickFace`, `drawChoiceFace`) must have its `wheelTarget`, else the snapshot fails
@@ -298,7 +300,7 @@ Invite does not show where it would cover that button (File > Collaborative edit
 SHL-59: In a project, Build (icon and name) follows the modes after a divider. While a build runs it says "Building" and
 is gray.
 
-In a mod's tab, Start mod (F5) and Build program (Ctrl+B) are at that place, and in the tab of a map with a mod Start mod. While a program is
+In a mod's tab, Start mod (Ctrl+F5) and Build program (Ctrl+B) are at that place, and in the tab of a map with a mod Start mod. While a program is
 built, both are gray. Build program puts the file in the place of the last one; the first time, and with Build program as, a dialog asks.
 
 SHL-60: Debug mode is a toggle beside Build. It turns the Debug build and the Trace build of the project on or off

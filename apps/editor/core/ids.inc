@@ -188,6 +188,7 @@ enum : int {
     ID_COLLAB_JOIN, ID_COLLAB_SERVER, ID_COLLAB_MINIMAP,  // (1400-1409: 1410 is ID_CREATE_MIRRORED)
     ID_COLLAB_FLASHES = 1419,  // View > Collaborators > Collaborators' changes (sdl_collab.inc)
     ID_EDIT_RESIZEMAP = 1420,  // Edit > Resize map (core/map_resize_mode.inc)
+    ID_VIEW_HDSD = 399,  // View > Graphics > Switch HD and SD (F5, as in the game)
     ID_VIEW_STARS = 1421,  // View > Graphics > Stars in space (core/stars_layer.inc)
     ID_VIEW_PSI_POWER = 1422,  // View > Display > Psi power (core/psi_power.inc)
     ID_VIEW_TIMELINE = 1423,  // View > Panels > Timeline: the map's history as a strip under the map (core/views_timeline.inc)

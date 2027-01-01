@@ -17,11 +17,16 @@ void gameViewFit(AppState& app) {
     app.gameView = true;  // (after the glide: its zoom is not one that sets it off)
 }
 
+// The HD graphics that were used last (View > Graphics > Switch HD and SD goes back to them).
+std::pair<GraphicsQuality, bool> gHdGraphics{GraphicsQuality::HD2, false};
+
 void setGraphics(GraphicsQuality q, bool carbot) {
     AppState& app = shellState();
     gameViewFollow(app);  // (another tab's zoom is in the view already when a switch of the tab changes the graphics)
     const float gameW = gameViewW(app);
+    if (app.quality != GraphicsQuality::SD) gHdGraphics = {app.quality, app.carbot};
     app.quality = q, app.carbot = carbot;
+    if (q != GraphicsQuality::SD) gHdGraphics = {q, carbot};
     if (app.gameView && gameViewW(app) != gameW) gameViewFit(app);  // (the game's screen has another width with SD graphics)
     shellRendererGraphics(q, carbot);
     if (carbot) setMessage(L"Carbot (cartooned) graphics");
@@ -494,6 +499,11 @@ void registerMapCommands() {
                [] { return !shellState().carbot && shellState().quality == GraphicsQuality::HD; }, true);
     addCommand(ID_VIEW_SD, "view.sd", L"&Standard definition", "View", [] { setGraphics(GraphicsQuality::SD, false); },
                [] { return !shellState().carbot && shellState().quality == GraphicsQuality::SD; }, true);
+    addCommand(ID_VIEW_HDSD, "view.switchHd", L"S&witch HD and SD", "View", [] {
+        const AppState& app = shellState();
+        if (app.quality == GraphicsQuality::SD) return setGraphics(gHdGraphics.first, gHdGraphics.second);
+        setGraphics(GraphicsQuality::SD, false);
+    });
     // A graphics mode like the others: the Cartooned skin, at full (4x) resolution.
     addCommand(ID_VIEW_CARBOT, "view.carbot", L"&Carbot (cartooned)", "View", [] { setGraphics(GraphicsQuality::HD, true); }, [] { return shellState().carbot; },
                true);

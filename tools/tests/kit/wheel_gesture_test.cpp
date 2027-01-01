@@ -138,8 +138,8 @@ KIT_TEST(wheel_steps_at_once_where_nothing_scrolls) {
     CHECK(p.dd.value() == 1);
 }
 
-// A disabled dropdown takes no wheel and gets no ring. One with a picker of its own (onOpen) steps its items as every
-// other one, but not when its one item is only the text that it shows.
+// A disabled dropdown takes no wheel and gets no ring. One with a picker of its own (pickItems) steps its items as every
+// other one, but not when the picker has check marks (pickMany).
 KIT_TEST(wheel_only_on_a_dropdown_that_steps) {
     Page p(false);
     pause(300);
@@ -148,11 +148,11 @@ KIT_TEST(wheel_only_on_a_dropdown_that_steps) {
     CHECK(!p.armed() && !wheelAt(p.host, 60, 120));
     pause(300);  // (the wheel stopped)
     p.dd.setEnabled(true);
-    p.dd.onOpen = [] {};
+    p.dd.pickItems([] {});
     p.host.move(61, 121);
     CHECK(p.armed() && wheelAt(p.host, 61, 121));
     CHECK(p.dd.value() == 1);
-    p.dd.setItems({values()[0]}), p.dd.setValue(0);
+    p.dd.setValue(0), p.dd.pickMany([] {});
     pause(300);
     p.host.move(62, 120);
     CHECK(!p.armed() && !wheelAt(p.host, 62, 120));
@@ -169,6 +169,18 @@ KIT_TEST(wheel_stops_before_a_command_item) {
     p.host.move(60, 120);
     for (int k = 0; k < 4; ++k) wheelAt(p.host, 60, 120);
     CHECK(p.dd.value() == 1);
+}
+
+// A field whose values are only in its own picker, with one item for its text: the wheel and the keys ask for the next value.
+KIT_TEST(wheel_steps_a_field_with_its_own_picker) {
+    Page p(false);
+    pause(300);
+    int steps = 0;
+    p.dd.setItems({values()[0]}), p.dd.setValue(0);
+    p.dd.pickValues([] {}, [&](int by) { steps += by; });
+    p.host.move(61, 120);
+    for (int k = 0; k < 2; ++k) wheelAt(p.host, 61, 120);
+    CHECK(steps == 2 && p.dd.value() == 0);
 }
 
 // Another dropdown is not armed by the steps of the first one: on a page that scrolls it needs its own rest.

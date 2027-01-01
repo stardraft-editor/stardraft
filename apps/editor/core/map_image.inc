@@ -379,7 +379,7 @@ public:
             for (uint16_t t = 0; t < types.size(); ++t) typeNames_.push_back(label(t));
         }
         add_.setValue(0);
-        add_.onOpen = [this] {  // the unit list with checks: the units left out
+        add_.pickMany([this] {  // the unit list with checks: the units left out
             std::set<std::string> on;
             for (const auto t : opts_.leaveOut) on.insert(std::to_string(t));
             const std::vector<ListPickItem> items = unitRows();
@@ -389,7 +389,7 @@ public:
                 if (const auto t = decltype(opts_.leaveOut)::value_type(std::atoi(it.value.c_str())); on.count(it.value) && std::find(opts_.leaveOut.begin(), opts_.leaveOut.end(), t) == opts_.leaveOut.end())
                     opts_.leaveOut.push_back(t);
             showChips();
-        };
+        });
         chips_.onRemove = [this](size_t i) {
             if (i < opts_.leaveOut.size()) opts_.leaveOut.erase(opts_.leaveOut.begin() + long(i));
             showChips();

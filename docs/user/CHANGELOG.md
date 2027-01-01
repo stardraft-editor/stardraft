@@ -55,6 +55,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### Map
 
+- F5 switches the map between HD and SD graphics, as in the game. Start mod now has the key Ctrl+F5.
 - Water and lava move as in the game, in SD, HD2, HD and Carbot. View > Graphics > Animate water and lava turns this off. Exported pictures stay still.
 - HD graphics: buildings such as the Hatchery, Spire and Queen's Nest no longer jump up and down by a few pixels while they animate. Other animated units and effects are steadier too.
 - Drag a location, a unit or a selection box to the edge of the map view, and the map scrolls while you hold the mouse there.

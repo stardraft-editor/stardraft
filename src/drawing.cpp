@@ -4,6 +4,7 @@
 #include "stardraft/drawing.h"
 
 #include <algorithm>
+#include <climits>
 #include <cstring>
 #include <functional>
 #include <numeric>
@@ -63,6 +64,35 @@ DrawShape iconShape(const Grp::Frame& f) {
         s.level[i] = uint8_t(!v || v > 12 ? 0 : v <= 2 ? 3 : v <= 8 ? 2 : 1);
     }
     return s;
+}
+// The icons in frames of one size, `w` by `h` (the game's) or what the largest one needs: an icon's bright pixels are in the
+// middle of its frame. A dark pixel that is then outside the frame goes (the edge of a few icons).
+void centerIcons(std::vector<DrawShape>& icons, int w, int h) {
+    struct Box {
+        int left = INT_MAX, top = INT_MAX, right = -1, bottom = -1;  // (right and bottom: the last pixel)
+        int width() const { return right - left + 1; }
+        int height() const { return bottom - top + 1; }
+    };
+    const auto boxOf = [](const DrawShape& s, int least) {
+        Box b;
+        for (int y = 0; y < s.height; ++y)
+            for (int x = 0; x < s.width; ++x)
+                if (s.at(x, y) >= least) b.left = std::min(b.left, x), b.top = std::min(b.top, y), b.right = std::max(b.right, x), b.bottom = std::max(b.bottom, y);
+        return b;
+    };
+    w = std::max(w, 1), h = std::max(h, 1);
+    for (const DrawShape& s : icons)
+        if (const Box b = boxOf(s, 1); b.right >= 0) w = std::max(w, b.width()), h = std::max(h, b.height());
+    for (DrawShape& s : icons) {
+        DrawShape to{w, h, std::vector<uint8_t>(size_t(w) * size_t(h))};
+        const Box all = boxOf(s, 1), lit = boxOf(s, 2).right >= 0 ? boxOf(s, 2) : all;
+        if (all.right >= 0) {
+            const int dx = (w - lit.width()) / 2 - lit.left, dy = (h - lit.height()) / 2 - lit.top;
+            for (int y = 0; y < h; ++y)
+                for (int x = 0; x < w; ++x) to.level[size_t(y) * size_t(w) + size_t(x)] = s.at(x - dx, y - dy);
+        }
+        s = std::move(to);
+    }
 }
 // How many pixels nearer than usual the letter `b` can be to `a`, as in "AV" and "To": where they are nearest, they keep the 2
 // empty pixels that most pairs have (the letter's own shadow or smooth edge, and the one after it).
@@ -134,8 +164,8 @@ DrawShape buttonShape(int width, int height, int frame, const std::string& lette
         if (drawTextShape(fits + c, *font).width > room) break;
         fits += c;
     }
-    const int used = fits.empty() ? ih : top ? ih + line : ih, iy = height > used ? (height - used) / 2 : 0;
-    const int ix = top || fits.empty() ? width > iw ? (width - iw) / 2 : 0 : kBadgeLeft;
+    const int used = fits.empty() ? ih : top ? ih + line : ih, iy = (height - used) / 2;  // (less than 0: the frame's empty edge is outside a small button)
+    const int ix = top || fits.empty() ? (width - iw) / 2 : kBadgeLeft;
     for (int y = 0; y < ih; ++y)
         for (int x = 0; x < iw; ++x)
             if (const uint8_t l = icon->at(x, y); l > 1) set(ix + x, iy + y, l == 3 ? bright : 1);
@@ -169,7 +199,10 @@ std::shared_ptr<const DrawArt> drawArt(const GameData& data) {
     std::string error;
     Grp grp;
     if ((data.readFile("unit\\cmdicons\\cmdicons.grp", b, error) || data.readFile("unit\\cmdbtns\\cmdicons.grp", b, error)) && grp.parse(b))
+    {
         for (const Grp::Frame& f : grp.frames) now->icons.push_back(iconShape(f));
+        centerIcons(now->icons, grp.width, grp.height);
+    }
     for (const int size : {8, 10, 12, 14, 16}) {
         const std::string name = "font\\font" + std::to_string(size) + ".fnt";
         if (!data.readFile("SD\\" + name, b, error) && !data.readFile(name, b, error)) continue;
@@ -844,8 +877,8 @@ function sd_dwButton(s, n, text, font, looks, over, style, key, badge, w, h, can
     if (badge != 0) {
         var ix = 3; var iy = 0; var used = ih;
         if (over_ == 1 && end != text) used += line;
-        if (over_ == 1 || end == text) { ix = 0; if (w > iw) ix = (w - iw) / 2; }
-        if (h > used) iy = (h - used) / 2;
+        if (over_ == 1 || end == text) { if (w > iw) { ix = (w - iw) / 2; } else { ix = 0 - (iw - w) / 2; } }  // (less than 0: the frame's empty edge is outside)
+        if (h > used) { iy = (h - used) / 2; } else { iy = 0 - (used - h) / 2; }
         if (over_ == 1) top = iy + ih + 1;
         var bright = 2; if ((colors & 0xF0) == 0) bright = 1;  // (in white it has one color)
         sd_dwBadge(badge / 2 - 1, wide, ix, iy, w, h, bright);

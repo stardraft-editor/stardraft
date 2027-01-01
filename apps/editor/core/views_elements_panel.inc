@@ -300,7 +300,16 @@ public:
     void resized() override { place(); }
     void sync() {
         const std::string now = shape();
-        if (now != shape_) shape_ = now, build();
+        if (now != shape_) {
+            // (a dropdown that the keys changed keeps them: without the focus, the next arrow key moves the element)
+            std::wstring focused;
+            for (const Row& r : rows_)
+                if (dynamic_cast<kit::Dropdown*>(r.view.get()) && r.view->hasFocus()) focused = r.label;
+            const std::string was = std::exchange(of_, gElem.selected.size() == 1 ? gElem.selected[0].name + "/" + std::to_string(gElem.part) : std::string());
+            shape_ = now, build();
+            for (const Row& r : rows_)
+                if (!focused.empty() && was == of_ && r.label == focused && dynamic_cast<kit::Dropdown*>(r.view.get())) r.view->focus();
+        }
         for (Row& r : rows_)
             if (r.load) r.load();
         place();
@@ -313,7 +322,7 @@ public:
                 else if (dynamic_cast<kit::Dropdown*>(r.view.get()))  // (an icon: its list opens, after this event)
                     shellAfter(0, [this, k = std::wstring(key)] {
                         for (Row& o : rows_)
-                            if (auto* d = o.key == k ? dynamic_cast<kit::Dropdown*>(o.view.get()) : nullptr; d && d->onOpen && d->shown()) return d->onOpen();
+                            if (auto* d = o.key == k ? dynamic_cast<kit::Dropdown*>(o.view.get()) : nullptr; d && d->hasPicker() && d->shown()) return d->openList();
                     });
                 return;
             }
@@ -422,7 +431,10 @@ private:
             e->variable.place.location = location;
             changed();
         };
-        p->onOpen = [p, ref, set] {
+        const auto step = [ref, set](int by) {
+            stepPick(trigTypeValues("Location"), std::to_string(elementsPlace(ref).location), by, [set](const std::string& to) { set(std::atoi(to.c_str())); });
+        };
+        const auto open = [p, ref, set] {
             std::vector<ListPickItem> items = trigTypeValues("Location");
             items.insert(items.begin(), {tr(L"Select on map\x2026"), L"", "\x01map"});
             const draw::Point o = p->origin();
@@ -435,6 +447,7 @@ private:
             r.done = [set](const MapPickResult& m) { set(m.location + 1); };
             mapPickStart(std::move(r));
         };
+        p->pickValues(open, step);
         put(tr(L"Location"), std::move(d), [p, ref] {
             const int at = elementsPlace(ref).location - 1;
             const Editor* ed = appState().ed.get();
@@ -493,6 +506,12 @@ private:
         });
     }
     static void changed() { elementsStore(); }
+    // The wheel over a field with a list of its own: the value `by` rows after `now` in the list.
+    static void stepPick(const std::vector<ListPickItem>& items, const std::string& now, int by, const std::function<void(const std::string&)>& set) {
+        const auto at = std::find_if(items.begin(), items.end(), [&](const ListPickItem& i) { return i.value == now; });
+        const auto to = at == items.end() ? (by > 0 ? 0 : -1) : at - items.begin() + by;
+        if (to >= 0 && to < std::ptrdiff_t(items.size())) set(std::string(items[size_t(to)].value));
+    }
     static std::wstring labelOf(const std::string& param) {
         static const std::map<std::string, const wchar_t*> names = {{"text", L"Text"}, {"font", L"Text size"}, {"color", L"Color"}, {"outline", L"Outline"},
                                                                     {"pixels", L"Pixels"}, {"fill", L"Style"}, {"frame", L"Frame"}, {"framecolor", L"Frame color"}, {"key", L"Hotkey"}, {"icon", L"Icon"}, {"iconat", L"Icon place"}, {"name", L"Part name"}};
@@ -623,16 +642,25 @@ private:
             } else if (param.type == "Dat:icons") {
                 auto v = std::make_unique<kit::Dropdown>(std::vector<kit::DropdownItem>(1), 0);
                 kit::Dropdown* p = v.get();
-                p->onOpen = [p, get, set, name, part, button, icon] {
+                const auto take = [set, name, part, without = button && !icon](const std::string& to) {
+                    if (!without) return set(to);
+                    if (elementsLocked()) return;
+                    elementsStore(elementsShowIcon(name, part, to) ? L"" : tr(L"The box cannot be higher than 100 pixels."));
+                };
+                const auto step = [get, take, without = button && !icon](int by) {
+                    dataLoadForProject();
+                    const std::vector<ListPickItem> items = entryItems("icons");
+                    if (without && by > 0 && !items.empty())  // (from None: the first icon. The row is made again, so after this event)
+                        return shellAfter(0, [take, to = items[0].value] { take(to); });
+                    if (!without) stepPick(items, get(), by, take);
+                };
+                const auto open = [p, get, take] {
                     std::string out;
                     const draw::Point o = p->origin();
                     dataLoadForProject();
-                    if (gElementsHost.pickIcon && gElementsHost.pickIcon(entryItems("icons"), get(), {o.x, o.y + p->height()}, out)) {
-                        if (!button || icon) return set(out);
-                        if (elementsLocked()) return;
-                        elementsStore(elementsShowIcon(name, part, out) ? L"" : tr(L"The box cannot be higher than 100 pixels."));
-                    }
+                    if (gElementsHost.pickIcon && gElementsHost.pickIcon(entryItems("icons"), get(), {o.x, o.y + p->height()}, out)) take(out);
                 };
+                p->pickValues(open, step);
                 put(label, std::move(v), [p, get, none = button && !icon] {
                     std::vector<kit::DropdownItem> one(1);
                     one[0].label = none ? std::wstring(tr(L"None")) : argName("icons", std::atoi(get().c_str()));
@@ -699,7 +727,7 @@ private:
         invalidate();
     }
     std::vector<Row> rows_;
-    std::string shape_ = "-";
+    std::string shape_ = "-", of_;  // (of_: the element and the part that the rows are of)
     kit::ScrollBar bar_{kit::Axis::Vertical};
     int scroll_ = 0;
 };

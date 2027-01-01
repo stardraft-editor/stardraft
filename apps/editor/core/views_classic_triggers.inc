@@ -1686,7 +1686,7 @@ public:
         title.setText(L"None");
         count.setTone(stardraft::kit::LabelTone::Dim);  // the old count was the dim static (kCtDim)
         playersLabel.setTone(stardraft::kit::LabelTone::Dim);
-        players.onOpen = std::move(cb.players);
+        players.pickMany(std::move(cb.players));
         players.setItems({{L""}});
         players.setValue(0);
         players.setTip(L"Players: the players and forces that run the trigger");

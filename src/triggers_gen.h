@@ -1165,7 +1165,11 @@ struct Gen {
             const DrawShape* icon = art && u.badge >= 0 && size_t(u.badge) < art->icons.size() ? &art->icons[size_t(u.badge)] : nullptr;
             if (u.badge >= 0 && art && !art->icons.empty() && !icon) return issue(TriggerIssue::Level::Error, &c, d.param("icon"), "Select an icon"), "";
             const int edge = u.frame ? 2 : 0, line = font && !text.empty() && u.badgeTop ? font->line : 0;
-            if (icon && (icon->width + edge > u.boxWidth || icon->height + line > u.boxHeight))
+            int wide = 0, high = 0;  // what shows of the icon: it is in the middle of its frame, which can be larger than the button
+            for (int y = 0; icon && y < icon->height; ++y)
+                for (int x = 0; x < icon->width; ++x)
+                    if (icon->at(x, y) > 1) wide = std::max(wide, std::abs(2 * x + 1 - icon->width) + 1), high = std::max(high, std::abs(2 * y + 1 - icon->height) + 1);
+            if (icon && (wide + edge > u.boxWidth || (line ? icon->height + line : high) > u.boxHeight))
                 issue(TriggerIssue::Level::Warning, &c, d.param("h"), "The icon does not fit in the button. Make the button larger");
             else if (font && !u.values && drawTextShape(u.sample, *font).width > u.boxWidth - (u.frame ? 4 : 0) - (icon && !u.badgeTop ? icon->width + 5 - edge : 0))
                 issue(TriggerIssue::Level::Warning, &c, d.param("w"), "The text is wider than the button. Make the button wider, or select a smaller font");

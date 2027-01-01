@@ -645,6 +645,8 @@ CASES += [
     ("map-pathing-problems-card", ["--command", "view.pathing.problems", "--dialog", "overlays"], "map"),
     # The graphics (View > Standard definition, Carbot), zoomed in on the units.
     ("map-view-sd", ["--command", "view.sd", "--key", "+", "--key", "+", "--key", "+"], "map"),
+    ("map-view-f5", ["--key", "F5", "--key", "+", "--key", "+", "--key", "+"], "map"),
+    ("map-view-f5-back", ["--key", "F5", "--wait", "300", "--key", "F5", "--key", "+", "--key", "+", "--key", "+"], "map"),
     ("map-view-carbot", ["--command", "view.carbot", "--key", "+", "--key", "+", "--key", "+"], "map"),
     # File > Project > New EUD project (--newproject: the project Sample with a new map, in a new folder {newdir}), then
     # Build (Ctrl+B) when this computer has euddraft (else the output says that the build is skipped); the Log shows
@@ -702,8 +704,12 @@ CASES += [
     ("map-elements-new-zoom", ["--newproject", "{newdir}", "--mode", "elements", "--click", "285,498:Pick1", "--click", "800,500"], "data"),
     ("map-elements-new-title", ELEMENTS_MAP + ["--click", "285,498:Pick4", "--click", "560,250", "--type", "res", "--key", "Enter", "--click", "285,498:Pick5", "--click", "560,350", "--type", "intro", "--key", "Enter"], "data"),
     ("map-elements-icon-buttons", ELEMENTS_MAP + ["--click", "285,498:Pick3", "--click", "560,250", "--type", "buy", "--key", "Enter", "--click", "630,345"], "data"),
-    ("map-elements-button-icon", ELEMENTS_MAP + ["--click", "285,498:Pick0", "--click", "560,250", "--type", "main", "--key", "Enter", "--click", "660,300", "--click", "1498,814", "--key", "Enter"], "data"),
-    ("map-elements-button-icon-list", ELEMENTS_MAP + ["--click", "285,498:Pick0", "--click", "560,250", "--type", "main", "--key", "Enter", "--click", "660,300", "--popclick", "1498,814"], "data"),
+    ("map-elements-button-icon", ELEMENTS_MAP + ["--click", "285,498:Pick0", "--click", "560,250", "--type", "main", "--key", "Enter", "--click", "660,300", "--click", "1498,783", "--key", "Enter"], "data"),
+    # The wheel over the icon and its place.
+    ("map-elements-icon-wheel", ELEMENTS_MAP + ["--click", "285,498:Pick0", "--click", "560,250", "--type", "main", "--key", "Enter", "--click", "660,300", "--click", "1498,783", "--key", "Enter", "--hover", "1498,783", "--wait", "400", "--wheel", "1498,783,0,-3"], "data"),
+    ("map-elements-icon-wheel-none", ELEMENTS_MAP + ["--click", "285,498:Pick0", "--click", "560,250", "--type", "main", "--key", "Enter", "--click", "660,300", "--hover", "1498,783", "--wait", "400", "--wheel", "1498,783,0,-1"], "data"),
+    ("map-elements-icon-keys", ELEMENTS_MAP + ["--click", "285,498:Pick0", "--click", "560,250", "--type", "main", "--key", "Enter", "--click", "660,300", "--click", "1498,752", "--key", "Tab", "--key", "Down", "--wait", "100", "--key", "Down", "--wait", "100", "--key", "Down"], "data"),
+    ("map-elements-button-icon-list", ELEMENTS_MAP + ["--click", "285,498:Pick0", "--click", "560,250", "--type", "main", "--key", "Enter", "--click", "660,300", "--popclick", "1498,783"], "data"),
     ("map-elements-screen", ELEMENTS_SCREEN + ["--drag", "1050,425-462,300", "--click", "183,260"], "data"),
     ("map-elements-screen-zoom", ELEMENTS_SCREEN + ["--key", "+", "--key", "+", "--key", "+", "--key", "+", "--key", "+", "--key", "+", "--click", "1505,782", "--key", "Up", "--key", "Enter",
                                                     "--click", "1505,782", "--key", "Down", "--key", "Enter"], "data"),

@@ -57,7 +57,8 @@ format (B8G8R8A8 on Windows) and made again only when a window has another forma
 
 RND-12: When the GPU cannot sample BC1 and BC3 textures, `hdArt()` is false and all art is SD at every quality.
 
-RND-13: The default graphics quality is HD2. The user can choose SD, HD2 or HD and the Cartooned (Carbot) skin.
+RND-13: The default graphics quality is HD2. The user can choose SD, HD2 or HD and the Cartooned (Carbot) skin. Switch HD and SD (F5, as in
+the game) changes between SD and the other graphics used last (HD2 at first).
 
 RND-14: The terrain is one draw: a full-screen triangle. Each pixel finds its map tile, reads the tile's megatile index
 from a 16-bit texture and samples the megatile from an atlas. A pixel outside the map is dark. A tile with the index

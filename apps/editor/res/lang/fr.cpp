@@ -12065,6 +12065,7 @@ constexpr UiText kRows[] = {
     {L"On click", L"Au clic"},
     {L"Show one menu at a time", L"Montrer un menu \u00E0 la fois"},
     {L"Each player sees one of the menus at a time, and the menus share their sprites", L"Chaque joueur voit un menu \u00E0 la fois, et les menus partagent leurs sprites"},
+    {L"S&witch HD and SD", L"Bas&culer entre HD et SD"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

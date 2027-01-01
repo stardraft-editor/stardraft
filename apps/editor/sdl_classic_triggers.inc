@@ -194,7 +194,7 @@ public:
             ctSetQuery(gSdlTrigHost, q);
             sdlMapPageChanged();
         };
-        playersField_.onOpen = [this] { openPlayers(); };
+        playersField_.pickMany([this] { openPlayers(); });
         playersField_.setTip(tr(L"Show triggers of the selected players. A new trigger is for them."));
         note_.setTone(stardraft::kit::LabelTone::Dim);
         note_.setWrap(true);

@@ -16,11 +16,11 @@ struct ModUnitForm {
             units.push_back(u), items.push_back({datEntryName("units", u), -1, u});
         }
         base = &view.pick(tr(L"Based on"), std::move(items), at);
-        base->onOpen = [this] { choose(*base, tr(L"Based on"), entryItems("units"), units); };
+        base->pickItems([this] { choose(*base, tr(L"Based on"), entryItems("units"), units); });
         name = &view.text(tr(L"Name"), L"");
         graphics = &view.text(tr(L"Graphics"), L"", {}, tr(L"Select graphics"), [] { return sdlArtFile().wstring(); });
         maker = &view.pick(tr(L"Made at"), {}, -1);
-        maker->onOpen = [this] { choose(*maker, tr(L"Made at"), makers, sets); };
+        maker->pickItems([this] { choose(*maker, tr(L"Made at"), makers, sets); });
         base->onChange = [this](int) { follow(); };
         follow();
     }

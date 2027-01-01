@@ -1274,6 +1274,18 @@ static void effectTests(const fs::path& dir) {
             check(levels(u.picture.shape, 2) == 3 && levels(u.picture.shape, 1) == 4, "the letter of the hotkey has its own color");
             const DrawShape round = drawUse(block("act.drawbutton", {"B", "", "0", "0", "30", "20", "10", "green", "frame", "green", "off", "none"}), *TriggerDef::find("act.drawbutton"), art.get(), {}).picture.shape;
             check(levels(round, 3) == 2 * (30 + 18) - 4 * 3 && round.at(0, 0) == 0 && round.at(0, 4) == 3 && round.at(1, 2) == 3 && round.at(27, 18) == 3 && round.at(4, 19) == 3, "a whole frame has round corners");
+            {  // an icon's frame is larger than its button: what shows of it is in the middle all the same
+                auto pics = std::make_shared<DrawArt>(*art);
+                DrawShape framed{12, 10, std::vector<uint8_t>(120)};
+                for (int y = 3; y < 7; ++y)
+                    for (int x = 4; x < 8; ++x) framed.level[size_t(y * 12 + x)] = 3;
+                pics->icons = {framed};
+                TriggerCall small = block("act.drawbutton", {"B", "", "0", "0", "8", "6", "10", "green", "none", "green", "off", "none"});
+                const TriggerDef& d = *TriggerDef::find("act.drawbutton");
+                small.normalizeText(), small.args[size_t(d.param("icon"))] = "0", small.args[size_t(d.param("iconat"))] = "left";
+                const DrawShape s = drawUse(small, d, pics.get(), {}).picture.shape;
+                check(!s.at(1, 2) && s.at(2, 1) && s.at(5, 4) && !s.at(6, 2) && !s.at(2, 0) && !s.at(2, 5), "an icon in a button that is smaller than its frame is in the middle");
+            }
             {  // a button with an icon (TRG-337)
                 auto pics = std::make_shared<DrawArt>(*art);
                 pics->icons = {DrawShape{4, 3, {0, 1, 2, 0, 2, 3, 3, 2, 0, 2, 1, 0}}};
@@ -3967,6 +3979,21 @@ H1: 00
         if (!data.open(argv[2], err)) {
             check(false, "game data: " + err);
         } else {
+            {  // the elements' icons (TRG-335): frames of one size, each icon in the middle
+                const auto art = drawArt(data);
+                int off = 0, sizes = 0;
+                for (const DrawShape& s : art->icons) {
+                    int l = s.width, r = -1, t = s.height, b = -1;
+                    for (int y = 0; y < s.height; ++y)
+                        for (int x = 0; x < s.width; ++x)
+                            if (s.at(x, y) >= 2) l = std::min(l, x), r = std::max(r, x), t = std::min(t, y), b = std::max(b, y);
+                    sizes += s.width != art->icons[0].width || s.height != art->icons[0].height;
+                    off += r >= 0 && (std::abs(l - (s.width - 1 - r)) > 1 || std::abs(t - (s.height - 1 - b)) > 1);
+                }
+                const std::string size = art->icons.empty() ? "none" : std::to_string(art->icons[0].width) + " x " + std::to_string(art->icons[0].height);
+                check(!art->icons.empty() && !sizes, "the icons have frames of one size: " + size);
+                check(!off, "each icon is in the middle of its frame: " + std::to_string(off) + " of " + std::to_string(art->icons.size()) + " are not");
+            }
             Editor ed(data);
             check(ed.open(argv[3], err), "map opened");
             EudProject pr;

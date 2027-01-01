@@ -125,6 +125,7 @@ bool gameModCommand(int id) {
     case ID_VIEW_HD:  // (the graphics quality: a program setting)
     case ID_VIEW_HD2:
     case ID_VIEW_SD:
+    case ID_VIEW_HDSD:
     case ID_VIEW_CARBOT: return true;
     case ID_EDIT_CUT:
     case ID_EDIT_DUPLICATE:

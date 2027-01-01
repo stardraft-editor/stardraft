@@ -12065,6 +12065,7 @@ constexpr UiText kRows[] = {
     {L"On click", L"\u70B9\u51FB\u65F6"},
     {L"Show one menu at a time", L"\u4E00\u6B21\u663E\u793A\u4E00\u4E2A\u83DC\u5355"},
     {L"Each player sees one of the menus at a time, and the menus share their sprites", L"\u6BCF\u4E2A\u73A9\u5BB6\u4E00\u6B21\u53EA\u770B\u5230\u4E00\u4E2A\u83DC\u5355\uFF0C\u8FD9\u4E9B\u83DC\u5355\u5171\u7528\u7CBE\u7075"},
+    {L"S&witch HD and SD", L"\u5207\u6362\u9AD8\u6E05\u548C\u6807\u6E05(&W)"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

@@ -38,10 +38,15 @@ public:
 
     // The value changed to index (by the list, the wheel or the keys). Not for setValue.
     std::function<void(int)> onChange;
-    // Set: the field opens a picker of its own instead of its list (a click, Alt+Down, Space or Enter calls it; the wheel
-    // and Up and Down step its items). With one item, that is the text the field shows (a multi-pick's checked items), and
-    // they do nothing.
-    std::function<void()> onOpen;
+    // The field opens a picker of its own instead of its list (a click, Alt+Down, Space or Enter calls `open`). The wheel and
+    // Up and Down step every dropdown (SHL-142), so there is no way to set a picker alone: each of the three says what they do.
+    // - The items are the picker's values: they step the items.
+    void pickItems(std::function<void()> open) { open_ = std::move(open), by_ = nullptr, many_ = false; }
+    // - The values are only in the picker, and the one item is the field's text: they call `step` (1: the next value, -1: the one before).
+    void pickValues(std::function<void()> open, std::function<void(int)> step) { open_ = std::move(open), by_ = std::move(step), many_ = false; }
+    // - The picker has check marks (more than one value, or what to add): there is no next value, so they do nothing.
+    void pickMany(std::function<void()> open) { open_ = std::move(open), by_ = nullptr, many_ = true; }
+    bool hasPicker() const { return bool(open_); }
     // Enter opens the list (the default). Off: a closed list passes Enter on, as a Windows combo box does in a dialog.
     bool enterOpens = true;
     // The open list has a search row: typing shows only the items whose name (or number) has each typed word (a long
@@ -97,7 +102,7 @@ public:
     void focusChanged(bool) override { invalidate(); }
     // The mouse wheel over the closed field steps the value: every dropdown of the program (draw::WheelGesture).
     draw::Rect wheelTarget(draw::Point) override {
-        return enabled_ && !listOpen_ && !items_.empty() && !(onOpen && items_.size() < 2) ? draw::Rect{0, 0, width(), height()} : draw::Rect{};
+        return enabled_ && !listOpen_ && (by_ || (!items_.empty() && !many_)) ? draw::Rect{0, 0, width(), height()} : draw::Rect{};
     }
 
 private:
@@ -108,6 +113,9 @@ private:
     void setOpen(bool on);
 
     std::vector<DropdownItem> items_;
+    std::function<void()> open_;     // (pickItems, pickValues, pickMany)
+    std::function<void(int)> by_;    // (pickValues)
+    bool many_ = false;              // (pickMany)
     std::wstring tip_, placeholder_;
     int value_ = -1;
     bool enabled_ = true, listOpen_ = false, hover_ = false, justClosed_ = false, changed_ = false, fromList_ = false, dim_ = false;

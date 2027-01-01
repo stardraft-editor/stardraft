@@ -34,7 +34,7 @@ bool mcpCanInvoke(std::string_view name) {
         name == "view.grid" || name == "view.locations" || name == "view.fog" || name == "view.minimap" ||
         name == "view.mapOnly" || name == "view.log" || name == "view.fit" || name == "view.actualSize" ||
         name == "view.zoomIn" || name == "view.zoomOut" || name == "view.sd" || name == "view.hd2" ||
-        name == "view.hd" || name == "view.carbot" || name == "view.overlays.off" ||
+        name == "view.hd" || name == "view.carbot" || name == "view.switchHd" || name == "view.overlays.off" ||
         name == "view.psiPower" || name == "view.hitboxes" || name == "view.resourceDepot" || name == "view.resourceNode" ||
         name.starts_with("view.layer.") || name.starts_with("view.pathing.") || name.starts_with("view.flags.") ||
         name.starts_with("options.theme.") || name == "options.tintIcons" ||
