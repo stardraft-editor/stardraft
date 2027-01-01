@@ -1889,7 +1889,7 @@ void requestQuit() { confirmQuit(quitNow); }
 
 // Runs a command by its id: the core's command path first (the table, the recent lists, the checks of the tab's mode),
 // then the commands the core leaves to the shell.
-bool sdlProjectCommand(int id);  // (sdl_project.inc: Open project, New EUD project, Add script, the folder, the settings)
+bool sdlProjectCommand(int id);  // (sdl_project.inc: Open project, New EUD map, Add script, the folder, the settings)
 bool sdlUpdatesCommand(int id);  // (sdl_updates.inc: Check for updates, Look for updates on start, Crash reports, Maps)
 bool sdlHelpCommand(int id);  // (sdl_help.inc: Help > Documentation, F1)
 void commandSdl(int id);

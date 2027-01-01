@@ -872,7 +872,7 @@ int main(int argc, char** argv) {
         else if (a == "--gamemod") gameModArg = next();  // for a snapshot
         else if (a == "--mapmod") mapModArg = next();  // a mod's folder: the map opens with it (File > Mod > Open map with mod), for a snapshot
         else if (a == "--exportmod") exportModArg = next();  // (after the input)
-        else if (a == "--newproject") newProjectArg = next();  // a folder: File > Project > New EUD project makes the project Sample (a new map) in it, for a snapshot
+        else if (a == "--newproject") newProjectArg = next();  // a folder: File > Project > New EUD map makes the project Sample (a new map) in it, for a snapshot
         else if (a == "--saveas") saveAsArg = next();  // a file: File > Save as saves the map there, then it is compared with the map that opens from it, for a snapshot
         else if (a == "--command") commandArgs.push_back(next());  // a command by name (view.towns, view.grid...) as its menu item runs it, for a snapshot
         else if (a == "--theme") themeArg = next();  // light, dark, system (macOS: the system's), dominion, templar or swarm: the theme for this run (not saved), for a snapshot
@@ -1390,7 +1390,7 @@ int main(int argc, char** argv) {
                 width = sz.x, height = sz.y;
                 gShotPaint = &paintShot;
             }
-            NewProjectStart projectStart;  // (newproject: File > Project > New EUD project's fields, as sdl_project.inc fills them)
+            NewProjectStart projectStart;  // (newproject: File > Project > New EUD map's fields, as sdl_project.inc fills them)
             projectStart.name = gState.ed && !gState.ed->path().empty() ? gState.ed->path().stem().wstring() : L"MyMap";
             projectStart.location = defaultProjectsFolder().make_preferred().wstring();
             if (docOpen()) projectStart.openMap = docTitle(gActive, false);

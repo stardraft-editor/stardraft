@@ -1,5 +1,5 @@
 // The New map page on this system (core/views_new_page.inc: the view; this file is its SDL host). A card on the start page
-// (or Project > New EUD project) selected its kind; the page has Start from, Features, the preview and the settings
+// (or Project > New EUD map) selected its kind; the page has Start from, Features, the preview and the settings
 // (docs/dev/new-map-page-plan.md). It shows in the Map workspace in place of the start page (or the map, when a map is
 // open) until Cancel (or Esc) or Create. The folders and files come from the system's dialogs (shell_sdl.inc); Create
 // makes the map, and for an EUD project the project folder around it (core/project_page.inc: createProject).
@@ -146,7 +146,7 @@ bool NewHostSdl::make() {
     return newPageFinish(std::move(ed), tr(L"Created a map: ") + what, v.project);
 }
 
-// File > New (-1) shows the start page (in place of the open map too); a card or Project > New EUD project (0 classic, 1
+// File > New (-1) shows the start page (in place of the open map too); a card or Project > New EUD map (0 classic, 1
 // EUD project, 2 Cosmonarchy BW) shows the New map page of that kind. The page's choices stay from the last time it was
 // open (first: Blank, the open map's tileset); a project's name and folder are new each time. Both show in the Map workspace; Create makes the map or the
 // project in a tab of its own (the open maps and projects stay).
@@ -253,5 +253,5 @@ void shellPageTabClose() {
 
 // The tab's name: the kind (the document tabs name a page with it).
 const wchar_t* gNewTitle() {
-    return gNewView.gameMod ? tr(L"New mod") : gNewView.cosmonarchy ? L"New Cosmonarchy map" : gNewView.project ? L"New EUD project" : L"New classic map";
+    return gNewView.gameMod ? tr(L"New mod") : gNewView.cosmonarchy ? L"New Cosmonarchy map" : gNewView.project ? L"New EUD map" : L"New classic map";
 }

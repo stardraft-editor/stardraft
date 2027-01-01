@@ -81,7 +81,7 @@ void assignMenuKeys(MenuModel& items) {
 }
 
 MenuModel buildMenuModel() {
-    MenuModel project{menuItem(ID_PROJ_NEW, L"&New EUD project"),
+    MenuModel project{menuItem(ID_PROJ_NEW, L"&New EUD map"),
                       menuItem(ID_PROJ_OPEN, L"&Open project\x2026"),
                       menuItem(ID_PROJ_FROMMAP, L"Convert &map to project\x2026"),
                       menuSeparator(),
@@ -96,7 +96,7 @@ MenuModel buildMenuModel() {
     // File > New: the start page's cards, in their order (Cosmonarchy map first when the mod is installed), then the
     // start page itself.
     MenuModel newItems{menuItem(ID_FILE_NEWCLASSIC, L"C&lassic map"),
-                       menuItem(ID_PROJ_NEW, L"&EUD project"),
+                       menuItem(ID_PROJ_NEW, L"&EUD map"),
                        menuSeparator(),
                        menuItem(ID_FILE_NEW, L"Start &page")};
     if (cmbwInstalled()) newItems.insert(newItems.begin(), menuItem(ID_CMBW_NEW, L"&Cosmonarchy map"));

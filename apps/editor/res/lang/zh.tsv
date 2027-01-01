@@ -82,7 +82,7 @@ Moved the tab "	已移动标签页 "
 (older lines dropped)\r\n	(较早的行已删除)\r\n
 ERROR  	错误  
 Log	日志
-Build needs an EUD project. Use File > Project > New EUD project or Open project.	构建需要 EUD 项目。请使用 文件 > 项目 > 新建 EUD 项目 或 打开项目。
+Build needs an EUD project. Use File > Project > New EUD map or Open project.	构建需要 EUD 项目。请使用 文件 > 项目 > 新建 EUD 地图 或 打开项目。
 A build is already running	构建已在运行
 StarCraft will not start this map:\r\n\r\n	StarCraft 无法启动此地图：\r\n\r\n
 \r\nTo set the players, use Players and forces on the Properties page. Build the map anyway?	\r\n若要设置玩家，请使用 “属性”页面中的玩家和势力。仍要构建地图吗？
@@ -116,7 +116,7 @@ Create	创建
 Select folder for project	请选择项目文件夹
 Created the project 	已创建项目 
  (Build: Ctrl+B)	 (编译：Ctrl+B)
-New EUD project	新建 EUD 项目
+New EUD map	新建 EUD 地图
 Could not create the project	无法创建项目
 Select the file for the built map	请选择编译后地图的文件
 Human	人类
@@ -828,7 +828,7 @@ Build the project's map with euddraft (Ctrl+B)	使用 euddraft 生成项目地�
 Debug mode on: Build adds index checks and the trace for epTrace	调试模式开启：生成时添加索引检查和 epTrace 的跟踪信息
 Debug mode is on. Turn it off for a release.	调试模式已开启。发布时请关闭。
 Debug mode: add index checks and the epTrace trace to the build	调试模式：在构建中添加索引检查和 epTrace 跟踪
-&New EUD project\tCtrl+Shift+N	新建 EUD 项目(&N)\tCtrl+Shift+N
+&New EUD map\tCtrl+Shift+N	新建 EUD 地图(&N)\tCtrl+Shift+N
 &Open project…	打开项目(&O)…
 Convert &map to project…	将地图转换为项目(&M)…
 &Build\tCtrl+B	生成(&B)\tCtrl+B
@@ -1253,6 +1253,7 @@ Make maps with your own units, weapons and game rules. Change the game's data, a
 Custom MPQs and data files, for 1.16.1 and Remastered.	自定义 MPQ 和数据文件，适用于 1.16.1 和 Remastered。
 Classic project	经典项目
 EUD project	EUD 项目
+EUD map	EUD 地图
 Mod project	模组项目
 Make mods with your own graphics and game files. Use your own MPQs and data files, for StarCraft 1.16.1 and Remastered.	用您自己的图形和游戏文件制作模组。使用您自己的 MPQ 和数据文件，适用于 StarCraft 1.16.1 和 Remastered。
 Land scale	陆地规模
@@ -1744,7 +1745,7 @@ Cascadia Mono	Cascadia Mono
 the built map: Build (Ctrl+B) writes it to the Output file	构建后的地图：构建 (Ctrl+B) 会将其写入输出文件
 . The project's map keeps its classic triggers, unit, upgrade and technology settings, and briefings. The side bar's Classic shows the triggers.	。项目的地图保留其经典触发器、单位、升级和科技设置以及简报。侧边栏的“经典”会显示这些触发器。
 StarCraft Brood War map (*.scx)*.scx	StarCraft Brood War 地图 (*.scx)*.scx
-Project settings need a project. Use File > Project > New EUD project or Open project.	项目设置需要项目。请使用 文件 > 项目 > 新建 EUD 项目 或 打开项目。
+Project settings need a project. Use File > Project > New EUD map or Open project.	项目设置需要项目。请使用 文件 > 项目 > 新建 EUD 地图 或 打开项目。
 epScript (*.eps)*.epseudplib Python (*.py)*.py	epScript (*.eps)*.epseudplib Python (*.py)*.py
 StarDraft 2 project (*.stardraft)*.stardraft	StarDraft 2 项目 (*.stardraft)*.stardraft
 Could not create the location: all location slots are in use	无法创建位置：所有位置槽位都已占用
@@ -3926,7 +3927,7 @@ scmscx.com sent an answer that StarDraft cannot read.	scmscx.com 发送了 StarD
 scmscx.com sent an error (HTTP 	scmscx.com 返回了错误 (HTTP 
 &New	新建(&N)
 C&lassic map	经典地图(&L)
-&EUD project	EUD 项目(&E)
+&EUD map	EUD 地图(&E)
 Start &page\tCtrl+N	起始页(&P)\tCtrl+N
 &Cosmonarchy map	Cosmonarchy 地图(&C)
 &Import	导入(&I)
@@ -4863,7 +4864,7 @@ IsomTerrain: Copyright (c) 2023 Justin F (MIT License)	IsomTerrain: Copyright (c
 Armoha	Armoha
 Buizz	Buizz
 EUD Editor 3	EUD Editor 3
-AI scripts need an EUD project. Use File > Project > New EUD project.	AI 脚本需要 EUD 项目。请使用 文件 > 项目 > 新建 EUD 项目。
+AI scripts need an EUD project. Use File > Project > New EUD map.	AI 脚本需要 EUD 项目。请使用 文件 > 项目 > 新建 EUD 地图。
 Compare	比较
 Seconds at Fastest speed (one game frame is 42 ms). The script keeps the time in frames.	以“最快”速度计的秒数（每个游戏帧 42 毫秒）。脚本以帧保存时间。
 Type a number of seconds from 0 to 2752	输入 0 到 2752 之间的秒数
@@ -6551,7 +6552,7 @@ Air 	对空
 Acquisition 	索敌 
 Detection 	侦测 
 Height 	高度 
-&New EUD project	新建 EUD 项目(&N)
+&New EUD map	新建 EUD 地图(&N)
 &Build program	构建程序(&B)
 Build program &as…	程序另存构建(&A)…
 &Close	关闭(&C)

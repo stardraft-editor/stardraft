@@ -648,7 +648,7 @@ CASES += [
     ("map-view-f5", ["--key", "F5", "--key", "+", "--key", "+", "--key", "+"], "map"),
     ("map-view-f5-back", ["--key", "F5", "--wait", "300", "--key", "F5", "--key", "+", "--key", "+", "--key", "+"], "map"),
     ("map-view-carbot", ["--command", "view.carbot", "--key", "+", "--key", "+", "--key", "+"], "map"),
-    # File > Project > New EUD project (--newproject: the project Sample with a new map, in a new folder {newdir}), then
+    # File > Project > New EUD map (--newproject: the project Sample with a new map, in a new folder {newdir}), then
     # Build (Ctrl+B) when this computer has euddraft (else the output says that the build is skipped); the Log shows
     # euddraft's lines. (--box 0: the build's question for the new map, which has no start locations: Place them. A map
     # with none does not build.)
@@ -9206,7 +9206,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
               ("Esc did not close the New page", lambda u: u[1][1]["page"] == "start")]),
           "project-newproject": lambda output: expect_ui(6, [
               ("File > New (Ctrl+N) did not show the start page with a project open", lambda u: u[0][1]["page"] == "start"),
-              ("the EUD project card did not show the New page", lambda u: u[1][1]["page"] == "new" and u[1][1]["new"] == "eud"),
+              ("the EUD map card did not show the New page", lambda u: u[1][1]["page"] == "new" and u[1][1]["new"] == "eud"),
               ("Create did not make the project in a tab of its own", lambda u: u[5][1]["page"] == "map" and u[5][1]["tabs"] == "2/2"
                and u[5][1]["project"] == "yes")])(output) or (
               None if re.search(r"Created the project .* in .*project-newproject-", output) else "the project is not in the folder typed"),
@@ -9232,14 +9232,14 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "project-open-new": check_new_project_in("project-open-new", 7, {
               0: ("File > Open did not open the project", lambda d: d["project"] == "yes" and d["tabs"] == "1/1"),
               1: ("File > New project (Ctrl+N) did not show the start page", lambda d: d["page"] == "start"),
-              2: ("the EUD project card did not show the New page", lambda d: d["page"] == "new" and d["new"] == "eud"),
+              2: ("the EUD map card did not show the New page", lambda d: d["page"] == "new" and d["new"] == "eud"),
               6: ("the new project is not in a second tab", lambda d: d["tabs"] == "2/2")}),
           "project-triggers-neweud": check_new_project_in("project-triggers-neweud", 5, {
-              0: ("Project > New EUD project (Ctrl+Shift+N) in Triggers did not show the New page", lambda d: d["page"] == "new" and d["ws"] == "map"),
+              0: ("Project > New EUD map (Ctrl+Shift+N) in Triggers did not show the New page", lambda d: d["page"] == "new" and d["ws"] == "map"),
               4: ("the new project is not in a second tab", lambda d: d["tabs"] == "2/2")}),
           "project-close-new": check_new_project_in("project-close-new", 8, {
               0: ("the last tab closed in Data did not show the start page in Map", lambda d: d["page"] == "start" and d["ws"] == "map"),
-              1: ("the EUD project card did not show the New page", lambda d: d["page"] == "new"),
+              1: ("the EUD map card did not show the New page", lambda d: d["page"] == "new"),
               2: ("the side bar's Data left the New page", lambda d: d["page"] == "new" and d["ws"] == "map"),
               3: ("Ctrl+2 left the New page", lambda d: d["page"] == "new" and d["ws"] == "map"),
               7: ("the new project is not in the only tab", lambda d: d["tabs"] == "1/1")}),

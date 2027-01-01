@@ -240,7 +240,7 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-83: Save for an unsaved project asks for a name and a folder. Everything moves to `<folder>/<name>/`; the map and the
   files that have the name get the new name; `Untitled_EUD.scx` and `Untitled.eds` are not copied. The tab goes on as the
   saved project, and the old folder is deleted.
-- PRJ-84: File > New EUD project takes the name, the location, the output file and "Start from" (the open map or a new blank
+- PRJ-84: File > New > EUD map takes the name, the location, the output file and "Start from" (the open map or a new blank
   map, 128 x 128 Badlands). A project from the open map moves that map into the project.
 - PRJ-85: The open map must be a Brood War map (it must have UNIx) to become a project, and it must not be protected. The
   map's classic triggers, settings and briefings stay in the project's map. A map of a mod is refused (MOD-15). When

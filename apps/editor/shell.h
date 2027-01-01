@@ -214,7 +214,7 @@ void shellUseTerrainOverride();
 void shellChooseTerrainOverride();
 // Program options > Plugins > Terrain rules override: this terrain rules file (the Mod terrain mapper's first save).
 void shellSetTerrainOverride(const std::filesystem::path& file);
-// A folder picker with the title (File > New EUD project's Browse): the folder, or empty when none is picked.
+// A folder picker with the title (File > New > EUD map's Browse): the folder, or empty when none is picked.
 std::wstring shellPickFolder(const std::wstring& title);
 // The file that Build writes (a .scx), `name` the file name to start with: the file, or empty when none is picked.
 std::wstring shellPickOutputFile(const std::wstring& name);

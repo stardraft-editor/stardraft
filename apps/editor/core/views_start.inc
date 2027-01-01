@@ -4,7 +4,7 @@
 // (Browse). A view: it paints on a Canvas, and its Open button and remove buttons are kit
 // widgets. The host (new_page.inc on Windows) says what a card and a row do, and gives the date of a file.
 
-const wchar_t* kKindNames[] = {L"Classic map", L"EUD project", L"Mod project"};
+const wchar_t* kKindNames[] = {L"Classic map", L"EUD map", L"Mod project"};
 
 // The cards: two sentences on what each kind lets you make.
 const wchar_t* const kKindCards[] = {
@@ -234,7 +234,7 @@ public:
     const StartSuggest& mapSuggest() const { return suggest_; }
     void pickMapForTest(int i) { pickMap(i); }
 
-    // What the page does. onCard: 0 a classic project, 1 an EUD project, 2 a mod. onOpenRecent / onRemoveRecent: project (else a
+    // What the page does. onCard: 0 a classic map, 1 an EUD map, 2 a mod. onOpenRecent / onRemoveRecent: project (else a
     // map) and its index in the recent list. dateOf: the date a file was last saved ("" when it is not there).
     std::function<void(int)> onCard;
     std::function<void(bool, size_t)> onOpenRecent, onRemoveRecent;
@@ -376,7 +376,7 @@ public:
         auto cardText = [](int k) { return k == kCosmonarchyCardNo ? kCosmonarchyCard : k == kModCard && cardReady(k) ? kModCardText : kKindCards[k]; };
         for (const int k : kinds) textH = std::max(textH, c.measureBox(cardText(k), cardW - 2 * inPad, kWrap).y);
         const int cardH = inTop + iconS + scale(12) + scale(26) + scale(6) + textH + inTop;
-        const UiIcon icons[] = {UiIcon::Map, UiIcon::Project, UiIcon::Mod, UiIcon::Map};
+        const UiIcon icons[] = {UiIcon::Map, UiIcon::EudMap, UiIcon::Mod, UiIcon::CosmonarchyMap};
         cardsEnabled_ = 0;
         const int cx1 = x1 + (cw - cardsW) / 2;  // (the cards in the middle of the page's column)
         for (int slot = 0; slot < n; ++slot) {
@@ -508,7 +508,7 @@ public:
                 surface_.add({r, nullptr, recentActions_[size_t(position)], fs::path(it.path).make_preferred().wstring(), Cursor::Hand});
                 recentCards_.push_back({r, it.project, it.index});
                 const int is = scale(16), iy = (r.top + r.bottom - is) / 2;
-                c.icon({r.left + scale(8), iy, r.left + scale(8) + is, iy + is}, int(it.project ? UiIcon::Project : UiIcon::Map), kDim, is);
+                c.icon({r.left + scale(8), iy, r.left + scale(8) + is, iy + is}, int(it.project ? UiIcon::EudMap : UiIcon::Map), kDim, is);
                 const std::wstring name = it.path.filename().wstring();
                 const int nameL = r.left + scale(32), nameW = std::min(c.measure(name), galleryW / 2);
                 c.text({nameL, r.top, nameL + nameW, r.bottom}, name, kText, kMiddle | kEllipsis);
@@ -577,7 +577,7 @@ public:
                 } else {
                     const int side = scale(32), cx = (picture.left + picture.right) / 2, cy = (picture.top + picture.bottom) / 2;
                     c.icon({cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2},
-                           int(it.project ? UiIcon::Project : UiIcon::Map), kFaint, side);
+                           int(it.project ? UiIcon::EudMap : UiIcon::Map), kFaint, side);
                 }
                 StartRemove& rm = removeAt(row++);
                 const int bw = scale(stardraft::kit::kIconBox);
@@ -592,7 +592,7 @@ public:
                 const draw::Font of = c.setFont(c.font(nameFont));
                 c.text({left, ty, right, ty + scale(24)}, it.path.filename().wstring(), kText, kMiddle | kEllipsis);
                 c.setFont(of);
-                const std::wstring details = it.project ? L"EUD project" : previewDetails ? previewDetails(it.path) : L"StarCraft map";
+                const std::wstring details = it.project ? L"EUD map" : previewDetails ? previewDetails(it.path) : L"StarCraft map";
                 c.text({left, ty + scale(26), right, ty + scale(46)}, details, kDim, kMiddle | kEllipsis);
                 c.text({left, ty + scale(48), right, ty + scale(68)}, it.date.empty() ? L"Not found" : it.date,
                        it.date.empty() ? kWarn : kDim, kMiddle | kEllipsis);

@@ -219,7 +219,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
             {"new project", "files#new", false},
             {"new map", "files#new", false},
             {"classic map card", "files#new", false},
-            {"eud project card", "eud-projects#new-eud-project", false},
+            {"eud map card", "eud-projects#new-eud-map", false},
             {"a project or a map", "files#open", false},
             {"project or a map", "files#open", false},
             {"undo", "map-view#undo-and-redo", true},

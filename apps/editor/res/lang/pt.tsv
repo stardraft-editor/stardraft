@@ -86,7 +86,7 @@ Cascadia Mono	Cascadia Mono
 (older lines dropped)\r\n	(linhas antigas removidas)\r\n
 ERROR  	ERRO  
 Log	Registro
-Build needs an EUD project. Use File > Project > New EUD project or Open project.	Compilar precisa de um projeto EUD. Use Arquivo > Projeto > Novo projeto EUD ou Abrir projeto.
+Build needs an EUD project. Use File > Project > New EUD map or Open project.	Compilar precisa de um projeto EUD. Use Arquivo > Projeto > Novo mapa EUD ou Abrir projeto.
 A build is already running	Já há uma compilação em andamento
 StarCraft will not start this map:\r\n\r\n	O StarCraft não iniciará este mapa:\r\n\r\n
 \r\nTo set the players, use Players and forces on the Properties page. Build the map anyway?	\r\nPara definir os jogadores, use Jogadores e forças na página Propriedades. Compilar o mapa mesmo assim?
@@ -122,11 +122,11 @@ Select folder for project	Selecione a pasta do projeto
 Created the project 	Projeto criado: 
  (Build: Ctrl+B)	 (Compilar: Ctrl+B)
 . The project's map keeps its classic triggers, unit, upgrade and technology settings, and briefings. The side bar's Classic shows the triggers.	. O mapa do projeto mantém seus gatilhos clássicos, as configurações de unidades, melhorias e tecnologias, e os briefings. Clássico, na barra lateral, mostra os gatilhos.
-New EUD project	Novo projeto EUD
+New EUD map	Novo mapa EUD
 Could not create the project	Não foi possível criar o projeto
 StarCraft Brood War map (*.scx)*.scx	Mapa de StarCraft Brood War (*.scx)*.scx
 Select the file for the built map	Selecione o arquivo do mapa compilado
-Project settings need a project. Use File > Project > New EUD project or Open project.	As configurações do projeto precisam de um projeto. Use Arquivo > Projeto > Novo projeto EUD ou Abrir projeto.
+Project settings need a project. Use File > Project > New EUD map or Open project.	As configurações do projeto precisam de um projeto. Use Arquivo > Projeto > Novo mapa EUD ou Abrir projeto.
 Human	Humano
 Computer	Computador
 Rescuable	Resgatável
@@ -861,7 +861,7 @@ Debug mode off: Build does not add index checks or the trace for epTrace	Modo de
 Debug mode on: Build adds index checks and the trace for epTrace	Modo de depuração ativado: Compilar adiciona verificações de índice e o rastreamento para epTrace
 Debug mode is on. Turn it off for a release.	O modo de depuração está ativado. Desative-o para publicar.
 Debug mode: add index checks and the epTrace trace to the build	Modo de depuração: adiciona à compilação verificações de índice e o rastreamento do epTrace
-&New EUD project\tCtrl+Shift+N	&Novo projeto EUD\tCtrl+Shift+N
+&New EUD map\tCtrl+Shift+N	&Novo mapa EUD\tCtrl+Shift+N
 &Open project…	&Abrir projeto…
 Convert &map to project…	Converter o &mapa em projeto…
 &Build\tCtrl+B	&Compilar\tCtrl+B
@@ -1330,6 +1330,7 @@ Make maps with your own units, weapons and game rules. Change the game's data, a
 Custom MPQs and data files, for 1.16.1 and Remastered.	MPQs e arquivos de dados personalizados, para 1.16.1 e Remastered.
 Classic project	Projeto clássico
 EUD project	Projeto EUD
+EUD map	Mapa EUD
 Mod project	Projeto de mod
 Make mods with your own graphics and game files. Use your own MPQs and data files, for StarCraft 1.16.1 and Remastered.	Crie mods com seus próprios gráficos e arquivos de jogo. Use seus próprios MPQs e arquivos de dados, para StarCraft 1.16.1 e Remastered.
 Land scale	Escala de terra
@@ -3926,7 +3927,7 @@ scmscx.com sent an answer that StarDraft cannot read.	O scmscx.com enviou uma re
 scmscx.com sent an error (HTTP 	O scmscx.com enviou um erro (HTTP 
 &New	&Novo
 C&lassic map	Mapa c&lássico
-&EUD project	Projeto &EUD
+&EUD map	Mapa &EUD
 Start &page\tCtrl+N	&Página inicial\tCtrl+N
 &Cosmonarchy map	Mapa do &Cosmonarchy
 &Import	&Importar
@@ -4863,7 +4864,7 @@ IsomTerrain: Copyright (c) 2023 Justin F (MIT License)	IsomTerrain: Copyright (c
 Armoha	Armoha
 Buizz	Buizz
 EUD Editor 3	EUD Editor 3
-AI scripts need an EUD project. Use File > Project > New EUD project.	Os scripts de IA precisam de um projeto EUD. Use Arquivo > Projeto > Novo projeto EUD.
+AI scripts need an EUD project. Use File > Project > New EUD map.	Os scripts de IA precisam de um projeto EUD. Use Arquivo > Projeto > Novo mapa EUD.
 Compare	Comparar
 Seconds at Fastest speed (one game frame is 42 ms). The script keeps the time in frames.	Segundos na velocidade Mais rápida (um quadro do jogo dura 42 ms). O script mantém o tempo em quadros.
 Type a number of seconds from 0 to 2752	Digite um número de segundos de 0 a 2752
@@ -6551,7 +6552,7 @@ Air 	Ar
 Acquisition 	Aquisição 
 Detection 	Detecção 
 Height 	Altura 
-&New EUD project	&Novo projeto EUD
+&New EUD map	&Novo mapa EUD
 &Build program	&Compilar programa
 Build program &as…	Compilar programa c&omo…
 &Close	&Fechar

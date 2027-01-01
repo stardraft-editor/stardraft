@@ -165,8 +165,8 @@ not take F1 (SHL-137).
 
 SHL-35: Options > Program options is Ctrl+, and is the last item of the Options menu.
 
-SHL-36: File > New has Classic map, EUD project, Start page (Ctrl+N) and, when the mod is installed, Cosmonarchy map
-first. Ctrl+N shows the start page. Ctrl+Shift+N (File > Project > New EUD project) opens the settings of a new EUD
+SHL-36: File > New has Classic map, EUD map, Start page (Ctrl+N) and, when the mod is installed, Cosmonarchy map
+first. Ctrl+N shows the start page. Ctrl+Shift+N (File > Project > New EUD map) opens the settings of a new EUD
 project.
 
 SHL-37: File > Recent maps and Recent projects show the newest 15 entries, with the keys 1 to 9 and 0. The program keeps
@@ -319,8 +319,10 @@ that person's view; a second click stops it.
 SHL-64: The start page shows in the Map workspace while no map is open. File > New and the + show it over an open map
 until a card, Esc, another tab, or an open that replaces it.
 
-SHL-65: The start page has these cards: Classic map, EUD project and Mod project. Mod project asks for the name and location of a new mod
+SHL-65: The start page has these cards: Classic map, EUD map and Mod project. Mod project asks for the name and location of a new mod
 (File > Mod > New mod, game-mods.md SCR-363). When the Cosmonarchy BW mod is installed, the Cosmonarchy map card is first.
+Each card of a map has a map as its icon: Classic map a map with its folds, EUD map a map with a cogwheel, Cosmonarchy map a map with
+a crown. The New map page has the same icon, and the recent list has the cogwheel map for a project.
 
 SHL-66: Without the game's files, the cards that make maps are gray, and their tooltip says to select the StarCraft
 folder first. A banner at the top says that StarCraft was not found, with two folder pickers: StarCraft folder and
@@ -362,7 +364,7 @@ SHL-72: Left and Right move between the cards, and Enter and Space open the card
 the SCMSCX search box, the cards and the list. Down and Up move in the list.
 
 SHL-73: A card opens the New page for its kind. The New page shows in the Map workspace until Create or Cancel (or Esc).
-Its tab is "New classic map", "New EUD project" or "New Cosmonarchy map". The page fills the workspace. Its choices stay
+Its tab is "New classic map", "New EUD map" or "New Cosmonarchy map". The page fills the workspace. Its choices stay
 from the last time it was open in this session (the first time: Blank, the open map's tileset); an EUD project's name
 and location are new each time.
 

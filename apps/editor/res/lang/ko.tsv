@@ -86,7 +86,7 @@ Cascadia Mono	Cascadia Mono
 (older lines dropped)\r\n	(오래된 줄 삭제됨)\r\n
 ERROR  	오류  
 Log	로그
-Build needs an EUD project. Use File > Project > New EUD project or Open project.	빌드에는 EUD 프로젝트가 필요합니다. 파일 > 프로젝트 > 새 EUD 프로젝트 또는 프로젝트 열기를 사용하세요.
+Build needs an EUD project. Use File > Project > New EUD map or Open project.	빌드에는 EUD 프로젝트가 필요합니다. 파일 > 프로젝트 > 새 EUD 맵 또는 프로젝트 열기를 사용하세요.
 A build is already running	이미 빌드가 실행 중입니다
 StarCraft will not start this map:\r\n\r\n	StarCraft에서 이 맵을 시작할 수 없습니다:\r\n\r\n
 \r\nTo set the players, use Players and forces on the Properties page. Build the map anyway?	\r\n플레이어를 설정하려면 속성 페이지의 플레이어 및 포스를 사용하세요. 그래도 맵을 빌드하시겠습니까?
@@ -122,11 +122,11 @@ Select folder for project	프로젝트 폴더를 선택하세요
 Created the project 	프로젝트를 만들었습니다: 
  (Build: Ctrl+B)	 (빌드: Ctrl+B)
 . The project's map keeps its classic triggers, unit, upgrade and technology settings, and briefings. The side bar's Classic shows the triggers.	. 프로젝트의 맵은 클래식 트리거, 유닛, 업그레이드, 기술 설정, 브리핑을 유지합니다. 사이드바의 클래식에서 트리거를 볼 수 있습니다.
-New EUD project	새 EUD 프로젝트
+New EUD map	새 EUD 맵
 Could not create the project	프로젝트를 만들 수 없습니다
 StarCraft Brood War map (*.scx)*.scx	StarCraft Brood War 맵 (*.scx)*.scx
 Select the file for the built map	빌드된 맵의 파일을 선택하세요
-Project settings need a project. Use File > Project > New EUD project or Open project.	프로젝트 설정에는 프로젝트가 필요합니다. 파일 > 프로젝트 > 새 EUD 프로젝트 또는 프로젝트 열기를 사용하세요.
+Project settings need a project. Use File > Project > New EUD map or Open project.	프로젝트 설정에는 프로젝트가 필요합니다. 파일 > 프로젝트 > 새 EUD 맵 또는 프로젝트 열기를 사용하세요.
 Human	사람
 Computer	컴퓨터
 Rescuable	구출 가능
@@ -861,7 +861,7 @@ Debug mode off: Build does not add index checks or the trace for epTrace	디버�
 Debug mode on: Build adds index checks and the trace for epTrace	디버그 모드 켬: 빌드에 인덱스 검사와 epTrace용 추적이 추가됩니다
 Debug mode is on. Turn it off for a release.	디버그 모드가 켜져 있습니다. 배포할 때는 끄세요.
 Debug mode: add index checks and the epTrace trace to the build	디버그 모드: 빌드에 인덱스 검사와 epTrace 추적을 추가합니다
-&New EUD project\tCtrl+Shift+N	새 EUD 프로젝트(&N)\tCtrl+Shift+N
+&New EUD map\tCtrl+Shift+N	새 EUD 맵(&N)\tCtrl+Shift+N
 &Open project…	프로젝트 열기(&O)…
 Convert &map to project…	맵을 프로젝트로 변환(&M)…
 &Build\tCtrl+B	빌드(&B)\tCtrl+B
@@ -1330,6 +1330,7 @@ Make maps with your own units, weapons and game rules. Change the game's data, a
 Custom MPQs and data files, for 1.16.1 and Remastered.	사용자 지정 MPQ 및 데이터 파일 (1.16.1 및 Remastered용).
 Classic project	클래식 프로젝트
 EUD project	EUD 프로젝트
+EUD map	EUD 맵
 Mod project	모드 프로젝트
 Make mods with your own graphics and game files. Use your own MPQs and data files, for StarCraft 1.16.1 and Remastered.	직접 만든 그래픽과 게임 파일로 모드를 만듭니다. 스타크래프트 1.16.1 및 Remastered용 MPQ와 데이터 파일을 사용합니다.
 Land scale	대륙 크기
@@ -3954,7 +3955,7 @@ scmscx.com sent an answer that StarDraft cannot read.	scmscx.com이 StarDraft가
 scmscx.com sent an error (HTTP 	scmscx.com이 오류를 보냈습니다 (HTTP 
 &New	새로 만들기(&N)
 C&lassic map	클래식 맵(&L)
-&EUD project	EUD 프로젝트(&E)
+&EUD map	EUD 맵(&E)
 Start &page\tCtrl+N	시작 페이지(&P)\tCtrl+N
 &Cosmonarchy map	Cosmonarchy 맵(&C)
 &Import	가져오기(&I)
@@ -4880,7 +4881,7 @@ IsomTerrain: Copyright (c) 2023 Justin F (MIT License)	IsomTerrain: 저작권 (c
 Armoha	Armoha
 Buizz	Buizz
 EUD Editor 3	EUD Editor 3
-AI scripts need an EUD project. Use File > Project > New EUD project.	AI 스크립트에는 EUD 프로젝트가 필요합니다. 파일 > 프로젝트 > 새 EUD 프로젝트를 사용하세요.
+AI scripts need an EUD project. Use File > Project > New EUD map.	AI 스크립트에는 EUD 프로젝트가 필요합니다. 파일 > 프로젝트 > 새 EUD 맵을 사용하세요.
 Compare	비교
 Seconds at Fastest speed (one game frame is 42 ms). The script keeps the time in frames.	가장 빠른 속도 기준 초 (1 게임 프레임은 42ms). 스크립트는 시간을 프레임 단위로 보관합니다.
 Type a number of seconds from 0 to 2752	0~2752 사이의 초 수를 입력하세요
@@ -6565,7 +6566,7 @@ Air 	공중
 Acquisition 	목표 포착 
 Detection 	탐지 
 Height 	높이 
-&New EUD project	새 EUD 프로젝트(&N)
+&New EUD map	새 EUD 맵(&N)
 &Build program	프로그램 빌드(&B)
 Build program &as…	다른 이름으로 프로그램 빌드(&A)…
 &Close	닫기(&C)

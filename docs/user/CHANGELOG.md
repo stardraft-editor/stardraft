@@ -112,6 +112,11 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - The mouse wheel changes every dropdown that you rest the mouse on. Before, it did nothing on the Briefing page, in the Display card, in Replace a button, on a mod's Language and in New unit.
 - Help: how to install StarDraft 2 on Windows, macOS and Linux.
 
+### Start page
+
+- The cards have new icons: EUD map has a cogwheel in its map, and Cosmonarchy map has a crown.
+- "EUD project" is now called "EUD map" on the start page and in File > New. It makes the same project folder as before.
+
 ### Feedback
 
 - Right-click > Report feedback works on every page, dialog and panel, also in text boxes and empty areas.

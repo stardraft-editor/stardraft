@@ -621,7 +621,7 @@ public:
         hits_.clear();
         c.fill({0, 0, width(), height()}, kBg);
         if (!gAi.project && !gAi.map && !gAi.mod) {
-            c.text({scale(24), scale(24), width(), scale(48)}, tr(L"AI scripts need an EUD project. Use File > Project > New EUD project."), kDim, draw::kLeft | draw::kMiddle);
+            c.text({scale(24), scale(24), width(), scale(48)}, tr(L"AI scripts need an EUD project. Use File > Project > New EUD map."), kDim, draw::kLeft | draw::kMiddle);
             return;
         }
         if (gAi.sel >= aiShownCount()) gAi.sel = std::max(0, aiShownCount() - 1);

@@ -1,7 +1,7 @@
 // The Project workspace on this system (the page is core/views_project.inc; its program parts are core/project_page.inc,
 // the same as the Windows program's): the page fills the workspace, and the script preview sits over its right part
 // when the </> button is on (as the Windows preview window over the page's). The page scrolls with the wheel and its bar.
-// Also the project commands of the File menu here: Open project, New EUD project (the dialog, core/views_new_project.inc),
+// Also the project commands of the File menu here: Open project, New EUD map (the dialog, core/views_new_project.inc),
 // Add script, the project's folder and Project settings. Included by main_sdl.cpp after sdl_files.inc (decodeSdlSound)
 // and sdl_new_page.inc.
 
@@ -43,7 +43,7 @@ uint32_t soundFileMs(const Bytes& data) {
 // it shows the page).
 void sdlProjectShown() { triggersRefresh(); }
 
-// File > Project > New EUD project...: the dialog over the main window, then the project from its choices (the open
+// File > Project > New EUD map...: the dialog over the main window, then the project from its choices (the open
 // map, or a new blank one), as the Windows host (new_project_window.inc).
 void showProjectDialogSdl() {
     if (!gRoot) return;
@@ -468,7 +468,7 @@ bool sdlProjectCommand(int id) {
         if (EudProject* pr = activeProject()) shellOpenFolder(pr->folder());
         return true;
     case ID_PROJ_SETTINGS:  // the Project page (as the Windows program's showProjectSettings)
-        if (!activeProject()) setMessage(L"Project settings need a project. Use File > Project > New EUD project or Open project.");
+        if (!activeProject()) setMessage(L"Project settings need a project. Use File > Project > New EUD map or Open project.");
         else setWorkspace(Workspace::Project);
         return true;
     default: return false;
