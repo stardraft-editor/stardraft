@@ -867,6 +867,7 @@ bool trigTextFxOf(const TriggerDef& d, const TriggerCall& call, TrigTextFx& out)
     TextFx& fx = out.fx;
     fx.in = std::max(0, textFxIn(arg("in"))), fx.hold = std::max(0, textFxHold(arg("hold"))), fx.out = std::max(0, textFxOut(arg("out"))), fx.colors = textFxColors(arg("colors"));
     if (fx.colors < 0) fx.colors = TextFx{}.colors;
+    fx.shades = textFxShades(arg("colors"));
     fx.frames = std::clamp((ms("ms", 1, 800) + 21) / 42, 1, 240), fx.stay = std::clamp((ms("s", 1000, 4000) + 21) / 42, 0, 96);
     if (fx.out == TextFx::kStays) fx.stay = 96;
     return true;

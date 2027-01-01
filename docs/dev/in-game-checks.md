@@ -88,6 +88,10 @@ Show text with an effect (`include/stardraft/trigger_text_fx.h`, TRG-290 to TRG-
 | X3 | A plain text takes the line; Hide; a new message moves the lines and leaves no copy | passed 2026-12-31 |
 | X4 | 2 players on local UDP: each sees their own value and their own texts, no desync | passed 2026-12-31 (about 15 seconds) |
 | X5 | 2 players over Battle.net for 10 minutes | open |
+| X6 | Each way to come: cursor, word by word, decode and flash, with centered and Korean texts and with the text's own colors. The cursor `_` is clear in the game's font; `\|` looks like a letter, and the block characters are missing in the font | passed 2027-01-01 (SD) |
+| X7 | Each gradient, the gradient and the rainbow that move, blink, and a text of 186 letters with a rainbow, with effects on all 11 lines at the same time | passed 2027-01-01 (SD) |
+| X8 | Each way to go: cursor (also centered), word by word, scramble and flash; the lines are empty after it | passed 2027-01-01 (SD) |
+| X9 | Hide (fade) on a centered text that goes with a cursor, and Hide (with a cursor) on one that has none: the first stays in its place, the second moves by half the cursor | passed 2027-01-01 (SD) |
 
 ## Pathing problems overlay
 

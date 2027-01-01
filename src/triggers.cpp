@@ -148,16 +148,21 @@ std::map<std::string, TriggerType> makeTypes() {
         "One of the 11 message lines. Line 1 is at the top.");
     // Show text with an effect (trigger_text_fx.h has the names).
     add("TextFxIn", "how it comes", TriggerPicker::Choice,
-        {{"fade", "fade in"}, {"sweep", "fade in from the left"}, {"type", "type letter by letter"}, {"now", "appear at once"}});
-    add("TextFxHold", "while it shows", TriggerPicker::Choice, {{"still", "stay"}, {"shine", "shine"}, {"pulse", "pulse"}},
-        "Shine: a light runs over the letters. Pulse: the color gets darker and brighter.");
+        {{"fade", "fade in"}, {"sweep", "fade in from the left"}, {"type", "type letter by letter"}, {"cursor", "type with a cursor"}, {"words", "appear word by word"},
+         {"decode", "decode"}, {"flash", "flash in"}, {"now", "appear at once"}},
+        "Decode: random letters change into the text. Flash in: the text comes and goes quickly before it stays.");
+    add("TextFxHold", "while it shows", TriggerPicker::Choice, {{"still", "stay"}, {"shine", "shine"}, {"pulse", "pulse"}, {"blink", "blink"},
+         {"gradient", "show a gradient"}, {"wave", "move a gradient"}, {"rainbow", "move a rainbow"}},
+        "Shine: a light runs over the letters. Pulse: the color gets darker and brighter. A gradient or a rainbow replaces the colors of the text.");
     add("TextFxGo", "how it goes", TriggerPicker::Choice,
-        {{"fade", "fade out"}, {"sweep", "fade out from the right"}, {"type", "delete letter by letter"}, {"now", "disappear at once"}});
+        {{"fade", "fade out"}, {"sweep", "fade out from the right"}, {"type", "delete letter by letter"}, {"cursor", "delete with a cursor"}, {"words", "disappear word by word"},
+         {"decode", "scramble"}, {"flash", "flash out"}, {"now", "disappear at once"}});
     add("TextFxOut", "how it goes", TriggerPicker::Choice,
-        {{"fade", "fade out"}, {"sweep", "fade out from the right"}, {"type", "delete letter by letter"}, {"now", "disappear at once"}, {"stays", "stay on the screen"}});
+        {{"fade", "fade out"}, {"sweep", "fade out from the right"}, {"type", "delete letter by letter"}, {"cursor", "delete with a cursor"}, {"words", "disappear word by word"},
+         {"decode", "scramble"}, {"flash", "flash out"}, {"now", "disappear at once"}, {"stays", "stay on the screen"}});
     add("TextFxColors", "colors", TriggerPicker::Choice,
-        {{"gray", "gray"}, {"white", "white"}, {"fire", "fire"}, {"ice", "ice"}, {"green", "green"}, {"purple", "purple"}},
-        "The colors of the letters that come or go, and of shine and pulse.");
+        {{"gray", "gray"}, {"white", "white"}, {"fire", "fire"}, {"ice", "ice"}, {"green", "green"}, {"purple", "purple"}, {"gold", "gold"}, {"red", "red"}, {"blue", "blue"}},
+        "The colors of the letters that come or go, and of shine, pulse and gradients.");
     add("DisplayTo", "who sees it", TriggerPicker::Choice,
         {{"all", "all players"}, {"current", "the current player"}, {"P1", "Player 1"}, {"P2", "Player 2"}, {"P3", "Player 3"}, {"P4", "Player 4"},
          {"P5", "Player 5"}, {"P6", "Player 6"}, {"P7", "Player 7"}, {"P8", "Player 8"}});

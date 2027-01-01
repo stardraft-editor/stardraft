@@ -1173,11 +1173,20 @@ An effect is images of the game, blended in layers and shown at a place. What th
 ### Texts with an effect
 
 - TRG-290: Show text with an effect (`act.textfx`) runs once and plays by itself on one of the 11 message lines: the text comes, stays for its
-  time, and goes or stays on the screen. It comes by fading in, fading in from the left, letter by letter, or at once. It goes in the same ways, from the
+  time, and goes or stays on the screen. It comes by fading in, fading in from the left, letter by letter, letter by letter with a cursor, word by
+  word, by decoding (random letters change into the text, from the left), by flashing three times, or at once. It goes in the same ways, from the
   right, in the same time as it came.
-- TRG-291: While it shows, the text can shine (a light of three letters runs over it) or pulse (its color goes darker and back, one time a second).
-  One choice of colors sets the letters that come or go, the shine and the pulse. The text keeps its own colors and its alignment, and a
-  centered text does not move while its letters come: code 0B hides letters and keeps their place.
+- TRG-291: While it shows, the text can shine (a light of three letters runs over it), pulse (its color goes darker and back, one time a second),
+  blink (one time a second), or have a gradient of four colors, a gradient that moves to the right or a rainbow that moves to the right. The gradients and
+  the rainbow color the letters from the first one that comes to the last one that goes. One choice of colors sets the letters that come or go, the
+  shine, the pulse and the gradients; the rainbow has its own. Without a gradient or a rainbow, the text keeps its own colors. It always keeps its alignment,
+  and a centered text does not move while its letters come: code 0B hides letters and keeps their place. Decode is the exception: its random
+  letters have other widths, so a centered text moves a little until it is complete.
+- TRG-357: The cursor is `_`, after the last letter that shows. After a text that came with a cursor, it blinks one time a second until the text goes. A
+  text that has a cursor only when it goes keeps the cursor's place from the start, so a centered text does not move. The place stays when Hide text with an effect takes the text away in
+  another way. Only when Hide deletes a text with a cursor and the text had none does a centered text move, by half the cursor.
+- TRG-358: The random letters of decode are the same number of letters as the text, keep its spaces and come from the game's time, not from the
+  game's random numbers, which the computers share.
 - TRG-292: The values in the text are those of the moment the block runs, with the current player's. Every computer calculates them; what
   a line shows is on each player's own computer only and changes nothing in the game (TRG-I2).
 - TRG-293: The last text on a line has it. A Display text on the line, Clear the messages, or another text with an effect stops the one before. An

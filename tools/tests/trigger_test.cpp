@@ -314,6 +314,35 @@ void textFxTests() {
     check(at(10) == "\x13\x07Hello" && at(16) == "\x13\x11Hello" && at(22) == "\x13\x08Hello", "pulse: near, far and back");
     fx.in = Fx::Type, fx.hold = Fx::Still;
     check(stardraft::textFxFrame("\xEC\x95\x88\xEB\x85\x95", fx, 5) == "\x02\xEC\x95\x88\x0B\xEB\x85\x95", "a letter of three bytes is one letter");
+    {  // the cursor, words, decode, flash, and the colors that move (TRG-290, TRG-291)
+        Fx f;
+        f.frames = 12, f.stay = 48, f.out = Fx::kStays, f.colors = stardraft::textFxColors("fire"), f.shades = stardraft::textFxShades("fire");
+        const auto show = [&](const std::string& words, int frame) { return stardraft::textFxFrame(words, f, frame); };
+        f.in = Fx::Cursor;
+        check(show(text, 0) == "\x13\x07_\x0BHello" && show(text, 5) == "\x13\x07He_\x0Bllo", "type with a cursor: it is after the last letter");
+        check(show(text, 12) == "\x13\x07Hello_" && show(text, 24) == "\x13\x07Hello\x0B_" && show(text, 36) == show(text, 12), "the cursor blinks after the last letter and keeps its place");
+        f.in = Fx::Type, f.out = Fx::Cursor;
+        check(show(text, 5) == "\x13\x07He\x0Bllo_" && show(text, 12 + 48 + 1) == "\x13\x07Hell_\x0Bo" && show(text, 72).empty(), "delete with a cursor: its place is there from the start");
+        f.in = Fx::Words, f.out = Fx::kStays;
+        check(show("\x04One two  three", 0) == "\x04One \x0Btwo  three" && show("\x04One two  three", 4) == "\x04One two  \x0Bthree" && show("\x04One two  three", 11) == "\x04One two  three", "word by word");
+        f.in = Fx::Flash;
+        check(show(text, 0) == "\x13\x0BHello" && show(text, 2) == "\x13\x07Hello" && show(text, 4) == show(text, 0), "flash in");
+        f.in = Fx::Decode;
+        const std::string first = show("\x04" "Ab cd\xEC\x95\x88", 0), later = show("\x04" "Ab cd\xEC\x95\x88", 6);
+        check(first.size() == 7 && first[0] == 0x08 && first[3] == ' ' && first != show("\x04" "Ab cd\xEC\x95\x88", 2), "decode: other letters, which change; the spaces stay");
+        check(later.compare(0, 5, "\x04" "Ab \x08") == 0 && show("\x04" "Ab cd\xEC\x95\x88", 12) == "\x04" "Ab cd\xEC\x95\x88", "decode: the text from the left");
+        f.in = Fx::Now, f.hold = Fx::Gradient;
+        check(show("\x04" "ABCDEFGH", 0) == "\x19" "AB\x17" "CD\x11" "EF\x08GH", "a gradient of four colors");
+        f.hold = Fx::Wave;
+        check(show("ABCDEFGH", 0) == "\x19" "A\x17" "B\x11" "C\x08" "D\x11" "E\x17" "F\x19" "G\x17H" && show("ABCDEFGH", 3) == "\x17" "A\x19" "B\x17" "C\x11" "D\x08" "E\x11" "F\x17" "G\x19H", "a gradient that moves to the right");
+        f.hold = Fx::Rainbow;
+        check(show("ABC", 0) == "\x08" "A\x11" "B\x17" "C" && show("ABC", 3) == "\x10" "A\x08" "B\x11" "C", "a rainbow that moves to the right");
+        check(show(std::string(196, 'x'), 50).size() <= 196 + 11, "a long text has room for its colors");
+        f.hold = Fx::Blink;
+        check(show(text, 0) == "\x13\x07Hello" && show(text, 12) == "\x13\x0BHello" && show(text, 24) == show(text, 0), "blink");
+        f.in = Fx::Type, f.hold = Fx::Gradient;
+        check(show("ABCDEFGH", 6) == "\x19" "AB\x17" "CD\x0B" "EFGH", "a gradient shows while the letters come");
+    }
 
     TriggerSet s;
     std::vector<TriggerIssue> is;
@@ -328,29 +357,30 @@ void textFxTests() {
     slow.turbo = false;
     const std::string code = s.generate({}, is, turbo);
     check(is.empty(), "texts with an effect have no problems" + (is.empty() ? std::string() : ": " + is[0].message));
-    check(has(code, "sprintf(sd_fxNew, \"Gold: {}\", 2);") && has(code, "sd_fxShow(sd_fxHere(), 3, 2, 2, 4, 2035231, 12, 48);"), "the block's numbers in the code");
-    check(has(code, "sd_fxHide(1, 3, 3, 20);") && has(code, "sd_fxStop(1, 3);\n") && has(code, "sd_fxStopAll(1);\n"), "another text on the line stops the effect");
-    check(has(code, "    if (sd_fxCount != 0) sd_fxCycle();"), "the effects play after the triggers");
+    check(has(code, "sprintf(sd_tfxNew, \"Gold: {}\", 2);") && has(code, "sd_tfxShow(sd_tfxHere(), 3, 2, 2, 4, 2035231, 236723972, 12, 48);"), "the block's numbers in the code");
+    check(has(code, "sd_tfxHide(1, 3, 3, 20);") && has(code, "sd_tfxStop(1, 3);\n") && has(code, "sd_tfxStopAll(1);\n"), "another text on the line stops the effect");
+    check(has(code, "        sd_tfxCursor = sd_tfxPlace[line];") && has(code, "    if (out == 5) sd_tfxPlace[line] = 1;\n    sd_tfxDrawn[line] = -1;"), "Hide keeps the cursor's place");
+    check(has(code, "    if (sd_tfxCount != 0) sd_tfxCycle();"), "the effects play after the triggers");
     check(has(s.text(), "\"version\": 10"), "a set with a text effect saves as version 10");
     is.clear(), s.generate({}, is, slow);
     check(hasIssue(is, "needs EUD Turbo"), "a text with an effect needs EUD Turbo");
-    check(has(code, "sd_fxNew = Db(1200);"), "room for a short text");
+    check(has(code, "sd_tfxNew = Db(1200);"), "room for a short text");
     {
         TriggerSet v = s;
         TriggerNode story = TriggerSet::newVariable("story", TriggerVariable::Kind::Text);
         story.variable.size = 2000;
         v.roots[0].children = {story};
         v.roots[2].children[0].actions = {timerBlock("act.textfx", {"{story}", "line3", "all", "type", "500", "ice", "pulse", "2", "stays"})};
-        check(has(v.generate({}, is, turbo), "sd_fxNew = Db(8024);"), "room for the longest text variable");
+        check(has(v.generate({}, is, turbo), "sd_tfxNew = Db(8024);"), "room for the longest text variable");
         TriggerCall off = make("act.ifthen");
         off.lists[1] = v.roots[2].children[0].actions, off.enabled = false;
         v.roots[2].children[0].actions = {off};
         is.clear();
-        check(!has(v.generate({}, is, slow), "sd_fx") && !hasIssue(is, "needs EUD Turbo"), "a text with an effect in a block that is off");
+        check(!has(v.generate({}, is, slow), "sd_tfx") && !hasIssue(is, "needs EUD Turbo"), "a text with an effect in a block that is off");
     }
     s.roots[2].children[0].actions.erase(s.roots[2].children[0].actions.begin(), s.roots[2].children[0].actions.begin() + 2);
     is.clear();
-    check(!has(s.generate({}, is, turbo), "sd_fx"), "a set with no text effect has no code for them");
+    check(!has(s.generate({}, is, turbo), "sd_tfx"), "a set with no text effect has no code for them");
 }
 
 // --- Text menus (TRG-270 to TRG-279) --------------------------------------------------------------------------------------
@@ -997,6 +1027,19 @@ static void effectTests(const fs::path& dir) {
         is.clear();
         const std::string code = s.generate(map, is);
         check(is.empty() && has(code, "sd_fxShowTo(v_blast, ") && has(code, "function sd_fxShowTo(") && has(code, "sd_fxSine"), "an effect in a direction has its code and no problems");
+    }
+    {  // an effect and a text with an effect in one set: each name has one declaration
+        is.clear();
+        const std::string code = project({block("act.effectshow", {"blast", "1"}), block("act.textfx", {"Boss", "line3", "all", "cursor", "500", "gold", "rainbow", "2", "fade"})}).generate({}, is);
+        std::set<std::string> names;
+        std::string twice;
+        for (const char* kind : {"function ", "const ", "var "})
+            for (size_t at = code.find(std::string("\n") + kind); at != std::string::npos; at = code.find(std::string("\n") + kind, at + 1)) {
+                const size_t from = at + 1 + std::string(kind).size();
+                const std::string name = code.substr(from, code.find_first_of("( =;", from) - from);
+                if (!names.insert(name).second) twice += " " + name;
+            }
+        check(is.empty() && twice.empty() && has(code, "sd_tfxCycle();") && has(code, "sd_fxCycle();"), "effects and texts with an effect use different names:" + twice);
     }
     {  // TRG-267: the sounds
         TriggerSet s = project({block("act.effectshow", {"blast", "1"})});

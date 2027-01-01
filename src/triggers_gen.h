@@ -1851,7 +1851,7 @@ struct Gen {
             return "sd_refreshButtons();" + tag + "\n";
         }
         // On the computers of the players who see the text: 1.
-        const std::string fxHere = all ? "1" : "sd_fxHere()";
+        const std::string fxHere = all ? "1" : "sd_tfxHere()";
         if (id == "act.textfx" || id == "act.textfxhide") {
             const auto frames = [&](const char* name, int unit) {  // (a number: its frames; a variable or a calculation: in the game)
                 const std::string a = arg(c, *d, name);
@@ -1866,13 +1866,13 @@ struct Gen {
             const bool line = where.rfind("line", 0) == 0 && where.size() > 4;
             if (!line) issue(TriggerIssue::Level::Error, &c, d->param("where"), "Select one of the 11 message lines");
             const std::string at = fxHere + ", " + (line ? where.substr(4) : "0") + ", ", out = choice("out", textFxOut(raw(c, *d, "out")));
-            if (id == "act.textfxhide") return "sd_fxHide(" + at + out + ", " + frames("ms", 1) + ");" + tag + "\n";
+            if (id == "act.textfxhide") return "sd_tfxHide(" + at + out + ", " + frames("ms", 1) + ");" + tag + "\n";
             std::string fmt, values, before;
             formatText(c, *d, fmt, values, before);
             fxRoom = std::max(fxRoom, textRoom(raw(c, *d, "text")));
             // (every computer makes the text: a value in it that changes the game, as a random number, does so on all of them)
-            return before + "sprintf(sd_fxNew, " + quote(fmt) + values + ");" + tag + "\nsd_fxShow(" + at + choice("in", textFxIn(raw(c, *d, "in"))) + ", " +
-                   choice("hold", textFxHold(raw(c, *d, "hold"))) + ", " + out + ", " + choice("colors", textFxColors(raw(c, *d, "colors"))) + ", " + frames("ms", 1) + ", " + frames("s", 1000) + ");\n";
+            return before + "sprintf(sd_tfxNew, " + quote(fmt) + values + ");" + tag + "\nsd_tfxShow(" + at + choice("in", textFxIn(raw(c, *d, "in"))) + ", " +
+                   choice("hold", textFxHold(raw(c, *d, "hold"))) + ", " + out + ", " + choice("colors", textFxColors(raw(c, *d, "colors"))) + ", " + std::to_string(textFxShades(raw(c, *d, "colors"))) + ", " + frames("ms", 1) + ", " + frames("s", 1000) + ");\n";
         }
         if (id == "act.menushow" || id == "act.menuhide") {
             const bool show = id == "act.menushow";
@@ -1900,7 +1900,7 @@ struct Gen {
         }
         if (id == "act.clearmessages") {  // a text that shows nothing on each of the 11 message lines (not the center line)
             helpers.insert("clearmsg");
-            return (textFx ? "sd_fxStopAll(" + fxHere + ");\n" : std::string()) + std::string(all ? "sd_clearMessagesAll();" : "sd_clearMessages();") + tag + "\n";
+            return (textFx ? "sd_tfxStopAll(" + fxHere + ");\n" : std::string()) + std::string(all ? "sd_clearMessagesAll();" : "sd_clearMessages();") + tag + "\n";
         }
         // A text variable that a block changes (each player has their own text: the block changes the current player's).
         auto textVar = [&](const char* param) -> std::string {
@@ -2062,7 +2062,7 @@ struct Gen {
             formatText(c, *d, fmt, values, before);
             const std::string where = raw(c, *d, "where");
             if (where.rfind("line", 0) == 0)
-                return before + (textFx ? "sd_fxStop(" + fxHere + ", " + where.substr(4) + ");\n" : std::string()) + (all ? "printAllAt(" : "printAt(") + where.substr(4) + ", " + shown(quote(fmt)) + values + ");" + tag + "\n";
+                return before + (textFx ? "sd_tfxStop(" + fxHere + ", " + where.substr(4) + ");\n" : std::string()) + (all ? "printAllAt(" : "printAt(") + where.substr(4) + ", " + shown(quote(fmt)) + values + ");" + tag + "\n";
             if (where == "middle") return before + (all ? "eprintAll(" : "eprintf(") + quote(fmt) + values + ");" + tag + "\n";
             if (all && values.empty()) {  // printAll with no values shows the text as it is (not as a format): braces are single
                 std::string plain;
