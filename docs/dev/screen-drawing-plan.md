@@ -4,6 +4,8 @@ Status, 2027-01-01: icons, text and boxes are in the program (steps 1 to 3 of se
 [triggers.md](../spec/triggers.md)). They are parts of a drawing in Definitions, and blocks show or hide the whole drawing. Menus are
 drawings with buttons (TRG-337). Where the built version differs from the plan, the text says so.
 
+The next form of all this is in [elements-plan.md](elements-plan.md): one tab for drawings, pictures and effects.
+
 Three features draw with the same dots (sprites of one map pixel): **icons**, **text** and **menus**. They share one part that draws.
 
 ## 1. Place and audience
