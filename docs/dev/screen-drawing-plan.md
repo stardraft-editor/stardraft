@@ -23,12 +23,14 @@ Today's picture code moves the dots with a unit, and that unit changed the game 
 20 seconds. Four changes keep the computers equal:
 
 1. The moving unit has no sight while it moves the dots. Its sight opened the fog at the label, at another place on each computer.
-2. Its size is negative, so it overlaps no other unit. Else the units near the label check their path again.
+2. Its type while it moves (33, Scanner Sweep) has a negative size from the start of the map, so it overlaps no other unit. Else the units near
+   the label check their path again.
 3. Its own path flag is cleared after the moves.
 4. The dots get a sprite type that no unit has.
 
-The .dat values of 1 and 2 are put back after the moves, because real units can have the same types.
+The sight of 1 is put back after the moves, because Scanner Sweep needs it. Without 4, Remastered stops when the players see different drawings.
 
+- After the dots are made, each computer uses them on its own: which dots are free, and what they show, can differ.
 - The dots are not divided between the players. Eight players with eight menus need as many dots as the largest menu.
 - The view's top left is at `0x62848C` and `0x6284A8`. Triggers run before the view moves, so the drawing uses the speed of the last frame
   to be at the right place. When the view changes its direction, the drawing is off for a moment.
@@ -215,7 +217,7 @@ pixels. Spare dots hide. The label says how many places the number can have (1 t
 |---|---|
 | The same drawing at the same screen point of two players with different views, 10 minutes, no desync | passed 2027-01-01 in Remastered: 1,718 dots, units that fight; both games equal at each of 11 checks. The control (a unit moved on one computer) lost the players after 7 frames |
 | A drawing that only one player sees | passed 2027-01-01 in the game test tool, 2,500 frames; open in Remastered |
-| Different texts for two players from one pool | open |
+| Different icons and texts for two players, each from the pool of their own computer, unpacked in the game | passed 2027-01-01 in Remastered (24 seconds); a long run is open |
 | A screen drawing while the player scrolls with the mouse at the edge, and after a click on the minimap | open (the test moved the view with triggers) |
 | The pool and the unpacking: time in each frame with 2,000 dots | open |
 | Hover and click on a menu, two players | open |
