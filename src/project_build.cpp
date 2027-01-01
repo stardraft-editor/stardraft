@@ -167,17 +167,12 @@ bool writeAiScripts(EudProject& pr, const Editor& ed, const GameData& data, std:
 }
 
 // The player colors (generated/player_colors.py), after the triggers' and the pictures' code.
-bool writePlayerColors(EudProject& pr, const Editor& ed, BuildReport& report, std::string& err) {
+bool writePlayerColors(EudProject& pr, const Editor& ed, const std::map<int, uint32_t>& pictures, BuildReport& report, std::string& err) {
     const std::filesystem::path gen = pr.folder() / "generated";
     bool triggers = false;
     if (std::ifstream in{gen / "triggers.eps", std::ios::binary}) triggers = changesPlayerColors({std::istreambuf_iterator<char>(in), {}});
     std::vector<std::string> notes;
-    const std::string code = playerColorCode(ed, triggers, notes);
-    std::error_code ec;
-    // (the pictures' colors need the section that these take out)
-    if ((!code.empty() || triggers) && std::filesystem::exists(gen / "sd_piccolors.py", ec))
-        return err = triggers ? "The game cannot show colored pictures when triggers change a player's color. Remove these actions from the triggers, or remove the pictures on the Elements tab"
-                              : "The game cannot show colored pictures together with colors from More colors. Select other player colors in Map properties, or remove the pictures on the Elements tab", false;
+    const std::string code = playerColorCode(ed, triggers, pictures, notes);
     report.datNotes.insert(report.datNotes.end(), notes.begin(), notes.end());
     return pr.writeGeneratedScript("player_colors.py", code, err);
 }
@@ -344,14 +339,15 @@ std::vector<int> pictureColorPlayers(const Editor& ed, bool effects) {
     return out;
 }
 
-bool writePictureCode(const EudProject& pr, const Editor& ed, const ProjectMedia& media, const TriggerSet& triggers, std::string& error) {
-    const std::filesystem::path gen = pr.folder() / "generated", code = gen / "sdpictures.eps", colorCode = gen / "sd_piccolors.py";
+bool writePictureCode(const EudProject& pr, const Editor& ed, const ProjectMedia& media, const TriggerSet& triggers, std::map<int, uint32_t>& colors, std::string& error) {
+    colors.clear();
+    const std::filesystem::path gen = pr.folder() / "generated", code = gen / "sdpictures.eps";
     std::error_code ec;
     const std::shared_ptr<const DrawArt> art = drawArt(ed.gameData());
     const DrawPlan drawings = drawPlan(triggers.roots, art.get(), kDrawPixels, triggers.variables());
     if (!drawings.empty() && (art->icons.empty() || art->fonts.empty())) return error = "Could not read the icons and fonts of the game for the elements", false;
     if (drawings.empty()) std::filesystem::remove(gen / "sddraw.eps", ec);
-    if (media.pictures.empty() && drawings.empty()) return std::filesystem::remove(code, ec), std::filesystem::remove(colorCode, ec), true;
+    if (media.pictures.empty() && drawings.empty()) return std::filesystem::remove(code, ec), true;
     std::function<bool(const TriggerNode&)> effect = [&](const TriggerNode& n) {
         return (n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Effect) || std::any_of(n.children.begin(), n.children.end(), effect);
     };
@@ -411,17 +407,9 @@ bool writePictureCode(const EudProject& pr, const Editor& ed, const ProjectMedia
         o.close();
         return bool(o) || (error = "Could not write " + text::ofPath(f), false);
     };
-    if (given.empty()) std::filesystem::remove(colorCode, ec);
-    else {
-        std::array<uint8_t, 32> crgb = ed.colorTable();
-        for (size_t i = 0; i < given.size(); ++i) {
-            const size_t p = size_t(players[i]);
-            crgb[3 * p] = uint8_t(given[i] >> 16), crgb[3 * p + 1] = uint8_t(given[i] >> 8), crgb[3 * p + 2] = uint8_t(given[i]), crgb[24 + p] = Editor::PlayerColor::Custom;
-        }
-        if (!put(colorCode, effectPictureColorCode(crgb))) return false;
-    }
+    for (size_t i = 0; i < given.size(); ++i) colors[players[i]] = given[i];
     if (!drawings.empty() && !put(gen / "sddraw.eps", drawCode(drawings, *art, pr.drawErrors() || pr.debugMode()))) return false;
-    return put(code, effectPictureCode(uses, !given.empty(), triggerEffectPlayer(triggerMapInfo(ed)), drawPool(drawings)));
+    return put(code, effectPictureCode(uses, triggerEffectPlayer(triggerMapInfo(ed)), drawPool(drawings)));
 }
 
 const std::vector<std::string>& gameSoundFiles(const GameData& data) {
@@ -661,8 +649,9 @@ bool prepareBuild(EudProject& pr, Editor& ed, const GameData& data, const BuildO
     ProjectMedia media;
     if (!media.load(mediaFileOf(pr), error) || !writeMediaCode(pr, media, report.media, error)) return report.failedStep = "media", false;
     if (!writeTriggerCode(pr, ed, media, open.triggers, open.strings && open.reqs && open.buttons && open.looks ? open.buttons : nullptr, report, error)) return report.failedStep = "triggers", false;
-    if (!writePictureCode(pr, ed, media, report.triggerSet, error)) return report.failedStep = "media", false;
-    if (!writePlayerColors(pr, ed, report, error)) return report.failedStep = "media", false;
+    std::map<int, uint32_t> pictureColors;
+    if (!writePictureCode(pr, ed, media, report.triggerSet, pictureColors, error)) return report.failedStep = "media", false;
+    if (!writePlayerColors(pr, ed, pictureColors, report, error)) return report.failedStep = "media", false;
     if (!writeDatEdits(pr, ed, data, open, report, error)) return report.failedStep = "dat", false;
     if (!writeAiScripts(pr, ed, data, error)) return report.failedStep = "aiscripts", false;
     if (!writeRemakeCode(pr, ed, data, open, report, error)) return report.failedStep = "remake", false;

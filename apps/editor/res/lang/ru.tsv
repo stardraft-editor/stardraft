@@ -12018,8 +12018,6 @@ priority	приоритет
 first	в первую очередь
 as usual	как обычно
 last	в последнюю очередь
-The game cannot show colored pictures when triggers change a player's color. Remove these actions from the triggers, or remove the pictures on the Elements tab	Игра не может показывать цветные изображения, когда триггеры меняют цвет игрока. Удалите эти действия из триггеров или удалите изображения на вкладке «Элементы»
-The game cannot show colored pictures together with colors from More colors. Select other player colors in Map properties, or remove the pictures on the Elements tab	Игра не может показывать цветные изображения вместе с цветами из «Больше цветов». Выберите другие цвета игроков в «Свойства карты» или удалите изображения на вкладке «Элементы»
 The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers or dots	Эффекты и картинки занимают <1> из <2> спрайтов игры, а на карте <3> юнитов. Используйте меньше кадров, слоёв или точек
 The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	Эффекты и картинки занимают <1> из <2> спрайтов игры, а на карте <3> юнитов. Юнитам, выстрелам и взрывам тоже нужны спрайты
 The game crashes when <t1>. <t2>	Сбой игры, когда <1>. <2>

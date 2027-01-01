@@ -3802,7 +3802,7 @@ int main(int argc, char** argv) {
                   "player colors: COLR has the id, CRGB is there");
             {  // the code that gives these colors with EUD (PRJ-130): Build takes CRGB out
                 std::vector<std::string> lost;
-                std::string code = stardraft::playerColorCode(pc, false, lost);
+                std::string code = stardraft::playerColorCode(pc, false, {}, lost);
                 CHECK(code.find("delsection(\"CRGB\")") != std::string::npos && code.find("    (1, 136),") != std::string::npos && lost.empty() &&
                           code.find("    (2, " + std::to_string(stardraft::nearestPaletteColor(0x00E4FC).index) + "),") != std::string::npos &&
                           code.find("    (3, " + std::to_string(stardraft::nearestPaletteColor(0x123456).index) + "),") != std::string::npos,
@@ -3810,21 +3810,27 @@ int main(int argc, char** argv) {
                 auto some = players;
                 some[3].color = {Editor::PlayerColor::Random, 0, 0};
                 pc.setPlayersAndForces(some, forces);
-                CHECK(stardraft::playerColorCode(pc, false, lost).empty() && lost.empty(), "player colors: no RGB and no block: no code, CRGB stays");
-                code = stardraft::playerColorCode(pc, true, lost);
+                code = stardraft::playerColorCode(pc, false, {{7, 0xFF0000}}, lost);
+                CHECK(code.find("setsection") != std::string::npos && code.find("delsection") == std::string::npos && code.find("255, 0, 0") != std::string::npos && lost.empty(),
+                      "player colors: a picture's color alone is exact, in CRGB");
+                code = stardraft::playerColorCode(pc, true, {{7, 0xFF0000}}, lost);
+                CHECK(code.find("setsection") == std::string::npos && code.find("delsection") != std::string::npos && code.find("# Red, for the pictures") != std::string::npos && lost.size() == 3,
+                      "player colors: a picture's color with a block that changes colors is from the palette");
+                CHECK(stardraft::playerColorCode(pc, false, {}, lost).empty() && lost.empty(), "player colors: no RGB and no block: no code, CRGB stays");
+                code = stardraft::playerColorCode(pc, true, {}, lost);
                 CHECK(code.find("delsection") != std::string::npos && lost.size() == 1 && lost[0].rfind("Player 4 ", 0) == 0,
                       "player colors: a block that changes them takes CRGB out, and Random is lost");
                 pc.undo();
                 some[3].color = {Editor::PlayerColor::Id, 19, 0};
                 pc.setPlayersAndForces(some, forces);
-                code = stardraft::playerColorCode(pc, true, lost);
+                code = stardraft::playerColorCode(pc, true, {}, lost);
                 CHECK(code.find("    (3, 164),") != std::string::npos && lost.size() == 1 && lost[0].find("is Purple in the game, not Magenta") != std::string::npos,
                       "player colors: Magenta is Purple, and Build says so");
                 pc.undo();
                 some.resize(7);  // (Player 8 is not given: the section stays)
                 for (int p = 0; p < 7; ++p) some[size_t(p)].color = {Editor::PlayerColor::Id, uint8_t(p), 0};
                 pc.setPlayersAndForces(some, forces);
-                CHECK(pc.chk().has("CRGB") && stardraft::playerColorCode(pc, true, lost).find("delsection") != std::string::npos && lost.empty(),
+                CHECK(pc.chk().has("CRGB") && stardraft::playerColorCode(pc, true, {}, lost).find("delsection") != std::string::npos && lost.empty(),
                       "player colors: a CRGB section with only COLR's colors goes too when a block changes them");
                 pc.undo();
             }

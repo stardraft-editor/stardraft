@@ -12018,8 +12018,6 @@ priority	우선순위
 first	가장 먼저
 as usual	평소대로
 last	가장 나중에
-The game cannot show colored pictures when triggers change a player's color. Remove these actions from the triggers, or remove the pictures on the Elements tab	트리거가 플레이어의 색을 바꾸면 게임이 컬러 그림을 표시할 수 없습니다. 트리거에서 이 액션들을 제거하거나 요소 탭에서 그림을 제거하세요
-The game cannot show colored pictures together with colors from More colors. Select other player colors in Map properties, or remove the pictures on the Elements tab	게임은 더 많은 색상의 색과 컬러 그림을 함께 표시할 수 없습니다. 맵 속성에서 다른 플레이어 색을 선택하거나 요소 탭에서 그림을 제거하세요
 The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers or dots	효과와 그림이 게임의 스프라이트 <2>개 중 <1>개를 사용하고, 맵에 유닛이 <3>개 있습니다. 프레임, 레이어 또는 점을 줄이세요
 The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	효과와 그림이 게임의 스프라이트 <2>개 중 <1>개를 사용하고, 맵에 유닛이 <3>개 있습니다. 유닛, 투사체, 폭발에도 스프라이트가 필요합니다
 The game crashes when <t1>. <t2>	<1> 게임이 강제 종료됩니다. <2>

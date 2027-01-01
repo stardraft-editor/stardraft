@@ -103,7 +103,7 @@ void withoutGame() {
     e.cycles = cycles;
     check(cycles == 1000 && back.parse(e.text(), why) && back == e, "a very slow animation, written and read");
     // The map's code: the units are the given player's, and the one that moves the dots has no order after it moved.
-    const std::string code = effectPictureCode({{&e, "a", {0}}}, false, 7);
+    const std::string code = effectPictureCode({{&e, "a", {0}}}, 7);
     check(code.find("CreateUnit(1, 47, 255, 7);") != std::string::npos && code.find("MoveUnit(1, 33, 7, 254, 255);") != std::string::npos && code.find("bread(ptr + 0x4C) == 7 ") != std::string::npos, "the units' player");
     check(code.find("bwrite(sd_pcCarrier + 0x4D, 23);") != std::string::npos, "no order after a move");
     // Pictures beside each other: the one at the right or below is made first, so it lies over the black edge of the other.
@@ -120,7 +120,7 @@ void withoutGame() {
     const auto round = use(box, true, {{500, 500}, {900, 500}}), between = use(box, true, {{700, 500}});
     check(effectPictureOrder({round, between}) == Order{0, 1}, "no order fits: as they are");
     check(effectPictureOrder({use(box, true, {{590, 500}}), between, use(box, true, {{600, 620}, {900, 500}})}).back() == 0, "a picture beside two that cover each other is made last");
-    const std::string two = effectPictureCode({left, right}, false, 7);
+    const std::string two = effectPictureCode({left, right}, 7);
     check(two.find("const sd_pcFirst = EUDArray(list(1, 0));") != std::string::npos, "each picture knows where its dots are");
 }
 
@@ -264,14 +264,22 @@ void buildMap(const GameData& data, const PictureKit& kit, int argc, char** argv
     const auto r = compileBuild(pr, [&](const std::string& line) { log += line + "\n"; });
     if (!r.ok) std::printf("%s\n", log.c_str());
     check(r.ok, "euddraft builds the map with the pictures: " + pr.outputMap().string());
-    if (fs::exists(pr.folder() / "generated" / "sd_piccolors.py")) {  // (PRJ-131) their colors need the section that a player's RGB color takes out
+    const fs::path colorCode = pr.folder() / "generated" / "player_colors.py";
+    if (fs::exists(colorCode)) {  // (PRJ-131) a player's RGB color takes out the section that has their colors: they get colors of the palette
+        check(readFile(colorCode).find("setsection") != std::string::npos, "picture colors alone: they are in the CRGB section");
         std::vector<Editor::Player> all;
         std::vector<Editor::Force> forces;
         for (int p = 0; p < 12; ++p) all.push_back(ed->player(p));
         for (int f = 0; f < 4; ++f) forces.push_back(ed->force(f));
         all[0].color = {Editor::PlayerColor::Custom, 0, 0x123456};
         ed->setPlayersAndForces(all, forces);
-        check(!prepareBuild(pr, *ed, data, BuildOpen{}, report, err) && err.find("colored pictures") != std::string::npos, "picture colors with a custom player color: Build says it cannot");
+        const bool both = prepareBuild(pr, *ed, data, BuildOpen{}, report, err);
+        const std::string code = readFile(colorCode);
+        check(both && code.find("delsection") != std::string::npos && code.find("setsection") == std::string::npos && code.find("for the pictures") != std::string::npos,
+              "picture colors with a custom player color: both from the palette " + err);
+        const auto again = compileBuild(pr, [&](const std::string& line) { log += line + "\n"; });
+        if (!again.ok) std::printf("%s\n", log.c_str());
+        check(again.ok, "euddraft builds the map with both");
     }
 }
 

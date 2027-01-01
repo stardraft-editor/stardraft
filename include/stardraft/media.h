@@ -12,7 +12,7 @@
 //   generated/sdmusic.eps       the player of Play music track, Stop, Pause and Resume (each player hears its own)
 //   generated/dotData.eps       EUD Editor 3's dot data (BuildData.GetDotEps): each picture in its 21 dot colors
 //   generated/sddots.eps        Draw dot image: EUD Editor 3's dotTool.eps, and the block's function
-//   generated/sdpictures.eps, generated/sd_piccolors.py   the effect pictures (effect_picture.h; writePictureCode in
+//   generated/sdpictures.eps   the effect pictures (effect_picture.h; writePictureCode in
 //                               project_build.cpp, which has the map)
 //
 // The trigger code (generated/triggers.eps) imports sdmusic and sddots when a block uses them. An imported EUD Editor 3

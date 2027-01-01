@@ -153,7 +153,7 @@ The Assets workspace lets a user see these, listen to them, add and remove them,
 - AST-72: The game has 2500 sprites. The pictures, the effects and the map's units share them, and the pictures have at most
   2400 dots together. The tab shows the dots in use and the room. Build stops when they do not fit (also TRG-260).
 - AST-73: The colors that the pictures need go to players that no one plays and that have no units (the CRGB section of the
-  built map). With effects in the project, the player whose color the effects have keeps it. A map that uses all players has
+  built map, or the palette: PRJ-131). With effects in the project, the player whose color the effects have keeps it. A map that uses all players has
   pictures without such colors.
 - AST-74: "Pixelated" makes the picture of square pixels, the same in HD and in SD. They are two images of the game that are full
   rectangles, painted over each other, so what is not in the picture is black there, with a black edge of up to 384 px at the right and below: it is made for

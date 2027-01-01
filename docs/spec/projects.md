@@ -154,8 +154,9 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
   0x581D76 + 8 x player (units; the game reads the first of the 8 bytes) and 0x581DD6 + player (minimap). It runs before the
   triggers. The project's own map keeps CRGB.
 - PRJ-131: Random and Player's choice exist only in CRGB, and no palette color is near Pink, Navy and Magenta. Build says which
-  players of a map of PRJ-130 get another color than Map properties shows. Pictures whose dots have colors need CRGB, so Build
-  stops when a project has both.
+  players of a map of PRJ-130 get another color than Map properties shows. The colors of pictures (AST-73)
+  are in CRGB with their exact RGB. When CRGB has to go, or the triggers change player colors, `player_colors.py` gives those players the
+  nearest palette color, and Build says so. It also says which players they are when triggers change colors.
 - PRJ-48: The remake code makes the units in the map's UNIT order, on their place, for their owner and with their values
   (hit points, shields, energy, resources, hangar, cloaked, burrowed, lifted, hallucinated, invincible).
 - PRJ-49: The units' records are in `generated/remake_units.py`, a Python module of data. The code is one loop over the

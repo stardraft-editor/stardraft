@@ -126,11 +126,9 @@ std::vector<size_t> effectPictureOrder(const std::vector<EffectPictureUse>& pict
 // Gives colors to players: for each color its player. More colors than players: a color gets the player with the most
 // similar one. `used`: the colors that `players` get, in their order.
 std::vector<int> effectPictureColorSlots(const std::vector<uint32_t>& colors, const std::vector<int>& players, std::vector<uint32_t>& used);
-// generated/sdpictures.eps. `colorModule`: it imports sd_piccolors.py. `player`: 0 to 7, who owns the units that make and
+// generated/sdpictures.eps. `player`: 0 to 7, who owns the units that make and
 // move the dots (triggerEffectPlayer; on some maps the game makes no units for player 12). `pool`: dots that the map makes
 // before the pictures' dots, for the drawings (drawing.h).
-std::string effectPictureCode(const std::vector<EffectPictureUse>& pictures, bool colorModule, int player, const std::vector<EffectPictureDot>& pool = {});
-// generated/sd_piccolors.py: the map gets this CRGB section.
-std::string effectPictureColorCode(const std::array<uint8_t, 32>& crgb);
+std::string effectPictureCode(const std::vector<EffectPictureUse>& pictures, int player, const std::vector<EffectPictureDot>& pool = {});
 
 }  // namespace stardraft

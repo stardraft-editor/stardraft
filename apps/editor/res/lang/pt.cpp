@@ -12014,8 +12014,6 @@ constexpr UiText kRows[] = {
     {L"first", L"primeiro"},
     {L"as usual", L"como sempre"},
     {L"last", L"por \u00FAltimo"},
-    {L"The game cannot show colored pictures when triggers change a player's color. Remove these actions from the triggers, or remove the pictures on the Elements tab", L"O jogo n\u00E3o pode mostrar imagens coloridas quando gatilhos mudam a cor de um jogador. Remova estas a\u00E7\u00F5es dos gatilhos ou remova as imagens na aba Elementos"},
-    {L"The game cannot show colored pictures together with colors from More colors. Select other player colors in Map properties, or remove the pictures on the Elements tab", L"O jogo n\u00E3o pode mostrar imagens coloridas junto com cores de Mais cores. Selecione outras cores de jogador em Propriedades do mapa ou remova as imagens na aba Elementos"},
     {L"The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers or dots", L"Os efeitos e as imagens usam <1> dos <2> sprites do jogo, e o mapa tem <3> unidades. Use menos quadros, camadas ou pontos"},
     {L"The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too", L"Os efeitos e as imagens usam <1> dos <2> sprites do jogo, e o mapa tem <3> unidades. Unidades, tiros e explos\u00F5es tamb\u00E9m precisam de sprites"},
     {L"The game crashes when <t1>. <t2>", L"O jogo trava quando <1>. <2>"},

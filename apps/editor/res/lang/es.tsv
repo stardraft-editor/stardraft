@@ -12018,8 +12018,6 @@ priority	prioridad
 first	primero
 as usual	como siempre
 last	en último lugar
-The game cannot show colored pictures when triggers change a player's color. Remove these actions from the triggers, or remove the pictures on the Elements tab	El juego no puede mostrar imágenes en color cuando los disparadores cambian el color de un jugador. Quite estas acciones de los disparadores o quite las imágenes en la pestaña Elementos
-The game cannot show colored pictures together with colors from More colors. Select other player colors in Map properties, or remove the pictures on the Elements tab	El juego no puede mostrar imágenes en color junto con colores de Más colores. Seleccione otros colores de jugador en Propiedades del mapa o quite las imágenes en la pestaña Elementos
 The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers or dots	Los efectos y las imágenes usan <1> de los <2> sprites del juego, y el mapa tiene <3> unidades. Usa menos fotogramas, capas o puntos
 The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	Los efectos y las imágenes usan <1> de los <2> sprites del juego, y el mapa tiene <3> unidades. Las unidades, los disparos y las explosiones también necesitan sprites
 The game crashes when <t1>. <t2>	El juego se bloquea cuando <1>. <2>

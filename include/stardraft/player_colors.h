@@ -3,6 +3,7 @@
 // (14 to 199). The game draws a player's units in the color of the byte at 0x581D76 + 8 x player, HD and SD, and the dots on
 // the minimap in that of the byte at 0x581DD6 + player. It does not read them when the map has a CRGB section (PRJ-60).
 #include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -31,7 +32,9 @@ bool changesPlayerColors(const std::string& code);
 // generated/player_colors.py: takes the map's CRGB section out of the built map and gives its players their colors when the
 // map starts. Empty: nothing to do (no player has an RGB color, and not `triggers`: the triggers change player colors).
 // `notes`: the players who do not get the color that Map properties shows (Random, Player's choice, and names like Magenta
-// that no color of the palette is near).
-std::string playerColorCode(const Editor& ed, bool triggers, std::vector<std::string>& notes);
+// that no color of the palette is near), and that the pictures have colors of the palette.
+// `pictures`: the color that the effect pictures need for each of these players, whom no one plays. They get it in the map's
+// CRGB section, or from the palette when that section has to go.
+std::string playerColorCode(const Editor& ed, bool triggers, const std::map<int, uint32_t>& pictures, std::vector<std::string>& notes);
 
 }  // namespace stardraft

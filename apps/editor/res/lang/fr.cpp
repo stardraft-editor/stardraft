@@ -12014,8 +12014,6 @@ constexpr UiText kRows[] = {
     {L"first", L"en premier"},
     {L"as usual", L"comme d'habitude"},
     {L"last", L"en dernier"},
-    {L"The game cannot show colored pictures when triggers change a player's color. Remove these actions from the triggers, or remove the pictures on the Elements tab", L"Le jeu ne peut pas afficher d'images en couleur quand des d\u00E9clencheurs changent la couleur d'un joueur. Retirez ces actions des d\u00E9clencheurs, ou retirez les images dans l'onglet \u00C9l\u00E9ments"},
-    {L"The game cannot show colored pictures together with colors from More colors. Select other player colors in Map properties, or remove the pictures on the Elements tab", L"Le jeu ne peut pas afficher d'images en couleur avec des couleurs de Plus de couleurs. S\u00E9lectionnez d'autres couleurs de joueur dans Propri\u00E9t\u00E9s de la carte, ou retirez les images dans l'onglet \u00C9l\u00E9ments"},
     {L"The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers or dots", L"Les effets et les images prennent <1> des <2> sprites du jeu, et la carte a <3> unit\u00E9s. Utilisez moins d'images, de calques ou de points"},
     {L"The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too", L"Les effets et les images prennent <1> des <2> sprites du jeu, et la carte a <3> unit\u00E9s. Les unit\u00E9s, les tirs et les explosions ont aussi besoin de sprites"},
     {L"The game crashes when <t1>. <t2>", L"Le jeu plante quand <1>. <2>"},
