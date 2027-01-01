@@ -2027,6 +2027,14 @@ void commandSdl(int id) {
             }
             return;
         }
+        // Cosmonarchy's multiplayer lobby can stop on the start locations of Players 9 to 12 (MOD-142).
+        if (const std::vector<int> extra = cmbwMode() && gState.ed && gState.ed->isOpen() ? gState.ed->startLocationsPastPlayer8() : std::vector<int>{}; problems.empty() && !extra.empty() && gRoot) {
+            std::wstring list;
+            for (int p : extra) list += L"\r\n" + playerLabel(p);
+            msgbox::ask(*gRoot, shellTr(L"Check map"), shellTr(L"Cosmonarchy can stop when you make a multiplayer lobby with this map. Delete the start locations of these players:") + L"\r\n" + list,
+                        {L"OK"}, msgbox::Icon::Warning);
+            return;
+        }
         if (problems.empty()) setMessage(L"StarCraft can start this map");
         else if (gRoot)
             msgbox::ask(*gRoot, shellTr(L"Check map"), shellTr(L"StarCraft will not start this map:") + L"\r\n\r\n" + problems,

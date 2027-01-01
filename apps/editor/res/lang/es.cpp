@@ -5828,6 +5828,7 @@ constexpr UiText kRows[] = {
     {L"A disabled unit cannot move or attack, and units walk through it", L"Una unidad desactivada no puede moverse ni atacar, y las dem\u00E1s la atraviesan"},
     {L"The game can stop when the map starts: this unit has no animation for Disabled", L"El juego puede detenerse al empezar el mapa: esta unidad no tiene animaci\u00F3n para Desactivado"},
     {L"The game can stop when this map starts. These disabled sprites are units with no animation for it:", L"El juego puede detenerse al empezar este mapa. Estos sprites desactivados son unidades sin animaci\u00F3n para ello:"},
+    {L"Cosmonarchy can stop when you make a multiplayer lobby with this map. Delete the start locations of these players:", L"Cosmonarchy puede cerrarse al crear una sala multijugador con este mapa. Elimina las ubicaciones de inicio de estos jugadores:"},
     {L"Enable them", L"Activarlos"},
     {L"Sprites enabled: ", L"Sprites activados: "},
     {L"Integrations", L"Integraciones"},

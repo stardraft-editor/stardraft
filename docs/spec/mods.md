@@ -275,6 +275,9 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   Where the edge between two grounds comes to the cliff, the tiles that have only ground there are those of the grounds' own border
   (`IsomGrid::putGroundEdges`), so the edge has no straight cut. Where the edge runs along the cliff, the ground at the cliff's foot grows by one
   corner at most three corners from the cliff (`IsomGrid::easeGroundEdges`), as a cliff piece has one ground.
+- MOD-142: Check map warns on a Cosmonarchy map that has start locations of Players 9 to 12, and lists these players (`Editor::startLocationsPastPlayer8`).
+  The mod's version of 2026-12-31 stops when a multiplayer lobby is made with such a map; versions before it do not. The warning comes only when the
+  map has no other problem, and changes nothing. A StarCraft map has no such warning. Tests: `cmbw-check-starts`, `map-check-starts`, editor_test.
 - MOD-136: A terrain whose template is another tileset's needs only that tileset's tile groups (`Tileset::loadGroups`, CV5): the program does not
   read that tileset's pictures or terrain rules when a map opens.
 - MOD-132: New variants during a stroke (TER-22) take only whole pieces of the terrain's own set, also for a terrain whose template is another

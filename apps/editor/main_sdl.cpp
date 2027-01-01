@@ -1719,7 +1719,7 @@ int main(int argc, char** argv) {
                 simMeasurementInputEnd(measurement);  // (and the movable measurement windows)
             }
             if (!commandArgs.empty()) {  // the menu commands after the first frame, then a frame more
-                for (const std::string& c : commandArgs) sdlCommandShot(c);
+                for (const std::string& c : commandArgs) popShotOpen([&c] { sdlCommandShot(c); });  // (a box that it opens and a --box answers shows)
                 host.snapshot(*shown, tex, width, height, SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM);
             }
             if (shown == &root && (!gState.ed || !gState.ed->isOpen())) {

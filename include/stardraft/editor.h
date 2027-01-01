@@ -1173,6 +1173,9 @@ public:
     // computer), at least one human, a start location for every player that owns units, and at least two start
     // locations. `startLocations` false leaves out the start location problems (startLocationProblems).
     std::vector<std::string> playabilityProblems(bool startLocations = true) const;
+    // The players past Player 8 that have a start location (owners 8 and up, each one time). The multiplayer
+    // lobby of Cosmonarchy BW can stop on them (MOD-142).
+    std::vector<int> startLocationsPastPlayer8() const;
     // The start location problems alone: a player that owns units and has no start location; fewer than two start locations.
     std::vector<std::string> startLocationProblems() const;
     // Places the start locations that startLocationProblems names, one undo step: for each player that owns units and has

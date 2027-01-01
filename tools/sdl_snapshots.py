@@ -10209,6 +10209,9 @@ CASES += [("map-sim-floating-windows", ["--script", "{script:simfloating}"], "ma
           ("map-sim-mining", ["--script", "{script:simmining}"], "map"),
           ("map-sim-bar", ["--script", "{script:simbar}"], "map"),
           ("map-check-disabled", ["--script", "{script:checkdisabled}"], "map"),
+          # Start locations of Players 9 and 12 (MOD-142): Check map warns on a Cosmonarchy map, and not on a StarCraft map.
+          ("cmbw-check-starts", ["--cmbw", "--box", "0", "--command", "scen.check", "{startsmap}"], "cmbw"),
+          ("map-check-starts", ["--key", "Ctrl+Shift+K", "--key", "C", "{startsmap}"], "map"),
           ("map-sim-combat-one", ["--script", "{script:simcombatone}"], "map"),
           ("map-sim-mining-gas", ["--settings", "{simgassettings}", "--script", "{script:simgas}"], "map"),
           ("map-sim-mining-zoom", ["--script", "{script:simminingzoom}"], "map"),
@@ -10241,6 +10244,8 @@ CHECKS.update({
     "map-sim-mining": check_sim_step(False),
     "map-sim-overlays": lambda o: check_sim_step(False)(o) or (None if "overlays: opened" in o else "the eye did not open the Display card during the simulation"),
     "map-display-card": lambda o: None if "overlays: opened" in o and "options tab 4" in o else "the eye or the card's settings button did not work",
+    "map-check-starts": lambda o: None if "StarCraft can start this map" in o else "Check map did not accept the StarCraft map",
+    "cmbw-check-starts": lambda o: None if re.search(r"box text: Cosmonarchy can stop [^\n]*\r?\n\r?\nPlayer 9\r?\nPlayer 12\b", o) else "Check map did not warn about the start locations of Players 9 and 12",
     "map-check-disabled": lambda o: None if 0 <= o.find("Changed the sprite") < o.find("Sprites enabled: 1") < o.find("StarCraft can start this map") else "Check map did not find the disabled Zergling, or did not enable it",
     "map-sim-combat-one": lambda o: None if "fight@899,922" in o and re.search(r"simstep: frame 6[1-9]", o) else "no fight from the selection bar, or it did not play at once",
     "map-sim-bar": lambda o: check_sim_step(False)(o) or (None if "sim-bar: report=1" in o and "menu: Restart" in o and "menu: Report feedback on simulation" in o else "no Report on the bar, or no menu from its ..."),
@@ -10488,6 +10493,20 @@ def write_protected_map(path):
     with open(path, "wb") as f:
         f.write(section(b"TYPE", b"RAWB") + section(b"VER ", struct.pack("<H", 205)) + section(b"DIM ", struct.pack("<HH", 64, 64)) +
                 section(b"ERA ", struct.pack("<H", 4)) + section(b"MTXM", struct.pack("<H", 32) * 64 * 64) + b"END")
+
+
+def write_starts_map(path):
+    # A 64 x 64 jungle map with start locations of Players 1, 2, 9 and 12.
+    def section(name, data):
+        return name + struct.pack("<I", len(data)) + data
+
+    units = b"".join(struct.pack("<IHHHHHHBBBBIHHII", i + 1, 400 + 320 * i, 1008, 214, 0, 0, 0, owner, 100, 100, 100, 0, 0, 0, 0, 0)
+                     for i, owner in enumerate((0, 1, 8, 11)))
+    slots = bytes([6] * 2 + [0] * 10)
+    with open(path, "wb") as f:
+        f.write(section(b"TYPE", b"RAWB") + section(b"VER ", struct.pack("<H", 205)) + section(b"IOWN", slots) + section(b"OWNR", slots) +
+                section(b"DIM ", struct.pack("<HH", 64, 64)) + section(b"ERA ", struct.pack("<H", 4)) +
+                section(b"MTXM", struct.pack("<H", 32) * 64 * 64) + section(b"UNIT", units))
 
 
 def write_korean_map(path):
@@ -11137,7 +11156,7 @@ def main():
         if os.path.exists(png):
             os.replace(png, png + ".old")  # (a PNG from an earlier run does not count; never deleted)
         cmd = [a.exe]
-        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{snapmap}", "{protectedmap}", "{koreanmap}", "{timers}", "{effects}", "{menus}", "{cards}", "{buttons}", "{errproject}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
+        given = any("{map}" in x or "{project}" in x or x in ("{watchmap}", "{snapmap}", "{protectedmap}", "{koreanmap}", "{startsmap}", "{timers}", "{effects}", "{menus}", "{cards}", "{buttons}", "{errproject}", "{typed}", "{typededit}", "{typedlocs}", "{defense}", "{ownorder}", "{heroes}") for x in args)  # (the path is in the options)
         # {newdir}: a new empty folder in --out for each run (a folder is never deleted)
         newdir = tempfile.mkdtemp(prefix=name + "-", dir=a.out) if any("{newdir}" in x for x in args) else ""
         # {kodir}: the same, its name in Korean with spaces (a path that is not ASCII: the save and the open)
@@ -11297,6 +11316,9 @@ def main():
         protectedmap = os.path.join(a.out, "protected.chk")
         if any("{protectedmap}" in x for x in args):
             write_once(protectedmap, lambda: write_protected_map(protectedmap))
+        startsmap = os.path.join(a.out, "starts.chk")
+        if any("{startsmap}" in x for x in args):
+            write_once(startsmap, lambda: write_starts_map(startsmap))
         koreanmap = os.path.join(a.out, "korean.chk")
         if any("{koreanmap}" in x for x in args):
             write_once(koreanmap, lambda: write_korean_map(koreanmap))
@@ -11377,7 +11399,7 @@ def main():
             os.makedirs(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase"), exist_ok=True)
             with open(os.path.join(brokenmod, "campaign", "terran", "terran01", "samase", "mtl_map.ini"), "wb") as f:
                 f.write("[timers]\r\nstim = 5\r\n".encode("utf-16"))
-        paths = dict(map2=map2, snapmap=os.path.join(ROOT, "tools", "tests", "data", "snapshots", "map.scx"), errproject=errproject, brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, xmlmod=xmlmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, protectedmap=protectedmap, koreanmap=koreanmap, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
+        paths = dict(map2=map2, snapmap=os.path.join(ROOT, "tools", "tests", "data", "snapshots", "map.scx"), errproject=errproject, brokenmod=brokenmod, changemod=changemod, wrongmod=wrongmod, valuesmod=valuesmod, missionmod=missionmod, lightmod=lightmod, fitmod=fitmod, screenmod=screenmod, langmod=langmod, xmlmod=xmlmod, aicemod=aicemod, bigaicemod=bigaicemod, setmod=setmod, effectmod=effectmod, bigmod=bigmod, listmod=listmod, agents=agents, protectedmap=protectedmap, koreanmap=koreanmap, startsmap=startsmap, watchmap=watchmap, maps=maps, map=a.map or "", mapperfile=mapperfile, cmbwmap=a.cmbwmap or "", cmbwinstall=cmbw_install(a.cmbwmap or ""), crigmap=crig_map(a.cmbwmap or ""), project=a.project or "", install=a.install or "", root=ROOT, out=a.out, newdir=newdir,
                      kodir=kodir, wav=wav, shotpcx=shotpcx, musicwav=musicwav, sheetpng=sheetpng, dotpng=dotpng, wirepng=wirepng, photojpg=photojpg, photopng=photopng, komusicwav=komusicwav, kodotpng=kodotpng, release=release, oldsettings=oldsettings, legacyhive=legacyhive, pfdir=pfdir,
                      releaseold=releaseold, htmllong=htmllong, symmetrystartsettings=symmetrystartsettings, nosnapsettings=nosnapsettings, sdsettings=sdsettings, keyssettings=keyssettings, simfieldsettings=simfieldsettings, simgassettings=simgassettings, simboostsettings=simboostsettings, rushunitsettings=rushunitsettings, rushfogsettings=rushfogsettings, layersinfosettings=layersinfosettings, floatpalsettings=floatpalsettings, htmlpage=htmlpage, e2s=e2s,
                      timers=os.path.join(timers, "project.stardraft"), effects=os.path.join(effects, "project.stardraft"), menus=os.path.join(menus, "project.stardraft"), cards=os.path.join(cards, "project.stardraft"), buttons=os.path.join(buttons, "project.stardraft"), typed=os.path.join(typed, "project.stardraft"), typededit=os.path.join(typededit, "project.stardraft"), typedlocs=os.path.join(typededit, "project.stardraft"), defense=os.path.join(defense, "project.stardraft"), ownorder=os.path.join(ownorder, "project.stardraft"),

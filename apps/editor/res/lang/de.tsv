@@ -5832,6 +5832,7 @@ A disabled trap stays hidden and never attacks. An enabled one comes out when an
 A disabled unit cannot move or attack, and units walk through it	Eine deaktivierte Einheit kann sich nicht bewegen oder angreifen, und andere gehen durch sie hindurch
 The game can stop when the map starts: this unit has no animation for Disabled	Das Spiel kann beim Start der Karte hängen: Diese Einheit hat keine Animation für Deaktiviert
 The game can stop when this map starts. These disabled sprites are units with no animation for it:	Das Spiel kann beim Start dieser Karte hängen. Diese deaktivierten Sprites sind Einheiten ohne passende Animation:
+Cosmonarchy can stop when you make a multiplayer lobby with this map. Delete the start locations of these players:	Cosmonarchy kann abstürzen, wenn Sie mit dieser Karte eine Mehrspieler-Lobby erstellen. Löschen Sie die Startorte dieser Spieler:
 Enable them	Aktivieren
 Sprites enabled: 	Aktivierte Sprites: 
 Integrations	Integrationen

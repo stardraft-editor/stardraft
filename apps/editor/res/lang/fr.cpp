@@ -5828,6 +5828,7 @@ constexpr UiText kRows[] = {
     {L"A disabled unit cannot move or attack, and units walk through it", L"Une unit\u00E9 d\u00E9sactiv\u00E9e ne peut ni bouger ni attaquer, et les autres la traversent"},
     {L"The game can stop when the map starts: this unit has no animation for Disabled", L"Le jeu peut se bloquer au d\u00E9marrage de la carte : cette unit\u00E9 n'a pas d'animation pour D\u00E9sactiv\u00E9"},
     {L"The game can stop when this map starts. These disabled sprites are units with no animation for it:", L"Le jeu peut se bloquer au d\u00E9marrage de cette carte. Ces sprites d\u00E9sactiv\u00E9s sont des unit\u00E9s sans animation pour cela :"},
+    {L"Cosmonarchy can stop when you make a multiplayer lobby with this map. Delete the start locations of these players:", L"Cosmonarchy peut planter quand vous cr\u00E9ez un salon multijoueur avec cette carte. Supprimez les positions de d\u00E9part de ces joueurs :"},
     {L"Enable them", L"Les activer"},
     {L"Sprites enabled: ", L"Sprites activ\u00E9s : "},
     {L"Integrations", L"Int\u00E9grations"},
