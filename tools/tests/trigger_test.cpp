@@ -2503,7 +2503,7 @@ int main(int argc, char** argv) {
               code.find("EncodeUnitOrder(\"Move\"), 512, 640, 0);") != std::string::npos && code.find("EncodeUnitOrder(\"Follow\")") != std::string::npos &&
               code.find("import .sdlib.f_sd_orderAt;") != std::string::npos && TriggerSet::helperLibrary().find("function sd_order(u: CUnit") != std::string::npos,
           "one unit's order: none, at a location, at a point, on a unit");
-    // The blocks for one unit (TRG-340 to TRG-345): the code of a block in a trigger with the unit variable "hero", in a project with
+    // The blocks for one unit (TRG-360 to TRG-365): the code of a block in a trigger with the unit variable "hero", in a project with
     // or without EUD Turbo.
     const auto unitCode = [&](const TriggerCall& c, std::vector<TriggerIssue>& found, bool turbo = true, bool condition = false) {
         TriggerSet s;
@@ -2519,7 +2519,7 @@ int main(int argc, char** argv) {
         return s.generate(map, found, options);
     };
     const std::string heroHere = "v_hero != 0 && v_hero.uniquenessIdentifier == v_hero_gen", heroLives = "v_hero != 0 && v_hero.order != 0 && v_hero.uniquenessIdentifier == v_hero_gen";
-    {  // Survive deadly hit (TRG-340)
+    {  // Survive deadly hit (TRG-360)
         std::vector<TriggerIssue> found;
         TriggerCall c = block("act.unitsurvive", {"hero", "5"});
         c.lists[0] = {block("act.setswitch", {})};
@@ -2549,7 +2549,7 @@ int main(int argc, char** argv) {
         code = unitCode(block("act.unitkill", {"hero"}), found);
         check(code.find("EUDLoopNewCUnit()") != std::string::npos, "For each new unit is as before without it");
     }
-    {  // Remove unit collision (TRG-341)
+    {  // Remove unit collision (TRG-361)
         std::vector<TriggerIssue> found;
         const std::string code = unitCode(block("act.unitpass", {"hero", "1"}), found);
         check(code.find("if (" + heroLives + ") sd_pass(v_hero, 1);") != std::string::npos && code.find("import .sdlib.f_sd_passAll;") != std::string::npos,
@@ -2561,7 +2561,7 @@ int main(int argc, char** argv) {
         check(hasIssue(found, "Flying units still push", TriggerIssue::Level::Warning), "flying units need EUD Turbo to pass through");
         check(unitCode(block("act.unitpass", {"hero", "0"}), found, false).find("sd_pass(v_hero, 0);") != std::string::npos && found.empty(), "off: no EUD Turbo needed");
     }
-    {  // Place unit at point (TRG-342)
+    {  // Place unit at point (TRG-362)
         std::vector<TriggerIssue> found;
         const std::string code = unitCode(block("act.unitplace", {"hero", "1024", "960"}), found);
         check(code.find("if (" + heroLives + ") sd_place(v_hero, 1024, 960);") != std::string::npos && code.find("    sd_placeDone();") != std::string::npos,
@@ -2570,7 +2570,7 @@ int main(int argc, char** argv) {
         unitCode(block("act.unitplace", {"hero", "1024", "960"}), found, false);
         check(hasIssue(found, "takes no orders for 2 seconds", TriggerIssue::Level::Warning), "Place unit at point without EUD Turbo is a warning");
     }
-    {  // Beside a unit (TRG-343)
+    {  // Beside a unit (TRG-363)
         std::vector<TriggerIssue> found;
         std::string code = unitCode(block("act.unitbeside", {"pet", "64", "hero", "128", "1"}), found);
         check(code.find(" && " + heroLives + ") sd_beside(v_pet, v_hero, 64, 128, 1);") != std::string::npos && code.find("import .sdlib.f_sd_beside;") != std::string::npos &&
@@ -2585,7 +2585,7 @@ int main(int argc, char** argv) {
         check(code.find("if (" + heroLives + ") sd_locBeside(1, 48") == std::string::npos && code.find("if (" + heroLives + ") sd_locBeside(1, v_hero, 48, 0, 0);") != std::string::npos && found.empty(),
               "Keep location beside unit");
     }
-    {  // Unit attack started (TRG-344)
+    {  // Unit attack started (TRG-364)
         std::vector<TriggerIssue> found;
         const std::string code = unitCode(block("cond.unitattacks", {"hero"}), found, true, true);
         check(code.find("(" + heroLives + " && sd_attacks(v_hero) == 1)") != std::string::npos && code.find("import .sdlib.f_sd_attacks;") != std::string::npos, "Unit attack started: a live unit");
@@ -2618,7 +2618,7 @@ int main(int argc, char** argv) {
         unitCode(block("cond.unitattacks", {"hero"}), found, false, true);
         check(hasIssue(found, "Turn on EUD Turbo for Unit attack started"), "Unit attack started without EUD Turbo is an error");
     }
-    {  // Keep orders, speed, attacks, push, color, and the blocks for players (TRG-347 to TRG-356)
+    {  // Keep orders, speed, attacks, push, color, and the blocks for players (TRG-367 to TRG-376)
         std::vector<TriggerIssue> found;
         const auto has = [&](const TriggerCall& c, const std::string& line, const char* what, bool condition = false) {
             const std::string code = unitCode(c, found, true, condition);
@@ -2695,7 +2695,7 @@ int main(int argc, char** argv) {
               "Tile state: one table of the map for each state");
         check(code.find("(sd_tileStateLoc(sd_tilesWalk, 1) == 1)") != std::string::npos && code.find("(sd_tileState(sd_tilesBuild, 10, 20) == 1)") != std::string::npos, "Tile state at a location and a point");
     }
-    {  // Change player color (TRG-346), and the colors that are the same on every tileset (VIEW-58)
+    {  // Change player color (TRG-366), and the colors that are the same on every tileset (VIEW-58)
         std::vector<TriggerIssue> found;
         check(unitCode(block("act.playercolor", {"P2", "111"}), found).find("sd_playerColor(1, 111);") != std::string::npos && found.empty(), "Change player color");
         check(unitCode(block("act.playercolor", {"getcurpl()", "111"}), found, true).find("sd_playerColor(getcurpl(), 111);") != std::string::npos, "Change player color of the current player");
@@ -2718,7 +2718,7 @@ int main(int argc, char** argv) {
         check(standardFirst, "The player colors: the game's own 12 first, in its order, then the others");
         check(nearestPaletteColor(0xFF0000).name.rfind("Red", 0) == 0 && nearestPaletteColor(0x0000FF).name.rfind("Blue", 0) == 0 && !paletteColor(255), "The nearest player color");
     }
-    {  // Selection circle color (TRG-345): this computer's own data
+    {  // Selection circle color (TRG-365): this computer's own data
         std::vector<TriggerIssue> found;
         std::string code = unitCode(block("act.circlecolor", {"P8", "1", "all"}), found);
         check(code.find("bwrite(0x581D6A + 7, 1);") != std::string::npos && found.empty(), "Selection circle color for all players");

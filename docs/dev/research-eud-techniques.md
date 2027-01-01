@@ -94,7 +94,7 @@ For checks in the data editor and in Build:
 
 Source: https://eudtrg.github.io/mad-science-facility/ (read 2027-01-01; no code or map of it is used).
 
-- Built (TRG-347 to TRG-356): keep orders, speed of a walking unit, push, block attacks, a palette color for one unit,
+- Built (TRG-367 to TRG-376): keep orders, speed of a walking unit, push, block attacks, a palette color for one unit,
   leaderboard per player, own units as enemies, victory for one player, computer target priority.
 - Left out, because they need helper units, change the game's lists of units or can crash: a faster attack for one unit, a unit
   that one player does not see, painted creep, frozen units, casts without the caster.
