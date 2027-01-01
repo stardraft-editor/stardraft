@@ -1327,6 +1327,7 @@ Classic triggers and settings:
 EUD blocks:
 - `include/stardraft/trigger_effects.h`, `src/trigger_effects.cpp`: the code of the effects, the looks and the ready-made effects.
 - `apps/editor/core/views_elements.inc`: the Elements workspace (ElementsView); `apps/editor/core/views_effect.inc`: the page of an effect (EffectPageView) and its pictures.
+- `apps/editor/core/elements_tool.inc`: Elements mode of the map; `apps/editor/core/views_elements_panel.inc`: its panel.
 - `include/stardraft/trigger_text_fx.h`, `src/trigger_text_fx.cpp`: the texts with an effect: the game's code and the preview's steps (TRG-290 to TRG-296);
   cases `textfx-play`, `textfx-play-light`, `textfx-play-small`.
 - `include/stardraft/drawing.h`, `src/drawing.cpp`: the drawings (texts, icons and menus of Elements): their pixels, their preview and their code in the map.
