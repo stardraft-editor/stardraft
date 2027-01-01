@@ -11794,7 +11794,7 @@ Select an element to change its look	Выберите элемент, чтобы
 The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.	Элементы и юниты на карте используют эти спрайты. Выстрелам и взрывам нужны остальные. Если их не осталось, они не видны.
 Picture: click the map, then select a PNG or GIF file	Картинка: щёлкните по карте и выберите файл PNG или GIF
 Add to selected element	Добавить к выбранному элементу
-Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Select a tool, then click the map.	Элементы — это тексты, кнопки, значки и изображения поверх игры, например меню. Выберите инструмент, затем щёлкните по карте.
+Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Click New element, then click the map.	Элементы — это тексты, кнопки, значки и изображения поверх игры, например меню. Нажмите «Новый элемент», затем щёлкните по карте.
 Elements are texts, icons, menus, pictures and effects that show over the game. Make one with New element, or put it directly on the map in the map's Elements mode. Triggers show and hide elements, and say what a click on a button does.	Элементы — это тексты, значки, меню, изображения и эффекты поверх игры. Создайте элемент кнопкой «Новый элемент» или поместите его прямо на карту в режиме карты «Элементы». Триггеры показывают и скрывают элементы и задают, что делает щелчок по кнопке.
 Help on elements	Справка об элементах
 Select elements: click or drag a box. Drag elements to move them. Click a selected menu again to select one part.	Выбор элементов: щёлкните или растяните рамку. Перетащите элементы, чтобы переместить их. Щёлкните выбранное меню ещё раз, чтобы выбрать одну часть.
@@ -11807,3 +11807,7 @@ Duplicated the part	Часть продублирована
 Add to %s	Добавить к %s
 Go to the map, where you can move the element and change it	Перейти на карту, где элемент можно переместить и изменить
 Alt	Alt
+Question	Вопрос
+Shop	Магазин
+Click the map to put it there	Щёлкните по карте, чтобы поместить его туда
+Duplicated the part. The box cannot be higher than 100 pixels.	Часть продублирована. Прямоугольник не может быть выше 100 пикселей.

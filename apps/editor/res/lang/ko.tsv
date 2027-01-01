@@ -11794,7 +11794,7 @@ Select an element to change its look	모양을 바꿀 요소를 선택하세요
 The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.	맵의 요소와 유닛이 이 스프라이트를 씁니다. 공격과 폭발에는 나머지가 필요합니다. 남은 것이 없으면 표시되지 않습니다.
 Picture: click the map, then select a PNG or GIF file	그림: 맵을 클릭한 다음 PNG 또는 GIF 파일을 선택합니다
 Add to selected element	선택한 요소에 추가
-Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Select a tool, then click the map.	요소는 게임 위에 표시되는 텍스트, 버튼, 아이콘, 그림입니다. 예를 들면 메뉴입니다. 도구를 선택한 다음 맵을 클릭하세요.
+Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Click New element, then click the map.	요소는 게임 위에 표시되는 텍스트, 버튼, 아이콘, 그림입니다. 예를 들면 메뉴입니다. 새 요소를 클릭한 다음 맵을 클릭하세요.
 Elements are texts, icons, menus, pictures and effects that show over the game. Make one with New element, or put it directly on the map in the map's Elements mode. Triggers show and hide elements, and say what a click on a button does.	요소는 게임 위에 표시되는 텍스트, 아이콘, 메뉴, 그림, 효과입니다. 새 요소로 만들거나 맵의 요소 모드에서 맵에 바로 놓으세요. 트리거가 요소를 표시하고 숨기며, 버튼을 클릭하면 무엇을 할지 정합니다.
 Help on elements	요소 도움말
 Select elements: click or drag a box. Drag elements to move them. Click a selected menu again to select one part.	요소 선택: 클릭하거나 상자를 끌어 선택합니다. 요소를 끌면 옮겨집니다. 선택한 메뉴를 다시 클릭하면 한 부분이 선택됩니다.
@@ -11807,3 +11807,7 @@ Duplicated the part	부분을 복제했습니다
 Add to %s	%s에 추가
 Go to the map, where you can move the element and change it	맵으로 이동합니다. 거기서 요소를 옮기고 바꿀 수 있습니다
 Alt	Alt
+Question	질문
+Shop	상점
+Click the map to put it there	맵을 클릭하면 그 자리에 놓입니다
+Duplicated the part. The box cannot be higher than 100 pixels.	부분을 복제했습니다. 상자의 높이는 100픽셀을 넘을 수 없습니다.

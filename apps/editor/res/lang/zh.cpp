@@ -11790,7 +11790,7 @@ constexpr UiText kRows[] = {
     {L"The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.", L"\u5730\u56FE\u4E0A\u7684\u5143\u7D20\u548C\u5355\u4F4D\u4F7F\u7528\u8FD9\u4E9B\u7CBE\u7075\u3002\u5C04\u51FB\u548C\u7206\u70B8\u9700\u8981\u5269\u4F59\u7684\u7CBE\u7075\u3002\u5982\u679C\u6CA1\u6709\u5269\u4F59\uFF0C\u5B83\u4EEC\u5C31\u4E0D\u4F1A\u663E\u793A\u3002"},
     {L"Picture: click the map, then select a PNG or GIF file", L"\u56FE\u7247\uFF1A\u70B9\u51FB\u5730\u56FE\uFF0C\u7136\u540E\u9009\u62E9 PNG \u6216 GIF \u6587\u4EF6"},
     {L"Add to selected element", L"\u6DFB\u52A0\u5230\u9009\u4E2D\u7684\u5143\u7D20"},
-    {L"Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Select a tool, then click the map.", L"\u5143\u7D20\u662F\u663E\u793A\u5728\u6E38\u620F\u753B\u9762\u4E0A\u7684\u6587\u5B57\u3001\u6309\u94AE\u3001\u56FE\u6807\u548C\u56FE\u7247\uFF0C\u4F8B\u5982\u83DC\u5355\u3002\u8BF7\u9009\u62E9\u4E00\u4E2A\u5DE5\u5177\uFF0C\u7136\u540E\u70B9\u51FB\u5730\u56FE\u3002"},
+    {L"Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Click New element, then click the map.", L"\u5143\u7D20\u662F\u663E\u793A\u5728\u6E38\u620F\u753B\u9762\u4E0A\u7684\u6587\u5B57\u3001\u6309\u94AE\u3001\u56FE\u6807\u548C\u56FE\u7247\uFF0C\u4F8B\u5982\u83DC\u5355\u3002\u8BF7\u70B9\u51FB\u201C\u65B0\u5EFA\u5143\u7D20\u201D\uFF0C\u7136\u540E\u70B9\u51FB\u5730\u56FE\u3002"},
     {L"Elements are texts, icons, menus, pictures and effects that show over the game. Make one with New element, or put it directly on the map in the map's Elements mode. Triggers show and hide elements, and say what a click on a button does.", L"\u5143\u7D20\u662F\u663E\u793A\u5728\u6E38\u620F\u753B\u9762\u4E0A\u7684\u6587\u5B57\u3001\u56FE\u6807\u3001\u83DC\u5355\u3001\u56FE\u7247\u548C\u7279\u6548\u3002\u7528\u201C\u65B0\u5EFA\u5143\u7D20\u201D\u521B\u5EFA\uFF0C\u6216\u5728\u5730\u56FE\u7684\u201C\u5143\u7D20\u201D\u6A21\u5F0F\u4E2D\u76F4\u63A5\u653E\u5230\u5730\u56FE\u4E0A\u3002\u89E6\u53D1\u5668\u663E\u793A\u548C\u9690\u85CF\u5143\u7D20\uFF0C\u5E76\u51B3\u5B9A\u70B9\u51FB\u6309\u94AE\u65F6\u505A\u4EC0\u4E48\u3002"},
     {L"Help on elements", L"\u5143\u7D20\u5E2E\u52A9"},
     {L"Select elements: click or drag a box. Drag elements to move them. Click a selected menu again to select one part.", L"\u9009\u62E9\u5143\u7D20\uFF1A\u70B9\u51FB\u6216\u62D6\u51FA\u65B9\u6846\u3002\u62D6\u52A8\u5143\u7D20\u53EF\u79FB\u52A8\u5B83\u4EEC\u3002\u518D\u6B21\u70B9\u51FB\u5DF2\u9009\u4E2D\u7684\u83DC\u5355\u53EF\u9009\u4E2D\u4E00\u4E2A\u90E8\u5206\u3002"},
@@ -11803,6 +11803,10 @@ constexpr UiText kRows[] = {
     {L"Add to %s", L"\u6DFB\u52A0\u5230 %s"},
     {L"Go to the map, where you can move the element and change it", L"\u8F6C\u5230\u5730\u56FE\uFF0C\u53EF\u5728\u90A3\u91CC\u79FB\u52A8\u548C\u66F4\u6539\u5143\u7D20"},
     {L"Alt", L"Alt"},
+    {L"Question", L"\u95EE\u9898"},
+    {L"Shop", L"\u5546\u5E97"},
+    {L"Click the map to put it there", L"\u70B9\u51FB\u5730\u56FE\u5373\u53EF\u653E\u5728\u90A3\u91CC"},
+    {L"Duplicated the part. The box cannot be higher than 100 pixels.", L"\u5DF2\u590D\u5236\u8BE5\u90E8\u5206\u3002\u65B9\u6846\u9AD8\u5EA6\u4E0D\u80FD\u8D85\u8FC7 100 \u50CF\u7D20\u3002"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

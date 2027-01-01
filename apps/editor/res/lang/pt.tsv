@@ -11794,7 +11794,7 @@ Select an element to change its look	Selecione um elemento para mudar a aparênc
 The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.	Os elementos e as unidades do mapa usam estes sprites. Os tiros e as explosões precisam do resto. Se não sobrar nenhum, eles não aparecem.
 Picture: click the map, then select a PNG or GIF file	Imagem: clique no mapa e selecione um arquivo PNG ou GIF
 Add to selected element	Adicionar ao elemento selecionado
-Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Select a tool, then click the map.	Os elementos são textos, botões, ícones e imagens que aparecem sobre o jogo, por exemplo um menu. Selecione uma ferramenta e clique no mapa.
+Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Click New element, then click the map.	Os elementos são textos, botões, ícones e imagens que aparecem sobre o jogo, por exemplo um menu. Clique em Novo elemento e depois no mapa.
 Elements are texts, icons, menus, pictures and effects that show over the game. Make one with New element, or put it directly on the map in the map's Elements mode. Triggers show and hide elements, and say what a click on a button does.	Os elementos são textos, ícones, menus, imagens e efeitos que aparecem sobre o jogo. Crie um com Novo elemento, ou coloque-o diretamente no mapa no modo Elementos do mapa. Os gatilhos mostram e ocultam os elementos, e dizem o que faz um clique em um botão.
 Help on elements	Ajuda sobre os elementos
 Select elements: click or drag a box. Drag elements to move them. Click a selected menu again to select one part.	Selecionar elementos: clique ou arraste uma caixa. Arraste os elementos para movê-los. Clique de novo em um menu selecionado para selecionar uma parte.
@@ -11807,3 +11807,7 @@ Duplicated the part	Parte duplicada
 Add to %s	Adicionar a %s
 Go to the map, where you can move the element and change it	Ir para o mapa, onde você pode mover o elemento e alterá-lo
 Alt	Alt
+Question	Pergunta
+Shop	Loja
+Click the map to put it there	Clique no mapa para colocá-lo ali
+Duplicated the part. The box cannot be higher than 100 pixels.	Parte duplicada. A caixa não pode ter mais de 100 pixels de altura.

@@ -125,6 +125,7 @@ void elementAddTriggers(const std::string& name, bool picture, const std::string
             TriggerCall each = trigMake("act.foreachplayer"), when = trigMake("act.ifthen");
             each.lists.resize(1), when.lists.resize(2);
             when.lists[0] = {elementPart("cond.drawclick", {{"player", "CurrentPlayer"}, {"button", (name + "/" + b).c_str()}})};
+            if (b == "Close") when.lists[1] = {elementPart("act.drawhide", {{"drawing", name.c_str()}, {"to", "current"}})};  // (that is what it is for)
             each.lists[0] = {std::move(when)};
             add(2, name + ": " + b, {}, {std::move(each)});
         }
@@ -155,6 +156,47 @@ UiIcon elementIcon(const TriggerNode& n) {
     }
     if (!n.actions.empty() && std::all_of(n.actions.begin(), n.actions.end(), [](const TriggerCall& c) { return c.def == "act.drawbox"; })) return UiIcon::Rect;
     return icon ? UiIcon::DatIcons : UiIcon::DatStrings;
+}
+
+// --- Ready-made elements -------------------------------------------------------------------------------------------------------
+struct ReadyElement {
+    const wchar_t* title;
+    const char* name;  // (the new element's)
+    UiIcon icon;
+};
+constexpr ReadyElement kReadyElements[] = {{L"Menu", "Menu", UiIcon::DatButtons}, {L"Question", "Question", UiIcon::Help}, {L"Shop", "Shop", UiIcon::Tag},
+                                           {L"Resources", "Resources", UiIcon::Data}, {L"Title", "Title", UiIcon::DatStrings}};
+TriggerNode elementReady(int which) {
+    const auto part = [](const char* id, std::initializer_list<std::pair<const char*, const char*>> values) {
+        TriggerCall c = elementPart(id, values);
+        c.normalizeText();
+        return c;
+    };
+    const auto button = [&](const char* name, const char* text, const char* x, const char* y, const char* w, const char* key = "none") {
+        return part("act.drawbutton", {{"name", name}, {"text", text}, {"x", x}, {"y", y}, {"w", w}, {"h", "16"}, {"key", key}});
+    };
+    std::vector<TriggerCall> parts;
+    switch (which) {
+    case 1:
+        parts = {part("act.drawbox", {{"w", "140"}, {"h", "44"}}), part("act.drawtext", {{"name", "Question"}, {"text", "Are you sure?"}, {"x", "8"}, {"y", "4"}}), button("Yes", "Yes", "8", "23", "60", "y"),
+                 button("No", "No", "72", "23", "60", "n")};
+        break;
+    case 2:
+        parts = {part("act.drawbox", {{"w", "140"}, {"h", "92"}}), part("act.drawtext", {{"name", "Title"}, {"text", "Shop"}, {"x", "8"}, {"y", "4"}}), button("Item1", "Marine: 50", "8", "20", "124"),
+                 button("Item2", "Medic: 75", "8", "37", "124"), button("Item3", "Firebat: 100", "8", "54", "124"), button("Close", "Close", "8", "71", "124", "c")};
+        break;
+    case 3:
+        parts = {part("act.drawtext", {{"name", "Minerals"}, {"text", "Minerals: {=val.resources}"}, {"x", "0"}, {"y", "0"}}), part("act.drawtext", {{"name", "Gas"}, {"text", "Gas: {=val.resources}"}, {"x", "0"}, {"y", "14"}})};
+        if (auto* of = parts[1].textValues(true); of && !of->empty() && !(*of)[0].args.empty()) (*of)[0].args[0] = "Gas";
+        break;
+    case 4:
+        parts = {part("act.drawtext", {{"name", "Title"}, {"text", "Title"}, {"x", "0"}, {"y", "0"}, {"font", "16"}}), part("act.drawtext", {{"name", "Subtitle"}, {"text", "Subtitle"}, {"x", "0"}, {"y", "22"}})};
+        break;
+    default:
+        parts = {part("act.drawbox", {{"w", "116"}, {"h", "75"}}), part("act.drawtext", {{"name", "Title"}, {"text", "Menu"}, {"x", "8"}, {"y", "4"}}), button("Button", "Button 1", "8", "20", "100"),
+                 button("Button2", "Button 2", "8", "37", "100"), button("Button3", "Button 3", "8", "54", "100")};
+    }
+    return elementDrawing(kReadyElements[which].name, std::move(parts));
 }
 
 void elementsShowOnMap(const std::string& name, bool picture);  // (elements_tool.inc)
@@ -485,13 +527,11 @@ private:
     }
     std::vector<stardraft::kit::MenuItem> newItems() {
         std::vector<stardraft::kit::MenuItem> m;
+        for (int i = 0; i < int(std::size(kReadyElements)); ++i)
+            m.push_back(item(tr(kReadyElements[i].title), [this, i] { newDrawing(kReadyElements[i].name, elementReady(i).actions); }, L"", int(kReadyElements[i].icon)));
+        m.emplace_back().separator = true;
         m.push_back(item(tr(L"Text"), [this] { newDrawing("Text", {elementPart("act.drawtext", {{"name", "Label"}, {"text", "Text"}, {"x", "0"}, {"y", "0"}})}); }, L"", int(UiIcon::DatStrings)));
         m.push_back(item(tr(L"Icon"), [this] { newDrawing("Icon", {elementPart("act.drawicon", {{"icon", "237"}, {"x", "0"}, {"y", "0"}})}); }, L"", int(UiIcon::DatIcons)));
-        m.push_back(item(tr(L"Menu"), [this] {
-            newDrawing("Menu", {elementPart("act.drawtext", {{"name", "Title"}, {"text", "Menu"}, {"x", "4"}, {"y", "0"}}),
-                                elementPart("act.drawbutton", {{"name", "Yes"}, {"text", "Yes"}, {"x", "0"}, {"y", "18"}, {"key", "y"}}),
-                                elementPart("act.drawbutton", {{"name", "No"}, {"text", "No"}, {"x", "0"}, {"y", "40"}, {"key", "n"}})});
-        }, L"", int(UiIcon::DatButtons)));
         m.emplace_back().separator = true;
         m.push_back(item(tr(L"Picture\x2026"), [this] { if (addPictureFiles) addPictureFiles(); }, L"", int(UiIcon::FilePicture)));
         m.push_back(item(tr(L"Effect"), [this] { pictures_.commit(), gElementMedia = false, effectNew(), refresh(); }, L"", int(UiIcon::Effect)));

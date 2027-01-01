@@ -11790,7 +11790,7 @@ constexpr UiText kRows[] = {
     {L"The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.", L"Os elementos e as unidades do mapa usam estes sprites. Os tiros e as explos\u00F5es precisam do resto. Se n\u00E3o sobrar nenhum, eles n\u00E3o aparecem."},
     {L"Picture: click the map, then select a PNG or GIF file", L"Imagem: clique no mapa e selecione um arquivo PNG ou GIF"},
     {L"Add to selected element", L"Adicionar ao elemento selecionado"},
-    {L"Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Select a tool, then click the map.", L"Os elementos s\u00E3o textos, bot\u00F5es, \u00EDcones e imagens que aparecem sobre o jogo, por exemplo um menu. Selecione uma ferramenta e clique no mapa."},
+    {L"Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Click New element, then click the map.", L"Os elementos s\u00E3o textos, bot\u00F5es, \u00EDcones e imagens que aparecem sobre o jogo, por exemplo um menu. Clique em Novo elemento e depois no mapa."},
     {L"Elements are texts, icons, menus, pictures and effects that show over the game. Make one with New element, or put it directly on the map in the map's Elements mode. Triggers show and hide elements, and say what a click on a button does.", L"Os elementos s\u00E3o textos, \u00EDcones, menus, imagens e efeitos que aparecem sobre o jogo. Crie um com Novo elemento, ou coloque-o diretamente no mapa no modo Elementos do mapa. Os gatilhos mostram e ocultam os elementos, e dizem o que faz um clique em um bot\u00E3o."},
     {L"Help on elements", L"Ajuda sobre os elementos"},
     {L"Select elements: click or drag a box. Drag elements to move them. Click a selected menu again to select one part.", L"Selecionar elementos: clique ou arraste uma caixa. Arraste os elementos para mov\u00EA-los. Clique de novo em um menu selecionado para selecionar uma parte."},
@@ -11803,6 +11803,10 @@ constexpr UiText kRows[] = {
     {L"Add to %s", L"Adicionar a %s"},
     {L"Go to the map, where you can move the element and change it", L"Ir para o mapa, onde voc\u00EA pode mover o elemento e alter\u00E1-lo"},
     {L"Alt", L"Alt"},
+    {L"Question", L"Pergunta"},
+    {L"Shop", L"Loja"},
+    {L"Click the map to put it there", L"Clique no mapa para coloc\u00E1-lo ali"},
+    {L"Duplicated the part. The box cannot be higher than 100 pixels.", L"Parte duplicada. A caixa n\u00E3o pode ter mais de 100 pixels de altura."},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

@@ -20,6 +20,7 @@ struct ElementsState {
     float fromX = 0, fromY = 0, toX = 0, toY = 0;
     bool moved = false;
     std::string into;       // a tool: the drawing that gets the new part (empty: a new element)
+    int ready = 0;          // the Menu tool: which ready-made element it puts on the map (kReadyElements)
     bool again = false;     // the click is on an element that was selected before: it selects the part there
     bool fresh = false;     // the element is new: Enter in its name goes on to its text
     std::optional<ElementRef> hover;  // what is under the mouse, and its part
@@ -514,7 +515,7 @@ TriggerCall elementsNewPart(int tool, int w, int h) {
 }
 void elementsToSelect() {
     AppState& app = appState();
-    app.toolByMode[int(Mode::Elements)] = ESelect;
+    app.toolByMode[int(Mode::Elements)] = ESelect, gElem.ready = 0;
     shellToolsChanged();
     updateStatus();
 }
@@ -540,23 +541,22 @@ void elementsNamePart(const TriggerNode& n, TriggerCall& part) {
     while (used.count(*name) && base.size() > 1 && base.back() >= '0' && base.back() <= '9') base.pop_back();
     for (int k = 2; used.count(*name); ++k) *name = base + std::to_string(k);
 }
-void elementsPutMenu(int x, int y) {
+void elementsReadable(const ElementRef& r);
+void elementsPutReady(int which, int x, int y) {
     if (elementsLocked()) return;
-    TriggerNode n = elementDrawing("Menu", {elementPart("act.drawbox", {{"w", "120"}, {"h", "88"}}), elementPart("act.drawtext", {{"name", "Title"}, {"text", "Menu"}, {"x", "10"}, {"y", "4"}}),
-                                            elementPart("act.drawbutton", {{"name", "Button"}, {"text", "Button 1"}, {"x", "10"}, {"y", "22"}, {"w", "100"}, {"h", "18"}}),
-                                            elementPart("act.drawbutton", {{"name", "Button2"}, {"text", "Button 2"}, {"x", "10"}, {"y", "43"}, {"w", "100"}, {"h", "18"}}),
-                                            elementPart("act.drawbutton", {{"name", "Button3"}, {"text", "Button 3"}, {"x", "10"}, {"y", "64"}, {"w", "100"}, {"h", "18"}})});
+    TriggerNode n = elementReady(which);
     n.variable.place = {true, std::max(0, x), std::max(0, y)};
-    const std::string name = elementAdd(std::move(n), "Menu");
+    const std::string name = elementAdd(std::move(n), kReadyElements[which].name);
     if (name.empty()) return;
     elementsToSelect();
     gElem.selected = {{false, name}}, gElem.part = -1;
     elementsStore(mediaText(L"Added the element %s", widen(name)));
+    elementsReadable(gElem.selected[0]);
     elementsFocusName();
 }
 // A new element, or a part of the drawing `into`, at the map point.
 void elementsPut(int tool, int x, int y, int w, int h, const std::string& into) {
-    if (tool == EMenu) return elementsPutMenu(x, y);
+    if (tool == EMenu) return elementsPutReady(gElem.ready, x, y);
     if (elementsLocked()) return;
     TriggerCall part = elementsNewPart(tool, w, h);
     if (TriggerNode* to = into.empty() ? nullptr : elementNamed(into).node; to && to->isDrawing() && to->variable.place.on) {
@@ -582,6 +582,7 @@ void elementsPut(int tool, int x, int y, int w, int h, const std::string& into) 
     gElem.selected = {{false, name}}, gElem.part = -1;
     gElem.fresh = true;
     elementsStore(mediaText(L"Added the element %s", widen(name)));
+    elementsReadable(gElem.selected[0]);
     elementsFocusName();
 }
 // A drag starts: the elements as they are now.
@@ -662,6 +663,7 @@ void elementsMove(float x, float y, unsigned mods) {
         const int part = n && n->actions.size() > 1 ? elementsPartAt(*n, x, y) : -1;
         const std::string into = elementsInto(tool, x, y, mods);
         if (hit != gElem.hover || part != gElem.hoverPart || into != gElem.into) app.dirty = true;
+        if (tool != ESelect && tool != EPicture) app.dirty = true;  // (the new element follows the mouse)
         gElem.hover = hit, gElem.hoverPart = part, gElem.into = into;
         return;
     }
@@ -808,7 +810,21 @@ void elementsDelete(const wchar_t* one = L"Deleted 1 element", const wchar_t* ma
     setMessage(elementsSaid(one, many, n));
     elementsPanelSync();
 }
-// A copy of the selected part, under it: as far from it as it is from the part above it, so that buttons make an even column.
+// The number at the end of a copy's text goes on: Button 3, Button 4.
+void elementsNextText(const TriggerNode& n, TriggerCall& part) {
+    std::string* text = elementsArg(part, "text");
+    if (!text) return;
+    size_t at = text->size();
+    while (at > 0 && std::isdigit(static_cast<unsigned char>((*text)[at - 1]))) --at;
+    if (at == text->size() || at == 0 || (*text)[at - 1] != ' ' || text->size() - at > 4) return;
+    std::set<std::string> used;
+    for (TriggerCall c : n.actions)
+        if (const std::string* o = elementsArg(c, "text")) used.insert(*o);
+    const std::string base = text->substr(0, at);
+    for (int k = std::atoi(text->c_str() + at) + 1; used.count(*text); ++k) *text = base + std::to_string(k);
+}
+// A copy of the selected part, under it: as far from it as it is from the part above it, so that buttons make an even column. Under the
+// column's last part when there are more, and the box around it gets larger.
 bool elementsDuplicatePart() {
     TriggerNode* n = elementsDrawing();
     if (!n || gElem.part < 0 || n->actions.size() < 2) return false;
@@ -816,15 +832,31 @@ bool elementsDuplicatePart() {
     const draw::Rect b = elementsPartBox(*n, gElem.part);
     int gap = INT_MAX, y = 0;
     for (int i = 0; i < int(n->actions.size()); ++i)
-        if (const draw::Rect o = elementsPartBox(*n, i); i != gElem.part && o.right > b.left && o.left < b.right && o.bottom <= b.top) gap = std::min(gap, b.top - o.bottom);
+        if (const draw::Rect o = elementsPartBox(*n, i); i != gElem.part && o.right > b.left && o.left < b.right && o.bottom <= b.top + 2) gap = std::min(gap, b.top - o.bottom);
     if (gap > 24) gap = 2;
+    bool large = false;
     TriggerCall copy = n->actions[size_t(gElem.part)];
-    elementsNamePart(*n, copy);
+    elementsNamePart(*n, copy), elementsNextText(*n, copy);
+    draw::Rect to{b.left, b.bottom + gap, b.right, b.bottom + gap + b.height()};
+    int around = -1;
+    for (bool again = true; again;) {
+        again = false;
+        for (int i = 0; i < int(n->actions.size()); ++i) {
+            const draw::Rect o = elementsPartBox(*n, i);
+            if (n->actions[size_t(i)].def == "act.drawbox" && o.left <= b.left && o.top <= b.top && o.right >= b.right && o.bottom >= b.bottom) around = i;
+            else if (o.right > to.left && o.left < to.right && o.bottom > to.top + 1 && o.top < to.bottom - 1) to.top = o.bottom + gap, to.bottom = to.top + b.height(), again = true;
+        }
+    }
+    if (around >= 0) {
+        const draw::Rect box = elementsPartBox(*n, around);
+        int h = 0;
+        if (const int more = to.bottom + 3 - box.bottom; more > 0 && elementsNumber(n->actions[size_t(around)], "h", h)) large = h + more > 100, elementsSetNumber(n->actions[size_t(around)], "h", std::min(100, h + more));
+    }
     if (std::string* key = elementsArg(copy, "key")) *key = "none";  // (a hotkey is for one button)
-    if (elementsNumber(copy, "y", y)) elementsSetNumber(copy, "y", y + b.height() + gap);
+    if (elementsNumber(copy, "y", y)) elementsSetNumber(copy, "y", y + to.top - b.top);
     n->actions.push_back(std::move(copy));
     gElem.part = int(n->actions.size()) - 1;
-    elementsStore(tr(L"Duplicated the part"));
+    elementsStore(large ? tr(L"Duplicated the part. The box cannot be higher than 100 pixels.") : tr(L"Duplicated the part"));
     return true;
 }
 std::vector<ElementsClip> elementsPicked() {
@@ -862,6 +894,18 @@ void elementsLookAt(const ElementRef& r) {
     if (float(b.right) >= app.camX && float(b.left) <= app.camX + vw && float(b.bottom) >= app.camY && float(b.top) <= app.camY + vh) return;
     app.camX = float(b.left + b.right) / 2 - vw / 2, app.camY = float(b.top + b.bottom) / 2 - vh / 2;
     clampCamera();
+}
+// A new element when the map is small on the screen: the map gets its actual size there, or its text cannot be read.
+void elementsReadable(const ElementRef& r) {
+    AppState& app = appState();
+    int w = 0, h = 0;
+    viewSize(w, h);
+    if (w <= 0 || h <= 0 || app.zoom >= 0.75f || !elementsPlace(r).on) return;
+    mapZoomGlideStop();
+    const draw::Rect b = elementsBox(r);
+    app.gameView = false, app.zoom = 1, app.camX = float(b.left + b.right) / 2 - float(w) / 2, app.camY = float(b.top + b.bottom) / 2 - float(h) / 2;
+    clampCamera();
+    app.dirty = true;
 }
 bool elementsPasteGray() { return gElementsClip.empty(); }
 void elementsRename(const ElementRef& r, const std::string& to) {
@@ -1010,7 +1054,27 @@ void elementsShowOnMap(const std::string& name, bool picture) {
     if (!inSelection()) enterSelection();
     elementsSelect({r});
     if (!elementsPlace(r).on) elementsDo(ElementsDo::Put);
-    elementsLookAt(r);
+    elementsReadable(r), elementsLookAt(r);
+}
+// The tool of New element: a ready-made element (0 and up), or one part. The next click on the map puts it there.
+void elementsPickNew(int tool, int ready = 0) {
+    AppState& app = appState();
+    if (app.mode != Mode::Elements) setMode(Mode::Elements);
+    if (!elementsToolOn()) return;
+    gElem.preview = ElementsPreview::Edit, gElem.ready = ready;
+    app.toolByMode[int(Mode::Elements)] = tool, app.dirty = true;
+    setMessage(tr(L"Click the map to put it there"));
+    shellToolsChanged(), updateStatus(), elementsPanelSync(), shellFocusView();
+}
+std::vector<kit::MenuItem> elementsNewItems() {
+    std::vector<kit::MenuItem> m;
+    const auto item = [&](const wchar_t* label, UiIcon icon, int tool, int ready = 0) { m.emplace_back().label = tr(label), m.back().icon = int(icon), m.back().run = [tool, ready] { elementsPickNew(tool, ready); }; };
+    for (int i = 0; i < int(std::size(kReadyElements)); ++i) item(kReadyElements[i].title, kReadyElements[i].icon, EMenu, i);
+    m.emplace_back().separator = true;
+    item(L"Text", UiIcon::DatStrings, EText), item(L"Button", UiIcon::DatButtons, EButton), item(L"Icon", UiIcon::DatIcons, EIcon), item(L"Box", UiIcon::Rect, EBox);
+    m.emplace_back().separator = true;
+    item(L"Picture\x2026", UiIcon::FilePicture, EPicture);
+    return m;
 }
 
 // --- Undo: a picture's size, name and file are steps of the project's lists -----------------------------------------------------
@@ -1146,6 +1210,19 @@ void elementsPaint(draw::Canvas& c, draw::Rect view) {
         x = std::clamp(x, view.left + 2, std::max(view.left + 2, view.right - w - 2)), y = std::clamp(y, view.top + 2, std::max(view.top + 2, view.bottom - h - 2));
         c.fill({x, y, x + w, y + h}, kPanel, 225), c.text({x, y, x + w, y + h}, text, kText, draw::kMiddle | draw::kCenter | draw::kAsIs);
     };
+    if (app.mouseIn && gElem.held == ElementsHeld::None && tool != ESelect && tool != EPicture) {  // (what a click puts there)
+        std::vector<TriggerCall> one;
+        if (tool != EMenu) one.push_back(elementsNewPart(tool, 0, 0));
+        TriggerNode n = tool == EMenu ? elementReady(gElem.ready) : elementDrawing("", std::move(one));
+        n.name = "\x01new";  // (no element has this name)
+        ElementArt& a = elementsDrawingArt(n, -1);
+        const draw::Rect to = onScreen({int(mx), int(my), int(mx) + a.w, int(my) + a.h});
+        if (a.any && to.width() > 0 && to.height() > 0) {
+            draw::Bitmap& art = to.width() < a.bitmap.width() && to.height() < a.bitmap.height() ? elementsSmaller(a, to.width(), to.height()) : a.bitmap;
+            c.bitmap(art, {0, 0, art.width(), art.height()}, to, false, 170);
+        }
+        if (zoom < 0.75f) c.frame({to.left - 1, to.top - 1, to.right + 1, to.bottom + 1}, kAccent);  // (small on the screen: its place)
+    }
     if (edit && app.mouseIn && gElem.held == ElementsHeld::None && gElem.hover && elementsThere(*gElem.hover)) {
         const TriggerNode* n = gElem.hoverPart >= 0 ? elementsDrawing() : nullptr;
         if (n && gElem.hoverPart < int(n->actions.size()) && gElem.hoverPart != gElem.part) c.frame(onScreen(elementsPartBox(*n, gElem.hoverPart)), kBorderStrong);

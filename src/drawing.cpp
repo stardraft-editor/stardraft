@@ -269,7 +269,8 @@ DrawUse drawUse(const TriggerCall& c, const TriggerDef& d, const DrawArt* art, c
         }
         u.values = true;
         const auto v = p.kind == TriggerTextPart::Kind::Expression ? vars.find(p.text) : vars.end();
-        const bool number = p.kind == TriggerTextPart::Kind::Expression && (p.format.empty() || p.format == "m") && (v == vars.end() || v->second->variable.kind != TriggerVariable::Kind::Text);
+        // (a value from the game is a number, as is an expression that is not a text variable)
+        const bool number = p.kind != TriggerTextPart::Kind::NewGameValue && (p.format.empty() || p.format == "m") && (v == vars.end() || v->second->variable.kind != TriggerVariable::Kind::Text);
         u.allLetters = u.allLetters || !number;
         if (p.format != "c") longest += number ? p.format == "m" ? "88888888:88" : "8888888888" : std::string(32, 'W');
         if (p.format != "c") u.sample += number ? p.format == "m" ? "88:88" : "8888" : "Exampletext";

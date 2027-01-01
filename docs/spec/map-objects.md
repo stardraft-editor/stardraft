@@ -278,7 +278,7 @@ except that layers are flattened into the sections.
 
 ### Elements
 
-- The Elements mode of a map in an EUD project puts texts, buttons, icons, boxes and pictures on the map: TRG-346 to TRG-352 in `triggers.md`.
+- The Elements mode of a map in an EUD project puts texts, buttons, icons, boxes and pictures on the map: TRG-346 to TRG-354 in `triggers.md`.
 
 ### Map notes
 

@@ -39,7 +39,7 @@ public:
         c.fill({0, 0, width(), height()}, kPanel);
         const int w = bar_.visible() ? bar_.frame().left : width();
         if (rows_.empty()) {  // (how elements work, and the link to the help page under it)
-            const std::wstring info = tr(L"Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Select a tool, then click the map.");
+            const std::wstring info = tr(L"Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Click New element, then click the map.");
             const int x = scale(4), h = c.measureBox(info, width() - 2 * x, draw::kWrap).y;
             c.text({x, 0, width() - x, h + scale(4)}, info, kDim, draw::kWrap);
             help_.setText(tr(L"Help on elements"));
@@ -456,10 +456,14 @@ public:
             gElem.preview = ElementsPreview(i), appState().dirty = true;
             if (appState().mode != Mode::Elements) setMode(Mode::Elements);
         };
-        for (draw::View* v : std::initializer_list<draw::View*>{&list_, &preview_, &look_}) add(*v, {0, 0, 0, 0});
+        new_.setText(tr(L"New element"));
+        new_.onClick = [this] {
+            if (gElementsHost.showMenu) gElementsHost.showMenu(*this, {0, new_.frame().bottom}, elementsNewItems());
+        };
+        for (draw::View* v : std::initializer_list<draw::View*>{&new_, &list_, &preview_, &look_}) add(*v, {0, 0, 0, 0});
     }
     ~ElementsPanelView() override {
-        for (draw::View* v : std::initializer_list<draw::View*>{&list_, &preview_, &look_}) remove(*v);
+        for (draw::View* v : std::initializer_list<draw::View*>{&new_, &list_, &preview_, &look_}) remove(*v);
     }
     std::wstring feedbackName(draw::Point) override { return L"the Elements panel"; }
     void sync() {
@@ -478,9 +482,10 @@ public:
         c.fill({0, 0, width(), height()}, kPanel);
         const int total = stardraft::kEffectSprites, left = total - sprites_.used;
         const draw::Color tone = left <= 0 ? kBad : sprites_.used >= total / 2 ? kTrigAmber : kText;
-        c.text({0, 0, width(), scale(22)}, numbersIn(L"%1 of %2 sprites", {sprites_.used, total}), tone, draw::kMiddle);
-        c.text({0, 0, width(), scale(22)}, left < 0 ? numbersIn(L"%1 too many", {-left}) : numbersIn(L"%1 left for the game", {left}), kDim, draw::kMiddle | draw::kRight);
-        const draw::Rect bar{0, scale(24), width(), scale(32)};
+        const int y0 = kTop();
+        c.text({0, y0, width(), y0 + scale(22)}, numbersIn(L"%1 of %2 sprites", {sprites_.used, total}), tone, draw::kMiddle);
+        c.text({0, y0, width(), y0 + scale(22)}, left < 0 ? numbersIn(L"%1 too many", {-left}) : numbersIn(L"%1 left for the game", {left}), kDim, draw::kMiddle | draw::kRight);
+        const draw::Rect bar{0, y0 + scale(24), width(), y0 + scale(32)};
         kitpaint::drawBox(c, bar, kCtlDown, kBorder, 2);
         int sum = 0, mine = 0;
         for (const auto& p : sprites_.parts) mine += p.sprites;
@@ -503,7 +508,7 @@ public:
         c.text({0, f.top, f.left - scale(6), f.bottom}, tr(L"Preview"), kText, draw::kMiddle | draw::kEllipsis);
     }
     std::wstring tip(draw::Point p) override {
-        return p.y < scale(34) ? std::wstring(tr(L"The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.")) : std::wstring();
+        return p.y >= kTop() && p.y < kTop() + scale(34) ? std::wstring(tr(L"The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.")) : std::wstring();
     }
 
 private:
@@ -512,7 +517,8 @@ private:
                std::to_string(picturesDotCount()) + "," + std::to_string(gTE.project == activeProject());
     }
     void place() {
-        const int top = scale(38), w = width(), rest = std::max(0, height() - top);
+        new_.setFrame({0, 0, width(), scale(28)});
+        const int top = kTop() + scale(38), w = width(), rest = std::max(0, height() - top);
         preview_.setVisible(!list_.empty()), look_.setVisible(!list_.empty());
         if (list_.empty()) return list_.setFrame({0, top, w, top + rest});  // (only its text on how elements work)
         const int list = std::min(std::max(list_.fullHeight(), scale(40)), std::max(scale(48), rest * 2 / 5));
@@ -522,6 +528,8 @@ private:
         y += scale(36);
         look_.setFrame({0, y, w, std::max(y, height())});
     }
+    static int kTop() { return scale(36); }  // (under New element)
+    kit::Button new_{L"", kit::Tone::Normal, [] {}};
     ElementsListView list_;
     kit::Dropdown preview_;
     ElementsLookView look_;

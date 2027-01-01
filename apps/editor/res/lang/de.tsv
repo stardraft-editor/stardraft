@@ -11794,7 +11794,7 @@ Select an element to change its look	Wählen Sie ein Element, um sein Aussehen z
 The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.	Die Elemente und die Einheiten auf der Karte verwenden diese Sprites. Schüsse und Explosionen brauchen den Rest. Ist keiner übrig, sind sie nicht zu sehen.
 Picture: click the map, then select a PNG or GIF file	Bild: auf die Karte klicken, dann eine PNG- oder GIF-Datei auswählen
 Add to selected element	Zum ausgewählten Element hinzufügen
-Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Select a tool, then click the map.	Elemente sind Texte, Schaltflächen, Symbole und Bilder über dem Spiel, zum Beispiel ein Menü. Wählen Sie ein Werkzeug und klicken Sie dann auf die Karte.
+Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Click New element, then click the map.	Elemente sind Texte, Schaltflächen, Symbole und Bilder über dem Spiel, zum Beispiel ein Menü. Klicken Sie auf Neues Element und dann auf die Karte.
 Elements are texts, icons, menus, pictures and effects that show over the game. Make one with New element, or put it directly on the map in the map's Elements mode. Triggers show and hide elements, and say what a click on a button does.	Elemente sind Texte, Symbole, Menüs, Bilder und Effekte über dem Spiel. Erstellen Sie eines mit „Neues Element“, oder setzen Sie es im Modus Elemente direkt auf die Karte. Auslöser zeigen und verbergen Elemente und legen fest, was ein Klick auf eine Schaltfläche tut.
 Help on elements	Hilfe zu Elementen
 Select elements: click or drag a box. Drag elements to move them. Click a selected menu again to select one part.	Elemente auswählen: klicken oder einen Rahmen ziehen. Ziehen Sie Elemente, um sie zu verschieben. Klicken Sie erneut auf ein ausgewähltes Menü, um einen Teil auszuwählen.
@@ -11807,3 +11807,7 @@ Duplicated the part	Teil dupliziert
 Add to %s	Zu %s hinzufügen
 Go to the map, where you can move the element and change it	Zur Karte gehen, wo Sie das Element verschieben und ändern können
 Alt	Alt
+Question	Frage
+Shop	Laden
+Click the map to put it there	Klicken Sie auf die Karte, um es dort zu platzieren
+Duplicated the part. The box cannot be higher than 100 pixels.	Teil dupliziert. Der Kasten kann nicht höher als 100 Pixel sein.
