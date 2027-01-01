@@ -158,6 +158,13 @@ std::map<std::string, TriggerType> makeTypes() {
     add("DisplayTo", "who sees it", TriggerPicker::Choice,
         {{"all", "all players"}, {"current", "the current player"}, {"P1", "Player 1"}, {"P2", "Player 2"}, {"P3", "Player 3"}, {"P4", "Player 4"},
          {"P5", "Player 5"}, {"P6", "Player 6"}, {"P7", "Player 7"}, {"P8", "Player 8"}});
+    add("DrawColor", "color", TriggerPicker::Choice, {{"white", "white"}, {"green", "green"}, {"blue", "blue"}}, "The colors that a drawing can have on each terrain.");
+    add("DrawFont", "font size", TriggerPicker::Choice, {{"8", "8"}, {"10", "10"}, {"12", "12"}, {"14", "14"}, {"16", "16"}}, "The fonts of the game. A larger one needs more pixels.");
+    add("DrawOutline", "outline", TriggerPicker::Choice, {{"off", "no outline"}, {"thin", "a thin outline"}, {"strong", "a strong outline"}},
+        "A dark line around the drawing. A strong one needs two times the pixels of a thin one.");
+    add("DrawDetail", "pixels", TriggerPicker::Choice, {{"bright", "the bright pixels"}, {"all", "all pixels"}}, "The dark pixels of an icon need more of the pixels for drawings.");
+    add("DrawFill", "box", TriggerPicker::Choice, {{"frame", "a frame"}, {"filled", "a filled box"}}, "A filled box needs many pixels.");
+    add("DrawingTarget", "drawing", TriggerPicker::Variable, {}, "A drawing (made in Definitions).");
     add("UnitState", "unit state", TriggerPicker::Choice,
         {{"is_burrowed()", "burrowed"}, {"is_in_transport()", "in a transport"}, {"is_in_building()", "in a building"},
          {"is_air()", "flying"}, {"is_hallucination()", "a hallucination"}, {"is_completed()", "finished"}, {"is_dying()", "dying"}});
@@ -834,6 +841,7 @@ const char* TriggerVariable::kindLabel(Kind k) {
     case Kind::Card: return "command card";
     case Kind::Effect: return "effect";
     case Kind::Code: return "epScript code";
+    case Kind::Drawing: return "drawing";
     }
     return "number";
 }
@@ -1065,6 +1073,7 @@ struct ExprParser {
         case TriggerVariable::Kind::Menu: return fail(name + " is a text menu, not a number");
         case TriggerVariable::Kind::Card: return fail(name + " is a command card, not a number");
         case TriggerVariable::Kind::Code: return fail(name + " is epScript code, not a number");
+        case TriggerVariable::Kind::Drawing: return fail(name + " is a drawing, not a number");
         case TriggerVariable::Kind::Text:
             if (v.holds == "Text") return fail(name + " is a text parameter. Use it in a text, as {" + name + "}");
             if (!v.holds.empty()) return fail(name + " says which property. Select it where a block asks for the property");
@@ -1207,7 +1216,8 @@ TriggerNode TriggerSet::newVariable(const std::string& name, TriggerVariable::Ki
         hide.args = {"current"};
         v.children.back().actions.push_back(std::move(hide));
     }
-    if (kind == TriggerVariable::Kind::Card || kind == TriggerVariable::Kind::Effect) v.variable.initial.clear();
+    if (kind == TriggerVariable::Kind::Card || kind == TriggerVariable::Kind::Effect || kind == TriggerVariable::Kind::Drawing) v.variable.initial.clear();
+    if (kind == TriggerVariable::Kind::Drawing) v.actions.push_back(TriggerCall::make(*TriggerDef::find("act.drawtext")));
     return v;
 }
 
@@ -1348,6 +1358,7 @@ const char* varKindName(TriggerVariable::Kind k) {
     case TriggerVariable::Kind::Card: return "card";
     case TriggerVariable::Kind::Effect: return "effect";
     case TriggerVariable::Kind::Code: return "code";
+    case TriggerVariable::Kind::Drawing: return "drawing";
     default: return "number";
     }
 }
@@ -1364,6 +1375,7 @@ TriggerVariable::Kind varKindOf(const std::string& s) {
     if (s == "card") return TriggerVariable::Kind::Card;
     if (s == "effect") return TriggerVariable::Kind::Effect;
     if (s == "code") return TriggerVariable::Kind::Code;
+    if (s == "drawing") return TriggerVariable::Kind::Drawing;
     return TriggerVariable::Kind::Number;
 }
 
@@ -1467,6 +1479,10 @@ void writeNode(std::ostringstream& o, const TriggerNode& n, const std::string& p
             }
         }
         o << ", \"initial\": " << quote(n.variable.initial);
+        if (n.isDrawing()) {
+            o << ",\n" << pad << " \"actions\": ";
+            writeCalls(o, n.actions, pad + " ");
+        }
         if (!n.isMenu() && !n.isCard()) {
             o << n.extra << "}";
             return;
@@ -1984,7 +2000,7 @@ std::map<std::string, const TriggerNode*> TriggerSet::variablesIn(const TriggerN
 
 int TriggerSet::formatVersion() const {
     bool timer = false, params = false, typed = false, units = false, items = false, menus = false, effects = false;
-    bool code = roots.size() > 3 && (!roots[3].children.empty() || !roots[3].extra.empty());
+    bool drawings = false, code = roots.size() > 3 && (!roots[3].children.empty() || !roots[3].extra.empty());
     static const std::set<std::string> old = {"Number", "Player", "UnitType", "Location", "UnitRef"};
     const std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& n) {
         for (const auto& p : n.params) params |= !old.count(paramType(p));
@@ -1993,6 +2009,7 @@ int TriggerSet::formatVersion() const {
         code |= n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Code;
         units |= n.kind == TriggerNode::Kind::Variable && n.variable.unitEachPlayer;
         menus |= n.isMenu() || n.isCard();
+        drawings |= n.isDrawing();
         items |= n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Array && !n.variable.playerValues.empty();
         typed |= n.kind == TriggerNode::Kind::Variable && !n.variable.holds.empty() &&
                  (n.variable.kind != TriggerVariable::Kind::PerPlayer || (n.variable.holds != "UnitType" && n.variable.holds != "Location"));
@@ -2005,10 +2022,11 @@ int TriggerSet::formatVersion() const {
             timer |= d && !d->own && d->param("timer") >= 0;
             effects |= d && !d->own && d->param("effect") >= 0;
             typed |= c.def == "act.newvar";
+            drawings |= c.def == "act.drawshow" || c.def == "act.drawshowat" || c.def == "act.drawhide";
             menus |= c.def == "act.menushow" || c.def == "act.menuhide" || c.def == "cond.menuopen" || c.def.rfind("act.card", 0) == 0 || c.def == "cond.cardopen" || c.def == "act.loctarget" || c.def == "val.targetx" || c.def == "val.targety" || c.def == "act.textfx" || c.def == "act.textfxhide";
         });
     }
-    return code ? kFormatVersion : effects ? 11 : menus ? 10 : items ? 9 : units ? 8 : typed ? 7 : params ? 6 : timer ? 5 : 4;
+    return drawings ? kFormatVersion : code ? 12 : effects ? 11 : menus ? 10 : items ? 9 : units ? 8 : typed ? 7 : params ? 6 : timer ? 5 : 4;
 }
 
 std::string TriggerSet::text() const {

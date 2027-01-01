@@ -192,7 +192,7 @@ private:
 
 // The epScript the triggers build to (as Build writes it, with the project's debug setting).
 std::string trigGeneratedCode(std::vector<TriggerIssue>& issues, std::vector<TriggerCodeLine>* lines = nullptr) {
-    return gTE.set.generate(trigMapInfo(), issues, {.debug = gTE.project && gTE.project->debugBuild(), .turbo = !gTE.project || gTE.project->turbo()}, lines);
+    return gTE.set.generate(trigMapInfo(), issues, {.debug = gTE.project && gTE.project->debugBuild(), .turbo = !gTE.project || gTE.project->turbo(), .drawPixels = gTE.project ? gTE.project->drawPixels() : stardraft::kDrawPixels}, lines);
 }
 
 // The code the pane shows: the generated code, with a first line that counts the problems when there are errors.

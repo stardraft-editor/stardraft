@@ -11391,8 +11391,8 @@ pictures need the game files of StarCraft: Remastered	las imágenes necesitan lo
 Painted	Pintado
 Pixelated	Pixelado
 The map has 8 players, so Player 8 owns the invisible Scourge that moves the effects and pictures. It counts as a unit in Command and Bring	El mapa tiene 8 jugadores, así que el Scourge invisible que mueve los efectos y las imágenes es del Jugador 8. Cuenta como unidad en Command y Bring
-The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers or dots	Los efectos y las imágenes usan <1> de los <2> sprites del juego, y el mapa tiene <3> unidades. Usa menos fotogramas, capas o puntos
-The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	Los efectos y las imágenes usan <1> de los <2> sprites del juego, y el mapa tiene <3> unidades. Las unidades, los disparos y las explosiones también necesitan sprites
+The effects, pictures and drawings take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers, dots or pixels	Los efectos, las imágenes y los dibujos usan <1> de los <2> sprites del juego, y el mapa tiene <3> unidades. Usa menos fotogramas, capas, puntos o píxeles
+The effects, pictures and drawings take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	Los efectos, las imágenes y los dibujos usan <1> de los <2> sprites del juego, y el mapa tiene <3> unidades. Las unidades, los disparos y las explosiones también necesitan sprites
 Hide &border variants	Ocultar variantes de &borde
 Select a command card first	Seleccione primero una tarjeta de comandos
 A command card has at most 9 buttons	Una tarjeta de comandos tiene 9 botones como máximo
@@ -11504,6 +11504,81 @@ Hide a picture	Ocultar una imagen
 hide the picture {picture}	ocultar la imagen {picture}
 Hides a picture that Show a picture showed.	Oculta una imagen que mostró Mostrar una imagen.
 hide the picture "Fox": the introduction ends.	ocultar la imagen "Fox": la introducción termina.
+Show a drawing on the screen	Mostrar un dibujo en la pantalla
+show {drawing} at {x}, {y} on the screen of {to}	mostrar {drawing} en {x}, {y} en la pantalla para {to}
+Shows a drawing from Definitions at a place of the player's screen. It stays there when the player scrolls, and its values stay up to date.	Muestra un dibujo de Definiciones en un lugar de la pantalla del jugador. Se queda ahí cuando el jugador desplaza la vista, y sus valores se mantienen al día.
+show status at 8, 40 on the screen of all players: each player sees their own score.	mostrar status en 8, 40 en la pantalla para todos los jugadores: cada jugador ve su propia puntuación.
+Show a drawing on the map	Mostrar un dibujo en el mapa
+show {drawing} at {where} for {to}	mostrar {drawing} en {where} para {to}
+Shows a drawing from Definitions in the middle of a location. It moves with the location, and only the selected players see it.	Muestra un dibujo de Definiciones en el centro de una ubicación. Se mueve con la ubicación, y solo lo ven los jugadores seleccionados.
+The fog of war hides drawings. To let the drawing follow a unit, move the location to the unit.	La niebla de guerra oculta los dibujos. Para que el dibujo siga a una unidad, mueve la ubicación a la unidad.
+show warning at Silo for Player 2: only Player 2 sees where the bomb falls.	mostrar warning en Silo para el Jugador 2: solo el Jugador 2 ve dónde cae la bomba.
+hide {drawing} of {to}	ocultar {drawing} para {to}
+Hides a drawing. Other drawings can then use its pixels.	Oculta un dibujo. Así otros dibujos pueden usar sus píxeles.
+hide warning of all players: the bomb fell.	ocultar warning para todos los jugadores: la bomba cayó.
+text {text} at {x}, {y}: size {font} in {color} with {outline}	texto {text} en {x}, {y}: tamaño {font} en color {color}, {outline}
+A text in a drawing. X and Y are its place in the drawing. The text can have values, and each player sees their own.	Un texto en un dibujo. X e Y son su lugar en el dibujo. El texto puede tener valores, y cada jugador ve los suyos.
+text "Score: {score}" at 40, 4.	texto "Score: {score}" en 40, 4.
+icon {icon} at {x}, {y}: {pixels} in {color} with {outline}	icono {icon} en {x}, {y}: {pixels} en color {color}, {outline}
+A command icon of the game in a drawing. X and Y are its place in the drawing.	Un icono de comando del juego en un dibujo. X e Y son su lugar en el dibujo.
+icon Use Stimpack at 0, 0.	icono Use Stimpack en 0, 0.
+Box	Recuadro
+{fill} at {x}, {y}, {w} by {h} pixels, in {color} with {outline}	{fill} en {x}, {y}, {w} por {h} píxeles, en color {color}, {outline}
+A frame or a filled box in a drawing. X and Y are its place in the drawing.	Un marco o un recuadro relleno en un dibujo. X e Y son su lugar en el dibujo.
+a frame at 0, 0, 72 by 22 pixels: the border of a button.	un marco en 0, 0, 72 por 22 píxeles: el borde de un botón.
+X and Y are the distance in pixels from the upper left corner of the game view. The fog of war hides drawings. At the upper edge of the map, a drawing in the first 28 pixels does not show.	X e Y son la distancia en píxeles desde la esquina superior izquierda de la vista del juego. La niebla de guerra oculta los dibujos. En el borde superior del mapa, un dibujo en los primeros 28 píxeles no se muestra.
+Hide a drawing	Ocultar un dibujo
+All drawings together need <1> pixels, and the project has <2> for drawings. Drawings that show at the same time can lose their outlines and letters	Todos los dibujos juntos necesitan <1> píxeles, y el proyecto tiene <2> para dibujos. Los dibujos que se muestran al mismo tiempo pueden perder sus contornos y letras
+Select an icon	Seleccione un icono
+Type a text	Escriba un texto
+Drawn text is one line of English letters, digits and signs. The other characters do not show	El texto dibujado es una línea de letras inglesas, cifras y signos. Los demás caracteres no se muestran
+%1 pixels (all drawings: %2 of %3)	%1 píxeles (todos los dibujos: %2 de %3)
+Debug mode always shows drawing errors.	El modo de depuración siempre muestra los errores de dibujo.
+Show drawing errors	Mostrar errores de dibujo
+Show a message in the game when a drawing has too few pixels. Turn it off for a release.	Muestra un mensaje en el juego cuando un dibujo tiene muy pocos píxeles. Desactívelo para publicar.
+Turned on Show drawing errors	Mostrar errores de dibujo activado
+Turned off Show drawing errors	Mostrar errores de dibujo desactivado
+Pixels for drawings	Píxeles para dibujos
+Set pixels for drawings to %1	Píxeles para dibujos: %1
+%1 at most, %2 needed	%1 como máximo, %2 necesarios
+The game has 2500 sprites for units, effects and drawings. A pixel of a drawing takes one on every player's computer.	El juego tiene 2500 sprites para unidades, efectos y dibujos. Un píxel de un dibujo usa uno en el ordenador de cada jugador.
+(white)	(blanco)
+(green)	(verde)
+(blue)	(azul)
+(font size)	(tamaño de letra)
+(outline)	(contorno)
+(no outline)	(sin contorno)
+(a thin outline)	(contorno fino)
+(a strong outline)	(contorno grueso)
+(pixels)	(píxeles)
+(the bright pixels)	(los píxeles claros)
+(all pixels)	(todos los píxeles)
+Drawing	Dibujo
+drawing	dibujo
+(a drawing)	(un dibujo)
+Add part	Añadir una parte
+&Add part	&Añadir una parte
+There is no drawing. Add one in Definitions.	No hay ningún dibujo. Añada uno en Definiciones.
+A drawing can only have texts, icons and boxes	Un dibujo solo puede tener textos, iconos y recuadros
+The parts of a drawing can only be in a drawing	Las partes de un dibujo solo pueden estar en un dibujo
+This block can only be in a drawing (Definitions)	Este bloque solo puede estar en un dibujo (Definiciones)
+No trigger shows <1>	Ningún disparador muestra <1>
+A box is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot set its size	Un recuadro tiene de 1 a 200 píxeles de ancho y de 1 a 100 píxeles de alto, y una variable no puede definir su tamaño
+<1> has no parts	<1> no tiene partes
+<1> is a drawing, not a number	<1> es un dibujo, no un número
+Select a drawing	Seleccione un dibujo
+There is no drawing named <1>	No hay ningún dibujo con el nombre <1>
+Could not read the icons and fonts of the game for the drawings	No se pudieron leer los iconos y las fuentes del juego para los dibujos
+The pictures and the drawings have <1> pixels together. A map has room for <2>. Give the pictures fewer dots, or set fewer pixels for drawings on the Project page	Las imágenes y los dibujos tienen <1> píxeles en total. Un mapa tiene espacio para <2>. Use menos puntos en las imágenes o ponga menos píxeles para dibujos en la página Proyecto
+(box)	(recuadro)
+(a frame)	(un marco)
+(a filled box)	(un recuadro relleno)
+A filled box needs many pixels.	Un recuadro relleno necesita muchos píxeles.
+A drawing (made in Definitions).	Un dibujo (creado en Definiciones).
+The colors that a drawing can have on each terrain.	Los colores que un dibujo puede tener en cualquier terreno.
+The fonts of the game. A larger one needs more pixels.	Las fuentes del juego. Una más grande necesita más píxeles.
+A dark line around the drawing. A strong one needs two times the pixels of a thin one.	Una línea oscura alrededor del dibujo. Una gruesa necesita el doble de píxeles que una fina.
+The dark pixels of an icon need more of the pixels for drawings.	Los píxeles oscuros de un icono necesitan más de los píxeles para dibujos.
 Move a location to the target	Mover una ubicación al objetivo
 move {where} to {player}'s target	mover {where} al objetivo de {player}
 Centers the location on the target that the player selected last with a command card button. The location keeps its size.	Centra la ubicación en el último objetivo que el jugador seleccionó con un botón de tarjeta de comandos. La ubicación conserva su tamaño.

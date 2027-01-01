@@ -6761,6 +6761,11 @@ CASES += [("timers-form", TIMERS + ["--trig", "0:0", "--move", "560,230", "{time
 MENUS = ["--size", "1600x1000", "--workspace", "triggers"]
 CASES += [("menus-page", MENUS + ["--trig", "0:1", "{menus}"], "map"),
           ("textfx-play", MENUS + ["--trig", "1:0", "--trigsel", "0", "--wait", "1300", "{menus}"], "map"),
+          ("drawing-page", MENUS + ["--trig", "0:4", "--trigsel", "0", "{menus}"], "map"),
+          ("drawing-page-light", MENUS + ["--theme", "light", "--trig", "0:4", "{menus}"], "map"),
+          ("drawing-drag", MENUS + ["--trig", "0:4", "--drag", "435,273-555,293", "{menus}"], "map"),
+          ("drawing-show", MENUS + ["--trig", "1:1", "--trigsel", "0", "{menus}"], "map"),
+          ("drawing-options", ["--size", "1600x1000", "--workspace", "project", "{menus}"], "map"),
           ("textfx-play-light", MENUS + ["--theme", "light", "--trig", "1:0", "--trigsel", "0", "--wait", "1300", "{menus}"], "map"),
           ("textfx-play-small", MENUS + ["--size", "900x600", "--trig", "1:0", "--trigsel", "0", "--wait", "1300", "{menus}"], "map"),
           ("menus-line", MENUS + ["--trig", "0:1:2", "{menus}"], "map"),
@@ -10677,12 +10682,22 @@ def write_menu_project(folder, map_path):
             menu("shop", [line("\x03Shop: \x04{gold}\x03 gold"), line(""), line("Marine: 50 gold", *buy(50, 0)), medic,
                           line("More", (), [block("act.menushow", menu="help", to="current")]), line("Close", (), [hide])]),
             menu("help", [line("\x13\x03Help"), line("\x13Back to the shop", (), [block("act.menushow", menu="shop", to="current")]), line("\x12Close", (), [hide])]),
-            {"kind": "variable", "name": "stock", "type": "number", "size": 8, "initial": "3"}]},
+            {"kind": "variable", "name": "stock", "type": "number", "size": 8, "initial": "3"},
+            {"kind": "variable", "name": "Power", "type": "drawing", "initial": "", "comment": "The player's power and medics", "actions": [
+                block("act.drawbox", fill="frame", x="0", y="0", w="130", h="42", color="green", outline="thin"),
+                block("act.drawicon", icon="237", x="4", y="4", pixels="bright", color="white", outline="strong"),
+                block("act.drawtext", text="Medics: {stock}", x="46", y="14", font="10", color="green", outline="thin")]},
+            {"kind": "variable", "name": "Sign", "type": "drawing", "initial": "", "actions": [
+                block("act.drawtext", text="Shop", x="0", y="0", font="16", color="white", outline="thin")]}]},
         {"kind": "category", "id": "map_start", "name": "On map start", "children": [
             {"kind": "trigger", "name": "Title", "conditions": [block("cond.always")], "actions": [
                 block("act.textfx", **{"text": "\x13\x03Shop wars: \x04{stock} medics left", "where": "line3", "to": "all", "in": "sweep", "ms": "800", "colors": "fire",
                                        "hold": "still", "s": "4", "out": "fade"}),
-                block("act.textfxhide", where="line3", to="all", out="fade", ms="800")]}]},
+                block("act.textfxhide", where="line3", to="all", out="fade", ms="800")]},
+            {"kind": "trigger", "name": "Power", "conditions": [block("cond.always")], "actions": [
+                block("act.drawshow", drawing="Power", x="8", y="40", to="P1"),
+                block("act.drawshowat", drawing="Sign", where="64", to="all"),
+                block("act.drawhide", drawing="Power", to="P2")]}]},
         {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [
             {"kind": "trigger", "name": "Open the shop with B", "conditions": [block("cond.keydown", player="P1", key="B"), block("cond.menuopen", menu="shop", player="P1")],
              "actions": [block("act.menushow", menu="shop", to="P1")]}]}]}

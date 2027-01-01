@@ -120,6 +120,13 @@ public:
     // traceReport() when it closes (eptrace.h). Call save() to keep a change.
     bool traceBuild() const;
     void setTraceBuild(bool on);
+    // The drawings (drawing.h; "drawpixels: 800" and "drawerrors: 1" in [project], not written to the .eds): how many pixels the
+    // map makes for them, and whether one with too few shows a message in the game. Call save() to keep a change.
+    int drawPixels() const;
+    void setDrawPixels(int pixels);
+    bool debugMode() const { return debugBuild() || traceBuild(); }  // the bug button beside Build is on
+    bool drawErrors() const;
+    void setDrawErrors(bool on);
     // Adds lines to [main] for euddraft (an old editor's extra [main] settings). A line whose key [main] already has, or
     // that is StarDraft's own (input, output, debug, ...), is not added; it is returned in `skipped`.
     void addMainLines(const std::vector<std::string>& lines, std::vector<std::string>& skipped);
@@ -203,6 +210,7 @@ private:
     bool useBuildMap_ = false;  // the .eds's input is buildMap() (writeBuildMap)
     void setMapLine(const std::string& key, const std::filesystem::path& file);  // [main] input or output
     std::string mainValue(const std::string& key) const;
+    void setMainValue(const std::string& key, const std::string& value);  // (empty: the line goes)
     bool read(const std::filesystem::path& file, bool eds, std::string& error);
     std::string text(bool eds) const;
     std::filesystem::path file_;

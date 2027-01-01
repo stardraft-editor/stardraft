@@ -2,6 +2,7 @@
 #include "stardraft/triggers.h"
 
 #include "stardraft/dat_edit.h"
+#include "stardraft/drawing.h"
 #include "stardraft/layers.h"
 #include "stardraft/map_file.h"
 #include "stardraft/map_history.h"
@@ -196,7 +197,7 @@ std::string EudProject::text(bool eds) const {
                 o << "input: " << generic(buildMap().lexically_relative(folder())) << "\r\n";
                 continue;
             }
-            if (eds && i == 0 && splitLine(l, k, v) && (k == "debug" || k == "trace" || k == "remake" || k == "doodadpins" || k == "protectedterrain")) continue;  // StarDraft's own settings: not for euddraft (the last two: an older project's; the map's data has them now)
+            if (eds && i == 0 && splitLine(l, k, v) && (k == "debug" || k == "trace" || k == "remake" || k == "drawpixels" || k == "drawerrors" || k == "doodadpins" || k == "protectedterrain")) continue;  // StarDraft's own settings: not for euddraft (the last two: an older project's; the map's data has them now)
             o << l << "\r\n";
         }
         // A trace build: euddraft's debug mode (any "debug" key turns it on, so it is written only when on).
@@ -515,6 +516,21 @@ void EudProject::setTraceBuild(bool on) {
     if (on) lines.push_back("trace: 1");
 }
 
+void EudProject::setMainValue(const std::string& key, const std::string& value) {
+    if (sections_.empty() || value == mainValue(key)) return;
+    auto& lines = sections_.front().lines;
+    std::string k, v;
+    lines.erase(std::remove_if(lines.begin(), lines.end(), [&](const std::string& l) { return splitLine(l, k, v) && k == key; }), lines.end());
+    if (!value.empty()) lines.push_back(key + ": " + value);
+}
+int EudProject::drawPixels() const {
+    const std::string n = mainValue("drawpixels");
+    return n.empty() || n.size() > 6 || n.find_first_not_of("0123456789") != std::string::npos ? kDrawPixels : std::clamp(std::atoi(n.c_str()), kDrawPixelsMin, kDrawPixelsMax);
+}
+void EudProject::setDrawPixels(int pixels) { setMainValue("drawpixels", pixels == kDrawPixels ? "" : std::to_string(std::clamp(pixels, kDrawPixelsMin, kDrawPixelsMax))); }
+bool EudProject::drawErrors() const { return mainValue("drawerrors") == "1"; }
+void EudProject::setDrawErrors(bool on) { setMainValue("drawerrors", on ? "1" : ""); }
+
 void EudProject::addMainLines(const std::vector<std::string>& add, std::vector<std::string>& skipped) {
     if (sections_.empty()) return;
     auto& lines = sections_.front().lines;
@@ -522,7 +538,7 @@ void EudProject::addMainLines(const std::vector<std::string>& add, std::vector<s
         std::string k, v;
         if (l.find_first_not_of(" \t") == std::string::npos) continue;
         const bool own = splitLine(l, k, v) && (k == "input" || k == "output" || k == "name" || k == "map" || k == "debug" || k == "trace" ||
-                                                k == "remake" || k == "doodadpins" || k == "protectedterrain" || !mainValue(k).empty());
+                                                k == "remake" || k == "drawpixels" || k == "drawerrors" || k == "doodadpins" || k == "protectedterrain" || !mainValue(k).empty());
         if (own) skipped.push_back(l);
         else lines.push_back(l);
     }

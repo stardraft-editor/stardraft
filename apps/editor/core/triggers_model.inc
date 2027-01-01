@@ -72,11 +72,34 @@ TriggerMapInfo trigMapInfo() {
 
 int gEffectSprites = -1, gEffectsHas = -1;  // effectSprites() and hasEffects(); -1: the triggers changed since
 
+stardraft::DrawPlan trigDrawings(const TriggerSet& set, const EudProject* pr) {
+    const AppState& app = appState();
+    if (!app.ed || !app.ed->isOpen()) return {};
+    return stardraft::drawPlan(set.roots, stardraft::drawArt(app.ed->gameData()).get(), pr ? pr->drawPixels() : stardraft::kDrawPixels, set.variables());
+}
+
+// What the triggers of a project draw, for the Project page: from its file when the Triggers workspace has not read it
+// (read again when the file or the setting changes).
+const stardraft::DrawPlan& trigDrawingsOf(const EudProject& pr) {
+    if (gTE.project == &pr && !gTE.set.loadFailed) return gTrigDrawings;
+    static struct { const EudProject* of = nullptr; std::filesystem::file_time_type time; int pixels = 0; stardraft::DrawPlan plan; } last;
+    std::error_code ec;
+    const auto time = std::filesystem::last_write_time(triggersFile(pr), ec);
+    if (last.of == &pr && last.time == time && last.pixels == pr.drawPixels()) return last.plan;
+    TriggerSet file;
+    std::string err;
+    const bool read = !ec && file.load(triggersFile(pr), err);
+    last.of = &pr, last.time = time, last.pixels = pr.drawPixels(), last.plan = read ? trigDrawings(file, &pr) : stardraft::DrawPlan{};
+    return last.plan;
+}
+
 void trigRecheck() {
     gEffectSprites = gEffectsHas = -1;
     gTE.set.publishBlocks();  // (the own blocks: the pickers list them)
     gTE.set.fitCalls();       // (a block that is back, or a pasted use: its values by their names)
-    gTE.issues = gTE.set.check(trigMapInfo(), {.turbo = !gTE.project || gTE.project->turbo()});
+    const int drawPixels = gTE.project ? gTE.project->drawPixels() : stardraft::kDrawPixels;
+    gTrigDrawings = trigDrawings(gTE.set, gTE.project);
+    gTE.issues = gTE.set.check(trigMapInfo(), {.turbo = !gTE.project || gTE.project->turbo(), .drawPixels = drawPixels});
 }
 
 // A setting of the project's build changed (EUD Turbo): the triggers' problems can be others.
@@ -598,7 +621,7 @@ std::string trigTypeBaseName(const std::string& type) {
 // `what`: the value of an item of trigVariableKindItems.
 void trigAddVariable(std::vector<int> at, const std::string& what) {
     at = trigOutOfMenu(std::move(at));
-    static const char* bases[] = {"number", "flag", "perPlayer", "list", "unit", "CONSTANT", "text", "units", "timer", "menu", "card", "effect", "code"};
+    static const char* bases[] = {"number", "flag", "perPlayer", "list", "unit", "CONSTANT", "text", "units", "timer", "menu", "card", "effect", "code", "drawing"};
     static_assert(std::size(bases) == TriggerVariable::kKinds, "a name for each kind of variable");
     TriggerNode* n = gTE.set.at(at);
     if (!n) return;
@@ -991,6 +1014,19 @@ void trigInsertAll(TriggerNode& t, const TrigListRef& ref, int at, std::vector<T
     trigMark(ref, places);
 }
 
+// The blocks that a drawing has: its parts.
+std::vector<const TriggerDef*> trigDrawParts() { return {TriggerDef::find("act.drawtext"), TriggerDef::find("act.drawicon"), TriggerDef::find("act.drawbox")}; }
+// The block picker for the selected trigger; for a drawing, a list of its parts under the add row ("": none).
+std::string trigPickBlock(bool condition, const std::wstring& search = {}) {
+    const TriggerNode* t = trigSelected();
+    if (!t || !t->isDrawing()) return showBlockPicker(condition, {}, search);
+    std::vector<ListPickItem> items;
+    for (const TriggerDef* d : trigDrawParts()) items.push_back({tr(widen(d->title)), L"", d->id});
+    std::string id;
+    const draw::Point at = gTP.adds.empty() ? draw::Point{scale(20), scale(20)} : draw::Point{gTP.adds.back().r.left, gTP.adds.back().r.bottom};
+    return trigPickFromPane(tr(L"Add part"), std::move(items), at, id) ? id : "";
+}
+
 void trigAddTo(TrigListRef ref, int at, const TriggerDef& d) {
     TriggerNode* t = trigSelected();
     if (!t) return;
@@ -1011,8 +1047,7 @@ void trigAddTo(TrigListRef ref, int at, const TriggerDef& d) {
 void trigAddWithPicker(TrigListRef ref, int at) {
     TriggerNode* t = trigSelected();
     if (!t) return;
-    const bool cond = trigListIsCondition(*t, ref);
-    const std::string id = showBlockPicker(cond);
+    const std::string id = trigPickBlock(trigListIsCondition(*t, ref));
     if (id.empty()) return;
     t = trigSelected();
     std::vector<TriggerCall>* list = t ? trigResolve(*t, ref) : nullptr;
@@ -1023,6 +1058,7 @@ void trigAddWithPicker(TrigListRef ref, int at) {
 // trigger's conditions or actions.
 std::pair<TrigListRef, int> trigAddTarget(bool condition) {
     TriggerNode* t = trigSelected();
+    if (t && t->isDrawing()) condition = false;
     if (t && trigBlock(*t, gTP.sel) && trigListIsCondition(*t, gTP.sel.list) == condition) return {gTP.sel.list, trigChosen(t).back() + 1};
     TrigListRef top{{}, condition ? 0 : 1};
     return {top, t ? int(trigResolve(*t, top)->size()) : 0};
@@ -1156,8 +1192,14 @@ MenuModel trigPaneMenuModel(std::vector<const TriggerDef*>& blocks) {
         }
         m.push_back(menuPopup(cond ? L"Add &condition" : L"Add &action", std::move(sub)));
     };
-    addMenu(true);
-    addMenu(false);
+    if (t->isDrawing()) {
+        MenuModel parts;
+        for (const TriggerDef* d : trigDrawParts()) parts.push_back(menuItem(kTrigPaneBlock + int(blocks.size()), widen(d->title))), blocks.push_back(d);
+        m.push_back(menuPopup(L"&Add part", std::move(parts)));
+    } else {
+        addMenu(true);
+        addMenu(false);
+    }
     if (sd)
         for (size_t l = 0; l < sd->lists.size(); ++l) m.push_back(menuItem(kTrigPaneInside + int(l), tr(L"Add to ") + widen(sd->lists[l].title) + L"\x2026"));
     m.push_back(menuSeparator());
@@ -1196,7 +1238,7 @@ void trigPaneMenuPick(int pick, const std::vector<const TriggerDef*>& blocks) {
     case kTrigPaneAddCond:
     case kTrigPaneAddAct: {
         const bool cond = pick == kTrigPaneAddCond;
-        const std::string id = showBlockPicker(cond);
+        const std::string id = trigPickBlock(cond);
         if (id.empty()) return;
         const auto [ref, at] = trigAddTarget(cond);
         trigAddTo(ref, at, *TriggerDef::find(id));
@@ -1325,6 +1367,8 @@ void trigPaste() {
     if (trigPaneFocused() || (gTrigClip.nodes.empty() && !gTrigClip.blocks.empty())) {
         TriggerNode* t = trigSelected();
         if (!t || gTrigClip.blocks.empty()) return;
+        if (std::any_of(gTrigClip.blocks.begin(), gTrigClip.blocks.end(), [&](const TriggerCall& c) { return stardraft::drawBlock(c.def) != t->isDrawing(); }))
+            return setMessage(t->isDrawing() ? L"A drawing can only have texts, icons and boxes" : L"The parts of a drawing can only be in a drawing");
         const auto [ref, at] = trigAddTarget(gTrigClip.blockIsCondition);
         trigInsertAll(*t, ref, at, gTrigClip.blocks);
         trigChanged();
@@ -1419,7 +1463,7 @@ std::string trigDefaultValue(const TriggerVariable& v, int param) {
 // The block of the target, as it is now (nullptr: it went, or another block is there).
 TriggerCall* trigMapTargetCall(const TrigMapTarget& t) {
     TriggerNode* n = gTE.set.at(t.node);
-    if (!n || n->kind != TriggerNode::Kind::Trigger) return nullptr;
+    if (!n || (n->kind != TriggerNode::Kind::Trigger && !n->isDrawing())) return nullptr;
     TriggerCall* c = trigValueOwner(trigBlock(*n, t.ref), t.param, t.inner);
     return c && c->def == t.def ? c : nullptr;
 }

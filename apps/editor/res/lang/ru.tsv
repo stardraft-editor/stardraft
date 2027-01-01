@@ -11391,8 +11391,8 @@ pictures need the game files of StarCraft: Remastered	для изображен�
 Painted	Рисунок
 Pixelated	Пиксели
 The map has 8 players, so Player 8 owns the invisible Scourge that moves the effects and pictures. It counts as a unit in Command and Bring	На карте 8 игроков, поэтому невидимый Scourge, который двигает эффекты и картинки, принадлежит Игроку 8. Он считается юнитом в Command и Bring
-The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers or dots	Эффекты и картинки занимают <1> из <2> спрайтов игры, а на карте <3> юнитов. Используйте меньше кадров, слоёв или точек
-The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	Эффекты и картинки занимают <1> из <2> спрайтов игры, а на карте <3> юнитов. Юнитам, выстрелам и взрывам тоже нужны спрайты
+The effects, pictures and drawings take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers, dots or pixels	Эффекты, изображения и рисунки занимают <1> из <2> спрайтов игры, а на карте <3> юнитов. Используйте меньше кадров, слоёв, точек или пикселей
+The effects, pictures and drawings take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	Эффекты, изображения и рисунки занимают <1> из <2> спрайтов игры, а на карте <3> юнитов. Юнитам, выстрелам и взрывам тоже нужны спрайты
 Hide &border variants	Скрыть варианты &границ
 Select a command card first	Сначала выберите панель команд
 A command card has at most 9 buttons	В панели команд не более 9 кнопок
@@ -11504,6 +11504,81 @@ Hide a picture	Скрыть изображение
 hide the picture {picture}	скрыть изображение {picture}
 Hides a picture that Show a picture showed.	Скрывает изображение, которое показал блок «Показать изображение».
 hide the picture "Fox": the introduction ends.	скрыть изображение "Fox": вступление заканчивается.
+Show a drawing on the screen	Показать рисунок на экране
+show {drawing} at {x}, {y} on the screen of {to}	показать {drawing} в {x}, {y} на экране для {to}
+Shows a drawing from Definitions at a place of the player's screen. It stays there when the player scrolls, and its values stay up to date.	Показывает рисунок из «Определений» в заданном месте экрана игрока. Он остаётся там, когда игрок прокручивает карту, а его значения всегда актуальны.
+show status at 8, 40 on the screen of all players: each player sees their own score.	показать status в 8, 40 на экране для всех игроков: каждый игрок видит свой счёт.
+Show a drawing on the map	Показать рисунок на карте
+show {drawing} at {where} for {to}	показать {drawing} в {where} для {to}
+Shows a drawing from Definitions in the middle of a location. It moves with the location, and only the selected players see it.	Показывает рисунок из «Определений» в центре локации. Он движется вместе с локацией, и его видят только выбранные игроки.
+The fog of war hides drawings. To let the drawing follow a unit, move the location to the unit.	Туман войны скрывает рисунки. Чтобы рисунок следовал за юнитом, перемещайте локацию к юниту.
+show warning at Silo for Player 2: only Player 2 sees where the bomb falls.	показать warning в Silo для игрока 2: только игрок 2 видит, куда упадёт бомба.
+hide {drawing} of {to}	скрыть {drawing} для {to}
+Hides a drawing. Other drawings can then use its pixels.	Скрывает рисунок. После этого его пиксели могут использовать другие рисунки.
+hide warning of all players: the bomb fell.	скрыть warning для всех игроков: бомба упала.
+text {text} at {x}, {y}: size {font} in {color} with {outline}	текст {text} в {x}, {y}: размер {font}, цвет: {color}, {outline}
+A text in a drawing. X and Y are its place in the drawing. The text can have values, and each player sees their own.	Текст в рисунке. X и Y — его место в рисунке. В тексте могут быть значения, и каждый игрок видит свои.
+text "Score: {score}" at 40, 4.	текст "Score: {score}" в 40, 4.
+icon {icon} at {x}, {y}: {pixels} in {color} with {outline}	значок {icon} в {x}, {y}: {pixels}, цвет: {color}, {outline}
+A command icon of the game in a drawing. X and Y are its place in the drawing.	Значок команды из игры в рисунке. X и Y — его место в рисунке.
+icon Use Stimpack at 0, 0.	значок Use Stimpack в 0, 0.
+Box	Прямоугольник
+{fill} at {x}, {y}, {w} by {h} pixels, in {color} with {outline}	{fill} в {x}, {y}, {w} на {h} пикселей, цвет: {color}, {outline}
+A frame or a filled box in a drawing. X and Y are its place in the drawing.	Рамка или закрашенный прямоугольник в рисунке. X и Y — место в рисунке.
+a frame at 0, 0, 72 by 22 pixels: the border of a button.	рамка в 0, 0, 72 на 22 пикселя: край кнопки.
+X and Y are the distance in pixels from the upper left corner of the game view. The fog of war hides drawings. At the upper edge of the map, a drawing in the first 28 pixels does not show.	X и Y — расстояние в пикселях от левого верхнего угла игрового обзора. Туман войны скрывает рисунки. У верхнего края карты рисунок в первых 28 пикселях не виден.
+Hide a drawing	Скрыть рисунок
+All drawings together need <1> pixels, and the project has <2> for drawings. Drawings that show at the same time can lose their outlines and letters	Всем рисункам вместе нужно пикселей: <1>, а в проекте для рисунков есть <2>. Рисунки, которые видны одновременно, могут потерять контуры и буквы
+Select an icon	Выберите значок
+Type a text	Введите текст
+Drawn text is one line of English letters, digits and signs. The other characters do not show	Нарисованный текст — это одна строка из английских букв, цифр и знаков. Другие символы не видны
+%1 pixels (all drawings: %2 of %3)	Пикселей: %1 (все рисунки: %2 из %3)
+Debug mode always shows drawing errors.	В режиме отладки ошибки рисунков показываются всегда.
+Show drawing errors	Показывать ошибки рисунков
+Show a message in the game when a drawing has too few pixels. Turn it off for a release.	Показывать сообщение в игре, когда рисунку не хватает пикселей. Выключите для выпуска.
+Turned on Show drawing errors	Показ ошибок рисунков включён
+Turned off Show drawing errors	Показ ошибок рисунков выключен
+Pixels for drawings	Пиксели для рисунков
+Set pixels for drawings to %1	Пиксели для рисунков: %1
+%1 at most, %2 needed	Не больше %1, нужно %2
+The game has 2500 sprites for units, effects and drawings. A pixel of a drawing takes one on every player's computer.	В игре 2500 спрайтов для юнитов, эффектов и рисунков. Пиксель рисунка занимает один спрайт на компьютере каждого игрока.
+(white)	(белый)
+(green)	(зелёный)
+(blue)	(синий)
+(font size)	(размер шрифта)
+(outline)	(контур)
+(no outline)	(без контура)
+(a thin outline)	(тонкий контур)
+(a strong outline)	(толстый контур)
+(pixels)	(пиксели)
+(the bright pixels)	(светлые пиксели)
+(all pixels)	(все пиксели)
+Drawing	Рисунок
+drawing	рисунок
+(a drawing)	(рисунок)
+Add part	Добавить часть
+&Add part	&Добавить часть
+There is no drawing. Add one in Definitions.	Рисунка нет. Добавьте его в «Определениях».
+A drawing can only have texts, icons and boxes	В рисунке могут быть только тексты, значки и прямоугольники
+The parts of a drawing can only be in a drawing	Части рисунка могут быть только в рисунке
+This block can only be in a drawing (Definitions)	Этот блок может быть только в рисунке («Определения»)
+No trigger shows <1>	Ни один триггер не показывает <1>
+A box is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot set its size	Прямоугольник имеет ширину от 1 до 200 пикселей и высоту от 1 до 100 пикселей, и переменная не может задавать его размер
+<1> has no parts	В <1> нет частей
+<1> is a drawing, not a number	<1> — это рисунок, а не число
+Select a drawing	Выберите рисунок
+There is no drawing named <1>	Нет рисунка с именем <1>
+Could not read the icons and fonts of the game for the drawings	Не удалось прочитать значки и шрифты игры для рисунков
+The pictures and the drawings have <1> pixels together. A map has room for <2>. Give the pictures fewer dots, or set fewer pixels for drawings on the Project page	У изображений и рисунков вместе пикселей: <1>. На карте есть место для <2>. Уменьшите число точек в изображениях или задайте меньше пикселей для рисунков на странице «Проект»
+(box)	(прямоугольник)
+(a frame)	(рамка)
+(a filled box)	(закрашенный прямоугольник)
+A filled box needs many pixels.	Закрашенному прямоугольнику нужно много пикселей.
+A drawing (made in Definitions).	Рисунок (создаётся в «Определениях»).
+The colors that a drawing can have on each terrain.	Цвета, которые рисунок может иметь на любой местности.
+The fonts of the game. A larger one needs more pixels.	Шрифты игры. Более крупному нужно больше пикселей.
+A dark line around the drawing. A strong one needs two times the pixels of a thin one.	Тёмная линия вокруг рисунка. Толстой нужно вдвое больше пикселей, чем тонкой.
+The dark pixels of an icon need more of the pixels for drawings.	Тёмные пиксели значка занимают больше пикселей для рисунков.
 Move a location to the target	Переместить локацию к цели
 move {where} to {player}'s target	переместить {where} к цели игрока: {player}
 Centers the location on the target that the player selected last with a command card button. The location keeps its size.	Центрирует локацию на цели, которую игрок последней выбрал кнопкой панели команд. Размер локации не меняется.

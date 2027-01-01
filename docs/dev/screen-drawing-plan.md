@@ -1,6 +1,8 @@
 # Plan: icons, text and menus drawn with dots
 
-Status: design, 2027-01-01. Tried in Remastered with hand-made dots ([in-game-checks.md](in-game-checks.md), E33 to E35). No editor code yet.
+Status, 2027-01-01: icons, text and boxes are in the program (steps 1 to 3 of section 9 without effects; rules TRG-330 to TRG-336 in
+[triggers.md](../spec/triggers.md)). They are parts of a drawing in Definitions, and blocks show or hide the whole drawing. Menus are not made
+yet: they can use a drawing for each button. Where the built version differs from the plan, the text says so.
 
 Three features draw with the same dots (sprites of one map pixel): **icons**, **text** and **menus**. They share one part that draws.
 
@@ -34,7 +36,7 @@ The sight of 1 is put back after the moves, because Scanner Sweep needs it. With
 - The dots are not divided between the players. Eight players with eight menus need as many dots as the largest menu.
 - The view's top left is at `0x62848C` and `0x6284A8`. Triggers run before the view moves, so the drawing uses the speed of the last frame
   to be at the right place. When the view changes its direction, the drawing is off for a moment.
-- The first version has the corners top left and bottom left (above the console). The right side needs the width of the view (640 in SD, 853 in HD
+- The first version has the corner top left only. Later: bottom left (above the console). The right side needs the width of the view (640 in SD, 853 in HD
   widescreen), and no address of it is known.
 
 ## 2. One drawing part
@@ -58,10 +60,11 @@ the game, and StarDraft cannot know it before.
 - **Each drawing has a number of pixels**, and the map maker controls it: the outline (Off, Thin, Strong), the dark pixels of an icon (on, off), the
   font and the size. The number shows at once in the preview.
 - **The map has one number: "Pixels for drawings"** (default 1,200). It is the size of the pool. The other sprites stay free for the game.
-- **The page shows the use**: the largest drawing, and the sum of the drawings that the map maker marks as shown together. It warns, but does not block.
+- **The block shows the use**: its own pixels, and those of the player who sees the most drawings at once. Above the limit there is a warning, not an error.
+  (Built: drawings with the same name count once, the largest. All others count as shown together.)
 - **A drawing that does not fit** shows as much as there is room for: first the outline is left out, then the last letters.
 - **"Show drawing errors in the game"**, off by default, is for tests. When a drawing gets fewer dots than it needs, or the game has no sprite left
-  when the pool is made, all players see a red line:
+  when the pool is made, the player who should see the drawing gets a red line (built with `printAt`: `eprintf` on one computer loses the other player, C16):
   `Drawing "Score": 312 pixels needed, 120 free`. Without the option nothing shows.
 - Hide gives the dots back at once. Two drawings that never show together use the same dots.
 
@@ -101,12 +104,11 @@ Measured with the game's files, 2027-01-01.
 | Melee attack | 667 | 928 | 1,189 | 305 |
 | Irradiate | 715 | 908 | 1,101 | 584 |
 
-Blocks: "Show icon" (icon, place, audience, effect), "Hide icon", "Move icon".
+Built as the part "Icon" of a drawing. The blocks "Show a drawing on the screen", "Show a drawing on the map" and "Hide a drawing" show it.
 
 ## 5. Text
 
-Blocks: "Show text drawing" (text, font, color, place, audience, effects) and "Hide text drawing". The final names come from the UI text review:
-the program already has "Show text with an effect", which uses the game's message lines. Section 7 has the fonts, colors, effects and costs.
+Built as the part "Text" of a drawing. Section 7 has the fonts, colors, effects and costs.
 
 ## 6. Menus
 
@@ -204,9 +206,9 @@ pixels. Spare dots hide. The label says how many places the number can have (1 t
 
 ## 9. Steps
 
-1. **The drawing part**: the pool, its budget and the error option, packed shapes, the two places and the audience. Made with one icon and one text.
-2. **Icons**: the list, the blocks, the preview, the dot count.
-3. **Text**: fonts, colors and spacing; then effects; then numbers from variables.
+1. (done) **The drawing part**: the pool, its budget and the error option, packed shapes, the two places and the audience. Made with one icon and one text.
+2. (done) **Icons**: the list, the blocks, the preview, the dot count.
+3. **Text**: fonts, colors, spacing and values (done); then effects.
 4. **Menus on the map**: buttons, hover, clicks, gray buttons.
 5. **Menus on the screen.**
 6. Later: the right side of the screen, yellow, red and black text, more icons.
@@ -217,8 +219,11 @@ pixels. Spare dots hide. The label says how many places the number can have (1 t
 |---|---|
 | The same drawing at the same screen point of two players with different views, 10 minutes, no desync | passed 2027-01-01 in Remastered: 1,718 dots, units that fight; both games equal at each of 11 checks. The control (a unit moved on one computer) lost the players after 7 frames |
 | A drawing that only one player sees | passed 2027-01-01 in the game test tool, 2,500 frames; open in Remastered |
-| Different icons and texts for two players, each from the pool of their own computer, unpacked in the game | passed 2027-01-01 in Remastered (24 seconds); a long run is open |
+| Different icons and texts for two players, each from the pool of their own computer, unpacked in the game | passed 2027-01-01 in Remastered with the blocks: 10 minutes (14,786 frames), other icons, names and scores for each player, 60 frames a second, no desync |
+| The same with drawings from Definitions: other parts and values for each player, and a label that follows a moving location | passed 2027-01-01 in Remastered: 10 minutes (14,787 frames), 60 frames a second, no desync |
 | A screen drawing while the player scrolls with the mouse at the edge, and after a click on the minimap | open (the test moved the view with triggers) |
 | The pool and the unpacking: time in each frame with 2,000 dots | open |
 | Hover and click on a menu, two players | open |
 | Fog over a screen drawing | open |
+| Show drawing errors: a message that only one player gets | passed 2027-01-01 in the game test tool (300 frames, equal); open in Remastered |
+| Blue letters on dark terrain | hard to read (2027-01-01, Jungle dirt, thin outline): other blues to try |

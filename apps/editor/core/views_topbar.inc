@@ -196,7 +196,7 @@ struct TopBarView final : stardraft::draw::View {
                          L"Build the project's map with euddraft (Ctrl+B)", gBuilding ? draw::Cursor::Arrow : draw::Cursor::Hand});
             // Debug mode, beside Build: the project's Debug build (index checks) and Trace build (epTrace) together.
             const EudProject* pr = activeProject();
-            const bool on = pr->debugBuild() || pr->traceBuild();
+            const bool on = pr->debugMode();
             const int side = int(bb.bottom - bb.top);
             const RECT dr{bb.right + scale(6), bb.top, bb.right + scale(6) + side, bb.bottom};
             usedRight = int(dr.right) + scale(8);
@@ -209,7 +209,7 @@ struct TopBarView final : stardraft::draw::View {
                          [this] {
                              EudProject* p = activeProject();
                              if (!p) return;
-                             const bool now = p->debugBuild() || p->traceBuild();  // now (the Project page can change it)
+                             const bool now = p->debugMode();  // now (the Project page can change it)
                              p->setDebugBuild(!now), p->setTraceBuild(!now);
                              projectSave(*p, now ? L"Debug mode off: Build does not add index checks or the trace for epTrace"
                                                  : L"Debug mode on: Build adds index checks and the trace for epTrace");

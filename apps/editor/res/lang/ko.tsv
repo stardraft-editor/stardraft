@@ -11391,8 +11391,8 @@ pictures need the game files of StarCraft: Remastered	그림에는 스타크래�
 Painted	그림
 Pixelated	픽셀
 The map has 8 players, so Player 8 owns the invisible Scourge that moves the effects and pictures. It counts as a unit in Command and Bring	맵에 플레이어가 8명이므로 효과와 그림을 움직이는 보이지 않는 스커지는 플레이어 8의 유닛입니다. Command와 Bring에서 유닛으로 계산됩니다
-The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers or dots	효과와 그림이 게임의 스프라이트 <2>개 중 <1>개를 사용하고, 맵에 유닛이 <3>개 있습니다. 프레임, 레이어 또는 점을 줄이세요
-The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	효과와 그림이 게임의 스프라이트 <2>개 중 <1>개를 사용하고, 맵에 유닛이 <3>개 있습니다. 유닛, 투사체, 폭발에도 스프라이트가 필요합니다
+The effects, pictures and drawings take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers, dots or pixels	효과, 그림, 드로잉이 게임의 스프라이트 <2>개 중 <1>개를 사용하고, 맵에 유닛이 <3>개 있습니다. 프레임, 레이어, 점 또는 픽셀을 줄이세요
+The effects, pictures and drawings take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	효과, 그림, 드로잉이 게임의 스프라이트 <2>개 중 <1>개를 사용하고, 맵에 유닛이 <3>개 있습니다. 유닛, 투사체, 폭발에도 스프라이트가 필요합니다
 Hide &border variants	경계 변형 숨기기(&B)
 Select a command card first	먼저 명령 카드를 선택하세요
 A command card has at most 9 buttons	명령 카드의 버튼은 최대 9개입니다
@@ -11504,6 +11504,81 @@ Hide a picture	그림 숨기기
 hide the picture {picture}	그림 {picture} 숨기기
 Hides a picture that Show a picture showed.	그림 표시로 표시한 그림을 숨깁니다.
 hide the picture "Fox": the introduction ends.	그림 "Fox" 숨기기: 도입부가 끝납니다.
+Show a drawing on the screen	화면에 드로잉 표시
+show {drawing} at {x}, {y} on the screen of {to}	{to}의 화면 {x}, {y}에 {drawing} 표시
+Shows a drawing from Definitions at a place of the player's screen. It stays there when the player scrolls, and its values stay up to date.	정의의 드로잉을 플레이어 화면의 한 위치에 표시합니다. 플레이어가 화면을 스크롤해도 그 자리에 있고, 값은 항상 최신 상태입니다.
+show status at 8, 40 on the screen of all players: each player sees their own score.	모든 플레이어의 화면 8, 40에 status 표시: 각 플레이어가 자기 점수를 봅니다.
+Show a drawing on the map	맵에 드로잉 표시
+show {drawing} at {where} for {to}	{to}에게 {where}에 {drawing} 표시
+Shows a drawing from Definitions in the middle of a location. It moves with the location, and only the selected players see it.	정의의 드로잉을 로케이션의 가운데에 표시합니다. 드로잉은 로케이션을 따라 움직이고, 선택한 플레이어만 볼 수 있습니다.
+The fog of war hides drawings. To let the drawing follow a unit, move the location to the unit.	전장의 안개는 드로잉을 가립니다. 드로잉이 유닛을 따라가게 하려면 로케이션을 유닛으로 옮기세요.
+show warning at Silo for Player 2: only Player 2 sees where the bomb falls.	플레이어 2에게 Silo에 warning 표시: 플레이어 2만 폭탄이 떨어지는 곳을 봅니다.
+hide {drawing} of {to}	{to}의 {drawing} 숨기기
+Hides a drawing. Other drawings can then use its pixels.	드로잉을 숨깁니다. 그러면 다른 드로잉이 그 픽셀을 쓸 수 있습니다.
+hide warning of all players: the bomb fell.	모든 플레이어의 warning 숨기기: 폭탄이 떨어졌습니다.
+text {text} at {x}, {y}: size {font} in {color} with {outline}	{x}, {y}에 텍스트 {text}: 크기 {font}, {color}, {outline}
+A text in a drawing. X and Y are its place in the drawing. The text can have values, and each player sees their own.	드로잉 안의 텍스트입니다. X와 Y는 드로잉 안의 위치입니다. 텍스트에 값을 넣을 수 있고, 각 플레이어는 자기 값을 봅니다.
+text "Score: {score}" at 40, 4.	40, 4에 텍스트 "Score: {score}".
+icon {icon} at {x}, {y}: {pixels} in {color} with {outline}	{x}, {y}에 아이콘 {icon}: {pixels}, {color}, {outline}
+A command icon of the game in a drawing. X and Y are its place in the drawing.	드로잉 안에 있는 게임의 명령 아이콘입니다. X와 Y는 드로잉 안의 위치입니다.
+icon Use Stimpack at 0, 0.	0, 0에 아이콘 Use Stimpack.
+Box	상자
+{fill} at {x}, {y}, {w} by {h} pixels, in {color} with {outline}	{x}, {y}에 {fill}, {w} x {h}픽셀, {color}, {outline}
+A frame or a filled box in a drawing. X and Y are its place in the drawing.	드로잉 안의 테두리 또는 채워진 상자입니다. X와 Y는 드로잉 안의 위치입니다.
+a frame at 0, 0, 72 by 22 pixels: the border of a button.	0, 0에 테두리, 72 x 22픽셀: 버튼의 가장자리입니다.
+X and Y are the distance in pixels from the upper left corner of the game view. The fog of war hides drawings. At the upper edge of the map, a drawing in the first 28 pixels does not show.	X와 Y는 게임 화면의 왼쪽 위 모서리부터의 거리(픽셀)입니다. 전장의 안개는 드로잉을 가립니다. 맵의 위쪽 가장자리에서는 처음 28픽셀 안의 드로잉이 표시되지 않습니다.
+Hide a drawing	드로잉 숨기기
+All drawings together need <1> pixels, and the project has <2> for drawings. Drawings that show at the same time can lose their outlines and letters	모든 드로잉에 합쳐서 픽셀 <1>개가 필요하고, 프로젝트의 드로잉용 픽셀은 <2>개입니다. 동시에 표시되는 드로잉은 윤곽선과 글자가 빠질 수 있습니다
+Select an icon	아이콘을 선택하세요
+Type a text	텍스트를 입력하세요
+Drawn text is one line of English letters, digits and signs. The other characters do not show	그린 텍스트는 영문자, 숫자, 기호로 된 한 줄입니다. 다른 문자는 표시되지 않습니다
+%1 pixels (all drawings: %2 of %3)	픽셀 %1개 (모든 드로잉: %2 / %3)
+Debug mode always shows drawing errors.	디버그 모드에서는 드로잉 오류가 항상 표시됩니다.
+Show drawing errors	드로잉 오류 표시
+Show a message in the game when a drawing has too few pixels. Turn it off for a release.	드로잉의 픽셀이 부족하면 게임에 메시지를 표시합니다. 배포할 때는 끄세요.
+Turned on Show drawing errors	드로잉 오류 표시 켜짐
+Turned off Show drawing errors	드로잉 오류 표시 꺼짐
+Pixels for drawings	드로잉용 픽셀
+Set pixels for drawings to %1	드로잉용 픽셀을 %1(으)로 설정했습니다
+%1 at most, %2 needed	최대 %1, 필요 %2
+The game has 2500 sprites for units, effects and drawings. A pixel of a drawing takes one on every player's computer.	게임에는 유닛, 효과, 드로잉에 쓰는 스프라이트가 2500개 있습니다. 드로잉의 픽셀 하나는 모든 플레이어의 컴퓨터에서 스프라이트 하나를 사용합니다.
+(white)	(흰색)
+(green)	(초록)
+(blue)	(파랑)
+(font size)	(글꼴 크기)
+(outline)	(윤곽선)
+(no outline)	(윤곽선 없음)
+(a thin outline)	(얇은 윤곽선)
+(a strong outline)	(굵은 윤곽선)
+(pixels)	(픽셀)
+(the bright pixels)	(밝은 픽셀)
+(all pixels)	(모든 픽셀)
+Drawing	드로잉
+drawing	드로잉
+(a drawing)	(드로잉)
+Add part	부분 추가
+&Add part	부분 추가(&A)
+There is no drawing. Add one in Definitions.	드로잉이 없습니다. 정의에서 추가하세요.
+A drawing can only have texts, icons and boxes	드로잉에는 텍스트, 아이콘, 상자만 넣을 수 있습니다
+The parts of a drawing can only be in a drawing	드로잉의 부분은 드로잉 안에만 넣을 수 있습니다
+This block can only be in a drawing (Definitions)	이 블록은 드로잉 안에만 넣을 수 있습니다 (정의)
+No trigger shows <1>	<1>을(를) 표시하는 트리거가 없습니다
+A box is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot set its size	상자는 너비 1~200픽셀, 높이 1~100픽셀이며, 변수로 크기를 정할 수 없습니다
+<1> has no parts	<1>에 부분이 없습니다
+<1> is a drawing, not a number	<1>은(는) 숫자가 아니라 드로잉입니다
+Select a drawing	드로잉을 선택하세요
+There is no drawing named <1>	이름이 <1>인 드로잉이 없습니다
+Could not read the icons and fonts of the game for the drawings	드로잉에 쓸 게임의 아이콘과 글꼴을 읽을 수 없습니다
+The pictures and the drawings have <1> pixels together. A map has room for <2>. Give the pictures fewer dots, or set fewer pixels for drawings on the Project page	그림과 드로잉의 픽셀이 합쳐서 <1>개입니다. 맵에는 <2>개까지 들어갑니다. 그림의 점을 줄이거나 프로젝트 페이지에서 드로잉용 픽셀을 줄이세요
+(box)	(상자)
+(a frame)	(테두리)
+(a filled box)	(채워진 상자)
+A filled box needs many pixels.	채워진 상자에는 픽셀이 많이 필요합니다.
+A drawing (made in Definitions).	드로잉입니다(정의에서 만듦).
+The colors that a drawing can have on each terrain.	모든 지형에서 드로잉에 쓸 수 있는 색입니다.
+The fonts of the game. A larger one needs more pixels.	게임의 글꼴입니다. 글꼴이 클수록 픽셀이 더 많이 필요합니다.
+A dark line around the drawing. A strong one needs two times the pixels of a thin one.	드로잉을 둘러싼 어두운 선입니다. 굵은 선에는 얇은 선의 두 배의 픽셀이 필요합니다.
+The dark pixels of an icon need more of the pixels for drawings.	아이콘의 어두운 픽셀까지 그리면 드로잉용 픽셀이 더 많이 필요합니다.
 Move a location to the target	로케이션을 대상으로 이동
 move {where} to {player}'s target	{where}을(를) {player}의 대상으로 이동
 Centers the location on the target that the player selected last with a command card button. The location keeps its size.	플레이어가 명령 카드 버튼으로 마지막에 선택한 대상에 로케이션의 중심을 맞춥니다. 로케이션의 크기는 그대로입니다.

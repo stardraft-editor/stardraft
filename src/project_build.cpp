@@ -9,6 +9,7 @@
 #include "stardraft/ai_blocks.h"
 #include "stardraft/classic_triggers.h"
 #include "stardraft/dat_edit.h"
+#include "stardraft/drawing.h"
 #include "stardraft/editor.h"
 #include "stardraft/game_data.h"
 #include "stardraft/locations.h"
@@ -88,7 +89,7 @@ bool writeTriggerCode(EudProject& pr, const Editor& ed, const ProjectMedia& medi
     if (!openButtons && !buttons.loadEdits(extrasFileOf(pr, "buttons.json"), err)) return false;
     TriggerMapInfo info = projectTriggerMapInfo(ed, pr, media);
     applyProjectUnitFlags(info, ed.gameData(), pr.datFile("units"));
-    const std::string code = set.generate(info, issues, TriggerBuildOptions{pr.debugBuild(), pr.turbo(), (openButtons ? *openButtons : buttons).gameOrder()}, &lines);
+    const std::string code = set.generate(info, issues, TriggerBuildOptions{pr.debugBuild(), pr.turbo(), (openButtons ? *openButtons : buttons).gameOrder(), pr.drawPixels()}, &lines);
     report.codeGenerated = true;
     report.triggerLines = lines;  // (the caller keeps the code map: a euddraft error in a line selects its block)
     int errors = 0;
@@ -323,7 +324,11 @@ std::vector<int> pictureColorPlayers(const Editor& ed, bool effects) {
 bool writePictureCode(const EudProject& pr, const Editor& ed, const ProjectMedia& media, const TriggerSet& triggers, std::string& error) {
     const std::filesystem::path gen = pr.folder() / "generated", code = gen / "sdpictures.eps", colorCode = gen / "sd_piccolors.py";
     std::error_code ec;
-    if (media.pictures.empty()) return std::filesystem::remove(code, ec), std::filesystem::remove(colorCode, ec), true;
+    const std::shared_ptr<const DrawArt> art = drawArt(ed.gameData());
+    const DrawPlan drawings = drawPlan(triggers.roots, art.get(), pr.drawPixels(), triggers.variables());
+    if (!drawings.empty() && (art->icons.empty() || art->fonts.empty())) return error = "Could not read the icons and fonts of the game for the drawings", false;
+    if (drawings.empty()) std::filesystem::remove(gen / "sddraw.eps", ec);
+    if (media.pictures.empty() && drawings.empty()) return std::filesystem::remove(code, ec), std::filesystem::remove(colorCode, ec), true;
     std::function<bool(const TriggerNode&)> effect = [&](const TriggerNode& n) {
         return (n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Effect) || std::any_of(n.children.begin(), n.children.end(), effect);
     };
@@ -341,6 +346,9 @@ bool writePictureCode(const EudProject& pr, const Editor& ed, const ProjectMedia
             return error = "The picture \"" + p.name + "\" needs a player color, and the map uses all players. Open it in the Assets workspace, on the Pictures page", false;
         all.insert(all.end(), dots[i].colors.begin(), dots[i].colors.end());
     }
+    if (count + size_t(drawings.pixels()) > size_t(kEffectPictureDots) && !drawings.empty())
+        return error = "The pictures and the drawings have " + std::to_string(count + size_t(drawings.pixels())) + " pixels together. A map has room for " + std::to_string(kEffectPictureDots) +
+                       ". Give the pictures fewer dots, or set fewer pixels for drawings on the Project page", false;
     if (count > size_t(kEffectPictureDots))
         return error = "The pictures have " + std::to_string(count) + " dots together. A map has room for " + std::to_string(kEffectPictureDots) + ". Give them fewer dots in the Assets workspace", false;
     if (count + ed.units().size() > size_t(kEffectSprites))
@@ -388,7 +396,8 @@ bool writePictureCode(const EudProject& pr, const Editor& ed, const ProjectMedia
         }
         if (!put(colorCode, effectPictureColorCode(crgb))) return false;
     }
-    return put(code, effectPictureCode(uses, !given.empty(), triggerEffectPlayer(triggerMapInfo(ed))));
+    if (!drawings.empty() && !put(gen / "sddraw.eps", drawCode(drawings, *art, pr.drawErrors() || pr.debugMode()))) return false;
+    return put(code, effectPictureCode(uses, !given.empty(), triggerEffectPlayer(triggerMapInfo(ed)), drawPool(drawings)));
 }
 
 const std::vector<std::string>& gameSoundFiles(const GameData& data) {
@@ -462,6 +471,7 @@ TriggerMapInfo triggerMapInfo(const Editor& ed) {
         }
         m.aiAtLocation = names;
     }
+    m.drawArt = [data = &ed.gameData()] { return stardraft::drawArt(*data); };
     m.imageFrames = [data = &ed.gameData()](int image) { return gameImageFrames(*data, image); };
     m.imageTurns = [data = &ed.gameData(), of = uint64_t(-1), dat = Bytes()](int image) mutable {  // (images.dat: the bytes after the 999 GRP numbers)
         std::string error;

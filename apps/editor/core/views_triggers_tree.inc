@@ -117,6 +117,7 @@ public:
                 static const UiIcon glyphs[4] = {UiIcon::Log, UiIcon::Folder, UiIcon::Triggers, UiIcon::Tag};
                 stardraft::kit::TreeNode& t = parent.addChild(trigTreeLabel(n, issues, path[0] == 0),
                     int(n.isCard() || n.isButton() ? UiIcon::DatButtons
+                        : n.isDrawing() ? UiIcon::Brush
                         : n.isMenu() || n.isLine() ? UiIcon::DatStrings
                         : path[0] == 0 && n.kind == TriggerNode::Kind::Trigger ? trigOwnIcon(n.own)
                         : n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Timer ? UiIcon::Recent  // (a clock)

@@ -1,0 +1,743 @@
+// The drawings' data and code (drawing.h): the icons and letters of the game's files, the pixels of a drawing, the plan of a
+// map's triggers, and generated/sddraw.eps.
+
+#include "stardraft/drawing.h"
+
+#include <algorithm>
+#include <cstring>
+#include <functional>
+#include <mutex>
+#include <span>
+
+#include "json.h"
+#include "stardraft/effect_picture.h"
+#include "stardraft/game_data.h"
+#include "stardraft/sprites.h"
+#include "stardraft/triggers.h"
+
+namespace stardraft {
+
+namespace {
+// A pixel: image 953, frame 209 is one map pixel. In these draw functions it needs no unit and shows on any terrain.
+constexpr int kPixelImage = 953, kPixelFrame = 209;
+constexpr uint8_t kLookDraw[kDrawLooks] = {17, 6, 13, 16, 10};
+
+// SD\font\fontN.fnt: "FONT", the first and last letter, the largest box; a 32-bit place for each letter: width, height, x, y,
+// then bytes of a run of empty pixels (the upper 5 bits) and the value of the pixel after it (the lower 3; 0: none).
+DrawFont readFont(const Bytes& b, int size) {
+    DrawFont f;
+    f.space = size == 8 ? 4 : size == 10 || size == 12 ? 5 : size == 14 ? 7 : 8;
+    if (b.size() < 8) return f;
+    const int lo = b[4], hi = b[5];
+    for (int ch = std::max(lo, 33); ch <= std::min(hi, 126); ++ch) {
+        const size_t at = 8 + size_t(ch - lo) * 4;
+        if (at + 4 > b.size()) break;
+        size_t p = size_t(b[at]) | size_t(b[at + 1]) << 8 | size_t(b[at + 2]) << 16 | size_t(b[at + 3]) << 24;
+        if (!p || p > b.size() - 4) continue;
+        const int w = b[p], h = b[p + 1], x0 = b[p + 2], y0 = b[p + 3];
+        if (!w || !h || x0 + w > 31 || y0 + h > 31) continue;
+        DrawFont::Letter l;
+        l.width = x0 + w;
+        l.shape = {x0 + w, y0 + h, std::vector<uint8_t>(size_t(x0 + w) * size_t(y0 + h))};
+        bool any = false;
+        int n = 0;
+        for (p += 4; n < w * h && p < b.size(); ++p, ++n) {
+            n += b[p] >> 3;
+            const int v = b[p] & 7;
+            // The small fonts have a shadow (7), the large ones smooth edges (3 and up): only the letter itself is drawn.
+            if (!v || n >= w * h || (size <= 10 ? v == 7 : v > 2)) continue;
+            l.shape.level[size_t(y0 + n / w) * size_t(l.shape.width) + size_t(x0 + n % w)] = 3, any = true;
+        }
+        if (!any) continue;
+        f.line = std::max(f.line, l.shape.height);
+        f.letters[char(ch)] = std::move(l);
+    }
+    return f;
+}
+// A command icon: its palette goes from bright (1) to dark.
+DrawShape iconShape(const Grp::Frame& f) {
+    DrawShape s{f.width, f.height, std::vector<uint8_t>(f.pixels.size())};
+    for (size_t i = 0; i < f.pixels.size(); ++i) {
+        const int v = f.pixels[i];
+        s.level[i] = uint8_t(!v || v > 12 ? 0 : v <= 2 ? 3 : v <= 8 ? 2 : 1);
+    }
+    return s;
+}
+// How many pixels nearer than usual the letter `b` can be to `a`, as in "AV" and "To": where they are nearest, they keep the 2
+// empty pixels that most pairs have (the letter's own shadow or smooth edge, and the one after it).
+int kern(const DrawFont::Letter& a, const DrawFont::Letter& b) {
+    int gap = 4;
+    for (int y = 0; y < a.shape.height; ++y) {
+        int r = a.shape.width - 1;
+        while (r >= 0 && !a.shape.at(r, y)) --r;
+        if (r < 0) continue;
+        for (int q = y - 1; q <= y + 1; ++q) {
+            int l = 0;
+            while (l < b.shape.width && !b.shape.at(l, q)) ++l;
+            if (l < b.shape.width) gap = std::min(gap, a.width + l - r);
+        }
+    }
+    return std::clamp(gap - 2, 0, 2);
+}
+bool digit(char c) { return c >= '0' && c <= '9'; }
+
+struct Bits {
+    std::vector<uint32_t> words;
+    int left = 0;
+    size_t align() { return left = 0, words.size(); }
+    void put(uint32_t v, int n) {
+        for (int i = 0; i < n; ++i) {
+            if (!left) words.push_back(0), left = 32;
+            words.back() |= (v >> i & 1u) << (32 - left--);
+        }
+    }
+    void run(uint32_t v) {  // Elias gamma
+        int n = 0;
+        while (v >> (n + 1)) ++n;
+        put(0, n), put(1, 1);
+        for (int i = n - 1; i >= 0; --i) put(v >> i, 1);
+    }
+};
+std::string array(const std::vector<uint32_t>& v) {
+    std::string s = "EUDArray(list(";
+    for (size_t i = 0; i < v.size(); ++i) s += (i ? ", " : "") + std::to_string(v[i]);
+    return s + (v.empty() ? "0))" : "))");
+}
+// (empty for a value that only the game knows: a value block)
+std::string value(const TriggerCall& c, const TriggerDef& d, const char* name) {
+    const int i = d.param(name);
+    if (i >= 0 && size_t(i) < c.argBlocks.size() && !c.argBlocks[size_t(i)].empty()) return {};
+    return i >= 0 && i < int(c.args.size()) ? c.args[size_t(i)] : std::string();
+}
+DrawLook lookOf(const std::string& color) { return color == "green" ? DrawLook::Green : color == "blue" ? DrawLook::Blue : DrawLook::White; }
+DrawShape boxShape(int width, int height, bool filled) {
+    DrawShape s{width, height, std::vector<uint8_t>(size_t(width) * size_t(height), 1)};
+    for (int y = 1; !filled && y < height - 1; ++y)
+        for (int x = 1; x < width - 1; ++x) s.level[size_t(y) * size_t(width) + size_t(x)] = 0;
+    return s;
+}
+}  // namespace
+
+std::shared_ptr<const DrawArt> drawArt(const GameData& data) {
+    static std::mutex lock;
+    static uint64_t of = 0;
+    static std::shared_ptr<const DrawArt> art;
+    const std::lock_guard guard(lock);
+    if (art && of == data.generation()) return art;
+    auto now = std::make_shared<DrawArt>();
+    Bytes b;
+    std::string error;
+    Grp grp;
+    if ((data.readFile("unit\\cmdicons\\cmdicons.grp", b, error) || data.readFile("unit\\cmdbtns\\cmdicons.grp", b, error)) && grp.parse(b))
+        for (const Grp::Frame& f : grp.frames) now->icons.push_back(iconShape(f));
+    for (const int size : {8, 10, 12, 14, 16}) {
+        const std::string name = "font\\font" + std::to_string(size) + ".fnt";
+        if (!data.readFile("SD\\" + name, b, error) && !data.readFile(name, b, error)) continue;
+        if (DrawFont f = readFont(b, size); !f.letters.empty()) now->fonts[size] = std::move(f);
+    }
+    return of = data.generation(), art = std::move(now);
+}
+
+std::array<int, kDrawLooks> DrawPicture::count() const {
+    std::array<int, kDrawLooks> n{};
+    const auto lit = [&](int x, int y) { const int l = shape.at(x, y); return l && looks[size_t(l - 1)] != DrawLook::None; };
+    for (int y = -1; y <= shape.height; ++y)
+        for (int x = -1; x <= shape.width; ++x) {
+            if (lit(x, y)) ++n[size_t(looks[size_t(shape.at(x, y) - 1)])];
+            else if (!shape.at(x, y) && (shape.at(x - 1, y) || shape.at(x + 1, y) || shape.at(x, y - 1) || shape.at(x, y + 1))) n[size_t(DrawLook::Shadow)] += outline;
+        }
+    return n;
+}
+int DrawPicture::pixels() const {
+    int n = 0;
+    for (const int k : count()) n += k;
+    return n;
+}
+std::vector<uint8_t> DrawPicture::rgba(int& width, int& height) const {
+    static constexpr uint8_t kColors[kDrawLooks][4] = {{255, 255, 255, 255}, {255, 255, 255, 128}, {36, 152, 36, 255}, {40, 72, 200, 255}, {0, 0, 0, 128}};
+    width = shape.width + 2, height = shape.height + 2;
+    std::vector<uint8_t> out(size_t(width) * size_t(height) * 4);
+    for (int y = -1; y <= shape.height; ++y)
+        for (int x = -1; x <= shape.width; ++x) {
+            uint8_t* p = &out[(size_t(y + 1) * size_t(width) + size_t(x + 1)) * 4];
+            const int l = shape.at(x, y);
+            if (l && looks[size_t(l - 1)] != DrawLook::None) std::copy_n(kColors[size_t(looks[size_t(l - 1)])], 4, p);
+            else if (!l && outline && (shape.at(x - 1, y) || shape.at(x + 1, y) || shape.at(x, y - 1) || shape.at(x, y + 1)))
+                std::copy_n(kColors[size_t(DrawLook::Shadow)], 4, p), p[3] = outline > 1 ? 192 : 128;
+        }
+    return out;
+}
+
+std::string drawLetters(const std::string& text, const DrawFont* font) {
+    std::string out;
+    char last = 0;
+    for (const char c : text) {
+        if (c < 32 || c > 126) continue;  // (color codes, and letters that the fonts do not have)
+        if (font && last && !digit(c) && !digit(last)) {
+            const auto a = font->letters.find(last), b = font->letters.find(c);
+            if (a != font->letters.end() && b != font->letters.end()) out.append(size_t(kern(a->second, b->second)), '\x01');
+        }
+        out += last = c;
+    }
+    return out;
+}
+DrawShape drawTextShape(const std::string& letters, const DrawFont& font) {
+    const auto each = [&](const auto& put) {
+        int x = 0;
+        for (const char c : letters) {
+            if (c == ' ') x += font.space;
+            else if (c == '\x01') x -= x > 0;
+            else if (const auto it = font.letters.find(c); it != font.letters.end()) put(x, it->second), x += it->second.width + 1;
+        }
+        return x;
+    };
+    DrawShape s;
+    s.width = each([](int, const DrawFont::Letter&) {}), s.height = font.line;
+    s.level.resize(size_t(s.width) * size_t(s.height));
+    each([&](int x, const DrawFont::Letter& l) {
+        for (int y = 0; y < l.shape.height; ++y)
+            for (int i = 0; i < l.shape.width; ++i)
+                if (l.shape.at(i, y)) s.level[size_t(y) * size_t(s.width) + size_t(x + i)] = 1;
+    });
+    return s;
+}
+
+bool drawTextBlock(const std::string& def) { return def == "act.drawtext"; }
+bool drawBlock(const std::string& def) { return drawTextBlock(def) || def == "act.drawicon" || def == "act.drawbox"; }
+
+DrawUse drawUse(const TriggerCall& c, const TriggerDef& d, const DrawArt* art, const std::map<std::string, const TriggerNode*>& vars) {
+    DrawUse u;
+    u.x = std::atoi(value(c, d, "x").c_str()), u.y = std::atoi(value(c, d, "y").c_str());
+    const std::string outline = value(c, d, "outline");
+    u.picture.outline = outline == "off" ? 0 : outline == "strong" ? 2 : 1;
+    const DrawLook look = lookOf(value(c, d, "color"));
+    if (c.def == "act.drawbox") {
+        u.boxWidth = std::clamp(std::atoi(value(c, d, "w").c_str()), 1, 200), u.boxHeight = std::clamp(std::atoi(value(c, d, "h").c_str()), 1, 100), u.filled = value(c, d, "fill") == "filled";
+        u.picture.looks = {look, look, look}, u.picture.shape = boxShape(u.boxWidth, u.boxHeight, u.filled), u.width = u.boxWidth;
+        return u;
+    }
+    if (!drawTextBlock(c.def)) {
+        const std::string icon = value(c, d, "icon");
+        if (!icon.empty() && icon.size() < 5 && std::all_of(icon.begin(), icon.end(), digit)) u.icon = std::stoi(icon);
+        u.picture.looks = {value(c, d, "pixels") == "all" ? DrawLook::Gray : DrawLook::None, look, look == DrawLook::White ? look : DrawLook::White};
+        if (!art || u.icon < 0 || size_t(u.icon) >= art->icons.size()) return u;
+        u.picture.shape = art->icons[size_t(u.icon)], u.width = u.picture.shape.width;
+        // (a dark pixel that is left out is an empty one: the outline can be there)
+        if (u.picture.looks[0] == DrawLook::None)
+            for (uint8_t& l : u.picture.shape.level) l = l == 1 ? 0 : l;
+        return u;
+    }
+    u.font = std::atoi(value(c, d, "font").c_str());
+    const DrawFont* font = art && art->fonts.count(u.font) ? &art->fonts.at(u.font) : nullptr;
+    std::string longest;  // (all digits of a number, 32 letters of a text)
+    for (const TriggerTextPart& p : triggerTextParts(value(c, d, "text"))) {
+        if (p.kind == TriggerTextPart::Kind::Words) {
+            u.sample += drawLetters(p.text, font), longest += drawLetters(p.text, font);
+            continue;
+        }
+        u.values = true;
+        const auto v = p.kind == TriggerTextPart::Kind::Expression ? vars.find(p.text) : vars.end();
+        const bool number = p.kind == TriggerTextPart::Kind::Expression && (p.format.empty() || p.format == "m") && (v == vars.end() || v->second->variable.kind != TriggerVariable::Kind::Text);
+        u.allLetters = u.allLetters || !number;
+        if (p.format != "c") longest += number ? p.format == "m" ? "88888888:88" : "8888888888" : std::string(32, 'W');
+        if (p.format != "c") u.sample += number ? p.format == "m" ? "88:88" : "8888" : "Exampletext";
+    }
+    u.picture.looks = {look, look, look};
+    if (font) u.picture.shape = drawTextShape(u.sample, *font), u.width = u.values ? drawTextShape(longest, *font).width : u.picture.shape.width;
+    return u;
+}
+
+int DrawPlan::drawingOf(const TriggerNode* node) const {
+    for (size_t i = 0; i < drawings.size(); ++i)
+        if (drawings[i].node == node) return int(i);
+    return -1;
+}
+namespace {
+DrawPlan::Bitmap bitmapOf(const DrawUse& u) { return {u.icon, u.boxWidth, u.boxHeight, u.filled, u.picture.looks}; }
+}  // namespace
+int DrawPlan::iconOf(const DrawUse& u) const {
+    const auto it = std::find(icons.begin(), icons.end(), bitmapOf(u));
+    return it == icons.end() ? 0 : int(it - icons.begin());
+}
+int DrawPlan::fontOf(int size) const { return fonts.count(size) ? int(std::distance(fonts.begin(), fonts.find(size))) : 0; }
+int DrawPlan::needed() const {
+    int n = 0;
+    for (const int k : need) n += k;
+    return n;
+}
+int DrawPlan::pixels() const {
+    int n = 0;
+    for (const int k : pool) n += k;
+    return n;
+}
+
+DrawPlan drawPlan(const std::vector<TriggerNode>& roots, const DrawArt* art, int budget, const std::map<std::string, const TriggerNode*>& vars) {
+    DrawPlan plan;
+    using Counts = std::array<int, kDrawLooks>;
+    std::vector<Counts> counts, values;  // of each drawing; of its texts with values (a value can need more than its sample)
+    const auto add = [](Counts& a, const Counts& b) { for (size_t i = 0; i < a.size(); ++i) a[i] += b[i]; };
+    const std::function<void(const TriggerNode&)> find = [&](const TriggerNode& n) {
+        for (const TriggerNode& c : n.children) find(c);
+        if (!n.isDrawing()) return;
+        DrawPlan::Drawing g;
+        g.node = &n, g.first = plan.parts();
+        Counts all{}, open{};
+        for (const TriggerCall& c : n.actions) {
+            const TriggerDef* d = c.enabled && drawBlock(c.def) ? TriggerDef::find(c.def) : nullptr;
+            if (!d) continue;
+            ++g.parts;
+            const DrawUse u = drawUse(c, *d, art, vars);
+            if (!u.font) {
+                if (std::find(plan.icons.begin(), plan.icons.end(), bitmapOf(u)) == plan.icons.end()) plan.icons.push_back(bitmapOf(u));
+            } else {
+                std::set<char>& letters = plan.fonts[u.font];
+                for (const char ch : u.sample) letters.insert(ch);
+                if (u.values) for (const char ch : std::string("0123456789-")) letters.insert(ch);
+                if (u.allLetters) for (char ch = 33; ch < 127; ++ch) letters.insert(ch);
+            }
+            plan.cells = std::max(plan.cells, (u.width + 2) * (u.picture.shape.height + 2));
+            g.width = std::max(g.width, u.x + u.picture.shape.width + 2), g.height = std::max(g.height, u.y + u.picture.shape.height + 2);  // (with room for the outline)
+            add(all, u.picture.count());
+            if (u.values) add(open, u.picture.count());
+        }
+        plan.drawings.push_back(g), counts.push_back(all), values.push_back(open);
+    };
+    for (const TriggerNode& r : roots) find(r);
+    // Who sees which drawing: the blocks that show it. Drawings that a player sees at some time count together.
+    std::array<std::set<size_t>, 8> shown;
+    const std::function<void(const std::vector<TriggerCall>&)> list = [&](const std::vector<TriggerCall>& calls) {
+        for (const TriggerCall& c : calls) {
+            if (!c.enabled) continue;
+            for (const auto& l : c.lists) list(l);
+            const TriggerDef* d = c.def == "act.drawshow" || c.def == "act.drawshowat" ? TriggerDef::find(c.def) : nullptr;
+            if (!d) continue;
+            const std::string name = value(c, *d, "drawing"), to = value(c, *d, "to");
+            const bool one = to.size() == 2 && to[0] == 'P' && to[1] >= '1' && to[1] <= '8';
+            for (size_t i = 0; i < plan.drawings.size(); ++i) {
+                if (plan.drawings[i].node->name != name) continue;
+                plan.drawings[i].shown = true;
+                for (int p = 0; p < 8; ++p)
+                    if (!one || to[1] - '1' == p) shown[size_t(p)].insert(i);
+            }
+        }
+    };
+    const std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& n) {
+        if (!n.enabled) return;
+        list(n.actions);
+        for (const TriggerNode& c : n.children) walk(c);
+    };
+    for (const TriggerNode& r : roots) walk(r);
+    Counts more{};
+    for (const auto& player : shown) {  // (a pixel keeps its color: of each color, those of the player who has the most)
+        Counts sum{}, open{};
+        for (const size_t i : player) add(sum, counts[i]), add(open, values[i]);
+        for (size_t i = 0; i < sum.size(); ++i) plan.need[i] = std::max(plan.need[i], sum[i]), more[i] = std::max(more[i], open[i]);
+    }
+    plan.pool = plan.need;
+    const size_t shadow = size_t(DrawLook::Shadow);
+    const int letters = plan.pixels() - plan.pool[shadow];
+    if (plan.pixels() > budget) {  // the outlines are left out first
+        plan.pool[shadow] = std::max(0, budget - letters);
+        if (letters > budget)
+            for (size_t i = 0; i < shadow; ++i) plan.pool[i] = plan.pool[i] * budget / letters;
+    } else {  // what is left is for values that are longer than the samples
+        int all = 0;
+        for (const int n : more) all += n;
+        const int room = std::min(all, budget - plan.pixels());
+        for (size_t i = 0; all && i < more.size(); ++i) plan.pool[i] += int(int64_t(more[i]) * room / all);
+    }
+    return plan;
+}
+
+std::vector<uint8_t> drawingRgba(const TriggerNode& drawing, const DrawArt* art, const std::map<std::string, const TriggerNode*>& vars, int& width, int& height, int& pixels) {
+    struct Part {
+        std::vector<uint8_t> px;
+        int x, y, w, h;
+    };
+    std::vector<Part> parts;
+    width = height = pixels = 0;
+    for (const TriggerCall& c : drawing.actions) {
+        const TriggerDef* d = c.enabled && drawBlock(c.def) ? TriggerDef::find(c.def) : nullptr;
+        if (!d) continue;
+        const DrawUse u = drawUse(c, *d, art, vars);
+        if (u.picture.shape.level.empty()) continue;
+        Part p{{}, std::clamp(u.x, 0, 1000), std::clamp(u.y, 0, 600), 0, 0};
+        p.px = u.picture.rgba(p.w, p.h);
+        width = std::max(width, p.x + p.w), height = std::max(height, p.y + p.h), pixels += u.picture.pixels();
+        parts.push_back(std::move(p));
+    }
+    std::vector<uint8_t> out(size_t(width) * size_t(height) * 4);
+    for (const bool letters : {false, true})  // (the outlines are behind all parts)
+        for (const Part& p : parts)
+            for (int y = 0; y < p.h; ++y)
+                for (int x = 0; x < p.w; ++x) {
+                    const uint8_t* from = &p.px[size_t(y * p.w + x) * 4];
+                    if (from[3] && (from[3] == 255) == letters) std::copy(from, from + 4, &out[(size_t(p.y + y) * size_t(width) + size_t(p.x + x)) * 4]);
+                }
+    return out;
+}
+
+std::vector<EffectPictureDot> drawPool(const DrawPlan& plan) {
+    std::vector<EffectPictureDot> out;
+    if (plan.pixels() == 0 && !plan.empty()) return {{uint16_t(kPixelImage), uint8_t(kPixelFrame), kLookDraw[0], -1, false}};  // (no block shows a drawing: the code has at least one pixel)
+    for (size_t i = 0; i < plan.pool.size(); ++i) out.insert(out.end(), size_t(plan.pool[i]), {uint16_t(kPixelImage), uint8_t(kPixelFrame), kLookDraw[i], -1, false});
+    return out;
+}
+
+std::string drawCode(const DrawPlan& plan, const DrawArt& art, bool errors) {
+    Bits bits;
+    std::vector<uint32_t> iconAt, iconLooks, glyph, line, space, pool{0};
+    for (const DrawPlan::Bitmap& m : plan.icons) {
+        const auto& looks = m.looks;
+        iconAt.push_back(uint32_t(bits.align()));
+        uint32_t code = 0;
+        for (size_t i = 0; i < looks.size(); ++i) code |= (looks[i] == DrawLook::None ? 15u : uint32_t(looks[i])) << (4 * (i + 1));
+        iconLooks.push_back(code);
+        static const DrawShape none{1, 1, {0}};
+        const DrawShape box = m.width ? boxShape(m.width, m.height, m.filled) : DrawShape{};
+        const DrawShape& s = m.width ? box : m.icon >= 0 && size_t(m.icon) < art.icons.size() && !art.icons[size_t(m.icon)].level.empty() ? art.icons[size_t(m.icon)] : none;
+        const auto level = [&](size_t i) { return uint32_t(s.level[i] && looks[size_t(s.level[i] - 1)] == DrawLook::None ? 0 : s.level[i]); };
+        bits.put(uint32_t(s.width), 8), bits.put(uint32_t(s.height), 8), bits.put(level(0), 2);
+        for (size_t i = 0; i < s.level.size();) {
+            size_t j = i;
+            while (j < s.level.size() && level(j) == level(i)) ++j;
+            bits.run(uint32_t(j - i));
+            if (j < s.level.size()) {
+                const uint32_t step = (level(j) - level(i)) & 3;
+                if (step == 1) bits.put(0, 1);
+                else bits.put(1, 1), bits.put(step - 2, 1);
+            }
+            i = j;
+        }
+    }
+    for (const auto& [size, used] : plan.fonts) {
+        static const DrawFont none;
+        const DrawFont& f = art.fonts.count(size) ? art.fonts.at(size) : none;
+        line.push_back(uint32_t(f.line)), space.push_back(uint32_t(f.space));
+        for (int ch = 32; ch < 127; ++ch) {
+            const auto it = used.count(char(ch)) ? f.letters.find(char(ch)) : f.letters.end();
+            if (it == f.letters.end()) {
+                glyph.push_back(0);
+                continue;
+            }
+            const DrawShape& s = it->second.shape;
+            int top = 0, x0 = s.width;
+            const auto blank = [&](int y) { for (int x = 0; x < s.width; ++x) if (s.at(x, y)) return false; return true; };
+            while (blank(top)) ++top;
+            int end = s.height;
+            while (blank(end - 1)) --end;
+            x0 = 0;
+            glyph.push_back(uint32_t(bits.align()) + 1);
+            bits.put(uint32_t(it->second.width), 5), bits.put(uint32_t(end - top), 5), bits.put(uint32_t(x0), 5), bits.put(uint32_t(top), 5);
+            for (int y = top; y < end; ++y)
+                for (int x = 0; x < s.width; ++x) bits.put(s.at(x, y) != 0, 1);
+        }
+    }
+    for (const int n : plan.pool) pool.push_back(pool.back() + uint32_t(n));
+    const std::string N = std::to_string(std::max(1, plan.pixels())), K = std::to_string(std::max(1, plan.parts())), D = std::to_string(std::max<size_t>(1, plan.drawings.size())), C = std::to_string(std::max(16, plan.cells));
+    std::string error, room;
+    if (errors) {
+        error = "    if (sd_dwGot < sd_dwNeed) {\n        const cp = getcurpl();\n        setcurpl(getuserplayerid());\n"
+                "        sd_dwSay.printAt(9, \"\\x06Drawing \", ptr2s(sd_dwNames[s]), \": \", sd_dwNeed, \" pixels needed, \", sd_dwGot, \" free\");\n        setcurpl(cp);\n    }\n";
+        room = "if (sd_pictures.sd_pcAgain >= 500) { const cp = getcurpl(); setcurpl(getuserplayerid()); sd_dwSay.printAt(9, \"\\x06Drawings: the game has no room for all pixels\"); setcurpl(cp); }";
+    }
+    std::string c = "// Generated by StarDraft from the drawings of Definitions. Do not edit: it is rewritten on every build.\n"
+                    "// The pixels are the first dots of sdpictures.eps. Each computer uses them for the drawings of its own player.\n"
+                    "import .sdpictures as sd_pictures;\n"
+                    "// The icons (width, height, then runs of a level) and the letters (width, height, place, then a bit for each pixel)\n"
+                    "const sd_dwData = " + array(bits.words) + ";\n"
+                    "const sd_dwIconAt = " + array(iconAt) + ";\nconst sd_dwIconLooks = " + array(iconLooks) + ";  // the color of each level, 4 bits each\n"
+                    "const sd_dwGlyph = " + array(glyph) + ";\nconst sd_dwLine = " + array(line) + ";\nconst sd_dwSpace = " + array(space) + ";\n"
+                    "const sd_dwPool = " + array(pool) + ";  // the first pixel of each color: white, gray, green, blue, shadow\n";
+    if (errors) {
+        // (a message that one computer writes for its own player. eudplib's error line must come on all computers in the same frame.)
+        c += "const sd_dwSay = StringBuffer(1023);\nconst sd_dwNames = EUDArray(list(";
+        bool any = false;
+        for (const DrawPlan::Drawing& g : plan.drawings)
+            for (int i = 0; i < g.parts; ++i) c += (std::exchange(any, true) ? ", " : "") + std::string("Db(") + quote(g.node->name) + ")";
+        if (!any) c += "0";
+        c += "));\n";
+    }
+    std::vector<uint32_t> first;
+    for (const DrawPlan::Drawing& g : plan.drawings) first.push_back(uint32_t(g.first));
+    first.push_back(uint32_t(plan.parts()));
+    c += "const sd_dwFirst = " + array(first) + ";  // each drawing's first part\n";
+    c += "const sd_dwOpen = EUDArray(8 * " + D + ");  // for each player and drawing: 0 hidden, 1 at a location, 2 on the screen (the same on all computers)\n"
+         "const sd_dwOpenX = EUDArray(8 * " + D + "); const sd_dwOpenY = EUDArray(8 * " + D + ");\n"
+         "var sd_dwHere = 0; var sd_dwMode = 0; var sd_dwBx = 0; var sd_dwBy = 0;  // of the drawing that sd_drawOpen found: whether this computer shows it, and its place\n";
+    c += R"SD(const sd_dwNext = EUDArray()SD" + N + R"SD();   // the next dot of the same list: free ones of a look, or a drawing's
+const sd_dwX = EUDArray()SD" + N + R"SD();
+const sd_dwY = EUDArray()SD" + N + R"SD();
+const sd_dwLook = EUDArray()SD" + N + R"SD();
+const sd_dwShown = EUDArray()SD" + N + R"SD();  // 0: it waits, 1: it shows, 2: its drawing has it, past the map's edge
+const sd_dwFree = EUDArray(5);
+const sd_dwHead = EUDArray()SD" + K + R"SD();
+const sd_dwPlace = EUDArray()SD" + K + R"SD();  // 0: none, 1: its middle at a place of the map, 2: on the screen, 3: its corner at a place of the map
+const sd_dwPx = EUDArray()SD" + K + R"SD(); const sd_dwPy = EUDArray()SD" + K + R"SD();
+const sd_dwLx = EUDArray()SD" + K + R"SD(); const sd_dwLy = EUDArray()SD" + K + R"SD();
+const sd_dwNew = EUDArray()SD" + K + R"SD(); const sd_dwKey = EUDArray()SD" + K + R"SD();
+const sd_dwShort = EUDArray()SD" + K + R"SD();  // not 0: it had too few dots, when sd_dwGive was 1 less
+const sd_dwWide = EUDArray()SD" + K + R"SD(); const sd_dwHigh = EUDArray()SD" + K + R"SD();
+const sd_dwMask = EUDArray()SD" + C + R"SD();
+var sd_dwHang = 0;  // the free dots that still show
+var sd_dwGive = 0; var sd_dwBack = 0;  // how many times dots came back for other drawings; the dots of the last sd_dwClear
+var sd_dwStarted = 0; var sd_dwNeed = 0; var sd_dwGot = 0; var sd_dwDirty = 0; var sd_dwAll = 0;
+var sd_dwSized = 0; var sd_dwTyped = 0; var sd_dwOx = 0; var sd_dwOy = 0; var sd_dwStepX = 0; var sd_dwStepY = 0;
+var sd_dwAt = 0; var sd_dwWord = 0; var sd_dwLeft = 0;
+function sd_dwBit() {
+    if (sd_dwLeft == 0) { sd_dwWord = sd_dwData[sd_dwAt]; sd_dwAt += 1; sd_dwLeft = 32; }
+    const b = sd_dwWord & 1;
+    sd_dwWord = sd_dwWord >> 1; sd_dwLeft -= 1;
+    return b;
+}
+function sd_dwBits(n) {
+    var v = 0; var m = 1;
+    while (n > 0) { const b = sd_dwBit(); if (b == 1) v += m; m += m; n -= 1; }
+    return v;
+}
+function sd_dwRun() {
+    var n = 0; var b = sd_dwBit();
+    while (b == 0) { n += 1; b = sd_dwBit(); }
+    var v = 1;
+    while (n > 0) { v += v; const c = sd_dwBit(); v += c; n -= 1; }
+    return v;
+}
+function sd_dwStart() {
+    sd_dwStarted = 1;
+    for (var l = 0; l < 5; l++) {
+        const end = sd_dwPool[l + 1];
+        sd_dwFree[l] = end;  // (d + 1 in a list, 0 ends it)
+        const begin = sd_dwPool[l];
+        if (begin == end) sd_dwFree[l] = 0;
+        for (var d = begin; d < end; d++) { sd_dwLook[d] = l; sd_dwNext[d] = d; if (d == begin) sd_dwNext[d] = 0; }
+    }
+}
+function sd_dwClear(s) {
+    var d = sd_dwHead[s];
+    sd_dwBack = 0;
+    while (d != 0) {
+        const on = sd_dwShown[d - 1]; if (on != 0) sd_dwHang += 1;
+        sd_dwBack += 1;
+        const n = sd_dwNext[d - 1]; const l = sd_dwLook[d - 1];
+        sd_dwNext[d - 1] = sd_dwFree[l]; sd_dwFree[l] = d;
+        d = n;
+    }
+    sd_dwHead[s] = 0; sd_dwDirty = 1;
+}
+function sd_dwDot(s, look, x, y) {
+    const d = sd_dwFree[look];
+    sd_dwNeed += 1;
+    if (d == 0) return;
+    const on = sd_dwShown[d - 1]; if (on != 0) sd_dwHang -= 1;
+    sd_dwFree[look] = sd_dwNext[d - 1];
+    sd_dwNext[d - 1] = sd_dwHead[s]; sd_dwHead[s] = d;
+    sd_dwX[d - 1] = x; sd_dwY[d - 1] = y; sd_dwGot += 1;
+}
+function sd_dwSide(i) { const m = sd_dwMask[i]; if (m < 8) sd_dwMask[i] = m + 8; }
+function sd_dwMark(i, w, level) {
+    const m = sd_dwMask[i];
+    sd_dwMask[i] = (m & 8) + level;
+    sd_dwSide(i - 1); sd_dwSide(i + 1); sd_dwSide(i - w); sd_dwSide(i + w);
+}
+// The mask's pixels become dots: first the shape, so that a small budget loses the outline first.
+function sd_dwMake(s, w, h, looks, outline) {
+    const all = w * h;
+    var x = 0; var y = 0;
+    sd_dwNeed = 0; sd_dwGot = 0;
+    for (var i = 0; i < all; i++) {
+        const level = sd_dwMask[i] & 7;
+        if (level != 0) {
+            const look = (looks >> (level * 4)) & 15;
+            if (look != 15) { sd_dwDot(s, look, x, y); } else { sd_dwMask[i] = 0; }
+        }
+        x += 1; if (x == w) { x = 0; y += 1; }
+    }
+    x = 0; y = 0;
+    for (var i = 0; i < all; i++) {
+        const m = sd_dwMask[i];
+        if (m == 8 && outline > 0) { sd_dwDot(s, 4, x, y); if (outline > 1) { sd_dwDot(s, 4, x, y); } }
+        if (m != 0) sd_dwMask[i] = 0;
+        x += 1; if (x == w) { x = 0; y += 1; }
+    }
+    sd_dwWide[s] = w; sd_dwHigh[s] = h; sd_dwNew[s] = 1;
+    if (sd_dwGot < sd_dwBack) sd_dwGive += 1;
+    sd_dwShort[s] = 0; if (sd_dwGot < sd_dwNeed) sd_dwShort[s] = sd_dwGive + 1;
+)SD" + error + R"SD(}
+function sd_dwPut(s, place, x, y) { sd_dwPlace[s] = place; sd_dwPx[s] = x; sd_dwPy[s] = y; }
+function sd_dwSame(s, key) {
+    if (sd_dwStarted == 0) sd_dwStart();
+    if (sd_dwPlace[s] != 0 && sd_dwKey[s] == key) {
+        const short = sd_dwShort[s];  // (too few dots the last time: again when others gave some back)
+        if (short == 0 || short == sd_dwGive + 1) return 1;
+    }
+    sd_dwClear(s); sd_dwKey[s] = key;
+    return 0;
+}
+)SD";
+    c += R"SD(function sd_dwIcon(s, icon, place, x, y, outline) {
+    const was = sd_dwSame(s, 0x40000000 + icon * 4 + outline);
+    sd_dwPut(s, place, x, y);
+    if (was == 1) return;
+    sd_dwAt = sd_dwIconAt[icon]; sd_dwLeft = 0;
+    const w = sd_dwBits(8); const h = sd_dwBits(8);
+    const wide = w + 2; const end = w * h;
+    var level = sd_dwBits(2); var n = 0; var px = 0; var i = wide + 1;
+    while (n < end) {
+        var run = sd_dwRun();
+        n += run;
+        while (run > 0) {
+            if (level != 0) sd_dwMark(i, wide, level);
+            i += 1; px += 1; run -= 1;
+            if (px == w) { px = 0; i += 2; }
+        }
+        // the next run's level is another one of the four
+        if (n < end) { const step = sd_dwBits(1); if (step == 1) { const b = sd_dwBits(1); level += 2 + b; } else { level += 1; } level = level & 3; }
+    }
+    sd_dwMake(s, wide, h + 2, sd_dwIconLooks[icon], outline);
+}
+function sd_dwText(s, text, font, look, place, x, y, outline) {
+    const high = sd_dwLine[font] + 2; const space = sd_dwSpace[font]; const letters = font * 95 - 32;
+    var key = 77 + font * 128 + look * 8 + outline; var wide = 2; var p = text;
+    while (1) {
+        const c = bread(p); if (c == 0) break;
+        key = key * 16777619 + c;
+        var add = 0;
+        if (c == 32) { add = space; }
+        else if (c == 1) { if (wide > 2) wide -= 1; }  // the next letter is 1 pixel nearer
+        else if (c > 32 && c < 127) { const g = sd_dwGlyph[letters + c]; if (g != 0) { sd_dwAt = g - 1; sd_dwLeft = 0; add = sd_dwBits(5); add += 1; } }
+        if ((wide + add) * high > )SD" + C + R"SD() break;  // (no room for more letters)
+        wide += add; p += 1;
+    }
+    const was = sd_dwSame(s, key);
+    sd_dwPut(s, place, x, y);
+    if (was == 1) return;
+    var end = p;  // (a const would be p itself)
+    p = text; var at = 1;
+    while (p < end) {
+        const c = bread(p);
+        p += 1;
+        if (c == 32) { at += space; continue; }
+        if (c == 1) { if (at > 1) at -= 1; continue; }
+        if (c < 32 || c > 126) continue;
+        const g = sd_dwGlyph[letters + c]; if (g == 0) continue;
+        sd_dwAt = g - 1; sd_dwLeft = 0;
+        const gw = sd_dwBits(5); const gh = sd_dwBits(5); const ox = sd_dwBits(5); const oy = sd_dwBits(5);
+        var row = (1 + oy) * wide + at + ox;
+        for (var j = 0; j < gh; j++) {
+            for (var k = 0; k < gw; k++) { const b = sd_dwBit(); if (b == 1) sd_dwMark(row + k, wide, 1); }
+            row += wide;
+        }
+        at += gw + 1;
+    }
+    sd_dwMake(s, wide, high, look * 16, outline);
+}
+function sd_dwHide(s) { if (sd_dwPlace[s] != 0) { sd_dwClear(s); sd_dwPlace[s] = 0; sd_dwGive += 1; } }
+// Before the triggers of a frame: how far the player's scrolling moved the view since the last one. It moves that far again
+// before the frame shows. (A trigger that moves the view does it at once.)
+function sd_drawView() {
+    sd_dwStepX = dwread_epd(EPD(0x62848C)) - sd_dwOx; sd_dwStepY = dwread_epd(EPD(0x6284A8)) - sd_dwOy;
+}
+function sd_drawCycle() {
+    if (sd_dwStarted == 0) sd_dwStart();
+    if (sd_dwSized == 0) {  // on all computers in the same frame
+        sd_dwSized = 1;
+        dwwrite_epd(EPD(0x6617C8 + 33 * 8), 0xFF9CFF9C); dwwrite_epd(EPD(0x6617CC + 33 * 8), 0xFF9CFF9C);
+    }
+    const sx = dwread_epd(EPD(0x62848C)); const sy = dwread_epd(EPD(0x6284A8));
+    var px = sx; var py = sy;
+    if (sd_dwStepX + 40 <= 80) px += sd_dwStepX;
+    if (sd_dwStepY + 40 <= 80) py += sd_dwStepY;
+    sd_dwOx = sx; sd_dwOy = sy;
+    var force = 0;
+    if (sd_dwAll == 0) { force = 1; if (sd_pictures.sd_pcReady >= )SD" + N + R"SD() { sd_dwAll = 1; )SD" + room + R"SD(} }
+    while (sd_dwTyped < sd_pictures.sd_pcReady && sd_dwTyped < )SD" + N + R"SD() { const sp = sd_pictures.sd_pcSprite[sd_dwTyped]; if (sp != 0) { wwrite(sp + 8, 0); } sd_dwTyped += 1; }
+    if (sd_pictures.sd_pcCarrier == 0) return;
+    sd_pictures.sd_pcBorrow();
+    const see = bread(0x663238 + 33);
+    bwrite(0x663238 + 33, 0);
+    const rest = sd_pictures.sd_pcRest();
+    if (sd_dwDirty == 1) {
+        sd_dwDirty = 0;
+        for (var l = 0; l < 5; l++) {
+            var d = sd_dwFree[l];
+            while (d != 0 && sd_dwHang > 0) {  // (most of them are the first ones)
+                const on = sd_dwShown[d - 1];
+                if (on == 1) { sd_pictures.sd_pcPut(d - 1, 8, rest); }
+                if (on != 0) { sd_dwHang -= 1; sd_dwShown[d - 1] = 0; }
+                d = sd_dwNext[d - 1];
+            }
+        }
+    }
+    const mw = wread(0x57F1D4) * 32; const mh = wread(0x57F1D6) * 32;
+    for (var s = 0; s < )SD" + K + R"SD(; s++) {
+        const place = sd_dwPlace[s];
+        if (place == 0) continue;
+        var x0 = sd_dwPx[s]; var y0 = sd_dwPy[s];
+        y0 -= 28;  // (the image has its pixel 28 below the sprite)
+        if (place == 2) { x0 += px; y0 += py; } else if (place == 1) { x0 -= sd_dwWide[s] / 2; y0 -= sd_dwHigh[s] / 2; }
+        if (force == 0 && sd_dwNew[s] == 0 && sd_dwLx[s] == x0 && sd_dwLy[s] == y0) continue;
+        sd_dwNew[s] = 0; sd_dwLx[s] = x0; sd_dwLy[s] = y0;
+        var d = sd_dwHead[s];
+        while (d != 0) {
+            const i = d - 1;
+            const x = x0 + sd_dwX[i]; const y = y0 + sd_dwY[i];
+            if (x < mw && y < mh) { sd_pictures.sd_pcPut(i, x, y); sd_dwShown[i] = 1; }
+            else { if (sd_dwShown[i] == 1) { sd_pictures.sd_pcPut(i, 8, rest); } sd_dwShown[i] = 2; }  // (past the map's edge)
+            d = sd_dwNext[i];
+        }
+    }
+    sd_pictures.sd_pcPutDone();
+    const fl = EPD(sd_pictures.sd_pcCarrier) + 0xDC / 4; dwwrite_epd(fl, dwread_epd(fl) & 0xFFFBFFFF);
+    bwrite(0x663238 + 33, see);
+    sd_pictures.sd_pcGiveBack();
+}
+// The blocks: player p (255: all players) sees drawing d from now on, or no longer. Every computer knows who sees what.
+function sd_drawShow(p, d, place, x, y) {
+    var i = p; var end = p + 1;
+    if (p == 255) { i = 0; end = 8; }
+    if (i > 7) return;
+    while (i < end) {
+        const k = d * 8 + i;
+        sd_dwOpen[k] = place; sd_dwOpenX[k] = x; sd_dwOpenY[k] = y;
+        i += 1;
+    }
+}
+function sd_drawHide(p, d) {
+    sd_drawShow(p, d, 0, 0, 0);
+    if (p == 255 || p == getuserplayerid()) {
+        const end = sd_dwFirst[d + 1];
+        for (var s = sd_dwFirst[d]; s < end; s++) sd_dwHide(s);
+    }
+}
+// In each frame: whether player p sees drawing d, and where. `w`, `h`: its size when it has more than one part, else 0.
+function sd_drawOpen(p, d, w, h) {
+    const k = d * 8 + p;
+    const place = sd_dwOpen[k];
+    if (place == 0) return 0;
+    sd_dwHere = 0; if (p == getuserplayerid()) sd_dwHere = 1;
+    sd_dwMode = place; sd_dwBx = sd_dwOpenX[k]; sd_dwBy = sd_dwOpenY[k];
+    if (place == 1) {
+        const l = EPD(0x58DC60) + 5 * (sd_dwBx - 1);
+        sd_dwBx = (dwread_epd(l) + dwread_epd(l + 2)) / 2; sd_dwBy = (dwread_epd(l + 1) + dwread_epd(l + 3)) / 2;
+        if (w > 0) { sd_dwMode = 3; sd_dwBx -= w / 2; sd_dwBy -= h / 2; }
+    }
+    return 1;
+}
+// The parts of the open drawing.
+function sd_drawBitmap(s, bitmap, x, y, outline) {
+    if (sd_dwHere == 0) return;
+    var px = sd_dwBx; var py = sd_dwBy;
+    if (sd_dwMode != 1) { px += x; py += y; }  // (the only part, at a location: its middle is there)
+    sd_dwIcon(s, bitmap, sd_dwMode, px, py, outline);
+}
+function sd_drawText(s, text, font, look, x, y, outline) {
+    if (sd_dwHere == 0) return;
+    var px = sd_dwBx; var py = sd_dwBy;
+    if (sd_dwMode != 1) { px += x; py += y; }
+    sd_dwText(s, text, font, look, sd_dwMode, px, py, outline);
+}
+)SD";
+    return c;
+}
+
+}  // namespace stardraft

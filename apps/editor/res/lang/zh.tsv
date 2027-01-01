@@ -11391,8 +11391,8 @@ pictures need the game files of StarCraft: Remastered	图片需要《星际争�
 Painted	绘画
 Pixelated	像素
 The map has 8 players, so Player 8 owns the invisible Scourge that moves the effects and pictures. It counts as a unit in Command and Bring	地图有 8 名玩家，因此移动效果和图片的隐形 Scourge 属于玩家 8。它在 Command 和 Bring 中算作一个单位
-The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers or dots	效果和图片占用游戏 <2> 个精灵中的 <1> 个，地图有 <3> 个单位。请减少帧、图层或点
-The effects and pictures take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	效果和图片占用游戏 <2> 个精灵中的 <1> 个，地图有 <3> 个单位。单位、射击和爆炸也需要精灵
+The effects, pictures and drawings take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers, dots or pixels	效果、图片和绘图占用游戏 <2> 个精灵中的 <1> 个，地图有 <3> 个单位。请减少帧、图层、点或像素
+The effects, pictures and drawings take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	效果、图片和绘图占用游戏 <2> 个精灵中的 <1> 个，地图有 <3> 个单位。单位、射击和爆炸也需要精灵
 Hide &border variants	隐藏边界变体(&B)
 Select a command card first	请先选择一个指令卡
 A command card has at most 9 buttons	指令卡最多有 9 个按钮
@@ -11504,6 +11504,81 @@ Hide a picture	隐藏图片
 hide the picture {picture}	隐藏图片 {picture}
 Hides a picture that Show a picture showed.	隐藏“显示图片”所显示的图片。
 hide the picture "Fox": the introduction ends.	隐藏图片 "Fox"：开场结束。
+Show a drawing on the screen	在屏幕上显示绘图
+show {drawing} at {x}, {y} on the screen of {to}	在 {to} 的屏幕 {x}, {y} 处显示 {drawing}
+Shows a drawing from Definitions at a place of the player's screen. It stays there when the player scrolls, and its values stay up to date.	在玩家屏幕的某处显示定义中的绘图。玩家滚动画面时，它留在原处，其中的值保持最新。
+show status at 8, 40 on the screen of all players: each player sees their own score.	在所有玩家的屏幕 8, 40 处显示 status：每个玩家看到自己的分数。
+Show a drawing on the map	在地图上显示绘图
+show {drawing} at {where} for {to}	为 {to} 在 {where} 显示 {drawing}
+Shows a drawing from Definitions in the middle of a location. It moves with the location, and only the selected players see it.	在位置的中心显示定义中的绘图。它随位置移动，只有所选玩家能看到它。
+The fog of war hides drawings. To let the drawing follow a unit, move the location to the unit.	战争迷雾会遮住绘图。要让绘图跟随单位，请将位置移动到该单位。
+show warning at Silo for Player 2: only Player 2 sees where the bomb falls.	为玩家 2 在 Silo 显示 warning：只有玩家 2 看到炸弹落在哪里。
+hide {drawing} of {to}	为 {to} 隐藏 {drawing}
+Hides a drawing. Other drawings can then use its pixels.	隐藏绘图。之后其他绘图可以使用它的像素。
+hide warning of all players: the bomb fell.	为所有玩家隐藏 warning：炸弹已落下。
+text {text} at {x}, {y}: size {font} in {color} with {outline}	在 {x}, {y} 处的文本 {text}：大小 {font}，{color}，{outline}
+A text in a drawing. X and Y are its place in the drawing. The text can have values, and each player sees their own.	绘图中的文本。X 和 Y 是它在绘图中的位置。文本可以包含值，每个玩家看到自己的值。
+text "Score: {score}" at 40, 4.	在 40, 4 处的文本 "Score: {score}"。
+icon {icon} at {x}, {y}: {pixels} in {color} with {outline}	在 {x}, {y} 处的图标 {icon}：{pixels}，{color}，{outline}
+A command icon of the game in a drawing. X and Y are its place in the drawing.	绘图中的游戏指令图标。X 和 Y 是它在绘图中的位置。
+icon Use Stimpack at 0, 0.	在 0, 0 处的图标 Use Stimpack。
+Box	方框
+{fill} at {x}, {y}, {w} by {h} pixels, in {color} with {outline}	在 {x}, {y} 处的{fill}，{w} x {h} 像素，{color}，{outline}
+A frame or a filled box in a drawing. X and Y are its place in the drawing.	绘图中的边框或实心方框。X 和 Y 是它在绘图中的位置。
+a frame at 0, 0, 72 by 22 pixels: the border of a button.	在 0, 0 处的边框，72 x 22 像素：按钮的边缘。
+X and Y are the distance in pixels from the upper left corner of the game view. The fog of war hides drawings. At the upper edge of the map, a drawing in the first 28 pixels does not show.	X 和 Y 是到游戏视图左上角的距离，以像素为单位。战争迷雾会遮住绘图。在地图上边缘，前 28 个像素内的绘图不显示。
+Hide a drawing	隐藏绘图
+All drawings together need <1> pixels, and the project has <2> for drawings. Drawings that show at the same time can lose their outlines and letters	所有绘图合计需要 <1> 个像素，而项目用于绘图的像素有 <2> 个。同时显示的绘图可能会缺少轮廓和字母
+Select an icon	请选择图标
+Type a text	请输入文本
+Drawn text is one line of English letters, digits and signs. The other characters do not show	绘制的文本是一行英文字母、数字和符号。其他字符不显示
+%1 pixels (all drawings: %2 of %3)	%1 个像素（所有绘图：%2 / %3）
+Debug mode always shows drawing errors.	调试模式始终显示绘图错误。
+Show drawing errors	显示绘图错误
+Show a message in the game when a drawing has too few pixels. Turn it off for a release.	当绘图的像素不足时在游戏中显示消息。发布时请关闭。
+Turned on Show drawing errors	显示绘图错误已开启
+Turned off Show drawing errors	显示绘图错误已关闭
+Pixels for drawings	绘图像素
+Set pixels for drawings to %1	绘图像素已设为 %1
+%1 at most, %2 needed	最多 %1，需要 %2
+The game has 2500 sprites for units, effects and drawings. A pixel of a drawing takes one on every player's computer.	游戏有 2500 个精灵供单位、效果和绘图使用。绘图的一个像素在每个玩家的电脑上都占用一个精灵。
+(white)	(白色)
+(green)	(绿色)
+(blue)	(蓝色)
+(font size)	(字体大小)
+(outline)	(轮廓)
+(no outline)	(无轮廓)
+(a thin outline)	(细轮廓)
+(a strong outline)	(粗轮廓)
+(pixels)	(像素)
+(the bright pixels)	(亮像素)
+(all pixels)	(所有像素)
+Drawing	绘图
+drawing	绘图
+(a drawing)	(绘图)
+Add part	添加部分
+&Add part	添加部分(&A)
+There is no drawing. Add one in Definitions.	没有绘图。请在定义中添加一个。
+A drawing can only have texts, icons and boxes	绘图只能包含文本、图标和方框
+The parts of a drawing can only be in a drawing	绘图的部分只能放在绘图中
+This block can only be in a drawing (Definitions)	此积木只能放在绘图中（定义）
+No trigger shows <1>	没有触发器显示 <1>
+A box is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot set its size	方框的宽度为 1 到 200 像素，高度为 1 到 100 像素，变量不能设置其大小
+<1> has no parts	<1> 没有部分
+<1> is a drawing, not a number	<1> 是绘图，不是数字
+Select a drawing	请选择绘图
+There is no drawing named <1>	没有名为 <1> 的绘图
+Could not read the icons and fonts of the game for the drawings	无法读取绘图所需的游戏图标和字体
+The pictures and the drawings have <1> pixels together. A map has room for <2>. Give the pictures fewer dots, or set fewer pixels for drawings on the Project page	图片和绘图共有 <1> 个像素。地图最多可容纳 <2> 个。请减少图片的点数，或在项目页面上减少绘图像素
+(box)	(方框)
+(a frame)	(边框)
+(a filled box)	(实心方框)
+A filled box needs many pixels.	实心方框需要很多像素。
+A drawing (made in Definitions).	绘图（在定义中创建）。
+The colors that a drawing can have on each terrain.	绘图在每种地形上都可以使用的颜色。
+The fonts of the game. A larger one needs more pixels.	游戏的字体。字体越大，需要的像素越多。
+A dark line around the drawing. A strong one needs two times the pixels of a thin one.	绘图周围的深色线条。粗线条需要的像素是细线条的两倍。
+The dark pixels of an icon need more of the pixels for drawings.	图标的暗像素需要占用更多的绘图像素。
 Move a location to the target	将位置移至目标处
 move {where} to {player}'s target	将 {where} 移至 {player} 的目标处
 Centers the location on the target that the player selected last with a command card button. The location keeps its size.	将位置的中心移到玩家上次用指令卡按钮选择的目标上。位置的大小不变。

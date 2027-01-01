@@ -83,7 +83,7 @@ std::string effectPictureColorCode(const std::array<uint8_t, 32>& crgb) {
            "from eudplib import GetChkTokenized\n\nGetChkTokenized().setsection(\"CRGB\", bytes([" + s + "]))\n";
 }
 
-std::string effectPictureCode(const std::vector<EffectPictureUse>& pictures, bool colorModule, int player) {
+std::string effectPictureCode(const std::vector<EffectPictureUse>& pictures, bool colorModule, int player, const std::vector<EffectPictureDot>& pool) {
     const std::string P = std::to_string(player);
     std::vector<uint32_t> dot, move, stepAt, first(pictures.size()), count, steps, stepFrom, cycles;
     std::string names;
@@ -103,6 +103,7 @@ std::string effectPictureCode(const std::vector<EffectPictureUse>& pictures, boo
         }
         stepAt.push_back(uint32_t(move.size()));  // (the end of the picture's last step)
     }
+    for (const EffectPictureDot& d : pool) dot.push_back(d.image | uint32_t(d.frame) << 10 | uint32_t(d.look) << 18 | 1u << 23);  // (the drawings' pixels are the first: over the pictures)
     for (const size_t k : effectPictureOrder(pictures)) {
         const EffectPicture& p = *pictures[k].picture;
         first[k] = uint32_t(dot.size());
@@ -350,7 +351,7 @@ function sd_pictureCycle() {
     var busy = 0;
     if (sd_pcReady < )" + N + R"() busy = 1;
     for (var p = 0; p < )" + K + R"(; p++) { if (sd_pcOn[p] == 1 || sd_pcNew[p] == 1) busy = 1; }
-    if (busy == 0) return;
+)" + std::string(pool.empty() ? "" : "    if (sd_pcLives(sd_pcCarrier, sd_pcCarrierAge) == 0) busy = 1;  // (the drawings use it too: drawing.h)\n") + R"(    if (busy == 0) return;
     sd_pcBorrow();
     if (sd_pcReady < )" + N + R"() { sd_pcMakeAll(now); }
     if (sd_pcLives(sd_pcCarrier, sd_pcCarrierAge) == 0) {

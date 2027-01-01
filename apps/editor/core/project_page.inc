@@ -460,6 +460,44 @@ public:
         projectFormRefresh();
         if (o == BuildOption::DebugBuild || o == BuildOption::TraceBuild) shellMenusChanged();  // the bug button beside Build
     }
+    Drawings drawings() override {
+        EudProject* p = activeProject();
+        if (!p) return {};
+        const stardraft::DrawPlan& plan = trigDrawingsOf(*p);
+        return {!plan.empty(), p->drawErrors(), p->debugMode(), plan.needed(), p->drawPixels()};
+    }
+    static constexpr int kPixelChoices[] = {300, 600, 900, 1200, 1500, 1800, 2100, 2400};
+    void stepDrawPixels(int by) override {
+        const EudProject* p = activeProject();
+        if (!p) return;
+        const int at = int(std::lower_bound(std::begin(kPixelChoices), std::end(kPixelChoices), p->drawPixels()) - std::begin(kPixelChoices));
+        if (const int n = kPixelChoices[std::clamp(at + by, 0, int(std::size(kPixelChoices)) - 1)]; n != p->drawPixels()) setDrawPixels(n);
+    }
+    void pickDrawPixels(draw::View& from, draw::Rect box) override {
+        const EudProject* p = activeProject();
+        if (!p) return;
+        std::vector<stardraft::kit::MenuItem> items;
+        for (const int n : kPixelChoices) {
+            items.push_back(blockrows::menuItem(std::to_wstring(n), UiIcon(-1), [this, n] { setDrawPixels(n); }));
+            items.back().checked = n == p->drawPixels();
+        }
+        shellPopupMenuAt(from, {box.left, box.bottom}, std::move(items), tr(L"Pixels for drawings"), {});
+    }
+    void setDrawPixels(int pixels) {
+        EudProject* p = activeProject();
+        if (!p) return;
+        p->setDrawPixels(pixels);
+        projectSave(*p, numbersIn(L"Set pixels for drawings to %1", {pixels}));
+        trigBuildChanged();
+        projectFormRefresh();
+    }
+    void toggleDrawErrors(bool set) override {
+        EudProject* p = activeProject();
+        if (!p) return;
+        p->setDrawErrors(!set);
+        projectSave(*p, set ? L"Turned off Show drawing errors" : L"Turned on Show drawing errors");
+        projectFormRefresh();
+    }
     Music music() override {
         Music m;
         EudProject* pr = activeProject();

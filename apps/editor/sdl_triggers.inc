@@ -99,7 +99,7 @@ struct SdlTrigPaneHost final : TrigPaneHost {
     void deleteBlock() override { trigDeleteLine(); }
     void moveBlock(int delta) override { trigMoveLine(delta); }
     void addWithPicker(TrigListRef list, int at) override { trigAddWithPicker(list, at); }
-    std::string pickBlock(bool condition, const std::wstring& search) override { return showBlockPicker(condition, {}, search); }
+    std::string pickBlock(bool condition, const std::wstring& search) override { return trigPickBlock(condition, search); }
     void addPicked(bool condition, const std::string& id) override {
         const auto [ref, at] = trigAddTarget(condition);
         trigAddTo(ref, at, *TriggerDef::find(id));

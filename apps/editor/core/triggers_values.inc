@@ -91,6 +91,7 @@ std::vector<ListPickItem> trigVariableItems(const std::string& type) {
         else if (type == "TimerTarget") fits = k == TriggerVariable::Kind::Timer;
         else if (type == "MenuTarget") fits = k == TriggerVariable::Kind::Menu;
         else if (type == "CardTarget") fits = k == TriggerVariable::Kind::Card;
+        else if (type == "DrawingTarget") fits = k == TriggerVariable::Kind::Drawing;
         else if (type == "EffectTarget") fits = k == TriggerVariable::Kind::Effect;
         else if (type == "UnitGroupTarget") fits = k == TriggerVariable::Kind::UnitGroup;
         else if (type == "TextTarget") fits = k == TriggerVariable::Kind::Text;
@@ -503,7 +504,7 @@ void trigEditParam(TrigParamHit h) {
             return;
         }
         if (items.empty()) {
-            setMessage(typeName == "TimerTarget" ? L"There is no timer. Add one in Definitions." : typeName == "MenuTarget" ? L"There is no text menu. Add one in Definitions." : typeName == "CardTarget" ? L"There is no command card. Add one in Definitions." : L"There is no variable of this kind. Right-click Definitions, then New variable.");
+            setMessage(typeName == "TimerTarget" ? L"There is no timer. Add one in Definitions." : typeName == "MenuTarget" ? L"There is no text menu. Add one in Definitions." : typeName == "CardTarget" ? L"There is no command card. Add one in Definitions." : typeName == "DrawingTarget" ? L"There is no drawing. Add one in Definitions." : L"There is no variable of this kind. Right-click Definitions, then New variable.");
             return;
         }
         got = trigPopList(L"Search variables", items, value, at, picked);
@@ -986,6 +987,8 @@ void trigEditVariableField(TrigVarHit h) {
             const bool wasText = v->variable.kind == TriggerVariable::Kind::Text, wasTimer = v->variable.kind == TriggerVariable::Kind::Timer;
             v->variable.kind = TriggerVariable::Kind(pick - 1);
             v->children.clear();  // (a text menu's lines, a command card's buttons)
+            v->actions.clear();
+            if (v->isDrawing()) v->actions = TriggerSet::newVariable("", TriggerVariable::Kind::Drawing).actions;
             if (v->isMenu()) v->children = TriggerSet::newVariable("", TriggerVariable::Kind::Menu).children;
             if (v->variable.kind == TriggerVariable::Kind::Text && !wasText)  // a text: its default length, and no number as its text
                 v->variable.size = TriggerVariable::kTextRoom, v->variable.initial.clear();
@@ -996,7 +999,7 @@ void trigEditVariableField(TrigVarHit h) {
             v->variable.holds = holds;
             if (v->variable.kind != before.kind || holds != before.holds) v->variable.playerValues.clear();  // (a player's or an item's values)
             if (v->variable.kind != TriggerVariable::Kind::Unit) v->variable.unitEachPlayer = false;
-            if (v->variable.kind == TriggerVariable::Kind::Unit || v->isMenu() || v->isCard()) v->variable.initial.clear();
+            if (v->variable.kind == TriggerVariable::Kind::Unit || v->isMenu() || v->isCard() || v->isDrawing()) v->variable.initial.clear();
             else if (!v->variable.initial.empty() && v->variable.initial[0] == '@') v->variable.initial = "0";
             if (const bool timer = v->variable.kind == TriggerVariable::Kind::Timer; timer != wasTimer) {  // (its length is no default value)
                 const TriggerVariable fresh;

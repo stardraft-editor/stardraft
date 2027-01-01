@@ -759,6 +759,46 @@
   "act.picturehide": {
     "picture": "The picture to hide."
   },
+  "act.drawshow": {
+    "drawing": "The drawing, from Definitions.",
+    "x": "The distance in pixels from the left edge of the game view.",
+    "y": "The distance in pixels from the top edge of the game view.",
+    "to": "The players who see the drawing. Each player sees it on their own screen."
+  },
+  "act.drawshowat": {
+    "drawing": "The drawing, from Definitions.",
+    "where": "The location. The middle of the drawing is in the middle of it, also when the location moves.",
+    "to": "The players who see the drawing."
+  },
+  "act.drawhide": {
+    "drawing": "The drawing, from Definitions.",
+    "to": "The players for whom the drawing hides."
+  },
+  "act.drawtext": {
+    "text": "One line of English letters, digits and signs. It can have values.",
+    "x": "The distance in pixels from the left edge of the drawing.",
+    "y": "The distance in pixels from the top edge of the drawing.",
+    "font": "The size of the letters. Larger letters need more pixels.",
+    "color": "The color of the letters.",
+    "outline": "The dark line around the letters. A strong one needs two times the pixels of a thin one."
+  },
+  "act.drawicon": {
+    "icon": "The command icon of the game.",
+    "x": "The distance in pixels from the left edge of the drawing.",
+    "y": "The distance in pixels from the top edge of the drawing.",
+    "pixels": "Which pixels the icon has. The dark pixels use more of the pixels for drawings.",
+    "color": "The color of the icon. Its brightest pixels are always white.",
+    "outline": "The dark line around the icon. A strong one needs two times the pixels of a thin one."
+  },
+  "act.drawbox": {
+    "fill": "A frame has only its border. A filled box needs many more pixels.",
+    "x": "The distance in pixels from the left edge of the drawing.",
+    "y": "The distance in pixels from the top edge of the drawing.",
+    "w": "The width in pixels.",
+    "h": "The height in pixels.",
+    "color": "The color of the box.",
+    "outline": "The dark line around the box. A strong one needs two times the pixels of a thin one."
+  },
   "act.setunitvartarget": {
     "unit": "The unit whose order target is kept.",
     "var": "The unit variable that keeps the target. It gets no unit when the order has no unit target."

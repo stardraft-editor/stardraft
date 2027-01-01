@@ -225,6 +225,7 @@ std::vector<TriggerUse> triggerUsesOf(const TriggerSet& set, const TriggerObject
         }
         if (n.kind == TriggerNode::Kind::Variable) {
             if (triggerVariableUses(n.variable, o)) out.push_back({path, nullptr});
+            if (n.isDrawing()) calls(n.actions);
             if (!n.isMenu() && !n.isCard()) return;
         }
         for (size_t i = 0; i < n.children.size(); ++i) {
@@ -292,7 +293,7 @@ int moveTriggerLocations(TriggerSet& set, const std::map<int, int>& to) {
         for (const std::string& name : mine) vars.erase(name);
     };
     std::function<void(TriggerNode&)> walk = [&](TriggerNode& n) {
-        if (n.kind == TriggerNode::Kind::Trigger) return calls(n.line), calls(n.conditions), calls(n.actions);
+        if (n.kind == TriggerNode::Kind::Trigger || n.isDrawing()) return calls(n.line), calls(n.conditions), calls(n.actions);
         if (n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Code) code(n.variable.initial);
         if (n.kind == TriggerNode::Kind::Variable && n.variable.holds == "Location") {
             for (std::string& v : n.variable.playerValues) value(v);

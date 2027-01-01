@@ -1065,6 +1065,37 @@ An effect is images of the game, blended in layers and shown at a place. What th
   the unit loops pass over. A picture that a trigger shows
   before its dots are made comes when they are ready (2400 dots take about 80 frames).
 
+### Drawings
+
+- TRG-330: A drawing is a kind of variable (`drawing`) in Definitions. Its parts are blocks that only a drawing can have, in the order of
+  the list: a text (`act.drawtext`), a command icon (`act.drawicon`), and a frame or a filled box (`act.drawbox`), each with its place
+  in the drawing, its color and its outline. The game draws them with sprites of one map pixel.
+- TRG-331: Show a drawing on the screen (`act.drawshow`), Show a drawing on the map (`act.drawshowat`) and Hide a drawing
+  (`act.drawhide`) set which players see it. On the screen, X and Y are from the upper left corner of the game view, and the drawing
+  stays there when the player scrolls. On the map, its middle is in the middle of the location, and it moves with the location. A
+  shown drawing computes its values again in each frame, for the player who sees it. A player has each drawing one time: showing it
+  again moves it. A drawing that no block shows, or with no parts, is a warning. A box is 1 to 200 pixels wide and 1 to 100 high, and only
+  numbers can set its size. A file with a drawing is format version 13.
+- TRG-332: Every computer has the same pixels, made at map start before the pictures' dots (TRG-322), and uses them for its own
+  player's drawings. So of each color, the map makes the pixels of the player who has the most, not of all players together. Which pixels are
+  in use, and where, can differ between the computers. These things keep the game the same on all of them: the unit that moves the
+  pixels has no sight and a negative size while it moves, its path flag (0x40000) is cleared after the moves, and the pixels' sprite type is 0.
+- TRG-333: The project has "Pixels for drawings" (`drawpixels` in `[project]`, 100 to 2400, 1200 when it is not there). The map makes
+  what its drawings need, as far as the samples of their values say, and not more than this number. When the drawings need
+  more, it is a warning. A drawing that gets too few pixels loses its outline first, then its last pixels. When others give pixels
+  back, the game draws it again in full.
+- TRG-334: "Show drawing errors" (`drawerrors: 1`) shows a message in the game for a part of a drawing with too few pixels: the drawing's name, the
+  pixels that it needs and the free ones, only on the screen of the player who should see the drawing. It is off in a new project. In debug
+  mode (PRJ-64: Debug build or Trace build) the messages always show, and the setting is on and cannot change. Both settings show on the Project page only when the
+  project has a drawing, and neither goes into the .eds.
+- TRG-335: The icons and letters come from the game's files when the map is built, and the map has only the ones that it uses,
+  packed: run lengths for an icon, one bit a pixel for a letter. An icon has its bright pixels, or all of them (the dark ones
+  in gray). The letters are the codes 33 to 126 of the fonts 8, 10, 12, 14 and 16, without their shadow and smooth edges. Color codes do not show.
+  Two letters that have more room between them than usual are up to 2 pixels nearer; digits keep their places.
+  A text has room for 10 digits of a number and 32 letters of a text value; more than that does not show.
+- TRG-336: The page of a drawing shows it as the game does, how many pixels it needs, and how many all drawings of the map need. A drag
+  moves a part, as long as its place is a number. The selected block that shows a drawing has the same picture.
+
 ### Text menus
 
 - TRG-270: A text menu is a kind of variable (`menu`) in Definitions with up to 11 lines, its children: the game's message lines, the first

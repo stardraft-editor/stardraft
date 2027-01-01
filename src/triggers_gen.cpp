@@ -89,8 +89,8 @@ void effectTotalIssues(const TriggerNode* at, int pieces, const TriggerMapInfo& 
     if (sprites <= kEffectSprites / 2) return;
     const bool over = sprites > kEffectSprites;
     issues.push_back({over ? TriggerIssue::Level::Error : TriggerIssue::Level::Warning, at, nullptr, -1,
-                      "The effects and pictures take " + std::to_string(pieces) + " of the game's " + std::to_string(kEffectSprites) + " sprites, and the map has " + std::to_string(map.units.size()) + " units. " +
-                          (over ? "Use fewer frames, layers or dots" : "Units, shots and explosions need sprites too")});
+                      "The effects, pictures and drawings take " + std::to_string(pieces) + " of the game's " + std::to_string(kEffectSprites) + " sprites, and the map has " + std::to_string(map.units.size()) + " units. " +
+                          (over ? "Use fewer frames, layers, dots or pixels" : "Units, shots and explosions need sprites too")});
 }
 
 // The code without its marks, and the block of each line (see Gen::mark).
@@ -870,6 +870,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             case TriggerVariable::Kind::Timer:
             case TriggerVariable::Kind::Menu:
             case TriggerVariable::Kind::Card:
+            case TriggerVariable::Kind::Drawing:
             case TriggerVariable::Kind::Code: break;  // (above)
             case TriggerVariable::Kind::Effect: break;  // (above)
             case TriggerVariable::Kind::UnitGroup: {  // how many, then each unit's address and its slot's generation
@@ -886,14 +887,26 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     g.effects = !effects.empty();
     // (before the triggers' code: a unit loop passes over the pictures' units also when a later trigger shows the picture)
     const ActionUse picture = firstUse(roots, {"act.pictureshow", "act.picturehide"}), shown = firstUse(roots, {"act.pictureshow"});
-    g.pictures = picture.node != nullptr;
+    const std::shared_ptr<const DrawArt> art = map.drawArt ? map.drawArt() : nullptr;
+    g.art = art.get();
+    g.drawings = drawPlan(roots, g.art, options.drawPixels, g.vars);
+    const TriggerNode* drawn = g.drawings.empty() ? nullptr : g.drawings.drawings[0].node;
+    for (const DrawPlan::Drawing& p : g.drawings.drawings) {
+        if (!options.turbo) issues.push_back({TriggerIssue::Level::Error, p.node, nullptr, -1, p.node->name + " needs EUD Turbo. Turn it on in the project settings"});
+        if (!p.shown) issues.push_back({TriggerIssue::Level::Warning, p.node, nullptr, -1, "No trigger shows " + p.node->name});
+    }
+    if (const int need = g.drawings.needed(); need > options.drawPixels)
+        issues.push_back({TriggerIssue::Level::Warning, drawn, nullptr, -1,
+                          "All drawings together need " + std::to_string(need) + " pixels, and the project has " + std::to_string(options.drawPixels) +
+                              " for drawings. Drawings that show at the same time can lose their outlines and letters"});
+    g.pictures = picture.node != nullptr || drawn != nullptr;  // (sdpictures.eps makes the pixels of the drawings too)
     if (shown.node && !options.turbo) issues.push_back({TriggerIssue::Level::Error, shown.node, shown.call, -1, "Show a picture needs EUD Turbo. Turn it on in the project settings"});
     const TimerCode timer = timerCode(timers);
     const EffectCode effect = effectCode(effects, triggerEffectPlayer(map), effectTurnsOf(map));
     int pieces = 0;
     for (const EffectDecl& d : effects) pieces += effectPieces(d.layers, d.turned ? effectTurnsOf(map) : EffectTurns{});
-    if (g.pictures) pieces += map.pictureDots;
-    effectTotalIssues(effectNodes.empty() ? picture.node : effectNodes.back(), pieces, map, issues);
+    if (g.pictures) pieces += map.pictureDots + g.drawings.pixels();
+    effectTotalIssues(!effectNodes.empty() ? effectNodes.back() : picture.node ? picture.node : drawn, pieces, map, issues);
     for (size_t i = 0; i < timers.size(); ++i)
         if (timer.counter[i] >= 0) g.timerCounters[timerNodes[i]] = timer.counter[i];
     // Triggers: one function each, called in tree order from the category's hook.
@@ -1045,6 +1058,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     for (size_t i = 1; i < roots.size() && i < size_t(kCategories); ++i) defineUsed(roots[i]);
     for (const TriggerNode* m : menuNodes) useOwn(*m);
     for (const TriggerNode* m : cardNodes) useOwn(*m);
+    for (const DrawPlan::Drawing& p : g.drawings.drawings) useOwn(*p.node);
     eachDefinition(*this, [&](const TriggerNode& n) {  // (one that no trigger uses: checked with its default values)
         if (Gen::hasFixed(n) && !g.copies.count(&n) && whereOf.count(&n)) define(copyOf(n, {}));
     });
@@ -1085,6 +1099,39 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         if (!clicks) issues.push_back({TriggerIssue::Level::Warning, m, nullptr, -1, "No line of " + m->name + " has an action. A click does nothing"});
         menus.push_back(std::move(menu));
     }
+    // The drawings: a function for each, which draws its parts for the current player, in each frame.
+    std::string drawingCycle;
+    for (size_t i = 0; i < g.drawings.drawings.size(); ++i) {
+        const DrawPlan::Drawing& p = g.drawings.drawings[i];
+        const TriggerNode& n = *p.node;
+        g.atMapStart = g.inMapStart = false;
+        g.trigger = &n;
+        g.counters = g.unitLoops = 0;
+        g.paramList.clear(), g.paramNames.clear();
+        g.playerLoops = g.playerBase = 1;  // (the current player is the one that sees the drawing)
+        std::string parts;
+        int number = p.first;
+        for (const TriggerCall& c : n.actions) {
+            if (!c.enabled) continue;
+            const TriggerDef* d = drawBlock(c.def) ? TriggerDef::find(c.def) : nullptr;
+            if (!d) {
+                issues.push_back({TriggerIssue::Level::Error, &n, &c, -1, "A drawing can only have texts, icons and boxes"});
+                continue;
+            }
+            parts += g.drawPart(c, *d, number++);
+        }
+        g.playerLoops = g.playerBase = 0;
+        if (!p.parts) issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, n.name + " has no parts"});
+        const std::string fn = functionName(n.name, "drawing_");
+        std::string about;
+        std::istringstream comment(n.comment);
+        for (std::string line; std::getline(comment, line);) about += "// " + line + "\n";
+        functions += g.nodeMark(n) + about + "function " + fn + "() {  // " + n.name + ", for the current player\n" + indentLines(parts, "    ") + "}\n\n";
+        drawingCycle += "        if (sd_draw.sd_drawOpen(p, " + std::to_string(i) + (p.parts > 1 ? ", " + std::to_string(p.width) + ", " + std::to_string(p.height) : ", 0, 0") + ") == 1) " + fn + "();\n";
+    }
+    if (!drawingCycle.empty())
+        drawingCycle = "    // Drawings\n    const sd_drawCp = getcurpl();\n    for (var p = 0; p < 8; p++) {\n        if (playerexist(p) == 0) continue;\n        setcurpl(p);\n" + drawingCycle +
+                       "    }\n    setcurpl(sd_drawCp);\n    sd_draw.sd_drawCycle();\n";
     // The command cards: each button's text, its conditions, and a function with its actions, for the player that sees it.
     std::vector<CardDecl> cards;
     int cardRoom = 0;
@@ -1284,6 +1331,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             if (g.musicTracks) out += "import .sdmusic as sd_music;\n";
             if (g.dotImages) out += "import .sddots as sd_dots;\n";
             if (g.pictures) out += "import .sdpictures as sd_pictures;\n";
+            if (!g.drawings.empty()) out += "import .sddraw as sd_draw;  // the drawings of Definitions\n";
             out += "\n";
         }
     }
@@ -1291,6 +1339,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     if (!decls.empty()) out += "// Variables\n" + decls + "\n";
     if (!timer.declarations.empty()) out += timer.declarations + "\n";
     if (g.textFx) out += textFxDeclarations(g.fxRoom) + "\n";
+    if (!g.drawings.empty()) out += "const sd_drawNew = Db(" + std::to_string(std::max(64, g.fxRoom)) + ");  // a drawn text with its values\n\n";
     if (!menuParts.declarations.empty()) out += menuParts.declarations + "\n";
     if (!cardParts.declarations.empty()) out += cardParts.declarations + "\n";
     if (!effect.declarations.empty()) out += effect.declarations + "\n";
@@ -1373,10 +1422,10 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         out += "    const sd_cp = getcurpl();\n    setcurpl(getuserplayerid());\n" + textStarts + "    setcurpl(sd_cp);\n";
     out += std::string(g.musicTracks ? "    sd_music.sd_musicLoad();\n" : "") + unitStarts + timer.starts + cardParts.start + calls[1] + "}\n\n";
     const bool mouse = out.find("function msqc_measureMouse()") != std::string::npos;
-    if (mouse || !calls[3].empty())  // the mouse for MSQC, then Before the map's triggers
-        out += std::string("function beforeTriggerExec() {\n") + (mouse ? "    msqc_measureMouse();\n" : "") + calls[3] + "}\n\n";
+    if (mouse || !calls[3].empty() || !g.drawings.empty())  // the mouse for MSQC, the drawings' view, then Before the map's triggers
+        out += std::string("function beforeTriggerExec() {\n") + (mouse ? "    msqc_measureMouse();\n" : "") + (g.drawings.empty() ? "" : "    sd_draw.sd_drawView();\n") + calls[3] + "}\n\n";
     out += "function afterTriggerExec() {\n" + std::string(mouse ? "    msqc_keepMouse();\n" : "") + chatCycle + g.perCycle +
-           (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + (g.pictures ? "    sd_pictures.sd_pictureCycle();\n" : "") + timer.cycle + calls[2] + (g.textFx ? textFxCycle() : "") + menuParts.cycle + cardParts.cycle + effect.cycle + "}\n";
+           (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + (g.pictures ? "    sd_pictures.sd_pictureCycle();\n" : "") + timer.cycle + calls[2] + (g.textFx ? textFxCycle() : "") + menuParts.cycle + cardParts.cycle + effect.cycle + drawingCycle + "}\n";
     if (!g.copies.empty()) {
         mergeCopyIssues(g);
         for (auto& m : g.marks) {

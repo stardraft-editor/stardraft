@@ -68,7 +68,7 @@ int locationTriggerCount(int loc) {
         };
         int n = 0;
         std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& t) {
-            if (t.kind == TriggerNode::Kind::Trigger) n += anyUse(t.conditions) || anyUse(t.actions);
+            if (t.kind == TriggerNode::Kind::Trigger || t.isDrawing()) n += anyUse(t.conditions) || anyUse(t.actions);
             for (const TriggerNode& c : t.children) walk(c);
         };
         for (const TriggerNode& r : set->roots) walk(r);

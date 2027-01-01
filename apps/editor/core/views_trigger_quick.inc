@@ -27,6 +27,7 @@ std::vector<PaletteUnit> trigQuickAddRows() {
 
 void trigQuickAdd() {
     if (!trigSelected()) return setMessage(tr(L"Select trigger first"));
+    if (trigSelected()->isDrawing()) return trigAddWithPicker({{}, 1}, trigAddTarget(false).second);  // (only its parts)
     gQuickCustom.cue = tr(L"Add a block after the selected one");
     gQuickCustom.exact = false;
     gQuickCustom.icon = UiIcon::Triggers;
@@ -223,6 +224,12 @@ inline std::vector<PaletteUnit> trigFindRows() {
             if (only && triggerVariableUses(n.variable, *only)) {  // (a per-player location, a unit variable)
                 gTrigFindTargets.push_back({path, {{{}, 1}, -1}});
                 out.push_back(quickRow(int(gTrigFindTargets.size()) - 1, widen(n.name), std::wstring(tr(L"Variable")) + (where.empty() ? L"" : L"  \x00B7  " + where)));
+            }
+            for (size_t i = 0; n.isDrawing() && i < n.actions.size(); ++i) {  // (a drawing: its parts)
+                const TriggerDef* d = TriggerDef::find(n.actions[i].def);
+                if (!d || (only && !triggerCallUses(n.actions[i], *only, &vars))) continue;
+                gTrigFindTargets.push_back({path, {{{}, 1}, int(i)}});
+                out.push_back(quickRow(int(gTrigFindTargets.size()) - 1, trigCallSentence(*d, n.actions[i]), widen(n.name) + L"  \x00B7  " + tr(L"Drawing"), trigCallUnitNames(*d, n.actions[i])));
             }
             if (!n.isMenu() && !n.isCard()) return;
         }

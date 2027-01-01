@@ -94,7 +94,8 @@ TriggerCall blockFromJson(const Json& j) {
 
 // The block list of a node: the trigger's conditions or actions, or the list of a container block on the way `in`.
 std::vector<TriggerCall>& blockList(TriggerNode& node, const std::string& list, const std::vector<Json>* in) {
-    if (node.kind != TriggerNode::Kind::Trigger) fail("only a trigger has blocks");
+    if (node.kind != TriggerNode::Kind::Trigger && !node.isDrawing()) fail("only a trigger or a drawing has blocks");
+    if (node.isDrawing() && list != "actions") fail("a drawing has its parts in \"actions\"");
     std::vector<TriggerCall>* v = list == "conditions" ? &node.conditions : list == "actions" ? &node.actions : nullptr;
     if (!v) fail("list must be \"conditions\" or \"actions\"");
     if (in) {
@@ -122,7 +123,7 @@ TriggerVariable::Kind variableKind(const std::string& name) {
     if (const auto it = shorter.find(name); it != shorter.end()) return it->second;
     for (int k = 0; k < TriggerVariable::kKinds; ++k)
         if (name == TriggerVariable::kindLabel(TriggerVariable::Kind(k))) return TriggerVariable::Kind(k);
-    fail("kind must be one of: number, flag, per player, array, unit, constant, text, unit group, timer, text menu, command card, effect");
+    fail("kind must be one of: number, flag, per player, array, unit, constant, text, unit group, timer, text menu, command card, effect, drawing");
 }
 // What a number, a constant, a list or a player array holds ("holds": "UnitType", "Location", "Dat:weapons"), with its default value.
 void readHolds(TriggerNode& n, const Json& op) {
@@ -188,6 +189,11 @@ Json nodeJson(const TriggerNode& n, const std::vector<int>& path) {
         Json units = jarr();
         for (const std::string& u : n.variable.playerValues) units.items.push_back(jnum(std::atoi(u.c_str())));
         o.add("units", units);
+    }
+    if (n.isDrawing()) {  // its parts
+        Json acts = jarr();
+        for (const TriggerCall& c : n.actions) acts.items.push_back(blockJson(c));
+        o.add("actions", acts);
     }
     if (n.kind == TriggerNode::Kind::Trigger) {
         Json conds = jarr(), acts = jarr();
@@ -361,6 +367,14 @@ void readCard(TriggerNode& n, const Json& op) {
     }
 }
 
+// A drawing's parts: "actions" with the blocks act.drawtext, act.drawicon and act.drawbox.
+void readParts(TriggerNode& n, const Json& op) {
+    if (!op.get("actions") || n.kind == TriggerNode::Kind::Trigger) return;
+    if (!n.isDrawing()) fail("only a trigger or a drawing has actions");
+    n.actions.clear();
+    for (const Json& j : arrayOf(op, "actions")) n.actions.push_back(blockFromJson(j));
+}
+
 // One edit of the set (throws CliError on a bad one).
 void applyTriggerOp(TriggerSet& set, const Json& op) {
     set.publishBlocks(), set.fitCalls();  // (an own block that an earlier op made)
@@ -381,6 +395,7 @@ void applyTriggerOp(TriggerSet& set, const Json& op) {
             readTimer(n, op), readEffect(n, op);
             readLines(n, op);
             readCard(n, op);
+            readParts(n, op);
         } else {
             n = TriggerSet::newTrigger(title);
             readOwn(set, n, op);
@@ -415,6 +430,7 @@ void applyTriggerOp(TriggerSet& set, const Json& op) {
         readTimer(n, op), readEffect(n, op);
         readLines(n, op);
         readCard(n, op);
+        readParts(n, op);
         if (n.isButton()) readCardButton(n, op);
         if (n.isButton() && op.get("place")) {  // (n moves in its card: after the other changes, below)
             const std::vector<int> path = nodePath(textOf(op, "path"));
@@ -426,7 +442,7 @@ void applyTriggerOp(TriggerSet& set, const Json& op) {
             if (textOf(op, "text").find('\n') != std::string::npos) fail("a line of a text menu is one line of text");
             n.line[0].args[0] = textOf(op, "text"), n.line[0].normalizeText();
         }
-        if (op.get("conditions") || op.get("actions")) {
+        if (op.get("conditions") || (op.get("actions") && !n.isDrawing())) {
             if (n.kind != TriggerNode::Kind::Trigger) fail("only a trigger has conditions and actions");
             if (op.get("conditions")) {
                 n.conditions.clear();

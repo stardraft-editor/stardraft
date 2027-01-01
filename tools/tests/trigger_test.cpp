@@ -13,6 +13,7 @@
 #include <string>
 
 #include "stardraft/dat_edit.h"
+#include "stardraft/drawing.h"
 #include "stardraft/editor.h"
 #include "stardraft/eptrace.h"
 #include "stardraft/eud_project.h"
@@ -1089,10 +1090,97 @@ static void effectTests(const fs::path& dir) {
         const std::string code = s.generate(map, is);
         const size_t loop = code.find("sd_pictures.sd_pcOwns(cu1.ptr) == 0"), show = code.find("sd_pictures.sd_pictureShow(");
         check(loop != std::string::npos && show != std::string::npos && loop < show, "For each unit passes over the pictures' units before Show picture");
-        check(has8() && hasIssue(is, "The effects and pictures take 1300 of the game's 2500 sprites", TriggerIssue::Level::Warning), "pictures alone: the warnings for 8 players and for the sprites");
+        check(has8() && hasIssue(is, "The effects, pictures and drawings take 1300 of the game's 2500 sprites", TriggerIssue::Level::Warning), "pictures alone: the warnings for 8 players and for the sprites");
         check(!hasIssue(is, "EUD Turbo"), "a picture with EUD Turbo");
         is.clear(), s.generate(map, is, slow);
         check(hasIssue(is, "Show a picture needs EUD Turbo"), "a picture without EUD Turbo is an error");
+    }
+    {  // TRG-330 to TRG-335: drawings
+        auto art = std::make_shared<DrawArt>();
+        art->icons = {DrawShape{3, 1, {1, 2, 3}}};
+        art->fonts[10] = {2, 5, {{'A', {2, {2, 2, {3, 3, 3, 0}}}}, {'1', {1, {1, 2, {3, 3}}}}, {'8', {2, {2, 2, {3, 3, 3, 3}}}}}};
+        TriggerMapInfo map;
+        map.drawArt = [art] { return std::shared_ptr<const DrawArt>(art); };
+        const auto icon = [&](const char* pixels) { return block("act.drawicon", {"0", "8", "40", pixels, "green", "off"}); };
+        const auto text = [&](const char* words, const char* outline, const char* color = "white") { return block("act.drawtext", {words, "8", "40", "10", color, outline}); };
+        const auto box = [&](const char* fill, const char* w, const char* h) { return block("act.drawbox", {fill, "0", "0", w, h, "green", "off"}); };
+        const auto show = [&](const char* name, const char* to) { return block("act.drawshow", {name, "8", "40", to}); };
+        const auto with = [&](std::vector<std::pair<const char*, std::vector<TriggerCall>>> drawings, std::vector<TriggerCall> actions) {
+            TriggerSet t = project(std::move(actions));
+            for (auto& [name, parts] : drawings) {
+                TriggerNode n = TriggerSet::newVariable(name, TriggerVariable::Kind::Drawing);
+                n.actions = std::move(parts);
+                t.roots[0].children.push_back(std::move(n));
+            }
+            return t;
+        };
+        check(TriggerSet::newVariable("d", TriggerVariable::Kind::Drawing).actions.size() == 1, "a new drawing has a text");
+        const TriggerSet s = with({{"One", {icon("bright")}}, {"Two", {icon("all"), text("AA", "thin")}}, {"Both", {text("{1 + 1}", "off")}}},
+                                  {show("One", "P1"), show("Two", "P2"), block("act.drawshowat", {"Both", "64", "all"}), block("act.drawhide", {"Two", "P2"})});
+        const DrawPlan plan = drawPlan(s.roots, art.get(), 1200, s.variables());
+        check(plan.drawings.size() == 3 && plan.parts() == 4 && plan.drawings[1].first == 1 && plan.drawings[2].shown && plan.icons.size() == 2, "the drawings and their parts");
+        // Player 2 has the most: the icon (gray, green, white), two letters A with an outline, and 4 digits.
+        const int outline = DrawPicture{drawTextShape("AA", art->fonts[10]), {DrawLook::White, DrawLook::White, DrawLook::White}, 1}.count()[size_t(DrawLook::Shadow)];
+        check(plan.need == std::array<int, kDrawLooks>({1 + 6 + 16, 1, 1, 0, outline}), "the pixels of the player who has the most drawings");
+        check(plan.pool[0] == plan.need[0] + 16 && plan.pool[4] == outline, "room for a longer value");
+        const DrawPlan small = drawPlan(s.roots, art.get(), 26, s.variables());
+        check(small.pixels() == 26 && small.pool[4] == 1 && small.pool[0] == plan.need[0], "too few pixels: the outline goes first");
+        check(drawPlan(s.roots, art.get(), 10, s.variables()).pixels() <= 10, "never more pixels than the project has");
+        check(drawPool(plan).size() == size_t(plan.pixels()) && drawPool(plan)[0].look == 17, "the pool");
+        is.clear();
+        const std::string code = s.generate(map, is);
+        check(is.empty(), "drawings have no problems" + (is.empty() ? std::string() : ": " + is[0].message));
+        check(has(code, "sd_draw.sd_drawShow(0, 0, 2, 8, 40);") || has(code, "sd_draw.sd_drawShow(getcurpl(), 0, 2, 8, 40);"), "show a drawing on the screen");
+        check(has(code, "sd_draw.sd_drawShow(255, 2, 1, 64, 0);") && has(code, "sd_draw.sd_drawHide(getcurpl(), 1);"), "show a drawing on the map, and hide one");
+        check(has(code, "function drawing_Two() {") && has(code, "sd_draw.sd_drawBitmap(1, 1, 8, 40, 0);") && has(code, "sd_draw.sd_drawText(3, sd_drawNew, 0, 0, 8, 40, 0);") &&
+                  has(code, "drawing_Both();\n    }\n    setcurpl(sd_drawCp);\n    sd_draw.sd_drawCycle();\n}"), "each drawing draws its parts in each frame");
+        const std::string made = drawCode(plan, *art, false), loud = drawCode(plan, *art, true);
+        check(!has(made, "sd_dwSay") && has(loud, "pixels needed") && !has(loud, "eprint") && !has(made, "@"), "the drawing errors only with the option");
+        TriggerBuildOptions few;
+        few.drawPixels = 10;
+        is.clear(), s.generate(map, is, few);
+        check(hasIssue(is, "pixels, and the project has 10 for drawings", TriggerIssue::Level::Warning), "more pixels than the project has: a warning");
+        few.turbo = false;
+        is.clear(), s.generate(map, is, few);
+        check(hasIssue(is, "One needs EUD Turbo"), "a drawing without EUD Turbo");
+        is.clear(), with({{"Empty", {}}, {"Icon", {block("act.drawicon", {"", "0", "0", "bright", "white", "off"})}}, {"Wrong", {make("act.donothing")}}},
+                         {show("X", "all"), show("", "all"), show("Icon", "all"), icon("all")}).generate(map, is);
+        check(hasIssue(is, "There is no drawing named X") && hasIssue(is, "Select a drawing") && hasIssue(is, "Select an icon"), "a drawing with values missing");
+        check(hasIssue(is, "No trigger shows Empty", TriggerIssue::Level::Warning) && hasIssue(is, "Empty has no parts", TriggerIssue::Level::Warning), "a drawing that does nothing");
+        check(hasIssue(is, "can only be in a drawing") && hasIssue(is, "A drawing can only have texts"), "parts are only in drawings");
+        is.clear(), with({{"T", {text("\xC3\x84", "off")}}}, {show("T", "all")}).generate(map, is);
+        check(hasIssue(is, "English letters", TriggerIssue::Level::Warning), "letters that do not show");
+        is.clear(), with({{"T", {block("act.drawbox", {"frame", "0", "0", "wide", "500", "green", "off"})}}}, {show("T", "current")}).generate(map, is);
+        check(hasIssue(is, "A box is 1 to 200 pixels wide"), "the size of a box is a number");
+        is.clear();
+        TriggerSet always = with({{"T", {text("A", "off")}}}, {});
+        TriggerNode cycle = TriggerSet::newTrigger("Cycle");
+        cycle.actions = {show("T", "current")};
+        always.roots[2].children.push_back(cycle), always.generate(map, is);
+        check(hasIssue(is, "has a value only in For each player", TriggerIssue::Level::Warning), "the current player outside For each player");
+        check(drawPool(drawPlan(with({{"T", {text("A", "off")}}}, {}).roots, art.get(), 1200, {})).size() == 1, "a drawing that no block shows still has a pixel");
+        check(!has(project({make("act.donothing")}).generate(map, is), "sd_draw"), "a set with no drawings has no code for them");
+        // Two players with other colors: the pool has both. A drawing that no block shows needs none.
+        const TriggerSet colors = with({{"W", {text("AA", "off")}}, {"G", {text("AA", "off", "green")}}, {"Never", {text("AAAA", "off")}}}, {show("W", "P1"), show("G", "P2")});
+        const DrawPlan two = drawPlan(colors.roots, art.get(), 1200, {});
+        check(two.need[0] == 6 && two.need[2] == 6 && two.needed() == 12, "the pixels of each color");
+        // Boxes: a frame has its border only.
+        const DrawPlan boxes = drawPlan(with({{"B", {box("frame", "72", "22"), box("filled", "5", "4")}}}, {show("B", "all")}).roots, art.get(), 1200, {});
+        check(boxes.need[2] == 2 * 72 + 2 * 20 + 20 && boxes.drawings[0].width == 74 && boxes.drawings[0].height == 24, "a frame and a filled box");
+        int w = 0, h = 0, pixels = 0;
+        const auto px = drawingRgba(s.roots[0].children[s.roots[0].children.size() - 2], art.get(), {}, w, h, pixels);
+        check(px.size() == size_t(w) * size_t(h) * 4 && pixels == 3 + 6 + outline && w > 8 && h > 40, "the preview of a drawing");
+        // A value block in place of the player: any player can have it.
+        TriggerCall some = show("W", "P1");
+        some.argBlocks.resize(some.args.size());
+        some.argBlocks[3] = {make("val.random")};
+        check(drawPlan(with({{"W", {text("AA", "off")}}}, {some}).roots, art.get(), 1200, {}).needed() == 6, "a value block for the players");
+        check(drawLetters("\x03" "A1\xE4", &art->fonts[10]) == "A1", "the letters that the game gets");
+        // The file keeps the parts.
+        std::string err;
+        TriggerSet back;
+        const fs::path kept = dir / "drawing.json";
+        check(s.save(kept, err) && back.load(kept, err) && back.text() == s.text() && back.variables().at("Two")->actions.size() == 2, "a drawing in the file " + err);
     }
     {  // TRG-260: the problems
         const auto problems = [&](const TriggerSet& s, const TriggerMapInfo& map, bool turbo = true) {
@@ -1117,9 +1205,9 @@ static void effectTests(const fs::path& dir) {
         EffectLayer big = b;
         big.first = 0, big.last = 999;
         s.roots[0].children[0].variable.layers = {big, big};
-        check(has(problems(s, map), "warning: The effects and pictures take 2000 of the game's 2500 sprites"), "effects that take over half of the sprites are a warning");
+        check(has(problems(s, map), "warning: The effects, pictures and drawings take 2000 of the game's 2500 sprites"), "effects that take over half of the sprites are a warning");
         s.roots[0].children[0].variable.layers = {big, big, big};
-        check(has(problems(s, map), "error: The effects and pictures take 3000"), "effects that take more sprites than the game has are an error");
+        check(has(problems(s, map), "error: The effects, pictures and drawings take 3000"), "effects that take more sprites than the game has are an error");
         s.roots[0].children[0].variable.layers = {b};
         map.known = true;
         for (bool& p : map.playerActive) p = true;

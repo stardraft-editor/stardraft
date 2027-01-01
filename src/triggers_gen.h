@@ -6,6 +6,7 @@
 #include "stardraft/ai_blocks.h"
 #include "stardraft/dat_edit.h"
 #include "stardraft/dat_extras.h"
+#include "stardraft/drawing.h"
 #include "stardraft/game_time.h"
 #include "stardraft/media.h"
 #include "stardraft/msqc.h"
@@ -264,6 +265,8 @@ struct Gen {
     bool musicTracks = false;                  // Play music track and the others: generated/sdmusic.eps (media.h)
     bool dotImages = false;                    // Draw dot image: generated/sddots.eps
     bool pictures = false;                     // Show picture and Hide picture: generated/sdpictures.eps (effect_picture.h)
+    DrawPlan drawings;                         // the icons and texts that the blocks draw (drawing.h): generated/sddraw.eps
+    const DrawArt* art = nullptr;
     int musics = 0;
     int shares = 0;                    // shared values (MSQC sends them): msqc_share<n>_...
     std::string perCycle;              // code for afterTriggerExec, every cycle
@@ -1007,6 +1010,7 @@ struct Gen {
         };
         if (type == "Flag" || type == "FlagTarget") return var.kind == TriggerVariable::Kind::Flag ? code : wrong("flag");
         if (type == "MenuTarget") return var.kind == TriggerVariable::Kind::Menu ? code : wrong("text menu");
+        if (type == "DrawingTarget") return var.kind == TriggerVariable::Kind::Drawing ? code : wrong("drawing");
         if (type == "CardTarget") return var.kind == TriggerVariable::Kind::Card ? code : wrong("command card");
         if (type == "TimerTarget") return var.kind == TriggerVariable::Kind::Timer ? code : wrong("timer");
         if (type == "EffectTarget") return var.kind == TriggerVariable::Kind::Effect ? code : wrong("effect");
@@ -1058,6 +1062,38 @@ struct Gen {
     static std::string raw(const TriggerCall& c, const TriggerDef& d, const char* name) {
         const int pi = d.param(name);
         return pi >= 0 && pi < int(c.args.size()) ? c.args[size_t(pi)] : std::string();
+    }
+
+    // A part of a drawing, in the drawing's function (every computer makes the text; the player's own computer draws it).
+    std::string drawPart(const TriggerCall& c, const TriggerDef& d, int number) {
+        const DrawUse u = drawUse(c, d, art, vars);
+        const std::string at = std::to_string(number) + ", ",
+                          end = arg(c, d, "x") + ", " + arg(c, d, "y") + ", " + std::to_string(u.picture.outline) + ");\n";
+        if (!drawTextBlock(d.id)) {
+            if (d.id == "act.drawicon" && (u.icon < 0 || (art && !art->icons.empty() && size_t(u.icon) >= art->icons.size()))) return issue(TriggerIssue::Level::Error, &c, d.param("icon"), "Select an icon"), "";
+            for (const auto& [name, most] : {std::pair{"w", 200}, std::pair{"h", 100}})
+                if (const int i = d.param(name); i >= 0) {  // (the box is made when the map is built)
+                    const std::string v = raw(c, d, name);
+                    const bool block = i < int(c.argBlocks.size()) && !c.argBlocks[size_t(i)].empty();
+                    if (block || !isNumber(v) || std::atoi(v.c_str()) < 1 || std::atoi(v.c_str()) > most) issue(TriggerIssue::Level::Error, &c, i, "A box is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot set its size");
+                }
+            return "sd_draw.sd_drawBitmap(" + at + std::to_string(drawings.iconOf(u)) + ", " + end;
+        }
+        const std::string text = raw(c, d, "text");
+        if (text.empty()) issue(TriggerIssue::Level::Error, &c, d.param("text"), "Type a text");
+        auto words = triggerTextParts(text);
+        if (std::any_of(words.begin(), words.end(), [](const auto& p) { return p.kind == TriggerTextPart::Kind::Words && std::any_of(p.text.begin(), p.text.end(), [](char ch) { return ch < 0 || ch > 126 || ch == '\n'; }); }))
+            issue(TriggerIssue::Level::Warning, &c, d.param("text"), "Drawn text is one line of English letters, digits and signs. The other characters do not show");
+        // The words as the game gets them: letters that fit together are nearer.
+        const DrawFont* font = art && art->fonts.count(u.font) ? &art->fonts.at(u.font) : nullptr;
+        std::string plain;
+        for (auto& p : words)
+            if (p.kind == TriggerTextPart::Kind::Words) p.text = drawLetters(p.text, font), plain += p.text;
+        const std::string ready = triggerTextJoin(words);
+        std::string fmt, values, before, make;
+        formatText(c, d, fmt, values, before, &ready);
+        if (u.values) fxRoom = std::max(fxRoom, textRoom(text)), make = before + "sprintf(sd_drawNew, " + quote(fmt) + values + ");\n";
+        return make + "sd_draw.sd_drawText(" + at + (u.values ? "sd_drawNew" : "Db(" + quote(plain) + ")") + ", " + std::to_string(drawings.fontOf(u.font)) + ", " + std::to_string(int(u.picture.looks[0])) + ", " + end;
     }
 
     void blockChecks(const TriggerCall& c, const TriggerDef& d) {
@@ -1385,9 +1421,10 @@ struct Gen {
         return "{\n    const " + v + " = getcurpl();\n    setcurpl(" + player + ");\n" + indentLines(out, "    ") + "    setcurpl(" + v + ");\n}\n";
     }
     // A text with values, as eudplib's format text and its values (", a, b"). `before`: the lines that it needs first.
-    void formatText(const TriggerCall& c, const TriggerDef& d, std::string& fmt, std::string& values, std::string& before) {
+    // `text`: the text in place of the block's own.
+    void formatText(const TriggerCall& c, const TriggerDef& d, std::string& fmt, std::string& values, std::string& before, const std::string* text = nullptr) {
         const auto* gameValues = c.textValues();
-        for (const auto& p : triggerTextParts(raw(c, d, "text"))) {
+        for (const auto& p : triggerTextParts(text ? *text : raw(c, d, "text"))) {
             if (p.kind == TriggerTextPart::Kind::Words) {
                 for (char ch : p.text) fmt += ch == '{' ? "{{" : ch == '}' ? "}}" : std::string(1, ch);
                 continue;
@@ -1590,7 +1627,8 @@ struct Gen {
                 if (const size_t n = size_t(std::strtoul(u.c_str(), nullptr, 10)); n < map.unitNotMade.size() && map.unitNotMade[n])
                     issue(TriggerIssue::Level::Warning, &c, d->param("unit"), "The game does not create this unit type with a trigger: the block makes no unit");
         }
-        const bool all = raw(c, *d, "to") == "all";
+        const int toAt = d->param("to");
+        const bool all = raw(c, *d, "to") == "all" && !(toAt >= 0 && size_t(toAt) < c.argBlocks.size() && !c.argBlocks[size_t(toAt)].empty());  // (not a value block)
         if (id == "act.display") return std::string(all ? "DisplayTextAll(" : "DisplayText(") + shown(arg(c, *d, "text")) + ");" + tag + "\n";
         if (id == "act.objectives") return std::string(all ? "SetMissionObjectivesAll(" : "SetMissionObjectives(") + (raw(c, *d, "text").empty() ? std::string("0") : arg(c, *d, "text")) + ");" + tag + "\n";
         if (id == "act.playsound") return std::string(all ? "PlayWAVAll(" : "PlayWAV(") + arg(c, *d, "sound") + ");" + tag + "\n";
@@ -1674,6 +1712,18 @@ struct Gen {
             if (id == "act.picturehide") return "sd_pictures.sd_pictureHide(" + arg(c, *d, "picture") + ");" + tag + "\n";
             return "sd_pictures.sd_pictureShow(" + arg(c, *d, "picture") + ", " + arg(c, *d, "where") + ", " + arg(c, *d, "play") + ");" + tag + "\n";
         }
+        if (id == "act.drawshow" || id == "act.drawshowat" || id == "act.drawhide") {  // (drawing.h)
+            const std::string name = raw(c, *d, "drawing");
+            if (name.empty()) return issue(TriggerIssue::Level::Error, &c, d->param("drawing"), "Select a drawing"), "";
+            const auto v = vars.find(name);
+            const int at = v == vars.end() ? -1 : drawings.drawingOf(v->second);
+            if (at < 0) return issue(TriggerIssue::Level::Error, &c, d->param("drawing"), "There is no drawing named " + name), "";
+            if (raw(c, *d, "to") == "current" && noCurrentPlayer()) issue(TriggerIssue::Level::Warning, &c, d->param("to"), "\"the current player\" has a value only in For each player");
+            const std::string who = (all ? std::string("255, ") : "getcurpl(), ") + std::to_string(at);
+            if (id == "act.drawhide") return "sd_draw.sd_drawHide(" + who + ");" + tag + "\n";
+            return "sd_draw.sd_drawShow(" + who + (id == "act.drawshow" ? ", 2, " + arg(c, *d, "x") + ", " + arg(c, *d, "y") : ", 1, " + arg(c, *d, "where") + ", 0") + ");" + tag + "\n";
+        }
+        if (drawBlock(id)) return issue(TriggerIssue::Level::Error, &c, -1, "This block can only be in a drawing (Definitions)"), "";
         if (id == "act.scrolllock") {  // the scroll speeds of this computer (each computer keeps its own copy)
             helpers.insert("scroll");
             const std::string m = raw(c, *d, "mode"), mode = m == "Disable" ? "0" : m == "Toggle" ? "2" : "1";
