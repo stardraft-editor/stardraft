@@ -6160,7 +6160,7 @@ def check_update_checks(output):
 
 # The registry of 0.5.0.7 that write_legacy_hive writes: the lines of --check settings.
 LEGACY_LINES = ["settings: language ko", "settings: theme light, accent Green", "settings: Quality 0", "settings: ShowGrid 1",
-                "settings: BrushShape 1", "settings: PaletteViews 777", "settings: layout panels terrain,doodads,sprites,locations,notes,layers,*units|*minimap;*inspector",
+                "settings: BrushShape 1", "settings: PaletteViews 777", "settings: layout panels terrain,doodads,sprites,locations,notes,elements,layers,*units|*minimap;*inspector",
                 "settings: layout widths 350 280 300, log 220, grid 64x32+0+0, trigger zoom 150, volume 25, unit names 2, code pane no, "
                 "script preview no",
                 "settings: recent map C:\\Maps\\(2)Bottleneck.scm", "settings: recent map C:\\Maps\\Ice \uc5bc\uc74c.scx",
@@ -9023,10 +9023,10 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-tab-focus": check_main_tab, "map-tab-press": check_tab_press, "map-message-tab": check_message_tab,
           "map-inspector-units": check_inspector_units, "map-inspector-location": check_inspector_location,
           "map-inspector-doodads": check_inspector_doodads, "map-inspector-flush": check_inspector_flush, "map-inspector-edit": check_inspector_edit, "map-selection-bar": check_selection_bar,
-          "map-dock-move": check_panels(["*minimap;*terrain,doodads,sprites,locations,notes,layers|*units;*inspector; shows: minimap terrain units inspector",
-                                       "*minimap;*terrain,doodads,sprites,locations,notes,layers;*inspector|*units; shows",
-                                       "*minimap;*terrain,sprites,locations,notes,layers;*inspector|*doodads;*units; shows",
-                                       "*minimap;terrain,*doodads,sprites,locations,notes,layers;*inspector|*units; shows"]),
+          "map-dock-move": check_panels(["*minimap;*terrain,doodads,sprites,locations,notes,elements,layers|*units;*inspector; shows: minimap terrain units inspector",
+                                       "*minimap;*terrain,doodads,sprites,locations,notes,elements,layers;*inspector|*units; shows",
+                                       "*minimap;*terrain,sprites,locations,notes,elements,layers;*inspector|*doodads;*units; shows",
+                                       "*minimap;terrain,*doodads,sprites,locations,notes,elements,layers;*inspector|*units; shows"]),
           "map-dock-float": check_panels(["floats: minimap inspector", "|*units;*inspector; shows: minimap terrain units inspector; floats: none"]),
           "map-dock-low": check_panels([";*units|*inspector; shows: minimap terrain units inspector"] * 2),
           "map-dock-copy": check_panels(["|*units;*copy1;*inspector; shows: minimap terrain units copy1 inspector"]),
