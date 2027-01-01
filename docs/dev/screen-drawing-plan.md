@@ -1,8 +1,8 @@
 # Plan: icons, text and menus drawn with dots
 
 Status, 2027-01-01: icons, text and boxes are in the program (steps 1 to 3 of section 9 without effects; rules TRG-330 to TRG-336 in
-[triggers.md](../spec/triggers.md)). They are parts of a drawing in Definitions, and blocks show or hide the whole drawing. Menus are not made
-yet: they can use a drawing for each button. Where the built version differs from the plan, the text says so.
+[triggers.md](../spec/triggers.md)). They are parts of a drawing in Definitions, and blocks show or hide the whole drawing. Menus are
+drawings with buttons (TRG-337). Where the built version differs from the plan, the text says so.
 
 Three features draw with the same dots (sprites of one map pixel): **icons**, **text** and **menus**. They share one part that draws.
 
@@ -112,6 +112,11 @@ Built as the part "Text" of a drawing. Section 7 has the fonts, colors, effects 
 
 ## 6. Menus
 
+Built as a part of a drawing, the button, so a menu is a drawing and works on the map and on the screen. Differences from the plan below:
+the frame is one line, or only brackets (the fewest pixels: about 55 for 96 x 18, a whole frame has 226); the button under the mouse changes
+the color of its frame, so no other frame moves to it; a button that cannot be clicked is dark blue, because half see-through gray is almost
+invisible on dark ground. There is no hover event. Yellow letters would need a unit for each pixel.
+
 A menu is a list of buttons. Each player has their own: which menu is open, which button is under the mouse, and which buttons are gray.
 
 - **Button**: a text or an icon, or both; a condition that makes it gray; actions that run on a click, as in text menus today.
@@ -209,8 +214,8 @@ pixels. Spare dots hide. The label says how many places the number can have (1 t
 1. (done) **The drawing part**: the pool, its budget and the error option, packed shapes, the two places and the audience. Made with one icon and one text.
 2. (done) **Icons**: the list, the blocks, the preview, the dot count.
 3. **Text**: fonts, colors, spacing and values (done); then effects.
-4. **Menus on the map**: buttons, hover, clicks, gray buttons.
-5. **Menus on the screen.**
+4. (done) **Menus on the map and on the screen**: buttons, hover, clicks, hotkeys, dim buttons.
+5. A hover event, and frames that are part of the terrain.
 6. Later: the right side of the screen, yellow, red and black text, more icons.
 
 ## 10. To check in the game
@@ -223,7 +228,7 @@ pixels. Spare dots hide. The label says how many places the number can have (1 t
 | The same with drawings from Definitions: other parts and values for each player, and a label that follows a moving location | passed 2027-01-01 in Remastered: 10 minutes (14,787 frames), 60 frames a second, no desync |
 | A screen drawing while the player scrolls with the mouse at the edge, and after a click on the minimap | open (the test moved the view with triggers) |
 | The pool and the unpacking: time in each frame with 2,000 dots | open |
-| Hover and click on a menu, two players | open |
+| Hover, clicks and hotkeys on a menu with a submenu, two players | passed 2027-01-01 in Remastered: 10 minutes (13,900 frames), 11 rounds of clicks and keys, each counted once on both computers, 60 frames a second |
 | Fog over a screen drawing | open |
 | Show drawing errors: a message that only one player gets | passed 2027-01-01 in the game test tool (300 frames, equal); open in Remastered |
 | Blue letters on dark terrain | hard to read (2027-01-01, Jungle dirt, thin outline): other blues to try |

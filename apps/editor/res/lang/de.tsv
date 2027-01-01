@@ -11559,7 +11559,18 @@ drawing	Zeichnung
 Add part	Teil hinzufügen
 &Add part	&Teil hinzufügen
 There is no drawing. Add one in Definitions.	Es gibt keine Zeichnung. In den Definitionen eine hinzufügen.
-A drawing can only have texts, icons and boxes	Eine Zeichnung kann nur Texte, Symbole und Kästen haben
+A drawing can only have texts, icons, boxes and buttons	Eine Zeichnung kann nur Texte, Symbole, Kästen und Schaltflächen haben
+The button has no actions. A click does nothing	Die Schaltfläche hat keine Aktionen. Ein Klick bewirkt nichts
+The text is wider than the button. Make the button wider, or select a smaller font	Der Text ist breiter als die Schaltfläche. Mache die Schaltfläche breiter oder wähle eine kleinere Schrift
+A button is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot set its size	Eine Schaltfläche ist 1 bis 200 Pixel breit und 1 bis 100 Pixel hoch, und eine Variable kann ihre Größe nicht festlegen
+button {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}	Schaltfläche {text} bei {x}, {y}, {w} mal {h} Pixel: Größe {font} in {color}, {frame} in {framecolor}, {outline}, Hotkey {key}
+A button in a drawing. A click on it, or its hotkey, runs its actions for the player who clicked. Under the mouse, its frame has another color.	Eine Schaltfläche in einer Zeichnung. Ein Klick darauf oder ihr Hotkey führt ihre Aktionen für den Spieler aus, der geklickt hat. Unter der Maus hat ihr Rahmen eine andere Farbe.
+The button is dark blue, with no frame, while its conditions are not true. The click also goes to the game: a unit behind the button can become selected. A button at the bottom of the screen, next to the game's console, cannot be clicked.	Die Schaltfläche ist dunkelblau und hat keinen Rahmen, solange ihre Bedingungen nicht wahr sind. Der Klick geht auch an das Spiel: Eine Einheit hinter der Schaltfläche kann ausgewählt werden. Eine Schaltfläche unten auf dem Bildschirm, neben der Konsole des Spiels, kann nicht angeklickt werden.
+button "Buy" at 0, 0, when clicked: Create units for the current player.	Schaltfläche "Kaufen" bei 0, 0, beim Klick: Einheiten für den aktuellen Spieler erstellen.
+Can be clicked when	Anklickbar, wenn
+When clicked	Beim Klick
+Brackets need the fewest pixels.	Klammern brauchen die wenigsten Pixel.
+The key clicks the button while the drawing shows. Its letter in the text has another color.	Die Taste klickt die Schaltfläche, solange die Zeichnung zu sehen ist. Ihr Buchstabe im Text hat eine andere Farbe.
 The parts of a drawing can only be in a drawing	Die Teile einer Zeichnung können nur in einer Zeichnung sein
 This block can only be in a drawing (Definitions)	Dieser Block kann nur in einer Zeichnung sein (Definitionen)
 No trigger shows <1>	Kein Auslöser zeigt <1>

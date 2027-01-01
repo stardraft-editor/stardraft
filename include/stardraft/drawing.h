@@ -66,7 +66,7 @@ std::string drawLetters(const std::string& text, const DrawFont* font);
 DrawShape drawTextShape(const std::string& letters, const DrawFont& font);
 
 // A block that draws, with its values. A value of the text that is known only in the game has `sample` letters in its place.
-bool drawBlock(const std::string& def);      // a part of a drawing: a text, an icon or a box
+bool drawBlock(const std::string& def);      // a part of a drawing: a text, an icon, a box or a button
 bool drawTextBlock(const std::string& def);  // a text
 struct DrawUse {
     std::string sample;
@@ -77,6 +77,11 @@ struct DrawUse {
     int width = 0;  // the widest that it gets: 10 digits for a number, 32 letters for a text
     bool values = false, allLetters = false;  // the text has values; they can have letters
     DrawPicture picture;  // (empty with no game files)
+    // A button: its text in the middle of a frame (0 none, 1 brackets, 2 whole), with the letter of its hotkey in another color.
+    bool button = false;
+    int frame = 0;
+    char key = 0;            // 'A' to 'Z', 27 for Esc, 0: none
+    DrawPicture over, off;  // under the mouse; when its conditions are not true (no shape: it has none)
 };
 DrawUse drawUse(const TriggerCall& c, const TriggerDef& d, const DrawArt* art, const std::map<std::string, const TriggerNode*>& vars);
 
@@ -98,6 +103,8 @@ struct DrawPlan {
     std::vector<Bitmap> icons;
     std::map<int, std::set<char>> fonts;  // the letters of each font
     int cells = 0;                        // the largest drawing's box
+    bool buttons = false;                 // a drawing has a button
+    std::set<char> keys;                  // the buttons' hotkeys
     std::array<int, kDrawLooks> need{}, pool{};
     bool empty() const { return drawings.empty(); }
     int drawingOf(const TriggerNode* node) const;  // -1: none

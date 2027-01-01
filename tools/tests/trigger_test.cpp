@@ -1160,6 +1160,56 @@ static void effectTests(const fs::path& dir) {
         check(hasIssue(is, "has a value only in For each player", TriggerIssue::Level::Warning), "the current player outside For each player");
         check(drawPool(drawPlan(with({{"T", {text("A", "off")}}}, {}).roots, art.get(), 1200, {})).size() == 1, "a drawing that no block shows still has a pixel");
         check(!has(project({make("act.donothing")}).generate(map, is), "sd_draw"), "a set with no drawings has no code for them");
+        {  // TRG-337: buttons
+            const auto button = [&](const char* frame, const char* key, std::vector<TriggerCall> when, std::vector<TriggerCall> acts, const char* w = "20") {
+                TriggerCall c = block("act.drawbutton", {"A8", "0", "0", w, "10", "10", "green", frame, "green", "off", key});
+                c.lists[0] = std::move(when), c.lists[1] = std::move(acts);
+                return c;
+            };
+            const TriggerSet menu = with({{"Shop", {button("brackets", "a", {}, {block("act.drawhide", {"Shop", "all"})}), button("none", "none", {make("cond.never")}, {block("act.drawhide", {"Shop", "current"})})}}}, {show("Shop", "all")});
+            is.clear();
+            const std::string made = menu.generate(map, is);
+            check(is.empty(), "buttons have no problems" + (is.empty() ? std::string() : ": " + is[0].message));
+            check(has(made, "if (click == 1) {") && has(made, "sd_draw.sd_drawSees(p, 0) == 1) button_Shop_1();") && has(made, "msqc_draw_send = 1;"), "a click runs the button's actions on all computers");
+            check(has(made, "if (!(Never())) return;") && has(made, "if (Never()) can2 = 1;") && has(made, "sd_draw.sd_drawMouse();"), "a button that cannot be clicked");
+            const auto lines = msqcSection({}, made);
+            check(std::any_of(lines.begin(), lines.end(), [](const std::string& l) { return l == "msqc_draw_send.Exactly(1); val, msqc_draw_local : msqc_draw_recv"; }), "the click goes to every player");
+            const TriggerCall first = menu.roots[0].children.back().actions[0];
+            const DrawUse u = drawUse(first, *TriggerDef::find("act.drawbutton"), art.get(), {});
+            check(u.picture.shape.at(0, 5) == 3 && u.picture.shape.at(10, 0) == 0 && u.over.shape.level == u.picture.shape.level && u.over.looks[2] == DrawLook::White, "brackets, in another color under the mouse");
+            const auto levels = [](const DrawShape& d, uint8_t l) { return std::count(d.level.begin(), d.level.end(), l); };
+            check(levels(u.picture.shape, 2) == 3 && levels(u.picture.shape, 1) == 4, "the letter of the hotkey has its own color");
+            const DrawPlan p = drawPlan(menu.roots, art.get(), 1200, {});
+            check(p.buttons && p.need[3] == 7 && p.need[0] == 3 + levels(u.over.shape, 3), "pixels for a dim button and for the one under the mouse");
+            // A menu and two submenus replace each other: the largest counts. A fourth drawing counts on its own.
+            const auto hide = [&](const char* name) { return block("act.drawhide", {name, "current"}); };
+            const auto now = [&](const char* name) { return show(name, "current"); };
+            const auto go = [&](const char* from, const char* to) { return button("none", "none", {}, {hide(from), now(to)}); };
+            std::vector<std::pair<const char*, std::vector<TriggerCall>>> menus = {{"Main", {go("Main", "One"), go("Main", "Two")}}, {"One", {go("One", "Main")}}, {"Two", {go("Two", "Main")}}, {"Score", {text("A", "off", "green")}}};
+            const auto atStart = [&](std::vector<std::pair<const char*, std::vector<TriggerCall>>> drawings, std::vector<TriggerCall> actions) {
+                TriggerSet t = with(std::move(drawings), {});
+                TriggerNode n = TriggerSet::newTrigger("Start");
+                n.actions = std::move(actions), t.roots[1].children.push_back(n);
+                return t;
+            };
+            check(drawPlan(atStart(menus, {show("Main", "all"), show("Score", "all")}).roots, art.get(), 1200, {}).need[2] == 2 * 7 + 3, "drawings that replace each other share their pixels");
+            check(drawPlan(atStart(menus, {show("Main", "all"), show("One", "all"), show("Score", "all")}).roots, art.get(), 1200, {}).need[2] == 4 * 7 + 3, "a submenu that also shows on its own counts on its own");
+            TriggerSet key = atStart(menus, {show("Main", "all"), show("Score", "all")});
+            TriggerNode open = TriggerSet::newTrigger("Key");
+            open.actions = {show("Main", "P1")};
+            key.roots[2].children.push_back(open);
+            check(drawPlan(key.roots, art.get(), 1200, {}).need[2] == 4 * 7 + 3, "a key can open the menu over its submenu: both count");
+            key.roots[2].children.back().actions = {show("Main", "P1"), block("act.drawhide", {"One", "P1"}), block("act.drawhide", {"Two", "P1"})};
+            check(drawPlan(key.roots, art.get(), 1200, {}).need[2] == 2 * 7 + 3, "a key that closes the submenus: they share again");
+            auto pair = menus;
+            pair[0].second = {button("none", "none", {}, {hide("Main"), now("One"), now("Two")})};
+            check(drawPlan(atStart(pair, {show("Main", "all")}).roots, art.get(), 1200, {}).need[2] == 3 * 7, "two drawings that one click shows: both count");
+            TriggerSet fx = with({{"F", {button("none", "none", {}, {make("act.textfx")})}}}, {show("F", "all")});
+            is.clear();
+            check(has(fx.generate(map, is), "function sd_fxShow"), "a text with an effect only in a button");
+            is.clear(), with({{"B", {button("frame", "none", {}, {}), button("frame", "none", {}, {make("act.donothing")}, "300"), button("frame", "none", {}, {make("act.donothing")}, "4")}}}, {show("B", "all")}).generate(map, is);
+            check(hasIssue(is, "A click does nothing", TriggerIssue::Level::Warning) && hasIssue(is, "A button is 1 to 200 pixels wide") && hasIssue(is, "wider than the button", TriggerIssue::Level::Warning), "the problems of a button");
+        }
         // Two players with other colors: the pool has both. A drawing that no block shows needs none.
         const TriggerSet colors = with({{"W", {text("AA", "off")}}, {"G", {text("AA", "off", "green")}}, {"Never", {text("AAAA", "off")}}}, {show("W", "P1"), show("G", "P2")});
         const DrawPlan two = drawPlan(colors.roots, art.get(), 1200, {});
@@ -3124,7 +3174,7 @@ int main(int argc, char** argv) {
     {
         int containers = 0, agree = 0;
         for (const auto& d : TriggerDef::all()) {
-            if (d.condition || d.value || d.lists.empty()) continue;
+            if (d.condition || d.value || d.lists.empty() || drawBlock(d.id)) continue;  // (a button is only in a drawing)
             size_t list = 0;
             while (list < d.lists.size() && d.lists[list].condition) ++list;
             if (list == d.lists.size()) continue;

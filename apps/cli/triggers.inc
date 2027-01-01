@@ -367,7 +367,7 @@ void readCard(TriggerNode& n, const Json& op) {
     }
 }
 
-// A drawing's parts: "actions" with the blocks act.drawtext, act.drawicon and act.drawbox.
+// A drawing's parts: "actions" with the blocks act.drawtext, act.drawicon, act.drawbox and act.drawbutton.
 void readParts(TriggerNode& n, const Json& op) {
     if (!op.get("actions") || n.kind == TriggerNode::Kind::Trigger) return;
     if (!n.isDrawing()) fail("only a trigger or a drawing has actions");

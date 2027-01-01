@@ -799,6 +799,19 @@
     "color": "The color of the box.",
     "outline": "The dark line around the box. A strong one needs two times the pixels of a thin one."
   },
+  "act.drawbutton": {
+    "text": "The text in the middle of the button. It can have values.",
+    "x": "The distance in pixels from the left edge of the drawing.",
+    "y": "The distance in pixels from the top edge of the drawing.",
+    "w": "The width in pixels.",
+    "h": "The height in pixels.",
+    "font": "The size of the letters. A larger font needs more pixels.",
+    "color": "The color of the text.",
+    "frame": "Brackets at the left and the right, a whole frame, or nothing. Brackets need fewer pixels than a frame.",
+    "framecolor": "The color of the brackets or the frame.",
+    "outline": "The dark line around the letters and the frame. It needs many pixels.",
+    "key": "The key that clicks the button while the drawing shows. Its first letter in the text has another color."
+  },
   "act.setunitvartarget": {
     "unit": "The unit whose order target is kept.",
     "var": "The unit variable that keeps the target. It gets no unit when the order has no unit target."

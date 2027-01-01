@@ -132,6 +132,9 @@ inline std::string trigVariableKindKey(const TriggerVariable& v) {
     return v.kind == TriggerVariable::Kind::Number && !v.holds.empty() ? v.holds : std::to_string(int(v.kind));
 }
 void trigQuickAdd();  // Q: Quick add (core/views_trigger_quick.inc)
+struct TrigListRef;
+bool trigHasParts(const TriggerNode* t, const TrigListRef& ref);      // the parts of a drawing (core/triggers_model.inc)
+std::pair<TrigListRef, int> trigAddTarget(bool condition);           // where new blocks go (core/triggers_model.inc)
 void trigEditComment();  // the trigger's comment (core/triggers_values.inc)
 void trigToggleOnce();   // the trigger's Run once (core/triggers_values.inc)
 void trigMoveParam(int from, int to);  // an own block's parameter to before row `to` (core/triggers_values.inc)
@@ -515,7 +518,7 @@ public:
     virtual void deleteBlock() = 0;                                   // the selected block
     virtual void moveBlock(int delta) = 0;                            // Alt+Up, Alt+Down
     virtual void addWithPicker(TrigListRef list, int at) = 0;         // the block picker, then the pick at `at` (-1: the end)
-    virtual std::string pickBlock(bool condition, const std::wstring& search) = 0;  // the block picker ("": none)
+    virtual std::string pickBlock(bool condition, const std::wstring& search, bool parts) = 0;  // the block picker ("": none)
     virtual void addPicked(bool condition, const std::string& id) = 0;  // a picked block where added blocks go
     virtual void valueBlockMenu(TrigParamHit h) = 0;                  // the menu of a value block
     virtual void menu(draw::Point pt) = 0;                            // the pane's menu (pt: the pane's coordinates)
@@ -820,6 +823,7 @@ bool trigDropTarget(int y) {
     int idx = -1;
     for (const auto& l : gTP.lines) {
         if (trigListIsCondition(*t, l.ref.list) != cond || trigWithin(l.ref.list, gTP.drag)) continue;
+        if (trigHasParts(t, l.ref.list) != trigHasParts(t, gTP.drag.list)) continue;  // (a drawing's parts, and the actions of its buttons)
         if (trigIsMarked(gTP.drag) && std::any_of(gTP.marks.begin(), gTP.marks.end(), [&](int k) { return trigWithin(l.ref.list, {gTP.drag.list, k}); })) continue;
         if (y < l.r.top - scale(4) || y > l.r.bottom + scale(4)) continue;
         list = l.ref.list;
@@ -1050,7 +1054,7 @@ public:
         if (!t) return true;
         if (w[0] == L'q' || w[0] == L'Q') return trigQuickAdd(), true;  // Quick add (core/views_trigger_quick.inc)
         const bool cond = trigBlock(*t, gTP.sel) && trigListIsCondition(*t, gTP.sel.list);
-        const std::string id = host_.pickBlock(cond, w);
+        const std::string id = host_.pickBlock(cond, w, trigHasParts(t, trigAddTarget(cond).first));
         if (!id.empty()) host_.addPicked(cond, id);
         return true;
     }
@@ -1278,7 +1282,7 @@ private:
         if (on(gTP.rowButtons) || on(gTP.folds) || on(gTP.params) || soundAt(pt)) return;  // its buttons, fold, values: their own clicks
         if (l->container) return;  // an If or a loop: its blocks would go (replace the blocks in it instead)
         const TrigBlockRef ref = l->ref;
-        const std::string id = host_.pickBlock(trigListIsCondition(*t, ref.list), {});
+        const std::string id = host_.pickBlock(trigListIsCondition(*t, ref.list), {}, trigHasParts(t, ref.list));
         TriggerNode* now = trigSelected();  // (the picker ran a message loop)
         const TriggerDef* def = id.empty() ? nullptr : TriggerDef::find(id);
         if (!now || !def) return;
@@ -1592,7 +1596,7 @@ private:
     // "Add a condition" / "Add an action" under a list: a row as wide as the blocks (the kit's add row).
     void drawAdd(draw::Canvas& c, const TrigListRef& ref, bool condition, int x, int w, int& y) {
         const TriggerNode* of = trigSelected();
-        const wchar_t* label = of && of->isDrawing() ? L"Add part" : condition ? L"Add condition" : L"Add action";
+        const wchar_t* label = trigHasParts(of, ref) ? L"Add part" : condition ? L"Add condition" : L"Add action";
         RECT r{x, y, x + w, y + addRowH()};
         const bool over = hot(r);
         kitpaint::drawAddRowFace(c, r, label, over);

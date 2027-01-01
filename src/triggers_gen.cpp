@@ -674,7 +674,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         std::function<void(const TriggerNode&)> in = [&](const TriggerNode& n) {
             if (!n.enabled) return;
             for (const auto& ch : n.children) in(ch);
-            if (n.kind != TriggerNode::Kind::Trigger) return;
+            if (n.kind != TriggerNode::Kind::Trigger && !n.isDrawing()) return;  // (a drawing: the actions of its buttons)
             eachCall(const_cast<TriggerNode&>(n), [&](TriggerCall& c) {  // (only looked at)
                 shown |= c.enabled && std::find(defs.begin(), defs.end(), c.def) != defs.end() && Gen::raw(c, *TriggerDef::find(c.def), param) == name;
             });
@@ -688,7 +688,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         std::function<void(const TriggerNode&)> in = [&](const TriggerNode& n) {
             if (!n.enabled) return;
             for (const auto& ch : n.children) in(ch);
-            if ((n.kind != TriggerNode::Kind::Trigger && !n.isLine()) || firstFx) return;
+            if ((n.kind != TriggerNode::Kind::Trigger && !n.isLine() && !n.isDrawing()) || firstFx) return;
             std::function<void(const std::vector<TriggerCall>&)> inList = [&](const std::vector<TriggerCall>& list) {  // (a block that is off has no code, nor what it holds)
                 for (const TriggerCall& c : list) {
                     if (!c.enabled) continue;
@@ -1100,7 +1100,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         menus.push_back(std::move(menu));
     }
     // The drawings: a function for each, which draws its parts for the current player, in each frame.
-    std::string drawingCycle;
+    std::string drawingCycle, clicked;
     for (size_t i = 0; i < g.drawings.drawings.size(); ++i) {
         const DrawPlan::Drawing& p = g.drawings.drawings[i];
         const TriggerNode& n = *p.node;
@@ -1115,10 +1115,25 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             if (!c.enabled) continue;
             const TriggerDef* d = drawBlock(c.def) ? TriggerDef::find(c.def) : nullptr;
             if (!d) {
-                issues.push_back({TriggerIssue::Level::Error, &n, &c, -1, "A drawing can only have texts, icons and boxes"});
+                issues.push_back({TriggerIssue::Level::Error, &n, &c, -1, "A drawing can only have texts, icons, boxes and buttons"});
                 continue;
             }
-            parts += g.drawPart(c, *d, number++);
+            if (c.def != "act.drawbutton" || c.lists.size() < 2) {
+                parts += g.drawPart(c, *d, number++);
+                continue;
+            }
+            const std::string cond = g.conditions(c.lists[0], "&&"), acts = g.actions(c.lists[1]), id = std::to_string(number + 1);
+            if (!g.asPlayerFns.empty()) functions += "// Conditions checked as another player\n" + std::exchange(g.asPlayerFns, {}) + "\n";
+            const bool always = cond.empty() || stripMarks(cond) == "Always()";
+            if (!always) parts += "var can" + id + " = 0;\nif (" + cond + ") can" + id + " = 1;\n";
+            parts += g.drawPart(c, *d, number++, always ? "1" : "can" + id);
+            if (acts.empty()) {
+                issues.push_back({TriggerIssue::Level::Warning, &n, &c, -1, "The button has no actions. A click does nothing"});
+                continue;
+            }
+            const std::string press = functionName(n.name + " " + id, "button_");
+            functions += g.nodeMark(n) + "function " + press + "() {  // a click on a button of " + n.name + ", for the current player\n" + (always ? "" : "    if (!(" + cond + ")) return;\n") + indentLines(acts, "    ") + "}\n\n";
+            clicked += std::string(clicked.empty() ? "        " : " else ") + "if (click == " + id + ") {\n            if (sd_draw.sd_drawSees(p, " + std::to_string(i) + ") == 1) " + press + "();\n        }";
         }
         g.playerLoops = g.playerBase = 0;
         if (!p.parts) issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, n.name + " has no parts"});
@@ -1129,9 +1144,12 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         functions += g.nodeMark(n) + about + "function " + fn + "() {  // " + n.name + ", for the current player\n" + indentLines(parts, "    ") + "}\n\n";
         drawingCycle += "        if (sd_draw.sd_drawOpen(p, " + std::to_string(i) + (p.parts > 1 ? ", " + std::to_string(p.width) + ", " + std::to_string(p.height) : ", 0, 0") + ") == 1) " + fn + "();\n";
     }
+    if (!clicked.empty())  // (every computer gets the click in the same frame)
+        clicked = "    for (var p = 0; p < 8; p++) {\n        const click = msqc_draw_recv[p];\n        if (click == -1 || playerexist(p) == 0) continue;\n        setcurpl(p);\n" + clicked + "\n    }\n";
+    const std::string send = clicked.empty() ? "" : "    msqc_draw_local = sd_draw.sd_drawPicked();\n    msqc_draw_send = 0;\n    if (msqc_draw_local != 0) msqc_draw_send = 1;\n";
     if (!drawingCycle.empty())
-        drawingCycle = "    // Drawings\n    const sd_drawCp = getcurpl();\n    for (var p = 0; p < 8; p++) {\n        if (playerexist(p) == 0) continue;\n        setcurpl(p);\n" + drawingCycle +
-                       "    }\n    setcurpl(sd_drawCp);\n    sd_draw.sd_drawCycle();\n";
+        drawingCycle = "    // Drawings\n    const sd_drawCp = getcurpl();\n" + clicked + (g.drawings.buttons ? "    sd_draw.sd_drawMouse();\n" : "") + "    for (var p = 0; p < 8; p++) {\n        if (playerexist(p) == 0) continue;\n        setcurpl(p);\n" + drawingCycle +
+                       "    }\n    setcurpl(sd_drawCp);\n" + send + "    sd_draw.sd_drawCycle();\n";
     // The command cards: each button's text, its conditions, and a function with its actions, for the player that sees it.
     std::vector<CardDecl> cards;
     int cardRoom = 0;
@@ -1341,6 +1359,12 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     if (g.textFx) out += textFxDeclarations(g.fxRoom) + "\n";
     if (!g.drawings.empty()) out += "const sd_drawNew = Db(" + std::to_string(std::max(64, g.fxRoom)) + ");  // a drawn text with its values\n\n";
     if (!menuParts.declarations.empty()) out += menuParts.declarations + "\n";
+    if (!clicked.empty())
+        out += "// Buttons of drawings (euddraft's MSQC plugin sends the button that a player clicks to every player)\n"
+               "var msqc_draw_local = 0;\nvar msqc_draw_send = 0;\nconst msqc_draw_recv = EUDArray(8);\n"  // (EUDArray: msqc.cpp)
+               "const _ns_msqc_draw_local = EUDRegisterObjectToNamespace(\"msqc_draw_local\", msqc_draw_local);\n"
+               "const _ns_msqc_draw_send = EUDRegisterObjectToNamespace(\"msqc_draw_send\", msqc_draw_send);\n"
+               "const _ns_msqc_draw_recv = EUDRegisterObjectToNamespace(\"msqc_draw_recv\", msqc_draw_recv);\n\n";
     if (!cardParts.declarations.empty()) out += cardParts.declarations + "\n";
     if (!effect.declarations.empty()) out += effect.declarations + "\n";
     out += codeBody;

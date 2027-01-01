@@ -1065,18 +1065,21 @@ struct Gen {
     }
 
     // A part of a drawing, in the drawing's function (every computer makes the text; the player's own computer draws it).
-    std::string drawPart(const TriggerCall& c, const TriggerDef& d, int number) {
+    std::string drawPart(const TriggerCall& c, const TriggerDef& d, int number, const std::string& can = "1") {  // `can`: whether a button can be clicked now
         const DrawUse u = drawUse(c, d, art, vars);
         const std::string at = std::to_string(number) + ", ",
                           end = arg(c, d, "x") + ", " + arg(c, d, "y") + ", " + std::to_string(u.picture.outline) + ");\n";
-        if (!drawTextBlock(d.id)) {
-            if (d.id == "act.drawicon" && (u.icon < 0 || (art && !art->icons.empty() && size_t(u.icon) >= art->icons.size()))) return issue(TriggerIssue::Level::Error, &c, d.param("icon"), "Select an icon"), "";
+        const auto size = [&](const char* message) {  // (the shape is made when the map is built)
             for (const auto& [name, most] : {std::pair{"w", 200}, std::pair{"h", 100}})
-                if (const int i = d.param(name); i >= 0) {  // (the box is made when the map is built)
+                if (const int i = d.param(name); i >= 0) {
                     const std::string v = raw(c, d, name);
                     const bool block = i < int(c.argBlocks.size()) && !c.argBlocks[size_t(i)].empty();
-                    if (block || !isNumber(v) || std::atoi(v.c_str()) < 1 || std::atoi(v.c_str()) > most) issue(TriggerIssue::Level::Error, &c, i, "A box is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot set its size");
+                    if (block || !isNumber(v) || std::atoi(v.c_str()) < 1 || std::atoi(v.c_str()) > most) issue(TriggerIssue::Level::Error, &c, i, message);
                 }
+        };
+        if (!u.button && !drawTextBlock(d.id)) {
+            if (d.id == "act.drawicon" && (u.icon < 0 || (art && !art->icons.empty() && size_t(u.icon) >= art->icons.size()))) return issue(TriggerIssue::Level::Error, &c, d.param("icon"), "Select an icon"), "";
+            size("A box is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot set its size");
             return "sd_draw.sd_drawBitmap(" + at + std::to_string(drawings.iconOf(u)) + ", " + end;
         }
         const std::string text = raw(c, d, "text");
@@ -1093,6 +1096,14 @@ struct Gen {
         std::string fmt, values, before, make;
         formatText(c, d, fmt, values, before, &ready);
         if (u.values) fxRoom = std::max(fxRoom, textRoom(text)), make = before + "sprintf(sd_drawNew, " + quote(fmt) + values + ");\n";
+        if (u.button) {
+            size("A button is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot set its size");
+            if (font && !u.values && drawTextShape(u.sample, *font).width > u.boxWidth - (u.frame ? 4 : 0))
+                issue(TriggerIssue::Level::Warning, &c, d.param("w"), "The text is wider than the button. Make the button wider, or select a smaller font");
+            const auto looks = [](const DrawPicture& p) { return std::to_string(int(p.looks[0]) << 4 | int(p.looks[1]) << 8 | int(p.looks[2]) << 12); };
+            return make + "sd_draw.sd_drawButton(" + at + std::to_string(number + 1) + ", " + (u.values ? "sd_drawNew" : "Db(" + quote(plain) + ")") + ", " + std::to_string(drawings.fontOf(u.font)) + ", " +
+                   looks(u.picture) + ", " + looks(u.over) + ", " + std::to_string(u.frame) + ", " + std::to_string(int(u.key)) + ", " + std::to_string(u.boxWidth) + ", " + std::to_string(u.boxHeight) + ", " + can + ", " + end;
+        }
         return make + "sd_draw.sd_drawText(" + at + (u.values ? "sd_drawNew" : "Db(" + quote(plain) + ")") + ", " + std::to_string(drawings.fontOf(u.font)) + ", " + std::to_string(int(u.picture.looks[0])) + ", " + end;
     }
 

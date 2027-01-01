@@ -6762,6 +6762,7 @@ MENUS = ["--size", "1600x1000", "--workspace", "triggers"]
 CASES += [("menus-page", MENUS + ["--trig", "0:1", "{menus}"], "map"),
           ("textfx-play", MENUS + ["--trig", "1:0", "--trigsel", "0", "--wait", "1300", "{menus}"], "map"),
           ("drawing-page", MENUS + ["--trig", "0:4", "--trigsel", "0", "{menus}"], "map"),
+          ("drawing-buttons", MENUS + ["--trig", "0:5", "--trigsel", "1", "{menus}"], "map"),
           ("drawing-page-light", MENUS + ["--theme", "light", "--trig", "0:4", "{menus}"], "map"),
           ("drawing-drag", MENUS + ["--trig", "0:4", "--drag", "435,273-555,293", "{menus}"], "map"),
           ("drawing-show", MENUS + ["--trig", "1:1", "--trigsel", "0", "{menus}"], "map"),
@@ -10672,6 +10673,9 @@ def write_menu_project(folder, map_path):
     def menu(name, lines):
         return {"kind": "variable", "name": name, "type": "menu", "size": 8, "initial": "", "children": lines}
 
+    def draw_button(text, y, key, frame="brackets", color="green"):
+        return block("act.drawbutton", text=text, x="0", y=y, w="96", h="20", font="10", color="green", frame=frame, framecolor=color, outline="off", key=key)
+
     hide = block("act.menuhide", to="current")
     medic = line("Medic: 75 gold  \x05{stock} left", *buy(75, 34))  # (a stock that all players share)
     medic["conditions"].append(block("cond.compare", a="stock", cmp=">=", b="1"))
@@ -10687,6 +10691,11 @@ def write_menu_project(folder, map_path):
                 block("act.drawbox", fill="frame", x="0", y="0", w="130", h="42", color="green", outline="thin"),
                 block("act.drawicon", icon="237", x="4", y="4", pixels="bright", color="white", outline="strong"),
                 block("act.drawtext", text="Medics: {stock}", x="46", y="14", font="10", color="green", outline="thin")]},
+            {"kind": "variable", "name": "Buy", "type": "drawing", "initial": "", "actions": [
+                block("act.drawtext", text="Medics: {stock}", x="0", y="0", font="10", color="white", outline="off"),
+                dict(draw_button("Buy a medic", "20", "b"), lists={
+                    "can_be_clicked_when": [block("cond.compare", a="stock", cmp=">=", b="1")], "when_clicked": [block("act.setvar", mod="Subtract", value="1", var="stock")]}),
+                dict(draw_button("Close", "44", "esc", "frame", "blue"), lists={"can_be_clicked_when": [], "when_clicked": [block("act.drawhide", drawing="Buy", to="current")]})]},
             {"kind": "variable", "name": "Sign", "type": "drawing", "initial": "", "actions": [
                 block("act.drawtext", text="Shop", x="0", y="0", font="16", color="white", outline="thin")]}]},
         {"kind": "category", "id": "map_start", "name": "On map start", "children": [
@@ -10697,7 +10706,8 @@ def write_menu_project(folder, map_path):
             {"kind": "trigger", "name": "Power", "conditions": [block("cond.always")], "actions": [
                 block("act.drawshow", drawing="Power", x="8", y="40", to="P1"),
                 block("act.drawshowat", drawing="Sign", where="64", to="all"),
-                block("act.drawhide", drawing="Power", to="P2")]}]},
+                block("act.drawhide", drawing="Power", to="P2"),
+                block("act.drawshow", drawing="Buy", x="8", y="90", to="P2")]}]},
         {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [
             {"kind": "trigger", "name": "Open the shop with B", "conditions": [block("cond.keydown", player="P1", key="B"), block("cond.menuopen", menu="shop", player="P1")],
              "actions": [block("act.menushow", menu="shop", to="P1")]}]}]}

@@ -11558,7 +11558,18 @@ drawing	dessin
 Add part	Ajouter une partie
 &Add part	&Ajouter une partie
 There is no drawing. Add one in Definitions.	Il n'y a pas de dessin. Ajoutez-en un dans Définitions.
-A drawing can only have texts, icons and boxes	Un dessin ne peut contenir que des textes, des icônes et des rectangles
+A drawing can only have texts, icons, boxes and buttons	Un dessin ne peut contenir que des textes, des icônes, des rectangles et des boutons
+The button has no actions. A click does nothing	Le bouton n'a pas d'action. Un clic ne fait rien
+The text is wider than the button. Make the button wider, or select a smaller font	Le texte est plus large que le bouton. Élargissez le bouton ou sélectionnez une police plus petite
+A button is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot set its size	Un bouton fait de 1 à 200 pixels de large et de 1 à 100 pixels de haut, et une variable ne peut pas définir sa taille
+button {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}	bouton {text} à {x}, {y}, {w} sur {h} pixels : taille {font} en {color}, {frame} en {framecolor}, {outline}, raccourci {key}
+A button in a drawing. A click on it, or its hotkey, runs its actions for the player who clicked. Under the mouse, its frame has another color.	Un bouton dans un dessin. Un clic dessus, ou son raccourci, exécute ses actions pour le joueur qui a cliqué. Sous la souris, son cadre a une autre couleur.
+The button is dark blue, with no frame, while its conditions are not true. The click also goes to the game: a unit behind the button can become selected. A button at the bottom of the screen, next to the game's console, cannot be clicked.	Le bouton est bleu foncé et n'a pas de cadre tant que ses conditions ne sont pas vraies. Le clic va aussi au jeu : une unité derrière le bouton peut être sélectionnée. Un bouton en bas de l'écran, à côté de la console du jeu, ne peut pas être cliqué.
+button "Buy" at 0, 0, when clicked: Create units for the current player.	bouton "Acheter" à 0, 0, au clic : créer des unités pour le joueur actuel.
+Can be clicked when	Cliquable quand
+When clicked	Au clic
+Brackets need the fewest pixels.	Les crochets demandent le moins de pixels.
+The key clicks the button while the drawing shows. Its letter in the text has another color.	La touche clique sur le bouton tant que le dessin est affiché. Sa lettre dans le texte a une autre couleur.
 The parts of a drawing can only be in a drawing	Les parties d'un dessin ne peuvent être que dans un dessin
 This block can only be in a drawing (Definitions)	Ce bloc ne peut être que dans un dessin (Définitions)
 No trigger shows <1>	Aucun déclencheur n'affiche <1>

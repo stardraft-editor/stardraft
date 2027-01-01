@@ -11559,7 +11559,18 @@ drawing	рисунок
 Add part	Добавить часть
 &Add part	&Добавить часть
 There is no drawing. Add one in Definitions.	Рисунка нет. Добавьте его в «Определениях».
-A drawing can only have texts, icons and boxes	В рисунке могут быть только тексты, значки и прямоугольники
+A drawing can only have texts, icons, boxes and buttons	В рисунке могут быть только тексты, значки, прямоугольники и кнопки
+The button has no actions. A click does nothing	У кнопки нет действий. Щелчок ничего не делает
+The text is wider than the button. Make the button wider, or select a smaller font	Текст шире кнопки. Сделайте кнопку шире или выберите шрифт меньше
+A button is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot set its size	Кнопка имеет ширину от 1 до 200 пикселей и высоту от 1 до 100 пикселей, и переменная не может задавать её размер
+button {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}	кнопка {text} в {x}, {y}, {w} на {h} пикселей: размер {font}, цвет: {color}, {frame}, цвет: {framecolor}, {outline}, горячая клавиша {key}
+A button in a drawing. A click on it, or its hotkey, runs its actions for the player who clicked. Under the mouse, its frame has another color.	Кнопка в рисунке. Щелчок по ней или её горячая клавиша выполняет её действия для игрока, который щёлкнул. Под мышью её рамка другого цвета.
+The button is dark blue, with no frame, while its conditions are not true. The click also goes to the game: a unit behind the button can become selected. A button at the bottom of the screen, next to the game's console, cannot be clicked.	Кнопка тёмно-синяя и без рамки, пока её условия не истинны. Щелчок также получает игра: боевая единица за кнопкой может быть выбрана. Кнопку внизу экрана, рядом с консолью игры, нельзя нажать.
+button "Buy" at 0, 0, when clicked: Create units for the current player.	кнопка "Купить" в 0, 0, при щелчке: создать боевые единицы для текущего игрока.
+Can be clicked when	Можно нажать, когда
+When clicked	При щелчке
+Brackets need the fewest pixels.	Скобкам нужно меньше всего пикселей.
+The key clicks the button while the drawing shows. Its letter in the text has another color.	Клавиша нажимает кнопку, пока рисунок виден. Её буква в тексте другого цвета.
 The parts of a drawing can only be in a drawing	Части рисунка могут быть только в рисунке
 This block can only be in a drawing (Definitions)	Этот блок может быть только в рисунке («Определения»)
 No trigger shows <1>	Ни один триггер не показывает <1>

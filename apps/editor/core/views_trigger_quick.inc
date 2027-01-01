@@ -27,7 +27,7 @@ std::vector<PaletteUnit> trigQuickAddRows() {
 
 void trigQuickAdd() {
     if (!trigSelected()) return setMessage(tr(L"Select trigger first"));
-    if (trigSelected()->isDrawing()) return trigAddWithPicker({{}, 1}, trigAddTarget(false).second);  // (only its parts)
+    if (trigHasParts(trigSelected(), trigAddTarget(false).first)) return trigAddWithPicker({{}, 1}, trigAddTarget(false).second);  // (only its parts)
     gQuickCustom.cue = tr(L"Add a block after the selected one");
     gQuickCustom.exact = false;
     gQuickCustom.icon = UiIcon::Triggers;
@@ -190,32 +190,32 @@ inline std::vector<PaletteUnit> trigFindRows() {
     };
     std::function<void(const TriggerNode&, std::vector<int>&, const std::wstring&)> walk = [&](const TriggerNode& n, std::vector<int>& path,
                                                                                                  const std::wstring& where) {
+        const std::wstring name = widen(n.kind == TriggerNode::Kind::Trigger ? n.shownName() : n.name);
+        std::function<void(const std::vector<TriggerCall>&, const TrigListRef&)> calls = [&](const std::vector<TriggerCall>& list, const TrigListRef& ref) {
+            for (size_t i = 0; i < list.size(); ++i) {
+                const TriggerCall& c = list[i];
+                const TriggerDef* d = TriggerDef::find(c.def);
+                if (!d) continue;
+                const TrigBlockRef b{ref, int(i)};
+                if (only && !triggerCallUses(c, *only, &vars)) {  // (not a use: only the blocks in its lists can be)
+                    for (size_t k = 0; k < c.lists.size(); ++k) calls(c.lists[k], trigInside(b, int(k)));
+                    continue;
+                }
+                gTrigFindTargets.push_back({path, b});
+                out.push_back(quickRow(int(gTrigFindTargets.size()) - 1, trigCallSentence(*d, c),
+                                       name + L"  \x00B7  " + tr(stardraft::drawBlock(c.def) ? L"Drawing" : d->condition ? L"Condition" : L"Action") + L"  \x00B7  " + tr(widen(d->title)),
+                                       trigCallUnitNames(*d, c)));
+                for (size_t k = 0; k < c.lists.size(); ++k) calls(c.lists[k], trigInside(b, int(k)));
+            }
+        };
         if (n.kind == TriggerNode::Kind::Trigger) {
             const std::vector<TriggerNode> locals = only ? TriggerSet::localsIn(n) : std::vector<TriggerNode>{};
             vars = shared;
             for (const TriggerNode& l : locals) vars.emplace(l.name, &l);
             if (only && !anyUse(n.line) && !anyUse(n.conditions) && !anyUse(n.actions)) return;
             if (n.isLine() && !n.isButton() && n.lineText().empty()) return;
-            const std::wstring name = widen(n.shownName());
             gTrigFindTargets.push_back({path, {{{}, 1}, -1}});
             out.push_back(quickRow(int(gTrigFindTargets.size()) - 1, name, std::wstring(tr(n.isButton() ? L"Command card button" : n.isLine() ? L"Text menu line" : L"Trigger")) + (where.empty() ? L"" : L"  \x00B7  " + where), widen(n.comment)));
-            std::function<void(const std::vector<TriggerCall>&, const TrigListRef&)> calls = [&](const std::vector<TriggerCall>& list, const TrigListRef& ref) {
-                for (size_t i = 0; i < list.size(); ++i) {
-                    const TriggerCall& c = list[i];
-                    const TriggerDef* d = TriggerDef::find(c.def);
-                    if (!d) continue;
-                    const TrigBlockRef b{ref, int(i)};
-                    if (only && !triggerCallUses(c, *only, &vars)) {  // (not a use: only the blocks in its lists can be)
-                        for (size_t k = 0; k < c.lists.size(); ++k) calls(c.lists[k], trigInside(b, int(k)));
-                        continue;
-                    }
-                    gTrigFindTargets.push_back({path, b});
-                    out.push_back(quickRow(int(gTrigFindTargets.size()) - 1, trigCallSentence(*d, c),
-                                           name + L"  \x00B7  " + tr(d->condition ? L"Condition" : L"Action") + L"  \x00B7  " + tr(widen(d->title)),
-                                           trigCallUnitNames(*d, c)));
-                    for (size_t k = 0; k < c.lists.size(); ++k) calls(c.lists[k], trigInside(b, int(k)));
-                }
-            };
             calls(n.conditions, {{}, 0});
             calls(n.actions, {{}, 1});
             return;
@@ -225,12 +225,7 @@ inline std::vector<PaletteUnit> trigFindRows() {
                 gTrigFindTargets.push_back({path, {{{}, 1}, -1}});
                 out.push_back(quickRow(int(gTrigFindTargets.size()) - 1, widen(n.name), std::wstring(tr(L"Variable")) + (where.empty() ? L"" : L"  \x00B7  " + where)));
             }
-            for (size_t i = 0; n.isDrawing() && i < n.actions.size(); ++i) {  // (a drawing: its parts)
-                const TriggerDef* d = TriggerDef::find(n.actions[i].def);
-                if (!d || (only && !triggerCallUses(n.actions[i], *only, &vars))) continue;
-                gTrigFindTargets.push_back({path, {{{}, 1}, int(i)}});
-                out.push_back(quickRow(int(gTrigFindTargets.size()) - 1, trigCallSentence(*d, n.actions[i]), widen(n.name) + L"  \x00B7  " + tr(L"Drawing"), trigCallUnitNames(*d, n.actions[i])));
-            }
+            if (n.isDrawing()) calls(n.actions, {{}, 1});  // (its parts, and the blocks of its buttons)
             if (!n.isMenu() && !n.isCard()) return;
         }
         const std::wstring here = where.empty() ? widen(n.name) : where + L" / " + widen(n.name);

@@ -1015,11 +1015,12 @@ void trigInsertAll(TriggerNode& t, const TrigListRef& ref, int at, std::vector<T
 }
 
 // The blocks that a drawing has: its parts.
-std::vector<const TriggerDef*> trigDrawParts() { return {TriggerDef::find("act.drawtext"), TriggerDef::find("act.drawicon"), TriggerDef::find("act.drawbox")}; }
-// The block picker for the selected trigger; for a drawing, a list of its parts under the add row ("": none).
-std::string trigPickBlock(bool condition, const std::wstring& search = {}) {
-    const TriggerNode* t = trigSelected();
-    if (!t || !t->isDrawing()) return showBlockPicker(condition, {}, search);
+std::vector<const TriggerDef*> trigDrawParts() { return {TriggerDef::find("act.drawtext"), TriggerDef::find("act.drawicon"), TriggerDef::find("act.drawbox"), TriggerDef::find("act.drawbutton")}; }
+// Whether a list has the parts of a drawing (a button's own lists have conditions and actions).
+bool trigHasParts(const TriggerNode* t, const TrigListRef& ref) { return t && t->isDrawing() && ref.via.empty(); }
+// The block picker for the selected trigger; for the parts of a drawing, a list of them under the add row ("": none).
+std::string trigPickBlock(bool condition, const std::wstring& search = {}, bool parts = false) {
+    if (!parts) return showBlockPicker(condition, {}, search);
     std::vector<ListPickItem> items;
     for (const TriggerDef* d : trigDrawParts()) items.push_back({tr(widen(d->title)), L"", d->id});
     std::string id;
@@ -1047,7 +1048,7 @@ void trigAddTo(TrigListRef ref, int at, const TriggerDef& d) {
 void trigAddWithPicker(TrigListRef ref, int at) {
     TriggerNode* t = trigSelected();
     if (!t) return;
-    const std::string id = trigPickBlock(trigListIsCondition(*t, ref));
+    const std::string id = trigPickBlock(trigListIsCondition(*t, ref), {}, trigHasParts(t, ref));
     if (id.empty()) return;
     t = trigSelected();
     std::vector<TriggerCall>* list = t ? trigResolve(*t, ref) : nullptr;
@@ -1058,9 +1059,10 @@ void trigAddWithPicker(TrigListRef ref, int at) {
 // trigger's conditions or actions.
 std::pair<TrigListRef, int> trigAddTarget(bool condition) {
     TriggerNode* t = trigSelected();
-    if (t && t->isDrawing()) condition = false;
+    if (t && t->isDrawing() && !(trigBlock(*t, gTP.sel) && !gTP.sel.list.via.empty())) condition = false;
     if (t && trigBlock(*t, gTP.sel) && trigListIsCondition(*t, gTP.sel.list) == condition) return {gTP.sel.list, trigChosen(t).back() + 1};
-    TrigListRef top{{}, condition ? 0 : 1};
+    TrigListRef top{{}, condition && !(t && t->isDrawing()) ? 0 : 1};
+    if (t && t->isDrawing() && trigBlock(*t, gTP.sel) && !gTP.sel.list.via.empty()) top = trigInside({{{}, 1}, gTP.sel.list.via[0].second}, condition ? 0 : 1);  // (the button's other list)
     return {top, t ? int(trigResolve(*t, top)->size()) : 0};
 }
 
@@ -1192,7 +1194,7 @@ MenuModel trigPaneMenuModel(std::vector<const TriggerDef*>& blocks) {
         }
         m.push_back(menuPopup(cond ? L"Add &condition" : L"Add &action", std::move(sub)));
     };
-    if (t->isDrawing()) {
+    if (trigHasParts(t, gTP.sel.list)) {
         MenuModel parts;
         for (const TriggerDef* d : trigDrawParts()) parts.push_back(menuItem(kTrigPaneBlock + int(blocks.size()), widen(d->title))), blocks.push_back(d);
         m.push_back(menuPopup(L"&Add part", std::move(parts)));
@@ -1238,7 +1240,7 @@ void trigPaneMenuPick(int pick, const std::vector<const TriggerDef*>& blocks) {
     case kTrigPaneAddCond:
     case kTrigPaneAddAct: {
         const bool cond = pick == kTrigPaneAddCond;
-        const std::string id = trigPickBlock(cond);
+        const std::string id = trigPickBlock(cond, {}, trigHasParts(t, trigAddTarget(cond).first));
         if (id.empty()) return;
         const auto [ref, at] = trigAddTarget(cond);
         trigAddTo(ref, at, *TriggerDef::find(id));
@@ -1367,9 +1369,10 @@ void trigPaste() {
     if (trigPaneFocused() || (gTrigClip.nodes.empty() && !gTrigClip.blocks.empty())) {
         TriggerNode* t = trigSelected();
         if (!t || gTrigClip.blocks.empty()) return;
-        if (std::any_of(gTrigClip.blocks.begin(), gTrigClip.blocks.end(), [&](const TriggerCall& c) { return stardraft::drawBlock(c.def) != t->isDrawing(); }))
-            return setMessage(t->isDrawing() ? L"A drawing can only have texts, icons and boxes" : L"The parts of a drawing can only be in a drawing");
         const auto [ref, at] = trigAddTarget(gTrigClip.blockIsCondition);
+        const bool parts = trigHasParts(t, ref);
+        if (std::any_of(gTrigClip.blocks.begin(), gTrigClip.blocks.end(), [&](const TriggerCall& c) { return stardraft::drawBlock(c.def) != parts; }))
+            return setMessage(parts ? L"A drawing can only have texts, icons, boxes and buttons" : L"The parts of a drawing can only be in a drawing");
         trigInsertAll(*t, ref, at, gTrigClip.blocks);
         trigChanged();
         setMessage(L"Pasted");

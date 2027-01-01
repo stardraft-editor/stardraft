@@ -1068,7 +1068,7 @@ An effect is images of the game, blended in layers and shown at a place. What th
 ### Drawings
 
 - TRG-330: A drawing is a kind of variable (`drawing`) in Definitions. Its parts are blocks that only a drawing can have, in the order of
-  the list: a text (`act.drawtext`), a command icon (`act.drawicon`), and a frame or a filled box (`act.drawbox`), each with its place
+  the list: a text (`act.drawtext`), a command icon (`act.drawicon`), a frame or a filled box (`act.drawbox`), and a button (`act.drawbutton`), each with its place
   in the drawing, its color and its outline. The game draws them with sprites of one map pixel.
 - TRG-331: Show a drawing on the screen (`act.drawshow`), Show a drawing on the map (`act.drawshowat`) and Hide a drawing
   (`act.drawhide`) set which players see it. On the screen, X and Y are from the upper left corner of the game view, and the drawing
@@ -1095,6 +1095,16 @@ An effect is images of the game, blended in layers and shown at a place. What th
   A text has room for 10 digits of a number and 32 letters of a text value; more than that does not show.
 - TRG-336: The page of a drawing shows it as the game does, how many pixels it needs, and how many all drawings of the map need. A drag
   moves a part, as long as its place is a number. The selected block that shows a drawing has the same picture.
+- TRG-337: A button of a drawing has a text in the middle of its box, brackets, a frame or no frame, a hotkey, and two lists: "Can be
+  clicked when" (conditions) and "When clicked" (actions, for the player who clicked, as the current player). Under the mouse, its frame is
+  white (green when it is white), and a button with no frame gets brackets. While its conditions are not true, it is dark blue with no
+  frame. The first letter of the text that is the hotkey is white (green in a white text). The hotkey works while the player sees the drawing
+  and does not type in the chat, and a key that is held counts once. The player's computer finds the click, and MSQC sends it to all computers
+  (M4). They run the actions in the same frame, if the player still sees the drawing and the conditions are true. A click below 346 of the
+  game's 480 lines does nothing, because the console is there. A button with no actions, or with a text that is wider than it, is a warning.
+- TRG-338: Drawings that replace each other share their pixels: an action list hides one and shows the other for the same players, as
+  a menu and its submenus do. Then only the one with the most pixels counts. This is so only when no player can see two of them: each
+  action that shows one is in a button of a drawing that it hides, or it hides all the others, or it is the first one in On map start.
 
 ### Text menus
 
@@ -1267,6 +1277,7 @@ EUD blocks:
 - `apps/editor/core/views_effect.inc`, `apps/editor/core/views_effects.inc`: the page of an effect (EffectPageView) and its pictures.
 - `include/stardraft/trigger_text_fx.h`, `src/trigger_text_fx.cpp`: the texts with an effect: the game's code and the preview's steps (TRG-290 to TRG-296);
   cases `textfx-play`, `textfx-play-light`, `textfx-play-small`.
+- `include/stardraft/drawing.h`, `src/drawing.cpp`: the drawings of Definitions: their pixels, their preview and their code in the map.
 - `include/stardraft/trigger_menus.h`, `src/trigger_menus.cpp`: the code of the text menus; `apps/editor/core/views_text_menu.inc`: their page.
 - `include/stardraft/trigger_cards.h`, `src/trigger_cards.cpp`: the code of the command cards; `apps/editor/core/views_command_card.inc`: their page.
 - `include/stardraft/trigger_timers.h`, `src/trigger_timers.cpp`: the code of the timer variables (tables, helper functions, the lines of each

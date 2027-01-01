@@ -164,6 +164,10 @@ std::map<std::string, TriggerType> makeTypes() {
         "A dark line around the drawing. A strong one needs two times the pixels of a thin one.");
     add("DrawDetail", "pixels", TriggerPicker::Choice, {{"bright", "the bright pixels"}, {"all", "all pixels"}}, "The dark pixels of an icon need more of the pixels for drawings.");
     add("DrawFill", "box", TriggerPicker::Choice, {{"frame", "a frame"}, {"filled", "a filled box"}}, "A filled box needs many pixels.");
+    add("DrawFrame", "frame", TriggerPicker::Choice, {{"brackets", "brackets"}, {"frame", "a frame"}, {"none", "no frame"}}, "Brackets need the fewest pixels.");
+    std::vector<TriggerChoice> drawKeys{{"none", "none"}, {"esc", "Esc"}};
+    for (char k = 'a'; k <= 'z'; ++k) drawKeys.push_back({std::string(1, k), std::string(1, char(k - 32))});
+    add("DrawKey", "hotkey", TriggerPicker::Choice, drawKeys, "The key clicks the button while the drawing shows. Its letter in the text has another color.");
     add("DrawingTarget", "drawing", TriggerPicker::Variable, {}, "A drawing (made in Definitions).");
     add("UnitState", "unit state", TriggerPicker::Choice,
         {{"is_burrowed()", "burrowed"}, {"is_in_transport()", "in a transport"}, {"is_in_building()", "in a building"},

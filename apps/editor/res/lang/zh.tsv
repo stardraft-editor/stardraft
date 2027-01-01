@@ -11559,7 +11559,18 @@ drawing	绘图
 Add part	添加部分
 &Add part	添加部分(&A)
 There is no drawing. Add one in Definitions.	没有绘图。请在定义中添加一个。
-A drawing can only have texts, icons and boxes	绘图只能包含文本、图标和方框
+A drawing can only have texts, icons, boxes and buttons	绘图只能包含文本、图标、方框和按钮
+The button has no actions. A click does nothing	按钮没有动作。点击不起作用
+The text is wider than the button. Make the button wider, or select a smaller font	文本比按钮宽。请加宽按钮，或选择更小的字体
+A button is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot set its size	按钮的宽度为 1 到 200 像素，高度为 1 到 100 像素，变量不能设置其大小
+button {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}	在 {x}, {y} 处的按钮 {text}，{w} x {h} 像素：大小 {font}，{color}，{frame}，{framecolor}，{outline}，快捷键 {key}
+A button in a drawing. A click on it, or its hotkey, runs its actions for the player who clicked. Under the mouse, its frame has another color.	绘图中的按钮。点击它或按下它的快捷键，会为点击的玩家执行它的动作。鼠标在它上面时，边框会变色。
+The button is dark blue, with no frame, while its conditions are not true. The click also goes to the game: a unit behind the button can become selected. A button at the bottom of the screen, next to the game's console, cannot be clicked.	条件不成立时，按钮为深蓝色且没有边框。点击也会传给游戏：按钮后面的单位可能会被选中。位于屏幕底部、游戏控制台旁边的按钮无法点击。
+button "Buy" at 0, 0, when clicked: Create units for the current player.	在 0, 0 处的按钮 "购买"，点击时：为当前玩家创建单位。
+Can be clicked when	可点击的条件
+When clicked	点击时
+Brackets need the fewest pixels.	方括号需要的像素最少。
+The key clicks the button while the drawing shows. Its letter in the text has another color.	绘图显示时，按此键会点击按钮。文本中对应的字母颜色不同。
 The parts of a drawing can only be in a drawing	绘图的部分只能放在绘图中
 This block can only be in a drawing (Definitions)	此积木只能放在绘图中（定义）
 No trigger shows <1>	没有触发器显示 <1>
