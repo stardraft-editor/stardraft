@@ -12054,3 +12054,22 @@ The unit cannot attack ground units and turns into a rock. <t1>	Юнит не м
 The unit cannot attack air units and turns into a rock. <t1>	Юнит не может атаковать воздушных юнитов и превращается в камень. <1>
 Its script has no animation for this.	В его скрипте нет анимации для этого.
 Turn on Use Full Iscript.	Включите Use Full Iscript.
+button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}, icon {iconat}	кнопка {name}: {text} в {x}, {y}, {w} на {h} пикселей: размер {font}, цвет: {color}, {frame}, цвет: {framecolor}, {outline}, горячая клавиша {key}, значок {iconat}
+%1 elements show one at a time and share their sprites	Элементы (%1) показываются по одному и делят свои спрайты
+Share sprites	Общие спрайты
+Use its own sprites	Использовать свои спрайты
+Elements need an EUD project. Make a project from this map?	Для элементов нужен проект EUD. Создать проект из этой карты?
+This element shows without a trigger, and it has no buttons	Этот элемент показывается без триггера, и у него нет кнопок
+Added %s. Click it to change its values.	Добавлено: %s. Нажмите, чтобы изменить значения.
+Each player sees it while one of their units is at the location.	Каждый игрок видит его, пока в локации есть его юнит.
+No trigger shows it yet.	Пока ни один триггер его не показывает.
+A player sees only one at a time of this element and: %s.	Игрок видит только один из элементов: этот или %s.
+In the game, the fog of war hides elements.	В игре туман войны скрывает элементы.
+Shows	Показ
+At a location	В локации
+From a trigger	Из триггера
+The map has no locations. Make one in Locations first.	На карте нет локаций. Сначала создайте локацию.
+A click does nothing yet.	Щелчок пока ничего не делает.
+On click	По щелчку
+Show one menu at a time	Показывать по одному меню
+Each player sees one of the menus at a time, and the menus share their sprites	Каждый игрок видит одно меню за раз, и меню делят свои спрайты

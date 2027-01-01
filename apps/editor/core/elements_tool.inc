@@ -52,7 +52,7 @@ std::vector<ElementsClip> gElementsClip;
 struct ElementsHost {
     std::function<void()> addPictureFiles;
     std::function<void(const std::string& name, const std::string& file)> open;  // in the Elements workspace (file: a picture's)
-    std::function<bool(std::vector<ListPickItem>, const std::string& now, draw::Point at, std::string& out)> pickIcon;
+    std::function<bool(std::vector<ListPickItem>, const std::string& now, draw::Point at, std::string& out)> pickIcon, pickLocation;
     std::function<void(draw::View& from, draw::Point at, std::vector<kit::MenuItem>)> showMenu;
 };
 ElementsHost gElementsHost;
@@ -63,6 +63,7 @@ bool prompt(const wchar_t* title, std::wstring& text);
 bool shellAfter(int ms, std::function<void()> fn);
 
 bool elementsModeShown() { return activeProject() != nullptr; }
+bool elementsModeOffered() { return !activeProject() && !activeGameMod() && classicMode() && appState().ed && appState().ed->isOpen(); }
 bool elementsToolOn() {
     const AppState& app = appState();
     return app.mode == Mode::Elements && elementsModeShown() && app.ed && app.ed->isOpen();
@@ -582,11 +583,31 @@ void elementsNamePart(const TriggerNode& n, TriggerCall& part) {
     std::string* name = elementsArg(part, "name");
     if (!name) return;
     std::set<std::string> used;
-    for (TriggerCall c : n.actions)
-        if (const std::string* o = elementsArg(c, "name")) used.insert(*o);
+    for (const TriggerCall& c : n.actions)
+        if (const std::string* o = &c == &part ? nullptr : elementsArg(const_cast<TriggerCall&>(c), "name")) used.insert(*o);
     std::string base = *name;
     while (used.count(*name) && base.size() > 1 && base.back() >= '0' && base.back() <= '9') base.pop_back();
-    for (int k = 2; used.count(*name); ++k) *name = base + std::to_string(k);
+    while (base.size() > 1 && base.back() == ' ' && used.count(*name)) base.pop_back();
+    for (int k = 2; used.count(*name); ++k) *name = base + " " + std::to_string(k);
+}
+// After a change of the part's text: a name that was made from the text before is made from the new one. The blocks that use the
+// part follow, and the trigger of its click.
+void elementsNameFollow(TriggerNode& n, int part, const std::string& was) {
+    TriggerCall& c = n.actions[size_t(part)];
+    std::string *name = elementsArg(c, "name"), *text = elementsArg(c, "text");
+    if (!name || !text || !elementNameFollows(*name, was)) return;
+    const std::string before = *name, to = elementNameOf(*text);
+    if (to.empty() || to == before) return;
+    *name = to, elementsNamePart(n, c);
+    if (*name == before) return;
+    const std::string now = *name, title = n.name + ": ";
+    gTE.set.renamePart(n.name, before, now);
+    const std::function<void(TriggerNode&)> walk = [&](TriggerNode& t) {
+        for (TriggerNode& o : t.children)
+            if (o.kind == TriggerNode::Kind::Trigger && o.name == title + before) o.name = trigUniqueName(t, title + now);
+            else if (o.kind != TriggerNode::Kind::Trigger) walk(o);
+    };
+    for (TriggerNode& r : gTE.set.roots) walk(r);
 }
 void elementsReadable(const ElementRef& r);
 void elementsPutReady(int which, int x, int y) {
@@ -597,6 +618,8 @@ void elementsPutReady(int which, int x, int y) {
     if (name.empty()) return;
     elementsToSelect();
     gElem.selected = {{false, name}}, gElem.part = -1;
+    ElementPlace p = elementNamed(name).node->variable.place;  // (menus, shops and titles are for the player's screen: all of it is in the frame)
+    p.screen = true, elementsSetPlace(gElem.selected[0], p);
     elementsStore(mediaText(L"Added the element %s", widen(name)));
     elementsReadable(gElem.selected[0]);
     elementsFocusName();
@@ -828,7 +851,7 @@ bool elementsNudge(int dx, int dy) {
 }
 
 // --- The commands ---------------------------------------------------------------------------------------------------------------
-enum class ElementsDo { Put, TakeOff, Triggers, Open, Fix, Unfix, Last = Unfix };
+enum class ElementsDo { Put, TakeOff, Triggers, Open, Fix, Unfix, Share, Unshare, Last = Unshare };
 // Fixes an element to the player's screen, or to the map. It stays where it shows now, as far as all of it is on the screen.
 void elementsFix(const ElementRef& r, bool screen) {
     ElementPlace p = elementsPlace(r);
@@ -836,6 +859,39 @@ void elementsFix(const ElementRef& r, bool screen) {
     if (!p.on || p.screen == screen || !n || !n->isDrawing()) return;
     p.screen = screen;
     elementsSetPlace(r, p);
+}
+// The drawings of `of` that can take turns: each player sees one of them at a time, and they share their sprites.
+std::vector<TriggerNode*> elementsTurns(const std::vector<ElementRef>& of) {
+    std::vector<TriggerNode*> out;
+    for (const ElementRef& r : of)
+        if (TriggerNode* n = r.picture ? nullptr : elementNamed(r.name).node; n && n->isDrawing()) out.push_back(n);
+    const bool one = !out.empty() && !out[0]->variable.slot.empty() && std::all_of(out.begin(), out.end(), [&](const TriggerNode* n) { return n->variable.slot == out[0]->variable.slot; });
+    return out.size() < 2 || one ? std::vector<TriggerNode*>{} : out;
+}
+// ... and the elements with buttons, for the offer when many sprites are in use.
+std::vector<ElementRef> elementsMenus() {
+    std::vector<ElementRef> out;
+    for (const EffectAt& e : elementNodes(gTE.set))
+        if (e.node->isDrawing() && !elementButtons(*e.node).empty()) out.push_back({false, e.node->name});
+    return elementsTurns(out).empty() ? std::vector<ElementRef>{} : out;
+}
+void elementsShareAll(const std::vector<ElementRef>& of) {
+    const auto all = elementsTurns(of);
+    if (all.empty() || elementsLocked()) return;
+    elementsFlush();
+    std::string slot;
+    std::set<std::string> used;
+    for (const EffectAt& e : elementNodes(gTE.set)) used.insert(e.node->variable.slot);
+    for (const TriggerNode* n : all)
+        if (slot.empty()) slot = n->variable.slot;
+    for (int k = 1; slot.empty(); ++k)
+        if (const std::string s = "slot" + std::to_string(k); !used.count(s)) slot = s;
+    for (TriggerNode* n : all) n->variable.slot = slot;
+    bool start = false;
+    for (const EffectAt& e : elementNodes(gTE.set))  // (one of them shows at map start)
+        if (ElementPlace& p = e.node->variable.place; e.node->variable.slot == slot && p.on && p.atStart) p.atStart = !std::exchange(start, true);
+    elementSlotsTidy();
+    elementsStore(numbersIn(L"%1 elements show one at a time and share their sprites", {int(all.size())}));
 }
 void elementsDelete(const wchar_t* one = L"Deleted 1 element", const wchar_t* many = L"Deleted %1 elements") {
     if (gElem.selected.empty() || elementsLocked()) return;
@@ -892,7 +948,11 @@ bool elementsDuplicatePart() {
     if (gap > 24) gap = 2;
     bool large = false;
     TriggerCall copy = n->actions[size_t(gElem.part)];
-    elementsNamePart(*n, copy), elementsNextText(*n, copy);
+    const std::string *name = elementsArg(copy, "name"), *text = elementsArg(copy, "text");
+    const bool follows = name && text && elementNameFollows(*name, *text);
+    elementsNextText(*n, copy);
+    if (const std::string to = follows ? elementNameOf(*elementsArg(copy, "text")) : std::string(); !to.empty()) *elementsArg(copy, "name") = to;
+    elementsNamePart(*n, copy);
     draw::Rect to{b.left, b.bottom + gap, b.right, b.bottom + gap + b.height()};
     int around = -1;
     for (bool again = true; again;) {
@@ -1000,6 +1060,7 @@ void elementsAskName(const ElementRef& r) {
     std::wstring name = widen(r.name);
     if (prompt(L"Rename element", name)) elementsRename(r, narrow(name));
 }
+void elementsShowTriggers(const ElementRef& r);  // (core/views_elements_panel.inc)
 void elementsDo(ElementsDo what) {
     if (!elementsSync() || gElem.selected.empty()) return;
     elementsFlush();
@@ -1022,8 +1083,16 @@ void elementsDo(ElementsDo what) {
         if (elementsLocked()) return;
         for (const ElementRef& s : gElem.selected) elementsSetPlace(s, {});
         return elementsStore(elementsSaid(L"Removed 1 element from the map", L"Removed %1 elements from the map", gElem.selected.size()));
-    case ElementsDo::Triggers:
+    case ElementsDo::Triggers: {  // (it has some: the list of them)
+        bool shown = false;
+        std::set<std::string> clicks;
+        if (!elementUses(r.name, r.picture, shown, clicks).empty()) return elementsShowTriggers(r);
         elementAddTriggers(r.name, r.picture);
+        return elementsPanelSync();
+    }
+    case ElementsDo::Share: return elementsShareAll(gElem.selected);
+    case ElementsDo::Unshare:
+        elementShare(r.name, {});
         return elementsPanelSync();
     case ElementsDo::Open:
         if (gElementsHost.open) gElementsHost.open(r.name, r.picture ? elementsPicture(r.name)->file : std::string());
@@ -1051,7 +1120,11 @@ MenuModel elementsMenu(bool onElement) {
     else item(ElementsDo::Put, L"Put on map");
     if (std::any_of(gElem.selected.begin(), gElem.selected.end(), [](const ElementRef& r) { const TriggerNode* n = r.picture ? nullptr : elementNamed(r.name).node; return n && n->isDrawing() && n->variable.place.on; }))
         elementsFixed(gElem.selected[0]) ? item(ElementsDo::Unfix, L"Fix to map") : item(ElementsDo::Fix, L"Fix to player's screen");
-    item(ElementsDo::Triggers, L"Add triggers", !one), item(ElementsDo::Open, L"Open element", !one);
+    if (!elementsTurns(gElem.selected).empty()) item(ElementsDo::Share, L"Share sprites");
+    if (const TriggerNode* n = elementsDrawing(); n && !n->variable.slot.empty()) item(ElementsDo::Unshare, L"Use its own sprites");
+    bool shown = false;
+    std::set<std::string> clicks;
+    item(ElementsDo::Triggers, one && !elementUses(gElem.selected[0].name, gElem.selected[0].picture, shown, clicks).empty() ? L"Triggers" : L"Add triggers", !one), item(ElementsDo::Open, L"Open element", !one);
     return m;
 }
 bool elementsMenuPick(int pick) {
@@ -1210,7 +1283,7 @@ void elementsPaint(draw::Canvas& c, draw::Rect view) {
     c.pushClip(gameViewClip(view));
     bool plays = false;
     const auto placed = elementsPlaced();
-    if (std::any_of(placed.begin(), placed.end(), elementsFixed)) {  // the player's screen, and the part of it that the game's console covers
+    if (std::any_of(placed.begin(), placed.end(), elementsFixed) || currentTool(app) == EMenu) {  // the player's screen, and the part of it that the game's console covers
         const draw::Rect s = elementsScreen(), q = onScreen(s), low = onScreen({s.left, s.top + kElementsConsole, s.right, s.bottom});
         c.fill(low, draw::rgb(0, 0, 0), 110);
         c.frame({q.left - 1, q.top - 1, q.right + 1, q.bottom + 1}, draw::rgb(0, 0, 0)), c.frame(q, kAccent);
@@ -1293,7 +1366,12 @@ void elementsPaint(draw::Canvas& c, draw::Rect view) {
         TriggerNode n = tool == EMenu ? elementReady(gElem.ready) : elementDrawing("", std::move(one));
         n.name = "\x01new";  // (no element has this name)
         ElementArt& a = elementsDrawingArt(n, -1);
-        const draw::Rect to = onScreen({int(mx), int(my), int(mx) + a.w, int(my) + a.h});
+        int nx = int(mx), ny = int(my);
+        if (tool == EMenu) {  // (a ready-made element goes on the player's screen: all of it is in the frame)
+            const draw::Rect in = elementsScreen();
+            nx = std::clamp(nx, in.left, std::max(in.left, in.right - a.w)), ny = std::clamp(ny, in.top, std::max(in.top, in.bottom - a.h));
+        }
+        const draw::Rect to = onScreen({nx, ny, nx + a.w, ny + a.h});
         if (a.any && to.width() > 0 && to.height() > 0) {
             draw::Bitmap& art = to.width() < a.bitmap.width() && to.height() < a.bitmap.height() ? elementsSmaller(a, to.width(), to.height()) : a.bitmap;
             c.bitmap(art, {0, 0, art.width(), art.height()}, to, false, 170);

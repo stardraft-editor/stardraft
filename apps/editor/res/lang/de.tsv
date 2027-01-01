@@ -12054,3 +12054,22 @@ The unit cannot attack ground units and turns into a rock. <t1>	Die Einheit kann
 The unit cannot attack air units and turns into a rock. <t1>	Die Einheit kann keine Lufteinheiten angreifen und wird zu einem Felsen. <1>
 Its script has no animation for this.	Das Skript hat dafür keine Animation.
 Turn on Use Full Iscript.	Aktivieren Sie Use Full Iscript.
+button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}, icon {iconat}	Schaltfläche {name}: {text} bei {x}, {y}, {w} mal {h} Pixel: Größe {font} in {color}, {frame} in {framecolor}, {outline}, Hotkey {key}, Symbol {iconat}
+%1 elements show one at a time and share their sprites	%1 Elemente werden einzeln gezeigt und teilen ihre Sprites
+Share sprites	Sprites teilen
+Use its own sprites	Eigene Sprites verwenden
+Elements need an EUD project. Make a project from this map?	Elemente brauchen ein EUD-Projekt. Aus dieser Karte ein Projekt machen?
+This element shows without a trigger, and it has no buttons	Dieses Element wird ohne Auslöser gezeigt und hat keine Schaltflächen
+Added %s. Click it to change its values.	%s hinzugefügt. Klicken Sie darauf, um die Werte zu ändern.
+Each player sees it while one of their units is at the location.	Jeder Spieler sieht es, solange eine seiner Einheiten am Ort ist.
+No trigger shows it yet.	Noch kein Auslöser zeigt es.
+A player sees only one at a time of this element and: %s.	Ein Spieler sieht immer nur eines von diesem Element und: %s.
+In the game, the fog of war hides elements.	Im Spiel verbirgt der Nebel des Krieges Elemente.
+Shows	Zeigt sich
+At a location	An einem Ort
+From a trigger	Durch einen Auslöser
+The map has no locations. Make one in Locations first.	Die Karte hat keine Orte. Erstellen Sie zuerst einen im Modus Orte.
+A click does nothing yet.	Ein Klick tut noch nichts.
+On click	Bei Klick
+Show one menu at a time	Ein Menü auf einmal zeigen
+Each player sees one of the menus at a time, and the menus share their sprites	Jeder Spieler sieht ein Menü auf einmal, und die Menüs teilen ihre Sprites

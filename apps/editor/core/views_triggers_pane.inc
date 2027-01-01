@@ -43,7 +43,7 @@ std::map<std::string, const TriggerNode*> trigVariables() {
 
 // A block's sentence as it reads now, in the language of the program (a timer block: without the values that mean nothing for its timer).
 std::string trigShownSentence(const TriggerDef& d, const TriggerCall& call) {
-    if (d.param("timer") < 0) return trigSentence(d.shownSentence(call.args));
+    if (d.param("timer") < 0) return trigSentence(d.shownSentence(call));
     const auto vars = trigVariables();
     return trigSentence(d.shownSentence(call, &vars));
 }

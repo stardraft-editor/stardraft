@@ -242,6 +242,50 @@ const TriggerNode* elementsPartAlone() {
     const TriggerNode* n = gElem.selected.size() == 1 ? elementsDrawing() : nullptr;
     return n && n->actions.size() > 1 && gElem.part >= 0 && gElem.part < int(n->actions.size()) ? n : nullptr;
 }
+std::wstring trigCallSentence(const TriggerDef& d, const TriggerCall& call);  // (core/views_trigger_quick.inc)
+std::vector<ListPickItem> trigTypeValues(const std::string& type);            // (core/triggers_values.inc)
+std::wstring trigLocationRow(const Editor& ed, int i);
+// An action of a button's click, as its sentence; a click opens its trigger.
+class ElementActionRow final : public draw::View {
+public:
+    ElementActionRow(std::wstring text, std::function<void()> open) : text_(std::move(text)), open_(std::move(open)) {}
+    void paint(draw::Canvas& c) override {
+        kitpaint::drawBox(c, {0, 0, width(), height()}, hot_ ? kRowHot : kCtl, hot_ ? kBorderHot : kBorder, 3);
+        c.text({scale(8), 0, width() - scale(6), height()}, text_, kText, draw::kMiddle | draw::kEllipsis | draw::kAsIs);
+    }
+    bool mouse(const draw::MouseEvent& e) override {
+        if (e.kind == draw::MouseKind::Leave) return hot_ = false, invalidate(), false;
+        if (e.kind == draw::MouseKind::Move && !hot_) hot_ = true, invalidate();
+        if (e.kind == draw::MouseKind::Down && e.button == 0) shellAfter(0, open_);
+        return e.kind != draw::MouseKind::Wheel;
+    }
+    draw::Cursor cursor(draw::Point) override { return draw::Cursor::Hand; }
+    std::wstring tip(draw::Point) override { return text_; }
+    std::wstring feedbackName(draw::Point) override { return L"the elements"; }
+
+private:
+    std::wstring text_;
+    std::function<void()> open_;
+    bool hot_ = false;
+};
+// A new action at the end of what a click on the button does. Its trigger is made when there is none.
+void elementsAddAction(const std::string& name, const std::string& button) {
+    if (elementsLocked()) return;
+    elementsFlush();
+    const std::string id = showBlockPicker(false);
+    const TriggerDef* d = id.empty() ? nullptr : TriggerDef::find(id);
+    if (!d || !elementsSync() || !elementNamed(name).node) return;
+    if (elementClicks(name, button).empty()) elementAddTriggers(name, false, button, false, false);
+    const auto clicks = elementClicks(name, button);
+    if (clicks.empty()) return;
+    TriggerCall call = trigNewCall(*d);
+    for (size_t i = 0; i < d->params.size() && i < call.args.size(); ++i)  // (for the player who clicks)
+        if (const TriggerType* t = triggerType(d->params[i].type); t && (triggerPlayerType(d->params[i].type)))
+            for (const char* code : {"CurrentPlayer", "current"})
+                if (std::any_of(t->choices.begin(), t->choices.end(), [&](const auto& c) { return c.code == code; })) call.args[i] = code;
+    clicks[0].actions->push_back(std::move(call));
+    elementsStore(mediaText(L"Added %s. Click it to change its values.", tr(widen(d->title))));
+}
 // The values of the selected element or part, a control each, in the look of the Inspector's form (kit::Form).
 class ElementsLookView final : public draw::View {
 public:
@@ -288,6 +332,11 @@ public:
             if (!r.section.empty()) kitpaint::drawSectionHeader(c, 0, right, f.top - scale(kSectionH), scale(22), r.section);
             if (!r.label.empty()) kitpaint::drawFieldLabel(c, {0, f.top, f.left - scale(6), f.bottom}, r.label, false);
         }
+        bool again = false;  // (a note is as high as its lines)
+        for (Row& r : rows_)
+            if (auto* note = dynamic_cast<kit::Label*>(r.view.get()))
+                if (const int h = note->preferredHeight(c, right); h != r.high) r.high = h, again = true;
+        if (again) place();
     }
     bool mouse(const draw::MouseEvent& e) override {
         if (e.kind != draw::MouseKind::Wheel || e.horizontal || !bar_.visible()) return false;
@@ -301,6 +350,8 @@ private:
         std::unique_ptr<draw::View> view;
         std::function<void()> load;
         bool half = false;  // it shares its line with the next one
+        bool wide = false;  // it has the room of the label too
+        int high = 0;       // a note's height (0: a row of the form)
     };
     // What the controls are for: others are made when it changes.
     static std::string shape() {
@@ -308,8 +359,97 @@ private:
         const ElementRef& r = gElem.selected[0];
         std::string s = (r.picture ? "picture " : "element ") + r.name + (elementsPlace(r).on ? " on " : " off ") + std::to_string(gElem.part);
         if (const TriggerNode* n = elementsDrawing())
-            for (TriggerCall& c : const_cast<TriggerNode*>(n)->actions) s += " " + c.def + (elementsIconShown(c) ? "+" : "") + (n->actions.size() > 1 && !c.args.empty() ? c.args[0] : std::string());
+            for (TriggerCall& c : const_cast<TriggerNode*>(n)->actions) s += " " + c.def + (elementsIconShown(c) ? "+" : "") + std::string(n->actions.size() > 1 ? "," : "");
+        for (const auto& [text, path] : clickRows()) s += "\n" + narrow(text);
+        s += "\n" + narrow(noteOf(r));
         return s;
+    }
+    // The actions of the selected button's click, and the path of the trigger of each one.
+    static std::vector<std::pair<std::wstring, std::vector<int>>> clickRows() {
+        std::vector<std::pair<std::wstring, std::vector<int>>> out;
+        const TriggerNode* n = elementsDrawing();
+        const int part = n ? elementsPart(*n) : -1;
+        if (part < 0 || n->actions[size_t(part)].def != "act.drawbutton") return out;
+        for (const ElementClick& k : elementClicks(n->name, n->actions[size_t(part)].args[0]))
+            for (const TriggerCall& c : *k.actions)
+                if (const TriggerDef* d = TriggerDef::find(c.def)) out.push_back({trigCallSentence(*d, c), k.path});
+        return out;
+    }
+    // What the user has to know about when the element shows.
+    static std::wstring noteOf(const ElementRef& r) {
+        const TriggerNode* n = r.picture ? nullptr : elementNamed(r.name).node;
+        if (!n || !n->isDrawing() || !n->variable.place.on || elementsPartAlone()) return {};
+        std::wstring s;
+        const auto add = [&](const std::wstring& t) { s += (s.empty() ? L"" : L" ") + t; };
+        const ElementPlace& p = n->variable.place;
+        bool shown = false;
+        std::set<std::string> clicks;
+        if (p.location && !p.atStart) add(tr(L"Each player sees it while one of their units is at the location."));
+        else if (!p.atStart && (elementUses(r.name, false, shown, clicks), !shown)) add(tr(L"No trigger shows it yet."));
+        if (!n->variable.slot.empty()) {
+            std::wstring with;
+            for (const EffectAt& o : elementNodes(gTE.set))
+                if (o.node != n && o.node->variable.slot == n->variable.slot) with += (with.empty() ? L"" : L", ") + widen(o.node->name);
+            add(mediaText(L"A player sees only one at a time of this element and: %s.", with));
+        }
+        if (s.empty()) add(tr(L"In the game, the fog of war hides elements."));
+        return s;
+    }
+    // When the element shows: at map start, at a location, or from a trigger.
+    void showsRows(const ElementRef& ref) {
+        choice(tr(L"Shows"), {{"start", tr(L"At map start")}, {"location", tr(L"At a location")}, {"trigger", tr(L"From a trigger")}},
+               [ref] { const ElementPlace p = elementsPlace(ref); return std::string(p.atStart ? "start" : p.location ? "location" : "trigger"); },
+               [ref](const std::string& v) {
+                   TriggerNode* e = elementNamed(ref.name).node;
+                   if (!e || elementsLocked()) return elementsPanelSync();
+                   int first = 0;
+                   if (const Editor* ed = appState().ed.get(); ed && v == "location")
+                       for (int i = ed->locationCount() - 1; i >= 0; --i)
+                           if (ed->locationUsed(i) && i != kAnywhereLocation) first = i + 1;
+                   if (v == "location" && !first) return setMessage(tr(L"The map has no locations. Make one in Locations first.")), elementsPanelSync();
+                   e->variable.place.atStart = v == "start", e->variable.place.location = first;
+                   if (v == "start" && !e->variable.slot.empty())  // (a player sees one element of a slot at a time)
+                       for (const EffectAt& o : elementNodes(gTE.set))
+                           if (o.node != e && o.node->variable.slot == e->variable.slot) o.node->variable.place.atStart = false;
+                   changed();
+               });
+        if (const ElementPlace p = elementsPlace(ref); p.atStart || !p.location) return;
+        auto d = std::make_unique<kit::Dropdown>(std::vector<kit::DropdownItem>(1), 0);
+        kit::Dropdown* p = d.get();
+        const auto set = [ref](int location) {
+            TriggerNode* e = elementNamed(ref.name).node;
+            if (!e || elementsLocked() || e->variable.place.location == location) return;
+            e->variable.place.location = location;
+            changed();
+        };
+        p->onOpen = [p, ref, set] {
+            std::vector<ListPickItem> items = trigTypeValues("Location");
+            items.insert(items.begin(), {tr(L"Select on map\x2026"), L"", "\x01map"});
+            const draw::Point o = p->origin();
+            const int now = elementsPlace(ref).location;
+            std::string out;
+            if (!gElementsHost.pickLocation || !gElementsHost.pickLocation(std::move(items), std::to_string(now), {o.x, o.y + p->height()}, out)) return;
+            if (out != "\x01map") return set(std::atoi(out.c_str()));
+            MapPickRequest r;
+            r.kind = MapPickKind::Location, r.what = std::wstring(tr(L"Location")) + L": " + widen(ref.name), r.currentLocation = now - 1;
+            r.done = [set](const MapPickResult& m) { set(m.location + 1); };
+            mapPickStart(std::move(r));
+        };
+        put(tr(L"Location"), std::move(d), [p, ref] {
+            const int at = elementsPlace(ref).location - 1;
+            const Editor* ed = appState().ed.get();
+            const std::wstring label = ed && at >= 0 && at < ed->locationCount() && ed->locationUsed(at) ? trigLocationRow(*ed, at) : std::wstring(tr(L"None"));
+            if (p->items().empty() || p->items()[0].label != label) {
+                std::vector<kit::DropdownItem> one(1);
+                one[0].label = label, p->setItems(std::move(one)), p->setValue(0);
+            }
+        });
+    }
+    void note(const std::wstring& text, kit::LabelTone tone = kit::LabelTone::Dim) {
+        auto v = std::make_unique<kit::Label>(text, tone);
+        v->setWrap(true);
+        Row& r = put({}, std::move(v), {});
+        r.wide = true, r.high = scale(18);
     }
     void clear() {
         for (Row& r : rows_) remove(*r.view);
@@ -410,20 +550,7 @@ private:
                            elementsSetPlace(ref, p), changed();
                        }),
                     rows_.back().half = !y;
-            if (n) {
-                auto b = std::make_unique<kit::CheckBox>(std::wstring(tr(L"Show at map start")), true);
-                kit::CheckBox* p = b.get();
-                p->onChange = [ref](bool on) {
-                    if (elementsLocked()) return elementsPanelSync();
-                    TriggerNode* e = elementNamed(ref.name).node;
-                    e->variable.place.atStart = on;
-                    if (on && !e->variable.slot.empty())  // (a player sees one element of a slot at a time)
-                        for (const EffectAt& o : elementNodes(gTE.set))
-                            if (o.node != e && o.node->variable.slot == e->variable.slot) o.node->variable.place.atStart = false;
-                    changed();
-                };
-                put({}, std::move(b), [p, ref] { p->setOn(elementsPlace(ref).atStart); });
-            }
+            if (n) showsRows(ref);
         } else button(tr(L"Put on map"), [] { elementsDo(ElementsDo::Put); });
         if (ref.picture) {
             choice(tr(L"Plays"), {{"1", tr(L"In a loop")}, {"2", tr(L"Once, then stays")}, {"3", tr(L"Once, then hides")}}, [ref] { return std::to_string(elementsPlace(ref).play); },
@@ -439,6 +566,7 @@ private:
                        elementsPictureResize(ref.name, s.size), appState().dirty = true, elementsPanelSync();
                    });
         }
+        if (const std::wstring t = noteOf(ref); !t.empty()) note(t);
         if (part >= 0) buildPart(ref, *n, part, true);
     }
     void button(const std::wstring& label, std::function<void()> run) { put({}, std::make_unique<kit::Button>(label, kit::Tone::Normal, std::move(run)), {}); }
@@ -455,8 +583,23 @@ private:
             std::erase_if(order, [&](int i) { return i == d->param("icon") || i == d->param("iconat"); });
             order.insert(std::find(order.begin(), order.end(), d->param("text")) + 1, {d->param("icon"), d->param("iconat")});
         }
+        if (const int at = d->param("name"); at >= 0) std::erase(order, at), order.push_back(at);  // (it follows the text: seldom changed)
+        const auto onClick = [&] {  // what a click does: after the text and the icon, the rest is under it
+            const size_t click = rows_.size();
+            const auto actions = clickRows();
+            for (const auto& [text, path] : actions) put({}, std::make_unique<ElementActionRow>(text, [path] { elementsFlush(), elementOpenTrigger(path); }), {}).wide = true;
+            if (actions.empty()) note(tr(L"A click does nothing yet."));
+            this->button(tr(L"Add action"), [name, part] {
+                if (const std::string* v = value(name, part, 0)) elementsAddAction(name, std::string(*v));
+            });
+            rows_.back().wide = true;
+            rows_[click].section = tr(L"On click");
+        };
+        bool clickShown = !button, lookStarts = false;
         for (const int i : order) {
+            if (!clickShown && i != d->param("text") && i != d->param("icon") && i != d->param("iconat")) onClick(), clickShown = lookStarts = true;
             const auto& param = d->params[size_t(i)];
+            const size_t at = rows_.size();
             if (button && param.name == "iconat" && !icon) continue;
             if (n.actions.size() == 1 && (param.name == "x" || param.name == "y")) continue;  // (its place on the map)
             const auto get = [name, part, i] { const std::string* v = value(name, part, i); return v ? *v : std::string(); };
@@ -506,19 +649,23 @@ private:
                     elementsRenamePart(name, part, was, to);
                 };
                 p->onEnter = commit, p->onFocusLost = commit;
-                put(label, std::move(f), [p, get] { if (!p->hasFocus()) p->setText(widen(get())); });
+                put(label, std::move(f), [p, get] { if (const std::wstring t = widen(get()); !p->hasFocus() && p->text() != t) p->setText(t); }, L"name");
             } else {
                 auto f = std::make_unique<kit::TextField>();
                 kit::TextField* p = f.get();
-                p->onChange = [p, name, part, i] {
+                p->onChange = [this, p, name, part, i] {
                     std::string* v = value(name, part, i);
                     if (!v || collabTriggersLocked()) return;
-                    *v = narrow(p->text());
+                    const std::string was = std::exchange(*v, narrow(p->text()));
+                    elementsNameFollow(*elementNamed(name).node, part, was);
+                    for (Row& r : rows_)
+                        if (r.key == L"name" && r.load) r.load();
                     elementsTyped();
                 };
                 p->onEnter = [] { elementsFlush(); }, p->onFocusLost = [] { elementsFlush(); };
                 put(label, std::move(f), [p, get] { if (const std::wstring t = widen(get()); !p->hasFocus() && p->text() != t) p->setText(t); }, L"text");
             }
+            if (lookStarts && rows_.size() > at) rows_[at].section = tr(L"Look"), lookStarts = false;
         }
         if (heading && first < rows_.size()) rows_[first].section = tr(widen(d->title));
     }
@@ -531,7 +678,10 @@ private:
                 if (!rows_[i].section.empty()) y += scale(kSectionH);
                 const int from = std::min(left, w - scale(20)), mid = (from + w) / 2;
                 if (rows_[i].half && i + 1 < rows_.size()) rows_[i].view->setFrame({from, y, mid - scale(3), y + h}), rows_[++i].view->setFrame({mid + scale(3), y, w, y + h});
-                else rows_[i].view->setFrame({from, y, w, y + h});
+                else if (const int high = rows_[i].high) {  // (a note: as near to the row over it as to the one under it)
+                    rows_[i].view->setFrame({0, y, w, y + high}), y += high + scale(8);
+                    continue;
+                } else rows_[i].view->setFrame({rows_[i].wide ? 0 : from, y, w, y + h});
                 y += step;
             }
             return y + off;
@@ -576,7 +726,11 @@ public:
         new_.onClick = [this] {
             if (gElementsHost.showMenu) gElementsHost.showMenu(*this, {new_.frame().left, new_.frame().bottom}, elementsNewItems());
         };
+        turns_.setText(tr(L"Show one menu at a time"));
+        turns_.setTip(tr(L"Each player sees one of the menus at a time, and the menus share their sprites"));
+        turns_.onClick = [] { elementsShareAll(elementsMenus()); };
         for (draw::View* v : views()) add(*v, {0, 0, 0, 0});
+        turns_.setVisible(false);
     }
     ~ElementsPanelView() override {
         for (draw::View* v : views()) remove(*v);
@@ -586,6 +740,7 @@ public:
         if (!elementsSync()) return;
         sprites_ = ElementsView::sprites();
         if (preview_.value() != int(gElem.preview)) preview_.setValue(int(gElem.preview));
+        turns_.setVisible(sprites_.used >= stardraft::kEffectSprites / 2 && !elementsMenus().empty());
         list_.sync(), gElementsLook.sync();
         new_.setTone(list_.empty() ? kit::Tone::Primary : kit::Tone::Normal);
         place();
@@ -640,13 +795,16 @@ private:
         search_.setFrame({0, y, std::max(1, w - nw - gap), y + h});
         new_.setFrame({w - nw, y, w, y + h});
         const int top = y + h + gap;
-        list_.setFrame({0, top, w, std::max(top, height() - kFoot() - scale(4))});
+        const int low = height() - kFoot() - scale(4), offer = turns_.visible() ? scale(kit::kButtonH) + gap : 0;
+        turns_.setFrame({0, low + scale(4) - offer, w, low + scale(4) - offer + scale(kit::kButtonH)});
+        list_.setFrame({0, top, w, std::max(top, low - offer)});
     }
     static int kFoot() { return scale(38); }
-    std::array<draw::View*, 4> views() { return {&preview_, &search_, &new_, &list_}; }
+    std::array<draw::View*, 5> views() { return {&preview_, &search_, &new_, &list_, &turns_}; }
     kit::Dropdown preview_;
     kit::TextField search_;
     kit::Button new_{L"", kit::Tone::Normal, [] {}};
+    kit::Button turns_{L"", kit::Tone::Normal, [] {}};  // over the sprites: an offer when many are in use
     int newW_ = 0;
     ElementsListView list_;
     ElementSprites sprites_;
@@ -696,3 +854,10 @@ void elementsFocusRow(const wchar_t* key) {
 }
 void elementsFocusName() { gElementsPanel.clearSearch(), elementsFocusRow(L"name"); }  // (a new element: the list shows it)
 void elementsFocusText() { elementsFocusRow(L"text"); }
+draw::View* gElementsTriggers = nullptr;  // (the Inspector's button Triggers)
+// The menu with the element's triggers, under the Inspector's button (the Inspector is closed: on the panel).
+void elementsShowTriggers(const ElementRef& r) {
+    if (!gElementsHost.showMenu) return;
+    draw::View& from = gElementsTriggers && gElementsTriggers->shown() ? *gElementsTriggers : gElementsPanel;
+    gElementsHost.showMenu(from, {0, &from == gElementsTriggers ? from.height() : scale(60)}, elementUseItems(r.name, r.picture, elementsPanelSync));
+}

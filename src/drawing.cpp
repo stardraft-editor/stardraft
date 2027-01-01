@@ -396,7 +396,7 @@ DrawPlan drawPlan(const std::vector<TriggerNode>& roots, const DrawArt* art, int
         for (const TriggerNode& c : n.children) find(c);
         if (!n.isDrawing()) return;
         DrawPlan::Drawing g;
-        g.node = &n, g.first = plan.parts(), g.shown = shows.count(n.name) != 0 || (n.variable.place.on && n.variable.place.atStart);
+        g.node = &n, g.first = plan.parts(), g.shown = shows.count(n.name) != 0 || (n.variable.place.on && (n.variable.place.atStart || n.variable.place.location));
         const auto [at, fresh] = n.variable.slot.empty() ? std::pair{slots.end(), true} : slots.emplace(n.variable.slot, plan.slots);
         g.slot = fresh ? plan.slots++ : at->second;
         if (fresh) plan.slotNeed.push_back({}), over.push_back({});

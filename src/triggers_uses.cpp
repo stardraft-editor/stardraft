@@ -225,7 +225,10 @@ std::vector<TriggerUse> triggerUsesOf(const TriggerSet& set, const TriggerObject
         }
         if (n.kind == TriggerNode::Kind::Variable) {
             if (triggerVariableUses(n.variable, o)) out.push_back({path, nullptr});
-            if (n.isDrawing()) calls(n.actions);
+            if (n.isDrawing()) {
+                if (o.kind == TriggerObjectRef::Kind::Location && o.location >= 0 && n.variable.place.on && n.variable.place.location == o.location + 1) out.push_back({path, nullptr});
+                calls(n.actions);
+            }
             if (!n.isMenu() && !n.isCard()) return;
         }
         for (size_t i = 0; i < n.children.size(); ++i) {
@@ -293,6 +296,8 @@ int moveTriggerLocations(TriggerSet& set, const std::map<int, int>& to) {
         for (const std::string& name : mine) vars.erase(name);
     };
     std::function<void(TriggerNode&)> walk = [&](TriggerNode& n) {
+        if (n.isDrawing())  // (the location that it shows at)
+            if (const auto it = to.find(n.variable.place.location); it != to.end() && it->first != it->second) n.variable.place.location = it->second, ++changed;
         if (n.kind == TriggerNode::Kind::Trigger || n.isDrawing()) return calls(n.line), calls(n.conditions), calls(n.actions);
         if (n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Code) code(n.variable.initial);
         if (n.kind == TriggerNode::Kind::Variable && n.variable.holds == "Location") {

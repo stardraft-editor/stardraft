@@ -12054,3 +12054,22 @@ The unit cannot attack ground units and turns into a rock. <t1>	La unidad no pue
 The unit cannot attack air units and turns into a rock. <t1>	La unidad no puede atacar a unidades aéreas y se convierte en una roca. <1>
 Its script has no animation for this.	Su script no tiene animación para esto.
 Turn on Use Full Iscript.	Active Use Full Iscript.
+button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}, icon {iconat}	botón {name}: {text} en {x}, {y}, {w} por {h} píxeles: tamaño {font} en color {color}, {frame} en color {framecolor}, {outline}, tecla rápida {key}, icono {iconat}
+%1 elements show one at a time and share their sprites	%1 elementos se muestran de uno en uno y comparten sus sprites
+Share sprites	Compartir sprites
+Use its own sprites	Usar sus propios sprites
+Elements need an EUD project. Make a project from this map?	Los elementos necesitan un proyecto EUD. ¿Crear un proyecto a partir de este mapa?
+This element shows without a trigger, and it has no buttons	Este elemento se muestra sin disparador y no tiene botones
+Added %s. Click it to change its values.	Se añadió %s. Haz clic para cambiar sus valores.
+Each player sees it while one of their units is at the location.	Cada jugador lo ve mientras una de sus unidades está en la ubicación.
+No trigger shows it yet.	Ningún disparador lo muestra todavía.
+A player sees only one at a time of this element and: %s.	Un jugador solo ve uno a la vez entre este elemento y: %s.
+In the game, the fog of war hides elements.	En el juego, la niebla de guerra oculta los elementos.
+Shows	Se muestra
+At a location	En una ubicación
+From a trigger	Con un disparador
+The map has no locations. Make one in Locations first.	El mapa no tiene ubicaciones. Crea una primero en Ubicaciones.
+A click does nothing yet.	Un clic no hace nada todavía.
+On click	Al hacer clic
+Show one menu at a time	Mostrar un menú a la vez
+Each player sees one of the menus at a time, and the menus share their sprites	Cada jugador ve un menú a la vez, y los menús comparten sus sprites

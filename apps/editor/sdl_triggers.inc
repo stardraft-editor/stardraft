@@ -59,6 +59,12 @@ draw::Point sdlBlockPickSize() {
 
 std::string showBlockPicker(bool condition, const std::string& startCategory, const std::wstring& search) {
     if (!gRoot) return "";
+    if (gPopShot.wanted && !gShotListPicks.empty()) {  // (--listpick in a snapshot: that block, no picker)
+        const std::string id = gShotListPicks.front();
+        gShotListPicks.pop_front();
+        std::printf("block pick: %s\n", id.c_str());
+        return id;
+    }
     return runBlockPicker(*gRoot, gSdlBlockPickHost, triggerPickSet(condition), startCategory, search, sdlBlockPickSize(), true, gSdlBlockPick);
 }
 std::string showStepPicker(const BlockPickSet& steps) {  // (sdl_data_scripts.inc)
@@ -156,6 +162,7 @@ void sdlElementsInit() {
         else gSdlElements.openPicture(file);
     };
     gElementsHost.pickIcon = [](std::vector<ListPickItem> items, const std::string& now, draw::Point at, std::string& out) { return sdlTrigPickAt(tr(L"Select an icon"), std::move(items), now, at, out); };
+    gElementsHost.pickLocation = [](std::vector<ListPickItem> items, const std::string& now, draw::Point at, std::string& out) { return sdlTrigPickAt(tr(L"Select a location"), std::move(items), now, at, out); };
     gElementsHost.showMenu = [](draw::View& from, draw::Point at, std::vector<kit::MenuItem> items) { sdlTrigPopup(from, at, items, L"the elements"); };
     gSdlElements.addPictureFiles = [] { gFilesHost.addPictures(); };
     gSdlElements.askName = [](std::wstring& name) { return prompt(L"Rename element", name); };

@@ -94,9 +94,43 @@ std::vector<std::string> elementButtons(const TriggerNode& n) {
         if (c.enabled && c.def == "act.drawbutton" && !c.args.empty() && !c.args[0].empty()) out.push_back(c.args[0]);
     return out;
 }
+// What a click on a button does: the actions of each condition Button clicked, and the trigger that has them.
+struct ElementClick {
+    std::vector<int> path;
+    std::vector<TriggerCall>* actions = nullptr;
+};
+std::vector<ElementClick> elementClicks(const std::string& name, const std::string& part) {
+    std::vector<ElementClick> out;
+    const std::string button = name + "/" + part;
+    const auto asks = [&](const std::vector<TriggerCall>& conditions) {
+        return std::any_of(conditions.begin(), conditions.end(), [&](const TriggerCall& c) { return c.def == "cond.drawclick" && std::find(c.args.begin(), c.args.end(), button) != c.args.end(); });
+    };
+    std::vector<int> path;
+    const std::function<void(std::vector<TriggerCall>&)> look = [&](std::vector<TriggerCall>& list) {
+        for (TriggerCall& c : list) {
+            if (c.def.rfind("act.ifthen", 0) == 0 && c.lists.size() > 1 && asks(c.lists[0])) out.push_back({path, &c.lists[1]});
+            for (auto& l : c.lists) look(l);
+        }
+    };
+    const std::function<void(TriggerNode&)> walk = [&](TriggerNode& n) {
+        if (n.kind == TriggerNode::Kind::Trigger) {
+            if (asks(n.conditions)) out.push_back({path, &n.actions});
+            return look(n.actions);
+        }
+        for (size_t i = 0; i < n.children.size(); ++i) path.push_back(int(i)), walk(n.children[i]), path.pop_back();
+    };
+    for (size_t r = 0; r < gTE.set.roots.size(); ++r) path = {int(r)}, walk(gTE.set.roots[r]);
+    return out;
+}
+void elementOpenTrigger(const std::vector<int>& path) { setWorkspace(Workspace::Triggers), trigGoTo(path); }
+// Whether the element shows with no trigger: at map start, or at a location.
+bool elementShowsAlone(const std::string& name, bool picture) {
+    const TriggerNode* n = picture ? nullptr : elementNamed(name).node;
+    return picture ? gTE.set.picturePlaces.count(name) != 0 : n && n->variable.place.on && (n->variable.place.atStart || n->variable.place.location);
+}
 // Adds the triggers that the element does not have yet: one that shows it at map start, and one for the click of each
-// button (`button`: only for that one; `showOnly`: only the first).
-void elementAddTriggers(const std::string& name, bool picture, const std::string& button = {}, bool showOnly = false) {
+// button (`button`: only for that one; `showOnly`: only the first). Without `save` the caller makes the undo step.
+void elementAddTriggers(const std::string& name, bool picture, const std::string& button = {}, bool showOnly = false, bool save = true) {
     if (collabTriggersLocked()) return setMessage(collabTriggersNotice());
     if (gTE.set.roots.size() < 3) return;
     bool shown = false;
@@ -104,7 +138,7 @@ void elementAddTriggers(const std::string& name, bool picture, const std::string
     elementUses(name, picture, shown, clicks);
     const TriggerNode* n = picture ? nullptr : elementNamed(name).node;
     const bool placed = n && n->isDrawing() && n->variable.place.on;
-    shown |= picture ? gTE.set.picturePlaces.count(name) != 0 : n && n->variable.place.on && n->variable.place.atStart;  // (from map start, with no trigger)
+    shown |= elementShowsAlone(name, picture);
     int added = 0;
     const auto add = [&](size_t root, const std::string& title, std::vector<TriggerCall> conditions, std::vector<TriggerCall> actions) {
         TriggerNode t = TriggerSet::newTrigger(title);
@@ -129,10 +163,58 @@ void elementAddTriggers(const std::string& name, bool picture, const std::string
             each.lists[0] = {std::move(when)};
             add(2, name + ": " + b, {}, {std::move(each)});
         }
-    if (!added) return;
+    if (!save) return;
+    if (!added) return setMessage(tr(L"This element shows without a trigger, and it has no buttons"));
     trigSave();
     trigRefreshTree(gTE.sel);
     setMessage(added == 1 ? std::wstring(tr(L"Added a trigger")) : numbersIn(L"Added %1 triggers", {added}));
+}
+
+// The triggers of the element, each one to open, and then those that it does not have yet, to add (`after`: when one was added).
+std::vector<stardraft::kit::MenuItem> elementUseItems(const std::string& name, bool picture, std::function<void()> after) {
+    std::vector<stardraft::kit::MenuItem> m, more;
+    const auto item = [](std::vector<stardraft::kit::MenuItem>& to, const std::wstring& label, UiIcon icon, std::function<void()> run) {
+        to.emplace_back().label = label, to.back().icon = int(icon), to.back().run = std::move(run);
+    };
+    bool shown = false;
+    std::set<std::string> clicks;
+    for (const ElementUse& u : elementUses(name, picture, shown, clicks)) item(m, widen(u.name), UiIcon::Triggers, [u] { elementOpenTrigger(u.path); });
+    const TriggerNode* n = picture ? nullptr : elementNamed(name).node;
+    if (!shown && !elementShowsAlone(name, picture)) item(more, tr(L"Add show trigger"), UiIcon::Add, [=] { elementAddTriggers(name, picture, {}, true), after(); });
+    if (n && n->isDrawing())
+        for (const std::string& b : elementButtons(*n))
+            if (!clicks.count(b)) item(more, tr(L"Add button trigger: ") + widen(b), UiIcon::Add, [=] { elementAddTriggers(name, false, b), after(); });
+    if (!more.empty() && !m.empty()) m.emplace_back().separator = true;
+    m.insert(m.end(), more.begin(), more.end());
+    return m;
+}
+
+// --- The names of the parts -------------------------------------------------------------------------------------------------
+
+// The name that a part has from its text: its first words, without values and color codes. Empty: the text has no words.
+std::string elementNameOf(const std::string& text) {
+    std::string s;
+    for (size_t i = 0; i < text.size(); ++i) {
+        const unsigned char c = static_cast<unsigned char>(text[i]);
+        if (c == '\n' || c == '\r' || (c == ':' && !s.empty())) break;
+        const size_t end = c == '{' ? text.find('}', i) : c == '<' && i + 3 < text.size() && text[i + 3] == '>' ? i + 3 : std::string::npos;
+        if (end != std::string::npos) i = end;
+        else if (c >= 0x20 && c != '/') s += char(c);
+    }
+    size_t cut = std::min<size_t>(s.size(), 30);
+    while (cut < s.size() && cut > 0 && (static_cast<unsigned char>(s[cut]) & 0xC0) == 0x80) --cut;  // (not in the middle of a letter)
+    s.resize(cut);
+    while (!s.empty() && s.back() == ' ') s.pop_back();
+    s.erase(0, std::min(s.find_first_not_of(' '), s.size()));
+    return std::any_of(s.begin(), s.end(), [](char c) { return std::isalpha(static_cast<unsigned char>(c)) || (c & 0x80); }) ? s : std::string();
+}
+// Whether the program made the part's name, from its text or as a new part's: then it follows the text.
+bool elementNameFollows(std::string name, const std::string& text) {
+    const std::string of = elementNameOf(text);
+    if (name == of) return true;
+    while (!name.empty() && std::isdigit(static_cast<unsigned char>(name.back()))) name.pop_back();
+    while (!name.empty() && name.back() == ' ') name.pop_back();
+    return name == "Button" || name == "Label" || name == "Text" || name == "Item" || (!of.empty() && name == of);
 }
 
 // --- The sprites -------------------------------------------------------------------------------------------------------------
@@ -183,8 +265,8 @@ TriggerNode elementReady(int which) {
                  button("No", "No", "72", "23", "60", "n")};
         break;
     case 2:
-        parts = {part("act.drawbox", {{"w", "140"}, {"h", "92"}}), part("act.drawtext", {{"name", "Title"}, {"text", "Shop"}, {"x", "8"}, {"y", "4"}}), button("Item1", "Marine: 50", "8", "20", "124"),
-                 button("Item2", "Medic: 75", "8", "37", "124"), button("Item3", "Firebat: 100", "8", "54", "124"), button("Close", "Close", "8", "71", "124", "c")};
+        parts = {part("act.drawbox", {{"w", "140"}, {"h", "92"}}), part("act.drawtext", {{"name", "Title"}, {"text", "Shop"}, {"x", "8"}, {"y", "4"}}), button("Marine", "Marine: 50", "8", "20", "124"),
+                 button("Medic", "Medic: 75", "8", "37", "124"), button("Firebat", "Firebat: 100", "8", "54", "124"), button("Close", "Close", "8", "71", "124", "c")};
         break;
     case 3: {
         const auto icon = [&](const char* name, const char* text, const char* x, const char* id) {
@@ -202,8 +284,8 @@ TriggerNode elementReady(int which) {
         parts = {part("act.drawtext", {{"name", "Title"}, {"text", "Title"}, {"x", "0"}, {"y", "0"}, {"font", "16"}}), part("act.drawtext", {{"name", "Subtitle"}, {"text", "Subtitle"}, {"x", "0"}, {"y", "22"}})};
         break;
     default:
-        parts = {part("act.drawbox", {{"w", "116"}, {"h", "75"}}), part("act.drawtext", {{"name", "Title"}, {"text", "Menu"}, {"x", "8"}, {"y", "4"}}), button("Button", "Button 1", "8", "20", "100"),
-                 button("Button2", "Button 2", "8", "37", "100"), button("Button3", "Button 3", "8", "54", "100")};
+        parts = {part("act.drawbox", {{"w", "116"}, {"h", "75"}}), part("act.drawtext", {{"name", "Title"}, {"text", "Menu"}, {"x", "8"}, {"y", "4"}}), button("Button 1", "Button 1", "8", "20", "100"),
+                 button("Button 2", "Button 2", "8", "37", "100"), button("Button 3", "Button 3", "8", "54", "100")};
     }
     return elementDrawing(kReadyElements[which].name, std::move(parts));
 }
@@ -557,18 +639,7 @@ private:
     void newMenu(draw::Point at) { if (showMenu) showMenu(at, newItems()); }
     void usesMenu(const Row& row, draw::Point at) {
         if (!showMenu) return;
-        bool shown = false;
-        std::set<std::string> clicks;
-        std::vector<stardraft::kit::MenuItem> m;
-        for (const ElementUse& u : elementUses(row.name, row.picture, shown, clicks)) m.push_back(item(widen(u.name), [u] { setWorkspace(Workspace::Triggers), trigGoTo(u.path); }, L"", int(UiIcon::Triggers)));
-        std::vector<stardraft::kit::MenuItem> more;
-        if (!shown) more.push_back(item(tr(L"Add show trigger"), [this, row] { elementAddTriggers(row.name, row.picture, {}, true), refresh(); }, L"", int(UiIcon::Add)));
-        if (const TriggerNode* n = row.picture ? nullptr : elementNamed(row.name).node; n && n->isDrawing())
-            for (const std::string& b : elementButtons(*n))
-                if (!clicks.count(b)) more.push_back(item(tr(L"Add button trigger: ") + widen(b), [this, row, b] { elementAddTriggers(row.name, false, b), refresh(); }, L"", int(UiIcon::Add)));
-        if (!more.empty()) m.emplace_back().separator = true;
-        m.insert(m.end(), more.begin(), more.end());
-        showMenu(at, std::move(m));
+        showMenu(at, elementUseItems(row.name, row.picture, [this] { refresh(); }));
     }
     void step(int by) {
         for (size_t i = 0; i < all_.size(); ++i)

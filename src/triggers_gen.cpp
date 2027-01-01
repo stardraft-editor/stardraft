@@ -1524,6 +1524,23 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     for (size_t i = 0; i < g.drawings.drawings.size(); ++i)
         if (const ElementPlace& p = g.drawings.drawings[i].node->variable.place; p.on && p.atStart)
             placedStarts += "    sd_draw.sd_drawShow(255, " + std::to_string(i) + (p.screen ? ", 2, " : ", 3, ") + std::to_string(p.x) + ", " + std::to_string(p.y) + ");\n";
+    // The elements that show at a location: when a player's first unit is there, and until their last one is not. A button or a
+    // trigger can hide one before that: it shows again when a unit comes back.
+    int atLocations = 0;
+    std::string atLocation;
+    for (size_t i = 0; i < g.drawings.drawings.size(); ++i) {
+        const ElementPlace& p = g.drawings.drawings[i].node->variable.place;
+        if (!p.on || p.atStart || !p.location) continue;
+        if (map.known && (size_t(p.location) > map.locations.size() || map.locations[size_t(p.location - 1)].empty())) {
+            issues.push_back({TriggerIssue::Level::Error, g.drawings.drawings[i].node, nullptr, -1, "The map has no location " + std::to_string(p.location)});
+            continue;
+        }
+        const std::string was = "sd_elementAt[" + std::to_string(atLocations++ * 8) + " + p]", d = std::to_string(i);
+        atLocation += "        if (Bring(p, AtLeast, 1, \"(any unit)\", " + std::to_string(p.location) + ")) {  // " + g.drawings.drawings[i].node->name + "\n            if (" + was + " == 0) { " + was + " = 1; sd_draw.sd_drawShow(p, " + d + (p.screen ? ", 2, " : ", 3, ") +
+                      std::to_string(p.x) + ", " + std::to_string(p.y) + "); }\n        } else if (" + was + " == 1) { " + was + " = 0; sd_draw.sd_drawHide(p, " + d + "); }\n";
+    }
+    if (atLocations)
+        g.perCycle += "    // The elements that show at a location\n    for (var p = 0; p < 8; p++) {\n        if (playerexist(p) == 0) continue;\n" + atLocation + "    }\n";
     bool placedPictures = false;
     for (const auto& [name, p] : picturePlaces) {  // (one that is no longer in the project: nothing)
         const auto it = std::find(map.pictures.begin(), map.pictures.end(), name);
@@ -1546,6 +1563,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         if (timer.counter[i] >= 0) g.timerCounters[timerNodes[i]] = timer.counter[i];
     // Triggers: one function each, called in tree order from the category's hook.
     std::string functions, calls[kCategories];
+    if (atLocations) functions += "const sd_elementAt = EUDArray(" + std::to_string(8 * atLocations) + ");  // for each element that shows at a location, and each player: whether a unit of theirs is there\n\n";
     std::set<std::string> fnNames;
     // A trigger's function is named after it, so the code is easy to search: "Starting resources" -> t_Starting_resources.
     // An own block: act_Reward, cond_Has_a_hero, val_Army_size.

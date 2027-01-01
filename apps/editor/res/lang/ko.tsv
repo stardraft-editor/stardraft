@@ -12054,3 +12054,22 @@ The unit cannot attack ground units and turns into a rock. <t1>	유닛이 지상
 The unit cannot attack air units and turns into a rock. <t1>	유닛이 공중 유닛을 공격할 수 없고 바위로 변합니다. <1>
 Its script has no animation for this.	스크립트에 해당 애니메이션이 없습니다.
 Turn on Use Full Iscript.	Use Full Iscript를 켜세요.
+button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}, icon {iconat}	{x}, {y}에 버튼 {name}: {text}, {w} x {h}픽셀: 크기 {font}, {color}, {frame} {framecolor}, {outline}, 단축키 {key}, 아이콘 {iconat}
+%1 elements show one at a time and share their sprites	요소 %1개가 한 번에 하나씩 표시되고 스프라이트를 함께 씁니다
+Share sprites	스프라이트 함께 쓰기
+Use its own sprites	자체 스프라이트 사용
+Elements need an EUD project. Make a project from this map?	요소에는 EUD 프로젝트가 필요합니다. 이 맵으로 프로젝트를 만들까요?
+This element shows without a trigger, and it has no buttons	이 요소는 트리거 없이 표시되며 버튼이 없습니다
+Added %s. Click it to change its values.	%s 추가됨. 클릭하면 값을 바꿀 수 있습니다.
+Each player sees it while one of their units is at the location.	각 플레이어는 자신의 유닛이 로케이션에 있는 동안 이 요소를 봅니다.
+No trigger shows it yet.	아직 이 요소를 표시하는 트리거가 없습니다.
+A player sees only one at a time of this element and: %s.	플레이어는 이 요소와 다음 요소 중 한 번에 하나만 봅니다: %s.
+In the game, the fog of war hides elements.	게임에서 전장의 안개는 요소를 가립니다.
+Shows	표시 시점
+At a location	로케이션에서
+From a trigger	트리거로
+The map has no locations. Make one in Locations first.	맵에 로케이션이 없습니다. 먼저 로케이션에서 하나 만드세요.
+A click does nothing yet.	아직 클릭해도 아무 일도 일어나지 않습니다.
+On click	클릭하면
+Show one menu at a time	메뉴를 한 번에 하나씩 표시
+Each player sees one of the menus at a time, and the menus share their sprites	각 플레이어는 한 번에 메뉴 하나만 보고, 메뉴들은 스프라이트를 함께 씁니다

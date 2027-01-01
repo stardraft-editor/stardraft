@@ -129,9 +129,8 @@ FITMOD = ["{fitmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
 
 # A new EUD project, its map in Elements mode at about 150%.
 ELEMENTS_MAP = ["--newproject", "{newdir}", "--mode", "elements"] + ["--key", "+"] * 9
-# A menu that is fixed to the player's screen, at 100%.
-ELEMENTS_SCREEN = ["--newproject", "{newdir}", "--mode", "elements", "--key", "+", "--key", "+", "--key", "+", "--click", "285,498:Pick0", "--click", "660,250", "--type", "main", "--key", "Enter",
-                   "--click", "1505,782", "--key", "Down", "--key", "Enter"]
+# A menu at 100%: a ready-made element starts fixed to the player's screen.
+ELEMENTS_SCREEN = ["--newproject", "{newdir}", "--mode", "elements", "--key", "+", "--key", "+", "--key", "+", "--click", "285,498:Pick0", "--click", "900,480", "--type", "main", "--key", "Enter"]
 CASES = [("start", [], "")]
 # No StarCraft install found (--noinstall: no search): the start page's banner asks for the folder. --pickinstall gives
 # Browse's folder dialog an answer: a folder with no game data (the banner says so and stays), or the install (the game
@@ -705,8 +704,19 @@ CASES += [
     ("map-elements-icon-buttons", ELEMENTS_MAP + ["--click", "285,498:Pick3", "--click", "560,250", "--type", "buy", "--key", "Enter", "--click", "630,345"], "data"),
     ("map-elements-button-icon", ELEMENTS_MAP + ["--click", "285,498:Pick0", "--click", "560,250", "--type", "main", "--key", "Enter", "--click", "660,300", "--click", "1498,814", "--key", "Enter"], "data"),
     ("map-elements-button-icon-list", ELEMENTS_MAP + ["--click", "285,498:Pick0", "--click", "560,250", "--type", "main", "--key", "Enter", "--click", "660,300", "--popclick", "1498,814"], "data"),
-    ("map-elements-screen", ELEMENTS_SCREEN + ["--drag", "830,495-462,300", "--click", "183,260"], "data"),
-    ("map-elements-screen-zoom", ELEMENTS_SCREEN + ["--key", "+", "--key", "+", "--key", "+", "--key", "+", "--key", "+", "--key", "+", "--click", "1505,782", "--key", "Up", "--key", "Enter"], "data"),
+    ("map-elements-screen", ELEMENTS_SCREEN + ["--drag", "1050,425-462,300", "--click", "183,260"], "data"),
+    ("map-elements-screen-zoom", ELEMENTS_SCREEN + ["--key", "+", "--key", "+", "--key", "+", "--key", "+", "--key", "+", "--key", "+", "--click", "1505,782", "--key", "Up", "--key", "Enter",
+                                                    "--click", "1505,782", "--key", "Down", "--key", "Enter"], "data"),
+    # When it shows (TRG-357): at a location of the map; from a trigger. A click (TRG-358): Add triggers counts them, a new text gives the button its name, and the action of a click opens its trigger.
+    ("map-elements-shows-none", ELEMENTS_SCREEN + ["--click", "1505,846", "--key", "Down", "--key", "Enter"], "data"),
+    ("map-elements-shows-trigger", ELEMENTS_SCREEN + ["--click", "1505,846", "--key", "Down", "--key", "Down", "--key", "Enter"], "data"),
+    ("map-elements-triggers", ELEMENTS_SCREEN + ["--click", "1397,920", "--popclick", "1397,920"], "data"),
+    ("map-elements-click-name", ELEMENTS_SCREEN + ["--click", "1397,920", "--click", "1040,445", "--click", "1505,750", "--key", "Ctrl+A", "--type", "Buy: 50", "--key", "Enter", "--click", "1397,920:Pick0"], "data"),
+    # Add action puts a block in the trigger of the click, and its sentence is in the Inspector. Shows at the location of the map, then Select on map.
+    ("map-elements-action", ELEMENTS_SCREEN + ["--click", "1040,445", "--listpick", "act.setresources", "--popclick", "1459,868"], "data"),
+    ("map-elements-location", ["--newproject", "{newdir}", "--mode", "locations", "--drag", "700,300-900,450", "--key", "Shift+E", "--key", "+", "--key", "+", "--key", "+",
+                               "--click", "285,498:Pick0", "--click", "900,480", "--type", "main", "--key", "Enter", "--click", "1505,846", "--key", "Down", "--key", "Enter"], "data"),
+    ("map-elements-turns", ELEMENTS_SCREEN + ["--click", "285,498:Pick2", "--click", "600,480", "--type", "shop", "--key", "Enter", "--click", "204,884"], "data"),
     ("map-elements-inside", ELEMENTS_MAP + ["--click", "259,433", "--drag", "560,250-869,404", "--type", "shop", "--key", "Enter", "--click", "191,433", "--drag", "580,290-850,335",
                              "--type", "Buy", "--click", "157,433", "--move", "700,270"], "data"),
     # A drag stops at the lines of other elements; with Alt it does not.
@@ -718,8 +728,8 @@ CASES += [
     ("map-elements-empty-help", ["--newproject", "{newdir}", "--mode", "elements", "--click", "110,584"], "data"),
     ("elements-empty", ["--newproject", "{newdir}", "--workspace", "elements"], "data"),
     ("elements-empty-help", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "300,230"], "data"),
-    # A map with no EUD project has no Elements mode: it says why.
-    ("map-elements-no-project", ["--mode", "elements"], "map"),
+    # A map with no EUD project has no Elements mode: the command asks to make one.
+    ("map-elements-no-project", ["--mode", "elements", "--box", "1", "--wait", "300"], "map"),
     # OBJ-135: a picture dropped in Notes mode goes on the map (the drop comes before the other inputs), a line is drawn over it;
     # Select: a drag moves the image, Undo puts it back.
     ("map-notes-image", ["--mode", "notes", "--drop", "{wirepng}", "--key", "B", "--drag", "480,250-700,400", "--key", "V",
@@ -8875,14 +8885,20 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-elements-new-mouse": check_lines("Click the map to put it there"),
           "map-elements-new-zoom": check_lines("Added the element Question"),
           "map-elements-new-title": check_lines("Added the element Resources", "Added the element Title"),
-          "map-elements-screen": check_lines("Fixed to the player's screen", "Moved 1 element"),
+          "map-elements-screen": check_lines("Moved 1 element"),
+          "map-elements-shows-none": check_lines("The map has no locations. Make one in Locations first."),
+          "map-elements-triggers": check_lines("Added 3 triggers"),
+          "map-elements-action": check_lines("block pick: act.setresources", "Added Change resources. Click it to change its values."),
+          "map-elements-click-name": check_lines("main: Buy"),
+          "map-elements-location": check_lines("Created Location 1", "Renamed the element and 0 uses of it"),
+          "map-elements-turns": check_lines("2 elements show one at a time and share their sprites"),
           "map-elements-screen-zoom": check_lines("Fixed to the player's screen", "Fixed to the map"),
           "map-elements-icon-buttons": check_lines("Added the element IconShop"),
           "map-elements-inside": check_lines("Added the element Box", "Added the part to shop"),
           "elements-show-on-map": check_lines("Put 1 element on the map", "mode=Elements"),
           "map-elements-empty-help": check_lines('page map-objects, place "elements"'),
           "elements-empty-help": check_lines('page eud-triggers, place "elements"'),
-          "map-elements-no-project": check_lines("Elements need an EUD project."),
+          "map-elements-no-project": check_lines('box: "Elements": Cancel'),
           "map-notes-image-jpeg": lambda o: None if 'note image: "Photo" shows' in o else "the image does not show",
           "map-notes-image-photo": lambda o: None if 'note image: "Photo" shows' in o else "the image does not show",
           "map-notes-image-dialog": lambda o: None if 'note image: "Photo" shows' in o else "the image does not show",

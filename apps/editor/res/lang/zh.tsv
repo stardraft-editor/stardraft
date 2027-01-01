@@ -12054,3 +12054,22 @@ The unit cannot attack ground units and turns into a rock. <t1>	单位无法攻�
 The unit cannot attack air units and turns into a rock. <t1>	单位无法攻击空中单位，并会变成岩石。<1>
 Its script has no animation for this.	它的脚本没有对应的动画。
 Turn on Use Full Iscript.	请启用 Use Full Iscript。
+button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}, icon {iconat}	在 {x}, {y} 处的按钮 {name}：{text}，{w} x {h} 像素：大小 {font}，{color}，{frame}，{framecolor}，{outline}，快捷键 {key}，图标 {iconat}
+%1 elements show one at a time and share their sprites	%1 个元素一次显示一个，并共用其精灵
+Share sprites	共用精灵
+Use its own sprites	使用自己的精灵
+Elements need an EUD project. Make a project from this map?	元素需要 EUD 项目。要用此地图创建项目吗？
+This element shows without a trigger, and it has no buttons	此元素无需触发器即可显示，并且没有按钮
+Added %s. Click it to change its values.	已添加 %s。点击它可更改其值。
+Each player sees it while one of their units is at the location.	每个玩家在自己的单位位于该位置时可看到它。
+No trigger shows it yet.	还没有触发器显示它。
+A player sees only one at a time of this element and: %s.	玩家一次只能看到此元素与以下元素中的一个：%s。
+In the game, the fog of war hides elements.	在游戏中，战争迷雾会遮住元素。
+Shows	显示
+At a location	在位置
+From a trigger	由触发器
+The map has no locations. Make one in Locations first.	地图没有位置。请先在“位置”中创建一个。
+A click does nothing yet.	点击还没有任何作用。
+On click	点击时
+Show one menu at a time	一次显示一个菜单
+Each player sees one of the menus at a time, and the menus share their sprites	每个玩家一次只看到一个菜单，这些菜单共用精灵

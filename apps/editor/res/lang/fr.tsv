@@ -12054,3 +12054,22 @@ The unit cannot attack ground units and turns into a rock. <t1>	L'unité ne peut
 The unit cannot attack air units and turns into a rock. <t1>	L'unité ne peut pas attaquer les unités aériennes et se transforme en rocher. <1>
 Its script has no animation for this.	Son script n'a pas d'animation pour cela.
 Turn on Use Full Iscript.	Activez Use Full Iscript.
+button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}, icon {iconat}	bouton {name} : {text} à {x}, {y}, {w} sur {h} pixels : taille {font} en {color}, {frame} en {framecolor}, {outline}, raccourci {key}, icône {iconat}
+%1 elements show one at a time and share their sprites	%1 éléments s'affichent un à la fois et partagent leurs sprites
+Share sprites	Partager les sprites
+Use its own sprites	Utiliser ses propres sprites
+Elements need an EUD project. Make a project from this map?	Les éléments ont besoin d'un projet EUD. Créer un projet à partir de cette carte ?
+This element shows without a trigger, and it has no buttons	Cet élément s'affiche sans déclencheur et n'a pas de boutons
+Added %s. Click it to change its values.	%s ajouté. Cliquez dessus pour changer ses valeurs.
+Each player sees it while one of their units is at the location.	Chaque joueur le voit tant qu'une de ses unités est à l'emplacement.
+No trigger shows it yet.	Aucun déclencheur ne l'affiche encore.
+A player sees only one at a time of this element and: %s.	Un joueur n'en voit qu'un à la fois parmi cet élément et : %s.
+In the game, the fog of war hides elements.	En jeu, le brouillard de guerre cache les éléments.
+Shows	S'affiche
+At a location	À un emplacement
+From a trigger	Par un déclencheur
+The map has no locations. Make one in Locations first.	La carte n'a pas d'emplacement. Créez-en d'abord un dans Emplacements.
+A click does nothing yet.	Un clic ne fait encore rien.
+On click	Au clic
+Show one menu at a time	Montrer un menu à la fois
+Each player sees one of the menus at a time, and the menus share their sprites	Chaque joueur voit un menu à la fois, et les menus partagent leurs sprites

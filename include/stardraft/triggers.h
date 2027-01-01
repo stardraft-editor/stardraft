@@ -158,7 +158,7 @@ struct TriggerDef {
     std::string shownSentence(const std::vector<std::string>& args) const;
     // The same for a block; with the variables, a timer block leaves out what has no meaning for its timer (the player of a
     // timer for the whole game, the length of an action that is not Start, the unit of a timer's own length).
-    std::string shownSentence(const struct TriggerCall& call, const std::map<std::string, const struct TriggerNode*>* variables) const;
+    std::string shownSentence(const struct TriggerCall& call, const std::map<std::string, const struct TriggerNode*>* variables = nullptr) const;
     // How many of the values `a`, `b` a text with values uses (-1: the block has none).
     int textValues(const std::vector<std::string>& args) const;
 
@@ -232,6 +232,7 @@ struct ElementPlace {
     bool atStart = true;  // (drawings) it shows from map start, else when a trigger shows it at its place
     int play = 1;         // (pictures) PicturePlay: 1 in a loop, 2 once and it stays, 3 once and it hides
     bool screen = false;  // (drawings) x and y are on the player's screen
+    int location = 0;     // (drawings) it shows to a player while a unit of theirs is at this location (its number, from 1; 0: no location)
     bool operator==(const ElementPlace&) const = default;
 };
 
@@ -405,7 +406,7 @@ struct TriggerCostFix {
 // The file (triggers.json) is the source of the triggers; its format is kept stable.
 class TriggerSet {
 public:
-    static constexpr int kFormatVersion = 16;  // 4: values can be value blocks; 5: timers; 6: more types of parameters; 7: typed and local variables; 8: a unit variable with one unit for each player; 9: a list whose items have their own default values; 10: text menus, texts with an effect; 11: effects (images in layers); 12: epScript code, Before the map's triggers; 13: drawings; 14: elements on the map; 15: buttons with an icon
+    static constexpr int kFormatVersion = 17;  // 4: values can be value blocks; 5: timers; 6: more types of parameters; 7: typed and local variables; 8: a unit variable with one unit for each player; 9: a list whose items have their own default values; 10: text menus, texts with an effect; 11: effects (images in layers); 12: epScript code, Before the map's triggers; 13: drawings; 14: elements on the map; 15: buttons with an icon; 16: elements on the player's screen; 17: elements that show at a location
     // The version that this set is saved as: 5 only with a timer in it, 6 only with a parameter that is not a number, a player,
     // a unit type, a location or a unit, 7 only with a typed or a local variable, 8 only with a unit for each player, 9 only with a list item's own default value, so that an older StarDraft still opens the
     // others.

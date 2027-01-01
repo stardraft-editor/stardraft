@@ -1343,6 +1343,27 @@ static void effectTests(const fs::path& dir) {
             const std::string fixed = t.generate(map, is);
             check(has(fixed, "sd_draw.sd_drawShow(255, 0, 2, 320, 200);") && has(fixed, ", 1, 2, 64, 96);") && !has(fixed, ", 1, 3, 64, 96);") && !hasIssue(is, ""), "elements at a place of the player's screen");
             check(t.formatVersion() == 16 && t.save(dir / "places.json", err) && back.load(dir / "places.json", err) && back.text() == t.text() && back.roots[0].children[c.size() - 2].variable.place.screen, "the place on the screen is in the file");
+            {  // TRG-357: it shows while a unit of the player is at a location
+                TriggerSet at = with({{"Sign", {text("AA", "off")}}, {"Shop", {text("A", "off")}}}, {});
+                auto& e = at.roots[0].children;
+                e[e.size() - 2].variable.place = {true, 320, 200}, e.back().variable.place = {true, 64, 96, false, 1, true, 1};
+                is.clear();
+                const std::string shows = at.generate(map, is);
+                const size_t cycle = shows.find("function afterTriggerExec()"), enter = shows.find("if (Bring(p, AtLeast, 1, \"(any unit)\", 1)) {  // Shop");
+                check(cycle != std::string::npos && enter != std::string::npos && cycle < enter && has(shows, "const sd_elementAt = EUDArray(8);") &&
+                          has(shows, "if (sd_elementAt[0 + p] == 0) { sd_elementAt[0 + p] = 1; sd_draw.sd_drawShow(p, 1, 2, 64, 96); }") && has(shows, "sd_elementAt[0 + p] = 0; sd_draw.sd_drawHide(p, 1);"),
+                      "an element shows while a unit of the player is at its location");
+                check(!hasIssue(is, "") && !hasIssue(is, "No trigger shows", TriggerIssue::Level::Warning), "an element at a location has no problems" + (is.empty() ? std::string() : ": " + is[0].message));
+                check(at.formatVersion() == 17 && at.save(dir / "places.json", err) && back.load(dir / "places.json", err) && back.text() == at.text() && back.roots[0].children.back().variable.place.location == 1, "the location is in the file");
+                TriggerObjectRef o;
+                o.kind = TriggerObjectRef::Kind::Location, o.location = 0;
+                check(triggerUsesOf(at, o).size() == 1 && moveTriggerLocations(at, {{1, 7}}) == 1 && at.roots[0].children.back().variable.place.location == 7, "the location's uses have the element, and it follows the location's number");
+                e.back().variable.place.location = 250;
+                const bool known = std::exchange(map.known, true);
+                is.clear(), at.generate(map, is);
+                check(hasIssue(is, "The map has no location 250"), "a location that is not on the map");
+                map.known = known;
+            }
             c[c.size() - 2].variable.place = {};
             is.clear(), t.generate(map, is);
             check(hasIssue(is, "Shop has no place on the map"), "show at its place without a place");

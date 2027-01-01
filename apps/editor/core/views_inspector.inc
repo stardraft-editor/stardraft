@@ -60,6 +60,7 @@ public:
         };
         add(gElementsLook, {}), gElementsLook.setVisible(false);  // (Elements mode: core/views_elements_panel.inc)
         add(triggers_, {}), triggers_.setVisible(false);
+        gElementsTriggers = &triggers_;
         triggers_.setText(tr(L"Add triggers")), triggers_.onClick = [this] { flush(), elementsDo(ElementsDo::Triggers); };
         body_.owner = this;
         body_.add(form_, {});
@@ -570,6 +571,12 @@ private:
         edit_.setVisible(edit);
         const bool element = kind_ == Kind::Elements;
         gElementsLook.setVisible(element && edit), triggers_.setVisible(element && edit);
+        if (element && edit) {
+            bool shown = false;
+            std::set<std::string> clicks;
+            const size_t n = elementUses(gElem.selected[0].name, gElem.selected[0].picture, shown, clicks).size();
+            triggers_.setText(n ? tr(L"Triggers") + std::wstring(L" (") + std::to_wstring(n) + L")" : std::wstring(tr(L"Add triggers")));
+        }
         edit_.setText(tr(element ? L"Open element" : L"Edit properties"));
         if (element && edit) {  // (its rows scroll between the head and the buttons)
             const int y = std::max(headerH() + 1, height() - foot), right = std::max(pad + 2, width() - pad), mid = (pad + right) / 2;

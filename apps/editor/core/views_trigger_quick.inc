@@ -127,7 +127,7 @@ inline void ctQuickAdd(CtPageHost& h) {
 // stays as it is.
 
 // A block's sentence with its values, as the pane reads it (a value block: its title).
-inline std::wstring trigCallSentence(const TriggerDef& d, const TriggerCall& call) {
+std::wstring trigCallSentence(const TriggerDef& d, const TriggerCall& call) {
     const std::string s = trigShownSentence(d, call);
     std::wstring out;
     for (size_t i = 0; i < s.size();) {

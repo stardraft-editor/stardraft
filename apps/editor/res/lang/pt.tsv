@@ -12054,3 +12054,22 @@ The unit cannot attack ground units and turns into a rock. <t1>	A unidade não p
 The unit cannot attack air units and turns into a rock. <t1>	A unidade não pode atacar unidades aéreas e vira uma pedra. <1>
 Its script has no animation for this.	O script não tem animação para isso.
 Turn on Use Full Iscript.	Ative Use Full Iscript.
+button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}, icon {iconat}	botão {name}: {text} em {x}, {y}, {w} por {h} pixels: tamanho {font} na cor {color}, {frame} na cor {framecolor}, {outline}, tecla de atalho {key}, ícone {iconat}
+%1 elements show one at a time and share their sprites	%1 elementos aparecem um por vez e compartilham seus sprites
+Share sprites	Compartilhar sprites
+Use its own sprites	Usar seus próprios sprites
+Elements need an EUD project. Make a project from this map?	Os elementos precisam de um projeto EUD. Criar um projeto a partir deste mapa?
+This element shows without a trigger, and it has no buttons	Este elemento aparece sem gatilho e não tem botões
+Added %s. Click it to change its values.	%s adicionado. Clique para mudar os valores.
+Each player sees it while one of their units is at the location.	Cada jogador o vê enquanto uma de suas unidades está no local.
+No trigger shows it yet.	Nenhum gatilho o mostra ainda.
+A player sees only one at a time of this element and: %s.	Um jogador vê só um por vez entre este elemento e: %s.
+In the game, the fog of war hides elements.	No jogo, a névoa de guerra esconde os elementos.
+Shows	Aparece
+At a location	Em um local
+From a trigger	Por um gatilho
+The map has no locations. Make one in Locations first.	O mapa não tem locais. Crie um primeiro em Locais.
+A click does nothing yet.	Um clique ainda não faz nada.
+On click	Ao clicar
+Show one menu at a time	Mostrar um menu por vez
+Each player sees one of the menus at a time, and the menus share their sprites	Cada jogador vê um menu por vez, e os menus compartilham seus sprites

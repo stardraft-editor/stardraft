@@ -712,6 +712,8 @@ std::string TriggerDef::shownSentence(const std::vector<std::string>& args) cons
 
 std::string TriggerDef::shownSentence(const TriggerCall& call, const std::map<std::string, const TriggerNode*>* variables) const {
     std::string s = shownSentence(call.args);
+    if (const int at = id == "act.drawbutton" ? param("iconat") : -1; at >= 0 && at < int(call.args.size()) && (call.args[size_t(at)].empty() || call.args[size_t(at)] == "none"))
+        if (const std::string icon = "icon {icon}: "; s.find(icon) != std::string::npos) s.replace(s.find(icon), icon.size(), "icon ");  // (none: only its place shows, to turn it on)
     const int ti = param("timer");
     if (!variables || ti < 0 || ti >= int(call.args.size())) return s;
     auto without = [&](const char* part) {
@@ -1517,6 +1519,7 @@ void writeNode(std::ostringstream& o, const TriggerNode& n, const std::string& p
         if (n.isDrawing()) {
             if (!n.variable.slot.empty()) o << ", \"slot\": " << quote(n.variable.slot);
             if (n.variable.place.on && n.variable.place.screen) o << ", \"mapScreen\": true";
+            if (n.variable.place.on && n.variable.place.location) o << ", \"mapLocation\": " << n.variable.place.location;
             if (n.variable.place.on && !n.variable.place.atStart) o << ", \"mapStart\": false";
             o << ",\n" << pad << " \"actions\": ";
             writeCalls(o, n.actions, pad + " ");
@@ -1736,7 +1739,7 @@ ElementPlace readPlace(const Json& j) {
     if (!j.get("mapX") || !j.get("mapY")) return p;
     p.on = true;
     p.x = std::clamp(j.integer("mapX", 0), 0, 8192), p.y = std::clamp(j.integer("mapY", 0), 0, 8192);
-    p.screen = j.boolean("mapScreen", false);
+    p.screen = j.boolean("mapScreen", false), p.location = std::clamp(j.integer("mapLocation", 0), 0, 255);
     p.atStart = j.boolean("mapStart", true), p.play = std::clamp(j.integer("play", 1), 1, 3);
     return p;
 }
@@ -1813,7 +1816,7 @@ TriggerNode readNode(const Json& j, bool blocks = true) {  // (blocks: with thei
             if (const TriggerNode* b = n.buttonAt(place)) buttons.push_back(*b);
         n.children = std::move(buttons);
     }
-    n.extra = extraFields(j, {"kind", "id", "name", "enabled", "once", "comment", "sentence", "type", "size", "sizeFrom", "initial", "holds", "unit", "end", "start", "per", "values", "slot", "mapX", "mapY", "mapStart", "mapScreen", "repeat", "layers", "sounds", "own", "params", "text", "conditions", "actions", "children"});
+    n.extra = extraFields(j, {"kind", "id", "name", "enabled", "once", "comment", "sentence", "type", "size", "sizeFrom", "initial", "holds", "unit", "end", "start", "per", "values", "slot", "mapX", "mapY", "mapStart", "mapScreen", "mapLocation", "repeat", "layers", "sounds", "own", "params", "text", "conditions", "actions", "children"});
     return n;
 }
 
@@ -2056,7 +2059,7 @@ std::map<std::string, const TriggerNode*> TriggerSet::variablesIn(const TriggerN
 
 int TriggerSet::formatVersion() const {
     bool timer = false, params = false, typed = false, units = false, items = false, menus = false, effects = false;
-    bool icons = false, onScreen = false, placed = !picturePlaces.empty(), drawings = false, code = roots.size() > 3 && (!roots[3].children.empty() || !roots[3].extra.empty());
+    bool icons = false, onScreen = false, atLocation = false, placed = !picturePlaces.empty(), drawings = false, code = roots.size() > 3 && (!roots[3].children.empty() || !roots[3].extra.empty());
     static const std::set<std::string> old = {"Number", "Player", "UnitType", "Location", "UnitRef"};
     const std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& n) {
         for (const auto& p : n.params) params |= !old.count(paramType(p));
@@ -2068,6 +2071,7 @@ int TriggerSet::formatVersion() const {
         drawings |= n.isDrawing();
         placed |= n.kind == TriggerNode::Kind::Variable && n.variable.place.on;
         onScreen |= n.isDrawing() && n.variable.place.on && n.variable.place.screen;
+        atLocation |= n.isDrawing() && n.variable.place.on && n.variable.place.location;
         items |= n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Array && !n.variable.playerValues.empty();
         typed |= n.kind == TriggerNode::Kind::Variable && !n.variable.holds.empty() &&
                  (n.variable.kind != TriggerVariable::Kind::PerPlayer || (n.variable.holds != "UnitType" && n.variable.holds != "Location"));
@@ -2086,7 +2090,7 @@ int TriggerSet::formatVersion() const {
             menus |= c.def == "act.menushow" || c.def == "act.menuhide" || c.def == "cond.menuopen" || c.def.rfind("act.card", 0) == 0 || c.def == "cond.cardopen" || c.def == "act.loctarget" || c.def == "val.targetx" || c.def == "val.targety" || c.def == "act.textfx" || c.def == "act.textfxhide";
         });
     }
-    return onScreen ? kFormatVersion : icons ? 15 : placed ? 14 : drawings ? 13 : code ? 12 : effects ? 11 : menus ? 10 : items ? 9 : units ? 8 : typed ? 7 : params ? 6 : timer ? 5 : 4;
+    return atLocation ? kFormatVersion : onScreen ? 16 : icons ? 15 : placed ? 14 : drawings ? 13 : code ? 12 : effects ? 11 : menus ? 10 : items ? 9 : units ? 8 : typed ? 7 : params ? 6 : timer ? 5 : 4;
 }
 
 std::string TriggerSet::text() const {

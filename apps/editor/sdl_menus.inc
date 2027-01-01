@@ -318,6 +318,7 @@ bool sdlEnabled(int id) {
     if (sdlCollabRuns(id)) return sdlCollabEnabled(id);
     if (sdlCollabLocks(id)) return false;
     if ((id == ID_MODE_LAYERS || (id >= ID_LAYER_CMD && id < ID_LAYER_CMD + 10) || id == ID_VIEW_FLOATPAL + int(Mode::Layers)) && !mapLayersShown()) return false;
+    if (id == ID_MODE_ELEMENTS && elementsModeOffered()) return true;
     if ((id == ID_MODE_ELEMENTS || id == ID_VIEW_FLOATPAL + int(Mode::Elements)) && !elementsModeShown()) return false;
     if (id == ID_LAYER_UNITWARNINGS && !gUnitWarningsOption) return false;  // (off for every map in Program options)
     if ((id == ID_CMBW_REPAIRISOM || id == ID_CMBW_CHECKCOMMENTS) && !modTab()) return false;  // (a Cosmonarchy map's tab only)
