@@ -252,6 +252,16 @@ private:
     // A color chosen in a player's list: the copy's color.
     void colorPicked(int p, int row) {
         Editor::PlayerColor& c = v_.players[size_t(p)].color;
+        if (size_t(row) < colorItems_[p].size() && colorItems_[p][size_t(row)].command) {  // More colors
+            syncControls();  // (the field shows its color again)
+            const draw::Point o = color_[p].origin();
+            int now = -1, picked = -1;
+            if (c.kind == Editor::PlayerColor::Custom) now = stardraft::nearestPaletteColor(c.rgb).index;
+            else if (c.kind == Editor::PlayerColor::Id && c.id < Editor::kColorIds) now = stardraft::nearestPaletteColor(Editor::colorIdRgb(c.id)).index;
+            if (!pickPlayerColor({o.x, o.y + color_[p].height() + scale(2)}, now, picked)) return;
+            c = {Editor::PlayerColor::Custom, 0, stardraft::paletteColor(picked)->rgb};
+            return edited();
+        }
         if (row >= colorIds() + 2) return;  // (Custom, Unknown: the color that it is already)
         if (row < colorIds()) c.kind = Editor::PlayerColor::Id, c.id = uint8_t(row);
         else if (row == colorIds()) c.kind = Editor::PlayerColor::Random;
@@ -318,12 +328,20 @@ private:
         for (int i = 0, n = colorIds(); i < n; ++i) items.push_back({colorIdText(i), -1, i, bgr(colorIdSwatch(i))});
         items.push_back({L"Random", -1, -1});
         items.push_back({L"Player's choice", -1, -1});
-        if (c.kind == Editor::PlayerColor::Custom) {
+        const bool eud = projectMode() && !modTab();  // (Build gives the color with EUD: PRJ-60)
+        if (c.kind == Editor::PlayerColor::Custom && eud) {
+            const stardraft::PaletteColor& n = stardraft::nearestPaletteColor(c.rgb);
+            items.push_back({paletteColorName(n), -1, -1, bgr(n.rgb)});
+        } else if (c.kind == Editor::PlayerColor::Custom) {
             wchar_t hex[16];
             std::swprintf(hex, 16, L"#%06X", unsigned(c.rgb));
             items.push_back({tr(L"Custom ") + std::wstring(hex) + tr(L" (multiplayer only)"), -1, -1, bgr(c.rgb)});
         }
         if (c.kind == Editor::PlayerColor::Id && c.id >= colorIds()) items.push_back({kUnknownValue, -1, int(c.id)});  // (a byte of COLR with no name)
+        if (eud) {
+            items.push_back({L"More colors\x2026", -1, -1});
+            items.back().command = true;
+        }
         return items;
     }
 

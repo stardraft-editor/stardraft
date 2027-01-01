@@ -339,7 +339,10 @@ struct TriggerMapInfo {
     bool playerActive[8] = {};           // human or computer
     std::function<int(int)> imageFrames;  // how many frames an image has (0: not known; empty: no game data)
     std::function<bool(int)> imageTurns;  // whether the game turns an image (images.dat; empty: no game data)
+    // For each tile, row by row, a bit: units can walk on it (false) or players can build on it (true). Empty: no game data.
+    std::function<std::vector<uint32_t>(bool)> tileBits;
     bool known = false;                  // false: no map to check names against
+    bool classicUnitBoards = false;      // the classic triggers show a leaderboard of units owned
     std::function<std::shared_ptr<const DrawArt>()> drawArt;  // the icons and fonts of the drawings (drawing.h; empty: no game data)
     std::vector<std::string> aiScripts;  // the IDs of the project's AI scripts (aiscripts.json)
     // The AI scripts that need Run an AI script at a location (a town script, ...): the game's by name, the project's by ID.
@@ -377,6 +380,7 @@ struct TriggerBuildOptions {
     // The button sets whose buttons Build puts in another order (ButtonSets::gameOrder), for Replace a button.
     std::map<int, std::vector<int>> buttonOrder;
     int drawPixels = 2400;  // the most pixels of the drawings (drawing.h)
+    bool unlimiter = false;   // the project has More units and sprites (eudplib's loops then pass over a unit with the order Die)
 };
 
 // The trigger (or variable) and block that made a line of the generated code. call is nullptr for a line that

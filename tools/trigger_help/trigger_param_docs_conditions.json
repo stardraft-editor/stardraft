@@ -468,6 +468,9 @@
   "cond.unitdead": {
     "unit": "The unit to check. A unit that is dying counts as dead."
   },
+  "cond.unitattacks": {
+    "unit": "The unit to check."
+  },
   "cond.unitalive": {
     "unit": "The unit to check. A unit that is dying or dead is not alive."
   },
@@ -603,6 +606,15 @@
   },
   "val.playerkind": {
     "player": "The player whose kind to read."
+  },
+  "cond.tilestate": {
+    "where": "The location. The tile at its center counts.",
+    "state": "Walkable: a ground unit can stand on the tile. Buildable: a player can put a building on it."
+  },
+  "cond.tilestatexy": {
+    "x": "The x of the point, in pixels.",
+    "y": "The y of the point, in pixels.",
+    "state": "Walkable: a ground unit can stand on the tile. Buildable: a player can put a building on it."
   },
   "cond.drawclick": {
     "player": "The player who clicks.",

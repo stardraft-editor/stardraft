@@ -410,6 +410,80 @@ Users:
   not set or the unit is dead or dies: an order brought a dying unit back, and no unit wrote to address 0. The same is
   true for the target. Cloak and Decloak set the unit's secondary order (109, 110), as the buttons do; Decloak changes
   only a unit whose secondary order is Cloak. Cloak does not take the 25 energy. Unit test: `trigger_test`.
+- TRG-360: Survive deadly hit is the helper `sd_survive`, once in each cycle. The game sets the order Die (0) and the order
+  state 0 in the hit, and removes the unit at the unit's next update (state 1). In between, the helper sets the order Stop and the
+  hit points, clears the flag "takes no orders" (0x1000), and takes 1 from the owner's deaths and the attacker's kills. A unit with
+  less than 1 hit point is also saved, because Irradiate and fires take small parts in the unit's own update. The unit goes to
+  the front of the game's list of units (0x628430): a unit in front of it could hit it and it would die in the same frame. So For
+  each new unit has an allowance of 100 known units when a project uses the block (2 without it). A hidden unit stays where it is:
+  the game has it in another list. A unit that dies with hit points left (Kill this unit, Kill units, timed life) or with order
+  state 1 is not saved. Only one unit can be first, so two such units can still kill each other at close range. An error without EUD Turbo.
+  With More units and sprites, eudplib's loop over all players' units passes over a unit with the order Die, so the block in it is
+  an error; a loop over one player is not.
+- TRG-361: Remove unit collision keeps a list of units (address and generation), and `sd_passAll` goes through it in each cycle
+  before the triggers. On the ground, a unit has the status flags 0x200000 (others do not collide with it) and 0x800000 (it does
+  not collide with them). In the air, the push away from other units (0x14C, 0x14D) is up in one frame and down in the next, by the
+  game's frame counter, so it adds up to nothing. Zeros there leave a crowd in the game's data, which pushes units that
+  come later. Off clears the two flags; a burrowed unit keeps 0x200000. A warning without EUD Turbo (flying units).
+- TRG-362: Place unit at point is the helper `sd_place`: the order 17 (state 1), which puts the unit on the point at 0xD0 (x and
+  y, 2 bytes each) with no check of the ground. StarCraft: Remastered takes a write to 0xD0 only for a unit type with Single entity
+  (units.dat 0x664080, 0x800), so the type has the flag for the write only. The unit then has the order 97. The order timer
+  (0x85) is 0, so the game carries it out in the same frame. `sd_placeDone`, in the next cycle before the triggers, waits until the order 17 is over, puts the old value of 0xD0 back and gives the order Stop; doors, traps and burrowed units get the order
+  they had. An order of `sd_order` in the same cycle, after the placement, waits for it with its target, which
+  the order 17 clears. When the target has died by then, or another unit has its place (the generation at 0xA5), the unit gets Stop. The point is moved so that the whole unit is on the map. A building (not a door or a trap), an unfinished unit
+  and a unit in a bunker or a transport stay. The three workers and the ghosts (1, 16, 99, 100, 104) do not have the
+  point at 0xD0: Move Unit moves them, with the locations 254 and 255 for that moment. (A ghost has its nuke target dot there, which
+  the game follows when the ghost dies.) A warning without EUD Turbo.
+- TRG-363: Keep unit beside unit and Keep location beside unit work out the point with eudplib's `lengthdir_256` (0 is
+  up). "From its front" adds the direction in which the unit looks (`currentDirection1`). The unit is placed as in TRG-362, and only
+  when it is not on the point already, so a unit beside one that stands takes orders and attacks. The location keeps its size.
+- TRG-364: Unit attack started is the helper `sd_attacks`: the weapon's cooldown (0x55 and 0x56, of the turret at 0x70 if there is
+  one) is higher than when the helper last looked at the unit. It keeps the last value for each of the 1700 units with the generation,
+  so the first look at a unit is never an attack. A second condition for the same unit in the same cycle gives the same answer (the
+  game's frame counter, 0x57F23C). An error without EUD Turbo, and in Run local block (also in an own block that it uses): what the helper keeps must be the same on
+  every computer.
+- TRG-365: Selection circle color writes the byte of the units' owner at 0x581D6A (12 players): 0 green, 1 yellow, 2 red. Other values
+  show black or colors that change, so they are not offered. It is data of the computer that draws (effect `local`). The game writes
+  all 12 again when an alliance changes, and reads
+  it when a player selects a unit.
+- TRG-366: Change player color writes a player's color for the units and the minimap (PRJ-130), for players 1 to 12. It offers
+  the colors of More colors (VIEW-58) in the same pop-out. All units of the player change at once, also units that show this
+  player's color by Change a unit's color. It is the same on all computers.
+- TRG-367: Give this unit and Move this unit can keep a unit's orders. Without it, the game's Give Units and Move Unit give the unit
+  its first order. For Give Units, the unit has the flag "in a transport" (0x40 at 0xDC) for that moment only: the game then leaves
+  its orders and their queue as they are. Buildings, Carriers and Reavers, and a unit whose target belongs to the new player,
+  stop as before. For Move Unit, the flag "finished" (0x01) is off for that moment; then a move or an attack move starts again from
+  state 0, which looks for a new path. A Ghost with a nuclear strike stops. Move this unit uses the locations 254 and 255, as TRG-362
+  does for workers. When more units of the same type and owner are on the same point, it puts the unit exactly on the center (TRG-362). Workers and ghosts cannot use that, so they stay, with their orders.
+- TRG-368: Change a unit's speed keeps a list of units with their percent, and `sd_speedAll` writes the top speed (0x34) in each cycle,
+  because the game sets it again after Stim Packs, Ensnare and upgrades. Those still count (the timers at 0x115 and 0x116): half more, or half. A walking unit (flingy.dat
+  movement control 2) moves by the steps of its animation, so it gets movement control 1 (0x27) and the most acceleration
+  (0x48), and its normal speed comes from a table in the helper: flingy.dat has none. 100% puts the type's own values back. Buildings are left out. At most 32 pixels in a frame.
+- TRG-369: Block unit attacks sets the bit 0x02 of the pathing flags (0x105) and clears 0x04, of the unit and its turret, in each
+  cycle: the game clears it after burrow, siege mode and other changes. A unit with Hold Position gets the order Guard, because that
+  order attacks without the check. A warning without EUD Turbo.
+- TRG-370: Push this unit gives the order Hold Position, waits until the unit stands (at most 4 cycles), then writes its speeds on x and
+  y with movement state 9 and movement control 3. The game moves it and checks terrain, buildings and units itself; the speed 0 tells of a hit.
+  The turn radius is 1, never 0: the game divides by it. At the end the type's own values are back and the unit gets Stop, or goes on with an
+  order that it got in the push. A unit that Place unit at point moves in the same cycle is pushed after that. A building, a burrowed or unfinished unit, a unit that cannot move, one in a bunker or a transport, one that builds or gathers
+  (orders 33, 83, 87), and one that calls a nuclear strike (125 to 128) stay. An error without EUD Turbo.
+- TRG-371: Custom unit color writes the number of Player 9, 10 or 11 into the unit's sprite, and that player's color (0x581D76).
+  The helper keeps the three colors; units with the same color share one. A warning for more than 3 colors. Build takes the map's
+  CRGB section out, as for Change player color (PRJ-130). This block and Change a unit's color also color a turret.
+- TRG-372: The leaderboards of kills, resources, score and greed can be for one player. `sd_board` then writes the board's settings
+  (0x58D70C to 0x58D717) on that player's computer only, the type last; each computer makes the values, so a random goal is safe. The leaderboards of units owned are always for all
+  players: the game counts the units for them again, in the table that conditions read, and another board on one computer could desync. No difference was found in the
+  game (U32), so it is a warning when a map has both kinds: in the project's triggers, in its classic triggers, or with Run local block.
+- TRG-373: Set alliance for own units has the words of Set alliance, with the stances enemy and ally. Enemy writes 0 to the player's own place in the table of alliances (0x58D634 + 13 x player), in each cycle, because the alliance
+  window writes it back. Ally writes 1 and runs Set alliance of the player to itself: it changes no alliance, and the units
+  lose their targets. Only a human player (0x57EEE8): the units of a computer player would attack their own base.
+- TRG-374: Single victory writes 3 to the player's result (0x58D700), for Players 1 to 8. The action Victory ends the game for all.
+- TRG-375: Computer target priority writes a type's strength for computer players, for attackers in the air (0x6BB210) and on the ground (0x6BB5A0):
+  30000 for first, 1 for last, and the game's own value, which the helper keeps before its first change. Never 0: an AI script's search
+  for help then does not end.
+- TRG-376: Tile state reads a table that Build makes from the map's tiles (MTXM) and tileset, a bit for each tile. Walkable: more than 12 of the 16
+  parts of the tile, as in the game's pathing. Buildable: the tile group has no flag 0x80. Remastered does not give maps the game's
+  own table (0x6D1260 leads to zeros), so buildings, units and creep do not count.
 - TRG-163: A camera block for all players (Center the camera, Center the camera on a unit, Pan, Shake) calls the helper
   `sd_centerViewAll`, not eudplib's `CenterViewAll`: it sets the current player to this computer's player, runs
   `CenterView` as the last action of its own trigger, then sets the current player back in a later trigger. The game
@@ -546,7 +620,7 @@ Users:
   what this player sees or hears, and flow blocks that hold them.
 - TRG-95: Inside Run local block, a block with the effect `local`, a block in the safe list (comment, do nothing,
   break, stop, unit color, wireframe, image property, player name, button replace, unit buttons, set text, share) and
-  the leaderboard blocks (`act.lb.*`) are allowed.
+  the leaderboard blocks (`act.lb.*`) are allowed (with a leaderboard of units owned, see TRG-372).
 - TRG-318: Inside Run local block, a message in the middle of the screen is an error: the game desyncs (checked in the game, C16).
 - TRG-96: Inside Run local block, a blocking block is an error, and so is a random number, in an action or in a value
   block. Any other action that changes the game is an error.
@@ -892,7 +966,7 @@ Users:
   the Classic triggers page a change that goes into the map at once (one undo step). The page shows the same trigger
   and entry again; when the entry or its type changed, the value does not change and the status bar says so.
 - TRG-137: A point is two values of one block: the value data's fifth field `point.x` and `point.y`
-  (`TriggerDef::pointX`, `pointY`; Order one unit to a point, Move a location to a point, Right-click as a player, Ping
+  (`TriggerDef::pointX`, `pointY`; Order one unit to a point, Place unit at point, Move a location to a point, Right-click as a player, Ping
   the minimap as a player, Tile at a point). A pick sets both, in pixels (Alt+click: the middle of the location
   there). "x, y" typed or pasted into x or y sets both (one undo step). Shift a location and Grow a location have no
   point (their x and y are distances).
@@ -1203,11 +1277,20 @@ In the code and the files, an element of these kinds is a "drawing". The program
 ### Texts with an effect
 
 - TRG-290: Show text with an effect (`act.textfx`) runs once and plays by itself on one of the 11 message lines: the text comes, stays for its
-  time, and goes or stays on the screen. It comes by fading in, fading in from the left, letter by letter, or at once. It goes in the same ways, from the
+  time, and goes or stays on the screen. It comes by fading in, fading in from the left, letter by letter, letter by letter with a cursor, word by
+  word, by decoding (random letters change into the text, from the left), by flashing three times, or at once. It goes in the same ways, from the
   right, in the same time as it came.
-- TRG-291: While it shows, the text can shine (a light of three letters runs over it) or pulse (its color goes darker and back, one time a second).
-  One choice of colors sets the letters that come or go, the shine and the pulse. The text keeps its own colors and its alignment, and a
-  centered text does not move while its letters come: code 0B hides letters and keeps their place.
+- TRG-291: While it shows, the text can shine (a light of three letters runs over it), pulse (its color goes darker and back, one time a second),
+  blink (one time a second), or have a gradient of four colors, a gradient that moves to the right or a rainbow that moves to the right. The gradients and
+  the rainbow color the letters from the first one that comes to the last one that goes. One choice of colors sets the letters that come or go, the
+  shine, the pulse and the gradients; the rainbow has its own. Without a gradient or a rainbow, the text keeps its own colors. It always keeps its alignment,
+  and a centered text does not move while its letters come: code 0B hides letters and keeps their place. Decode is the exception: its random
+  letters have other widths, so a centered text moves a little until it is complete.
+- TRG-377: The cursor is `_`, after the last letter that shows. After a text that came with a cursor, it blinks one time a second until the text goes. A
+  text that has a cursor only when it goes keeps the cursor's place from the start, so a centered text does not move. The place stays when Hide text with an effect takes the text away in
+  another way. Only when Hide deletes a text with a cursor and the text had none does a centered text move, by half the cursor.
+- TRG-378: The random letters of decode are the same number of letters as the text, keep its spaces and come from the game's time, not from the
+  game's random numbers, which the computers share.
 - TRG-292: The values in the text are those of the moment the block runs, with the current player's. Every computer calculates them; what
   a line shows is on each player's own computer only and changes nothing in the game (TRG-I2).
 - TRG-293: The last text on a line has it. A Display text on the line, Clear the messages, or another text with an effect stops the one before. An

@@ -19,7 +19,25 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - EUD triggers: the checker finds a message in the middle of the screen inside Run local block. It desynced multiplayer games.
 - EUD triggers: command cards. In Definitions, build a unit's 9 buttons on a picture of the command card: the icon, the tooltip with colors and values, the hotkey, and the actions that run for the player who clicks. Then select the unit types that show it. While a button's conditions are false, it is gray or hidden. A button can cost minerals, gas and energy, and its tooltip shows the cost. A button can also have a target: the player clicks a place or a unit, and then the actions run. A button can open a second card, and the game's own buttons, such as Move and Stop, can be on the card too. New blocks: Move a location to the target, Show a command card, Close the command card, Set a unit type's command card, Reset a unit type's command card, Command card open. The project needs EUD Turbo.
 - EUD triggers: Refresh the buttons works in StarCraft: Remastered. Before, it had no effect.
-- EUD triggers: texts with an effect. Show text with an effect makes a text fade in, fade in from the left or type itself letter by letter. The text can shine or pulse while it shows, and then it goes with an effect too. One block does all of it, for a title, a boss warning or a story. The selected block plays the effect. Hide text with an effect takes the text away earlier.
+- EUD triggers: texts with an effect. Show text with an effect makes a text fade in, type itself with a cursor, appear word by word, decode from random letters or flash in. While it shows, the text can shine, pulse, blink, or have a gradient or a rainbow that moves. Then it goes with an effect too. One block does all of it, for a title, a boss warning or a story. The selected block plays the effect. Hide text with an effect takes the text away earlier.
+- EUD triggers: Survive deadly hit keeps a unit alive when a hit would kill it, and then runs your actions, for example for a boss with a second phase.
+- EUD triggers: Remove unit collision lets a unit walk or fly through others, so waves do not get stuck.
+- EUD triggers: Place unit at point puts a unit exactly where you select, also doors and traps.
+- EUD triggers: Keep unit beside unit and Keep location beside unit hold a distance and a direction from a unit that moves, for example to show an effect in front of a hero.
+- EUD triggers: Unit attack started, a new condition, is true once for each shot or hit of a unit.
+- EUD triggers: Selection circle color makes the circles of one player's units green, yellow or red.
+- EUD triggers: Move this unit teleports one unit to a location. With Move this unit and Give this unit, a unit can keep its orders, so a portal does not stop an army.
+- EUD triggers: Change a unit's speed makes one unit slower or faster, from 10% to 800%, also units that walk.
+- EUD triggers: Push this unit throws a unit back or lets it dash. Walls, cliffs, buildings and other units stop it.
+- EUD triggers: Block unit attacks stops the attacks and spells of one unit, for a stun or a safe zone. The unit can still move.
+- EUD triggers: Custom unit color gives one unit any of the player colors, for example to show a hero. Change a unit's color now also colors the turret of tanks and Goliaths.
+- EUD triggers: each player can see another leaderboard of kills, resources or score.
+- EUD triggers: Set alliance for own units makes the units of one player enemies, so they attack each other, or allies again.
+- EUD triggers: Single victory ends the game for one player who wins, and the others play on, for example in a race.
+- EUD triggers: Computer target priority sets which unit type computer players attack first or last.
+- EUD triggers: Tile state, a new condition, checks if the ground at a location or a point is walkable or buildable.
+- EUD projects: many more player colors. In Map properties > Players and forces, select More colors at a player's color. The colors look the same on every tileset, in HD and SD.
+- EUD triggers: Change player color gives a player one of these colors during the game. Change a unit's color then shows one unit in any player's color.
 - Briefing: a sound of Play sound or Transmission has a play button, as in triggers.
 - Briefing: the times below a long timeline no longer cover each other. A last text that stays for hours no longer makes the other blocks too small to see.
 - Triggers: the warning icon of a condition or an action no longer covers its text.

@@ -126,6 +126,7 @@
 #include "stardraft/hd_assets.h"
 #include "stardraft/isom_lay.h"
 #include "stardraft/history_walk.h"
+#include "stardraft/player_colors.h"  // the player color picker (core/views_color_pop.inc)
 #include "stardraft/msqc.h"
 #include "stardraft/png_writer.h"  // File > Export map image (core/map_image.inc)
 #include "stardraft/terrain.h"

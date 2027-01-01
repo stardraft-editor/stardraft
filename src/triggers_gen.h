@@ -251,6 +251,9 @@ struct Gen {
     bool inMapStart = false;  // the trigger is in On map start
     int whileDepth = 0;       // inside a While loop, or its conditions
     bool turbo = true;        // the project has EUD Turbo (TriggerBuildOptions)
+    bool unlimiter = false;   // the project has More units and sprites
+    bool boardOfOne = false, boardOfUnits = false, boardsTold = false;  // the leaderboards for one player, and those of units owned
+    std::set<std::string> unitPaints;  // the colors of Custom unit color (the game has room for 3)
     int localDepth = 0;   // inside Run local block, or an action only this computer sees (text, sound)
     std::set<uint32_t> pickedUnits;
     // The chat blocks: how a line is compared (0 the whole line, 1 its start, 2 its end, 3 anywhere, 4 any line) with a
@@ -265,6 +268,7 @@ struct Gen {
     bool musicTracks = false;                  // Play music track and the others: generated/sdmusic.eps (media.h)
     bool dotImages = false;                    // Draw dot image: generated/sddots.eps
     bool pictures = false;                     // Show picture and Hide picture: generated/sdpictures.eps (effect_picture.h)
+    bool survives = false;                     // Survive deadly hit: its units are at the front of the list of units
     DrawPlan drawings;                         // the icons and texts that the blocks draw (drawing.h): generated/sddraw.eps
     const DrawArt* art = nullptr;
     int musics = 0;
@@ -1060,6 +1064,38 @@ struct Gen {
     }
 
     std::string arg(const TriggerCall& c, const TriggerDef& d, const char* name) { return value(c, d, d.param(name)); }
+
+    // The game counts the units again for a leaderboard of units owned: on the computers that show another one, it does not.
+    void boardsCheck(const TriggerCall& c) {
+        if (!boardOfOne || !(boardOfUnits || map.classicUnitBoards) || std::exchange(boardsTold, true)) return;
+        issue(TriggerIssue::Level::Warning, &c, -1, "The map has a leaderboard of units and a leaderboard for only some players. Together they can desync the game. Show all leaderboards to all players, or remove the leaderboards of units");
+    }
+
+    // A leaderboard for one player: its settings (0x58D70C), on this player's computer only: sd_board
+    // checks that, so each computer makes the values (a random number in a goal). Not the leaderboards of units owned:
+    // the game counts the units for them again, in the table that conditions read.
+    std::string boardFor(const TriggerCall& c, const TriggerDef& d, const std::string& label) {
+        helpers.insert("board");
+        boardOfOne = true, boardsCheck(c);
+        if (raw(c, d, "to") == "current" && noCurrentPlayer())
+            issue(TriggerIssue::Level::Warning, &c, d.param("to"), "\"the current player\" has a value only in For each player");
+        const bool goal = d.id.rfind("act.lb.goal", 0) == 0;
+        const std::string kind = d.id.substr(goal ? 11 : 7);
+        const int type = kind == "greed" ? 40 : (kind == "resources" ? 19 : kind == "kills" ? 20 : 21) + (goal ? 16 : 0);
+        std::string what = "0";
+        if (kind == "resources") what = "EncodeResource(" + arg(c, d, "res") + ")";
+        else if (kind == "kills") what = arg(c, d, "unit");
+        else if (kind == "score") what = "EncodeScore(" + arg(c, d, "score") + ")";
+        return "sd_board(" + std::to_string(type) + ", " + what + ", " + (d.param("n") >= 0 ? arg(c, d, "n") : std::string("0")) + ", " +
+               (!label.empty() && label[0] == '"' ? "$T(" + label + ")" : label) + ");";
+    }
+    // A block's "to" is all players: not one of them, and not a value block (its text is then still the one from before, "all").
+    static bool toAll(const TriggerCall& c, const TriggerDef& d) {
+        const int pi = d.param("to");
+        if (pi >= 0 && size_t(pi) < c.argBlocks.size() && !c.argBlocks[size_t(pi)].empty()) return false;
+        const std::string to = raw(c, d, "to");
+        return to == "all" || to.empty();
+    }
     static std::string raw(const TriggerCall& c, const TriggerDef& d, const char* name) {
         const int pi = d.param(name);
         return pi >= 0 && pi < int(c.args.size()) ? c.args[size_t(pi)] : std::string();
@@ -1279,6 +1315,27 @@ struct Gen {
             const std::string v = raw(c, *d, "unit"), alive = "(" + unitLives(unitRef(c, d->param("unit"), v), v) + ")";
             return d->id == "cond.unitalive" ? alive : "!" + alive;
         }
+        if (d->id == "cond.unitattacks") {
+            helpers.insert("attacks");
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v);
+            if (localDepth)  // (sd_attacks keeps what it saw: one computer would then see other attacks than the others)
+                issue(TriggerIssue::Level::Error, &c, -1, "Run local block: Unit attack started desyncs the game here. Check it outside the block");
+            if (!turbo) issue(TriggerIssue::Level::Error, &c, -1, "Turn on EUD Turbo for Unit attack started");
+            return "(" + unitLives(u, v) + " && sd_attacks(" + u + ") == 1)";
+        }
+        if (d->id == "cond.tilestate" || d->id == "cond.tilestatexy") {
+            helpers.insert("tilestate");
+            const bool build = raw(c, *d, "state") == "build";
+            const std::string bits = build ? "sd_tilesBuild" : "sd_tilesWalk";
+            if (globals.find("const " + bits + " =") == std::string::npos) {  // a bit for each tile of the map
+                const std::vector<uint32_t> all = map.tileBits ? map.tileBits(build) : std::vector<uint32_t>{};
+                globals += "const " + bits + " = EUDArray(list(";
+                for (size_t i = 0; i < all.size(); ++i) globals += (i ? ", " : "") + std::to_string(all[i]);
+                globals += all.empty() ? "0));\n" : "));\n";
+            }
+            if (d->id == "cond.tilestate") return "(sd_tileStateLoc(" + bits + ", " + arg(c, *d, "where") + ") == 1)";
+            return "(sd_tileState(" + bits + ", " + arg(c, *d, "x") + ", " + arg(c, *d, "y") + ") == 1)";
+        }
         if (d->id == "cond.unitkilledby") {  // dying, the same unit as kept (a variable), and its last attacker
             const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v), gen = unitGen(v);
             const std::string same = gen.empty() ? "" : u + " != 0 && " + u + ".uniquenessIdentifier == " + gen + " && ";
@@ -1466,6 +1523,8 @@ struct Gen {
         // To the current player: it is already the current player. setcurpl(CurrentPlayer) would write 13 (no player).
         if (player == "CurrentPlayer" || player == "getcurpl()") return out;
         const std::string v = "cpTo" + std::to_string(++toPlayerBlocks);
+        if (d->id == "act.circlecolor")  // the owner "the current player" is the one before
+            for (size_t at = 0; (at = out.find("getcurpl()", at)) != std::string::npos; at += v.size()) out.replace(at, 10, v);
         return "{\n    const " + v + " = getcurpl();\n    setcurpl(" + player + ");\n" + indentLines(out, "    ") + "    setcurpl(" + v + ");\n}\n";
     }
     // A text with values, as eudplib's format text and its values (", a, b"). `before`: the lines that it needs first.
@@ -1625,7 +1684,88 @@ struct Gen {
         }
         if (id == "act.unitgive") {  // the game's Give units on this one unit (counts, supply and color follow)
             helpers.insert("giveunit");
-            return "sd_giveUnit(" + unitRef(c, d->param("unit"), raw(c, *d, "unit")) + ", " + arg(c, *d, "player") + ");" + tag + "\n";
+            return "sd_giveUnit(" + unitRef(c, d->param("unit"), raw(c, *d, "unit")) + ", " + arg(c, *d, "player") + ", " + (raw(c, *d, "orders") == "1" ? "1" : "0") + ");" + tag + "\n";
+        }
+        if (id == "act.unitmove") {
+            helpers.insert("unitmove"), helpers.insert("place");
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v);
+            return "if (" + unitLives(u, v) + ") sd_unitMove(" + u + ", " + arg(c, *d, "where") + ", " + (raw(c, *d, "orders") == "1" ? "1" : "0") + ");" + tag + "\n";
+        }
+        if (id == "act.unitspeed") {
+            helpers.insert("unitspeed");
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v);
+            return "if (" + unitLives(u, v) + ") sd_unitSpeed(" + u + ", " + arg(c, *d, "pct") + ");" + tag + "\n";
+        }
+        if (id == "act.unitblock") {
+            helpers.insert("unitblock");
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v), state = raw(c, *d, "state");
+            if (!turbo && state != "0") issue(TriggerIssue::Level::Warning, &c, -1, "The unit can still attack at times. Turn on EUD Turbo");
+            return "if (" + unitLives(u, v) + ") sd_unitBlock(" + u + ", " + (state == "0" ? "0" : "1") + ");" + tag + "\n";
+        }
+        if (id == "act.unitpush") {
+            helpers.insert("unitpush");
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v);
+            if (!turbo) issue(TriggerIssue::Level::Error, &c, -1, "Turn on EUD Turbo for Push this unit");
+            return "if (" + unitLives(u, v) + ") sd_unitPush(" + u + ", " + arg(c, *d, "d") + ", " + arg(c, *d, "a") + ", " + arg(c, *d, "v") + ");" + tag + "\n";
+        }
+        if (id == "act.unitcolor") {  // (set_color leaves out the turret of a tank or a Goliath)
+            helpers.insert("unitcolor");
+            return "sd_unitColor(" + unitRef(c, d->param("unit"), raw(c, *d, "unit")) + ", " + arg(c, *d, "player") + ");" + tag + "\n";
+        }
+        if (id == "act.unitpaint") {
+            helpers.insert("unitpaint");
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v), color = raw(c, *d, "color");
+            if (unitPaints.insert(color).second && unitPaints.size() > 3)
+                issue(TriggerIssue::Level::Warning, &c, d->param("color"), "A map can use 3 colors with Custom unit color. Select a color that it uses already");
+            return "if (" + unitLives(u, v) + ") sd_unitPaint(" + u + ", " + color + ");" + tag + "\n";
+        }
+        if (id == "act.allianceown") {
+            helpers.insert("allianceown");
+            return "sd_allianceOwn(" + player8(c, *d) + ", " + (raw(c, *d, "status") == "Ally" ? "0" : "1") + ");" + tag + "\n";
+        }
+        if (id == "act.aitarget") {
+            helpers.insert("aitarget");
+            const std::string how = raw(c, *d, "priority");
+            return "sd_aiTarget(" + arg(c, *d, "unit") + ", " + (how == "normal" ? "0" : how == "last" ? "1" : "30000") + ");" + tag + "\n";
+        }
+        if (id == "act.victoryone") {
+            helpers.insert("victoryone");
+            return "sd_victoryOne(" + player8(c, *d) + ");" + tag + "\n";
+        }
+        if (id == "act.unitsurvive") {  // (a unit that dies has the order 0, so unitLives does not fit)
+            helpers.insert("survive");
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v), gen = unitGen(v);
+            const std::string same = gen.empty() ? "" : u + " != 0 && " + u + ".uniquenessIdentifier == " + gen + " && ";
+            if (!turbo) issue(TriggerIssue::Level::Error, &c, -1, "Turn on EUD Turbo for Survive deadly hit");
+            if (unlimiter && v == "the unit" && !unitLoopOnePlayer.empty() && !unitLoopOnePlayer.back())  // (that loop passes over a unit with the order Die)
+                issue(TriggerIssue::Level::Error, &c, d->param("unit"), "For each unit misses deadly hits with More units and sprites. Select one player in For each unit");
+            return "if (" + same + "sd_survive(" + u + ", " + arg(c, *d, "n") + ") == 1) {" + tag + "\n" + body(c, 0) + "}\n";
+        }
+        if (id == "act.unitpass") {
+            helpers.insert("pass");
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v), state = raw(c, *d, "state");
+            if (!turbo && state != "0") issue(TriggerIssue::Level::Warning, &c, -1, "Flying units still push each other apart. Turn on EUD Turbo");
+            return "if (" + unitLives(u, v) + ") sd_pass(" + u + ", " + (state == "0" ? "0" : "1") + ");" + tag + "\n";
+        }
+        if (id == "act.unitplace") {
+            helpers.insert("place");
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v);
+            if (!turbo) issue(TriggerIssue::Level::Warning, &c, -1, "The unit takes no orders for 2 seconds. Turn on EUD Turbo");
+            return "if (" + unitLives(u, v) + ") sd_place(" + u + ", " + arg(c, *d, "x") + ", " + arg(c, *d, "y") + ");" + tag + "\n";
+        }
+        if (id == "act.unitbeside") {
+            helpers.insert("beside"), helpers.insert("place");
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v), tv = raw(c, *d, "target"), t = unitRef(c, d->param("target"), tv);
+            if (v == tv) issue(TriggerIssue::Level::Warning, &c, d->param("target"), "A unit cannot stay beside itself. Select another unit");
+            if (!turbo) issue(TriggerIssue::Level::Warning, &c, -1, "The unit moves only every 2 seconds. Turn on EUD Turbo");
+            return "if (" + unitLives(u, v) + " && " + unitLives(t, tv) + ") sd_beside(" + u + ", " + t + ", " + arg(c, *d, "d") + ", " + arg(c, *d, "a") + ", " +
+                   (raw(c, *d, "turn") == "1" ? "1" : "0") + ");" + tag + "\n";
+        }
+        if (id == "act.locbeside") {
+            helpers.insert("locbeside");
+            const std::string v = raw(c, *d, "unit"), u = unitRef(c, d->param("unit"), v);
+            return "if (" + unitLives(u, v) + ") sd_locBeside(" + arg(c, *d, "where") + ", " + u + ", " + arg(c, *d, "d") + ", " + arg(c, *d, "a") + ", " +
+                   (raw(c, *d, "turn") == "1" ? "1" : "0") + ");" + tag + "\n";
         }
         if (id == "act.unitvital") {  // up to the unit's most; down to 0 (no hit points: the unit dies)
             helpers.insert("vital"), helpers.insert("upgrade");
@@ -1644,7 +1784,15 @@ struct Gen {
         }
         if (id == "act.brightness") {  // the screen's brightness is this computer's (local data)
             const std::string set = "dwwrite(0x657A9C, " + arg(c, *d, "n") + ");";
-            return raw(c, *d, "to") == "all" ? set + tag + "\n" : "if (IsUserCP()) { " + set + " }" + tag + "\n";
+            return toAll(c, *d) ? set + tag + "\n" : "if (IsUserCP()) { " + set + " }" + tag + "\n";
+        }
+        if (id == "act.playercolor") {
+            helpers.insert("playercolor");
+            return "sd_playerColor(" + playerNumber(c, d->param("player"), raw(c, *d, "player")) + ", " + raw(c, *d, "color") + ");" + tag + "\n";
+        }
+        if (id == "act.circlecolor") {  // this computer's own table: a byte for each owner (local data)
+            const std::string set = "bwrite(0x581D6A + " + playerNumber(c, d->param("player"), raw(c, *d, "player")) + ", " + raw(c, *d, "color") + ");";
+            return toAll(c, *d) ? set + tag + "\n" : "if (IsUserCP()) { " + set + " }" + tag + "\n";
         }
         if (id == "act.stars") {  // the map's tileset (the EUD Book: Tileset, 2 bytes): the game draws the stars on Space Platform, 1
             const std::string on = "SetMemoryX(0x57F1DC, SetTo, 1, 0xFFFF);", off = "SetMemoryX(0x57F1DC, SetTo, 0, 0xFFFF);", m = raw(c, *d, "mode");
@@ -1675,8 +1823,7 @@ struct Gen {
                 if (const size_t n = size_t(std::strtoul(u.c_str(), nullptr, 10)); n < map.unitNotMade.size() && map.unitNotMade[n])
                     issue(TriggerIssue::Level::Warning, &c, d->param("unit"), "The game does not create this unit type with a trigger: the block makes no unit");
         }
-        const int toAt = d->param("to");
-        const bool all = raw(c, *d, "to") == "all" && !(toAt >= 0 && size_t(toAt) < c.argBlocks.size() && !c.argBlocks[size_t(toAt)].empty());  // (not a value block)
+        const bool all = toAll(c, *d);
         if (id == "act.display") return std::string(all ? "DisplayTextAll(" : "DisplayText(") + shown(arg(c, *d, "text")) + ");" + tag + "\n";
         if (id == "act.objectives") return std::string(all ? "SetMissionObjectivesAll(" : "SetMissionObjectives(") + (raw(c, *d, "text").empty() ? std::string("0") : arg(c, *d, "text")) + ");" + tag + "\n";
         if (id == "act.playsound") return std::string(all ? "PlayWAVAll(" : "PlayWAV(") + arg(c, *d, "sound") + ");" + tag + "\n";
@@ -1842,7 +1989,7 @@ struct Gen {
             return "sd_refreshButtons();" + tag + "\n";
         }
         // On the computers of the players who see the text: 1.
-        const std::string fxHere = all ? "1" : "sd_fxHere()";
+        const std::string fxHere = all ? "1" : "sd_tfxHere()";
         if (id == "act.textfx" || id == "act.textfxhide") {
             const auto frames = [&](const char* name, int unit) {  // (a number: its frames; a variable or a calculation: in the game)
                 const std::string a = arg(c, *d, name);
@@ -1857,13 +2004,13 @@ struct Gen {
             const bool line = where.rfind("line", 0) == 0 && where.size() > 4;
             if (!line) issue(TriggerIssue::Level::Error, &c, d->param("where"), "Select a message line");
             const std::string at = fxHere + ", " + (line ? where.substr(4) : "0") + ", ", out = choice("out", textFxOut(raw(c, *d, "out")));
-            if (id == "act.textfxhide") return "sd_fxHide(" + at + out + ", " + frames("ms", 1) + ");" + tag + "\n";
+            if (id == "act.textfxhide") return "sd_tfxHide(" + at + out + ", " + frames("ms", 1) + ");" + tag + "\n";
             std::string fmt, values, before;
             formatText(c, *d, fmt, values, before);
             fxRoom = std::max(fxRoom, textRoom(raw(c, *d, "text")));
             // (every computer makes the text: a value in it that changes the game, as a random number, does so on all of them)
-            return before + "sprintf(sd_fxNew, " + quote(fmt) + values + ");" + tag + "\nsd_fxShow(" + at + choice("in", textFxIn(raw(c, *d, "in"))) + ", " +
-                   choice("hold", textFxHold(raw(c, *d, "hold"))) + ", " + out + ", " + choice("colors", textFxColors(raw(c, *d, "colors"))) + ", " + frames("ms", 1) + ", " + frames("s", 1000) + ");\n";
+            return before + "sprintf(sd_tfxNew, " + quote(fmt) + values + ");" + tag + "\nsd_tfxShow(" + at + choice("in", textFxIn(raw(c, *d, "in"))) + ", " +
+                   choice("hold", textFxHold(raw(c, *d, "hold"))) + ", " + out + ", " + choice("colors", textFxColors(raw(c, *d, "colors"))) + ", " + std::to_string(textFxShades(raw(c, *d, "colors"))) + ", " + frames("ms", 1) + ", " + frames("s", 1000) + ");\n";
         }
         if (id == "act.menushow" || id == "act.menuhide") {
             const bool show = id == "act.menushow";
@@ -1891,7 +2038,7 @@ struct Gen {
         }
         if (id == "act.clearmessages") {  // a text that shows nothing on each of the 11 message lines (not the center line)
             helpers.insert("clearmsg");
-            return (textFx ? "sd_fxStopAll(" + fxHere + ");\n" : std::string()) + std::string(all ? "sd_clearMessagesAll();" : "sd_clearMessages();") + tag + "\n";
+            return (textFx ? "sd_tfxStopAll(" + fxHere + ");\n" : std::string()) + std::string(all ? "sd_clearMessagesAll();" : "sd_clearMessages();") + tag + "\n";
         }
         // A text variable that a block changes (each player has their own text: the block changes the current player's).
         auto textVar = [&](const char* param) -> std::string {
@@ -1939,12 +2086,17 @@ struct Gen {
                 }
                 label = words.empty() ? "0" : quote(words);  // (string 0: no text)
             }
+            if (id.rfind("act.lb.control", 0) == 0 || id.rfind("act.lb.goalcontrol", 0) == 0) boardOfUnits = true, boardOfOne |= localDepth > 0, boardsCheck(c);
+            else if (localDepth) boardOfOne = true, boardsCheck(c);  // (Run local block: for some players only)
+            if (d->param("to") >= 0 && !toAll(c, *d)) return boardFor(c, *d, label) + tag + "\n";
             std::string code = d->code;
             const size_t at = code.find("{label}");
             code.replace(at, 7, "{}");  // (fill leaves {}: the label is not one of its values)
             code = fill(c, *d, code);
             return code.replace(code.find("{}"), 2, label) + ";" + tag + "\n";
         }
+        if (id == "act.lb.greed" && localDepth) boardOfOne = true, boardsCheck(c);
+        if (id == "act.lb.greed" && !toAll(c, *d)) return boardFor(c, *d, "0") + tag + "\n";
         if (id == "act.text.clear") {
             const std::string v = textVar("var");
             return v.empty() ? std::string() : v + ".insert(0, \"\");" + tag + "\n" + v + ".append(\"\");\n";
@@ -2050,7 +2202,7 @@ struct Gen {
             formatText(c, *d, fmt, values, before);
             const std::string where = raw(c, *d, "where");
             if (where.rfind("line", 0) == 0)
-                return before + (textFx ? "sd_fxStop(" + fxHere + ", " + where.substr(4) + ");\n" : std::string()) + (all ? "printAllAt(" : "printAt(") + where.substr(4) + ", " + shown(quote(fmt)) + values + ");" + tag + "\n";
+                return before + (textFx ? "sd_tfxStop(" + fxHere + ", " + where.substr(4) + ");\n" : std::string()) + (all ? "printAllAt(" : "printAt(") + where.substr(4) + ", " + shown(quote(fmt)) + values + ");" + tag + "\n";
             if (where == "middle") return before + (all ? "eprintAll(" : "eprintf(") + quote(fmt) + values + ");" + tag + "\n";
             if (all && values.empty()) {  // printAll with no values shows the text as it is (not as a format): braces are single
                 std::string plain;
@@ -2238,7 +2390,8 @@ struct Gen {
             ++loops;
             const std::string b = body(c, 0);
             --loops, --unitLoops;
-            return "foreach (cu" + n + " : EUDLoopNewCUnit()) {" + tag + "\n" + (filter.empty() ? b : "    if (" + filter + ") {\n" + indentLines(b, "    ") + "    }\n") +
+            // The loop goes from the front of the list of units and ends after 2 units that it knows. Survive deadly hit keeps its units there.
+            return "foreach (cu" + n + " : EUDLoopNewCUnit(" + (survives ? "100" : "") + ")) {" + tag + "\n" + (filter.empty() ? b : "    if (" + filter + ") {\n" + indentLines(b, "    ") + "    }\n") +
                    "}\n";
         }
         if (id == "act.forrange") {  // each number from a to b (EUDLoopRange); the counter is the number
@@ -2296,6 +2449,15 @@ struct Gen {
                               "Run local block: a random number here changes the random numbers on this computer only, and the game desyncs. Make it outside");
                         continue;
                     }
+                    std::function<bool(const TriggerCall&)> attacks = [&](const TriggerCall& x) {  // (its own code is made outside this block)
+                        if (ownHas(x, [](const TriggerCall& y, const TriggerDef&) { return y.def == "cond.unitattacks"; })) return true;
+                        for (const auto& slot : x.argBlocks)
+                            for (const auto& v : slot)
+                                if (attacks(v)) return true;
+                        return false;
+                    };
+                    if (attacks(in))
+                        issue(TriggerIssue::Level::Error, &in, -1, "Run local block: Unit attack started desyncs the game here. Check it outside the block");
                     // An own condition or value with an action that is no choice, loop or Return: it can change the game.
                     const auto changes = [&](const TriggerCall&, const TriggerDef& a) {
                         static const std::set<std::string> none = {"act.return", "act.returncond", "act.donothing", "act.comment", "act.stop"};

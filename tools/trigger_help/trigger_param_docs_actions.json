@@ -154,15 +154,62 @@
   },
   "act.unitgive": {
     "unit": "The unit to give.",
-    "player": "The player who receives the unit."
+    "player": "The player who receives the unit.",
+    "orders": "The unit stops, or it keeps its orders."
+  },
+  "act.unitmove": {
+    "unit": "The unit to move.",
+    "where": "The location that the unit moves to.",
+    "orders": "The unit stops at the new place, or it keeps its orders."
   },
   "act.unitinvincible": {
     "unit": "The unit to change.",
     "state": "Make the unit invincible or not invincible. Invincible units take no damage."
   },
+  "act.unitbeside": {
+    "unit": "The unit to keep in place.",
+    "d": "The distance, in pixels. One tile is 32 pixels.",
+    "target": "The unit to stay beside.",
+    "a": "The direction, 0 to 255: 0 is up, 64 is right, 128 is down and 192 is left. From its front, 0 is ahead, 64 is its right side and 128 is behind it.",
+    "turn": "Where direction 0 is: up on the map, or the front of the unit. From its front, the place turns with the unit."
+  },
+  "act.unitplace": {
+    "unit": "The unit to place.",
+    "x": "The horizontal position of the point, in pixels. One tile is 32 pixels.",
+    "y": "The vertical position of the point, in pixels. One tile is 32 pixels."
+  },
+  "act.unitpass": {
+    "unit": "The unit to change.",
+    "state": "Remove the collision, or restore it."
+  },
+  "act.unitspeed": {
+    "unit": "The unit to change.",
+    "pct": "The speed, in percent of the normal speed, 10 to 800. 50 is half as fast, and 200 is two times as fast."
+  },
+  "act.unitblock": {
+    "unit": "The unit to change.",
+    "state": "Block the attacks and spells, or allow them."
+  },
+  "act.unitpush": {
+    "unit": "The unit to push.",
+    "d": "The distance, in pixels. One tile is 32 pixels.",
+    "a": "The direction, 0 to 255: 0 is up, 64 is right, 128 is down and 192 is left.",
+    "v": "The speed of the push, 1 to 32 pixels for each frame. A Terran Marine walks 4."
+  },
+  "act.unitsurvive": {
+    "unit": "The unit to keep alive.",
+    "n": "The hit points after the hit."
+  },
   "act.unitlocation": {
     "where": "The location to move. Its center goes to the unit.",
     "unit": "The unit that the center of the location goes to."
+  },
+  "act.locbeside": {
+    "where": "The location to keep in place.",
+    "d": "The distance, in pixels. One tile is 32 pixels.",
+    "unit": "The unit to stay beside.",
+    "a": "The direction, 0 to 255: 0 is up, 64 is right, 128 is down and 192 is left. From its front, 0 is ahead, 64 is its right side and 128 is behind it.",
+    "turn": "Where direction 0 is: up on the map, or the front of the unit. From its front, the place turns with the unit."
   },
   "act.unitsethp": {
     "unit": "The unit whose hit points change.",
@@ -191,6 +238,10 @@
     "status": "The stance: ally, enemy or allied victory.",
     "who": "The player whose stance changes. The current player is the default."
   },
+  "act.allianceown": {
+    "player": "The player whose units change their stance.",
+    "status": "Enemy: the units attack each other. Ally: they stop, as in the normal game."
+  },
   "act.unitallow": {
     "player": "The player who can or cannot make the unit type. The current player is the default.",
     "state": "If the player can make the unit type or cannot make it.",
@@ -204,6 +255,15 @@
   "act.brightness": {
     "n": "The screen brightness, 0 to 31. 31 is the usual brightness, and 0 is black.",
     "to": "The player who sees the change. All players is the default."
+  },
+  "act.circlecolor": {
+    "player": "The owner of the units.",
+    "color": "The circle color.",
+    "to": "The player who sees the change. All players is the default."
+  },
+  "act.playercolor": {
+    "player": "The player whose units change color.",
+    "color": "The new color. Click it to see all colors."
   },
   "act.damagemult": {
     "dtype": "The damage type of the weapons to change: explosive, concussive, normal or ignore armor.",
@@ -219,17 +279,17 @@
     "text": "The text to show, with colors and values as in Display text.",
     "where": "The message line, 1 to 11. Line 1 is at the top.",
     "to": "The players who see the text. All players is the default.",
-    "in": "The start effect: fade in, fade in from the left, type letter by letter, or appear immediately.",
+    "in": "The start effect: fade in, fade in from the left, type letter by letter, type with a cursor, appear word by word, decode, flash in, or appear immediately. Decode changes random letters into the text.",
     "ms": "The length of the start effect and of the end effect, in milliseconds. 1000 is one second.",
-    "colors": "The colors of the letters in the start effect, the end effect, shine and pulse: gray, white, fire, ice, green or purple.",
-    "hold": "What the text does while it shows. Shine moves a light over the letters. Pulse makes the color darker and brighter.",
+    "colors": "The colors of the letters in the start effect, the end effect, shine, pulse and gradients. A rainbow has its own colors.",
+    "hold": "What the text does while it shows. Shine moves a light over the letters. Pulse makes the color darker and brighter. A gradient or a rainbow replaces the colors of the text.",
     "s": "How long the text stays, in seconds.",
     "out": "The end effect. Stay on the screen: the text stays until another text or Hide text with an effect."
   },
   "act.textfxhide": {
     "where": "The message line of the text, 1 to 11.",
     "to": "The players whose text is hidden. All players is the default.",
-    "out": "The end effect: fade out, fade out from the right, delete letter by letter, or disappear immediately.",
+    "out": "The end effect: fade out, fade out from the right, delete letter by letter, delete with a cursor, disappear word by word, scramble, flash out, or disappear immediately.",
     "ms": "The length of the end effect, in milliseconds."
   },
   "act.text.set": {
@@ -331,28 +391,34 @@
   },
   "act.lb.kills": {
     "label": "The title of the leaderboard.",
-    "unit": "The unit type whose kills are counted."
+    "unit": "The unit type whose kills are counted.",
+    "to": "The players who see this leaderboard."
   },
   "act.lb.resources": {
     "label": "The title of the leaderboard.",
-    "res": "The resource that players are ranked by: minerals, gas or both."
+    "res": "The resource that players are ranked by: minerals, gas or both.",
+    "to": "The players who see this leaderboard."
   },
   "act.lb.score": {
     "label": "The title of the leaderboard.",
-    "score": "The score that players are ranked by."
+    "score": "The score that players are ranked by.",
+    "to": "The players who see this leaderboard."
   },
   "act.lb.greed": {
-    "n": "The goal, in minerals plus gas, that the leaderboard shows the progress toward."
+    "n": "The goal, in minerals plus gas, that the leaderboard shows the progress toward.",
+    "to": "The players who see this leaderboard."
   },
   "act.lb.goalkills": {
     "label": "The title of the leaderboard.",
     "unit": "The unit type whose kills are counted.",
-    "n": "The goal number of kills. The leaderboard counts down to it."
+    "n": "The goal number of kills. The leaderboard counts down to it.",
+    "to": "The players who see this leaderboard."
   },
   "act.lb.goalscore": {
     "label": "The title of the leaderboard.",
     "score": "The score that players are ranked by.",
-    "n": "The goal score. The leaderboard counts down to it."
+    "n": "The goal score. The leaderboard counts down to it.",
+    "to": "The players who see this leaderboard."
   },
   "act.lb.computers": {
     "state": "Show computer players on the leaderboard (on) or hide them (off)."
@@ -420,11 +486,18 @@
     "where": "The location that the AI script uses.",
     "who": "The computer player that runs the AI. The current player is the default."
   },
+  "act.aitarget": {
+    "unit": "The unit type that computer players attack first or last.",
+    "priority": "Attack the type first, last, or as in the normal game."
+  },
   "act.comment": {
     "text": "The note for the people who read the trigger. It does nothing in the game."
   },
   "act.victory": {
     "who": "The player who wins. The current player is the default. You can also select Player 1 to Player 8, all players, or a force."
+  },
+  "act.victoryone": {
+    "player": "The player who wins."
   },
   "act.defeat": {
     "who": "The player who loses. The current player is the default. You can also select Player 1 to Player 8, all players, or a force."
@@ -517,7 +590,8 @@
   "act.lb.goalresources": {
     "label": "The title of the leaderboard.",
     "res": "The resource that players are ranked by: minerals, gas or both.",
-    "n": "The goal amount of the resource for the leaderboard."
+    "n": "The goal amount of the resource for the leaderboard.",
+    "to": "The players who see this leaderboard."
   },
   "act.nextscenario": {
     "text": "The name of the map that loads after this map ends, as in a campaign."
@@ -533,6 +607,10 @@
   "act.unitcolor": {
     "unit": "The unit to color.",
     "player": "The player whose color the unit shows. The owner of the unit does not change."
+  },
+  "act.unitpaint": {
+    "unit": "The unit to color.",
+    "color": "The color of the unit. The list shows the standard colors first."
   },
   "act.setloc": {
     "where": "The location to move.",

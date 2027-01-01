@@ -168,6 +168,7 @@
 #include "stardraft/isom_lay.h"      // (core/views_timeline.inc)
 #include "stardraft/video_writer.h"  // (sdl_timeline_video.inc)
 #include "stardraft/history_walk.h"  // (core/views_map_history.inc, core/views_timeline.inc)
+#include "stardraft/player_colors.h"  // the player color picker (core/views_color_pop.inc)
 #include "stardraft/msqc.h"  // the triggers' keys and buttons (core/project_build.inc)
 #include "stardraft/pathing.h"
 #include "stardraft/pathing_regions.h"

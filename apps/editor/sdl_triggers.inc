@@ -470,6 +470,23 @@ bool sdlTrigPopValueAt(const ValuePopSpec& spec, draw::Point at, std::string& ou
     if (advance) gSdlTrigAdvance = advance;
     return ok;
 }
+bool pickPlayerColor(draw::Point at, int current, int& picked, int* advance) {
+    auto v = std::make_unique<PlayerColorPopView>(current);
+    const draw::Point size = v->outerSize();
+    if (gPopShot.wanted) return popShotTake(std::move(v), at, size), false;  // (a snapshot: the picker shows in the picture)
+    v->onDone = [p = v.get()] { shellClosePopout(*p); };
+    shellRunPopout(*v, at.x, at.y, size.x + 2, size.y + 2, v.get(), nullptr);
+    if (advance) *advance = v->advance();
+    if (v->picked() < 0) return false;
+    picked = v->picked();
+    return true;
+}
+bool trigPopColor(draw::Point at, int current, int& picked) {
+    int advance = 0;
+    const bool ok = pickPlayerColor(sdlTrigPanePoint(at), current, picked, &advance);
+    if (advance) gSdlTrigAdvance = advance;
+    return ok;
+}
 std::string trigPopValueBlock(draw::Point at, const std::string& current) {
     std::string picked;
     return sdlTrigPickAt(L"Search values from game", valueBlockPickItems(), current, sdlTrigPanePoint(at), picked) ? picked : std::string();

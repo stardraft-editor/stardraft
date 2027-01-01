@@ -12,11 +12,12 @@
 namespace stardraft {
 
 struct TextFx {
-    enum In { Fade, Sweep, Type, Now };             // how it comes; how it goes is the same list
-    enum Hold { Still, Shine, Pulse };              // what it does while it shows
+    enum In { Fade, Sweep, Type, Now, Cursor = 5, Words, Decode, Flash };  // how it comes; how it goes is the same list (4: kStays)
+    enum Hold { Still, Shine, Pulse, Gradient, Wave, Rainbow, Blink };     // what it does while it shows (a gradient, a wave and a rainbow: always)
     static constexpr int kStays = 4;                // (out: it does not go)
     int in = Fade, hold = Still, out = Fade;
     int colors = 0x04051E;                          // near the text's own color, far from it (<< 8), the shine's (<< 16)
+    unsigned shades = 0x1E021604;                   // the gradient's four colors, the first one in the low byte
     int frames = 12, stay = 120;                    // to come (and to go); to stay
 };
 // The choices' names in a file ("fade", "sweep", ...) as numbers; -1: not one of them.
@@ -24,6 +25,7 @@ int textFxIn(const std::string& name);
 int textFxHold(const std::string& name);
 int textFxOut(const std::string& name);
 int textFxColors(const std::string& name);
+unsigned textFxShades(const std::string& name);  // (of the same names; 0: not one of them)
 
 // The text (with its color codes) as the line shows it `frame` game frames after it began. Empty: the text is gone.
 std::string textFxFrame(const std::string& text, const TextFx& fx, int frame);

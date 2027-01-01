@@ -11822,3 +11822,197 @@ Fixed to the player's screen	已固定到玩家的屏幕
 Fixed to the map	已固定到地图
 Only on a wide screen, in HD	仅限宽屏 HD
 Game console	游戏控制台
+More colors…	更多颜色…
+The map has a leaderboard of units and a leaderboard for only some players. Together they can desync the game. Show all leaderboards to all players, or remove the leaderboards of units	地图中有单位排行榜，也有只对部分玩家显示的排行榜。两者同时使用可能使游戏不同步。请向所有玩家显示全部排行榜，或移除单位排行榜
+Run local block: Unit attack started desyncs the game here. Check it outside the block	运行本地块：在这里使用“单位开始攻击”会使游戏不同步。请在该块之外检查
+Turn on EUD Turbo for Unit attack started	请为“单位开始攻击”开启 EUD Turbo
+The unit can still attack at times. Turn on EUD Turbo	该单位有时仍会攻击。请开启 EUD Turbo
+Turn on EUD Turbo for Push this unit	请为“推动此单位”开启 EUD Turbo
+A map can use 3 colors with Custom unit color. Select a color that it uses already	一张地图最多可用 3 种“自定义单位颜色”的颜色。请选择地图已使用的颜色
+Turn on EUD Turbo for Survive deadly hit	请为“致命一击后存活”开启 EUD Turbo
+For each unit misses deadly hits with More units and sprites. Select one player in For each unit	开启“更多单位和精灵”时，“对每个单位”会漏掉致命一击。请在“对每个单位”中选择一个玩家
+Flying units still push each other apart. Turn on EUD Turbo	飞行单位仍会互相推开。请开启 EUD Turbo
+The unit takes no orders for 2 seconds. Turn on EUD Turbo	该单位在 2 秒内不接受命令。请开启 EUD Turbo
+A unit cannot stay beside itself. Select another unit	单位不能保持在自己旁边。请选择另一个单位
+The unit moves only every 2 seconds. Turn on EUD Turbo	该单位每 2 秒才移动一次。请开启 EUD Turbo
+Tile state at a location	位置处的图块状态
+the tile at {where} is {state}	{where} 处的图块 {state}
+Checks if ground units can walk, or if players can build, on the tile at the center of the location.	检查位置中心的图块上，地面单位能否行走，或玩家能否建造。
+It knows the terrain and the doodads of the map file. Buildings, units and creep do not count. A point outside the map is never walkable or buildable.	它只知道地图文件中的地形和装饰物。建筑、单位和菌毯不计。地图外的点始终不可通行，也不可建造。
+the tile at Drop is walkable: create the next wave only on ground where the units can walk.	Drop 处的图块可通行：只在单位可以行走的地面上创建下一波。
+Tile state at a point	某点处的图块状态
+the tile at x {x}, y {y} is {state}	x {x}, y {y} 处的图块 {state}
+Checks if ground units can walk, or if players can build, on the tile at a point of the map, in pixels. One tile is 32 pixels.	检查地图上某点（以像素为单位）的图块上，地面单位能否行走，或玩家能否建造。一格为 32 像素。
+the tile at x 1024, y 960 is buildable: check the place first, then create a tower there.	x 1024, y 960 处的图块可建造：先检查该处，再在那里创建一座塔。
+give {unit} to {player}, and {orders}	将 {unit} 给予 {player}，并 {orders}
+Gives one unit to another player, as Give units does: the unit's color, the units owned and the supply change too. The unit stops, or it keeps its orders and its queue of orders.	像“转让单位”一样将一个单位给予其他玩家：单位的颜色、拥有的单位数和人口也会改变。单位会停止，或保留其命令和命令队列。
+Do not give away units inside a loop over the units of that player. This breaks the loop. Collect the units first. The block uses location 255 for a moment, then puts it back. Sometimes only the owner and the color change. This happens when another unit of the same type and owner is on the same point, for example air units. It also happens when the unit is in a transport or a bunker. Then Units owned and the supply still count the unit for the old player. Buildings, Carriers and Reavers always stop.	不要在遍历某玩家单位的循环中转让该玩家的单位。这会破坏循环。请先收集这些单位。此块会短暂使用位置 255，然后将其复原。有时只有所有者和颜色会改变。当类型和所有者相同的另一个单位处于同一点时会这样，例如空中单位。单位在运输工具或地堡中时也会这样。此时“拥有的单位”和人口仍将该单位算作原玩家的。建筑、航母和金甲虫总是会停止。
+give hero to Player 2, and it stops: the hero in the unit variable changes sides in the story.	将 hero 给予玩家 2，并使其停止：单位变量中的英雄在剧情中倒戈。
+Keep unit beside unit	使单位保持在另一单位旁
+keep {unit} {d} pixels from {target} in direction {a} {turn}	使 {unit} 与 {target} 保持 {d} 像素，方向 {a}（{turn}）
+Keeps a unit at a distance and a direction from another unit, also while that unit moves. In the direction, 0 is up, 64 is right and 128 is down. From its front, 0 is the direction in which the other unit looks.	使单位与另一单位保持一定的距离和方向，那个单位移动时也保持。方向中，0 是上，64 是右，128 是下。以其正面为准时，0 是另一单位面对的方向。
+Run it on every trigger cycle. The unit takes no orders while the other unit moves. For ground units, add Remove unit collision. The limits of Place unit at point apply.	请在每个触发器周期运行它。另一单位移动时，此单位不接受命令。对于地面单位，请加上“移除单位碰撞”。“将单位放到某点”的限制同样适用。
+keep drone 64 pixels from hero in direction 128 from its front: a flying drone stays behind the hero.	使 drone 与 hero 保持 64 像素，方向 128（以其正面为准）：飞行的无人机始终在英雄身后。
+Move this unit	移动此单位
+move {unit} to {where}, and {orders}	将 {unit} 移到 {where}，并 {orders}
+Teleports one unit to the center of a location, or to the nearest free place, as Move units does. The unit stops, or it keeps its orders and its queue of orders.	像“移动单位”一样将一个单位传送到位置的中心，或最近的空地。单位会停止，或保留其命令和命令队列。
+Buildings do not move, and neither do units in a bunker or a transport. A unit that patrols or holds a place goes back to that place. Workers and Ghosts do not move while another unit of the same type is on exactly the same point. For an exact point, use Place unit at point.	建筑不会移动，地堡或运输工具中的单位也不会移动。正在巡逻或坚守位置的单位会回到原处。当同类型的另一个单位恰好在同一点时，工人和幽灵特工不会移动。要移到精确的点，请使用“将单位放到某点”。
+move the unit to Exit, and it keeps its orders: inside For each unit, a portal does not stop the units that go through it.	将单位移到 Exit，并保留其命令：在“对每个单位”中，传送门不会使穿过它的单位停下。
+Place unit at point	将单位放到某点
+place {unit} at x {x}, y {y}	将 {unit} 放到 x {x}, y {y}
+Places a unit exactly on a point of the map, in pixels. It does not check for free ground. It also places doors and traps. The unit then stops, or follows the next Order one unit action.	将单位精确放到地图的某个点上，以像素为单位。它不检查该处是否为空地。它也能放置门和陷阱。之后单位会停止，或执行接下来的“命令一个单位”动作。
+A ground unit on a cliff, on water or inside a building cannot walk away. Workers and Ghosts go to the nearest free place, as with Move Unit. Other buildings do not move, and neither do units in a bunker or a transport.	悬崖上、水上或建筑内的地面单位无法走开。工人和幽灵特工会像“移动单位”那样到最近的空地。其他建筑不会移动，地堡或运输工具中的单位也不会移动。
+place the door at x 1024, y 960: the door slides away one tile when the player has the key.	将 door 放到 x 1024, y 960：玩家有钥匙时，门滑开一格。
+Remove unit collision	移除单位碰撞
+{state} unit collision for {unit}	{state} {unit} 的单位碰撞
+Removes or restores the collision of one unit with the units of all players. Without collision, a ground unit and other units pass through each other, and flying units do not push each other apart.	移除或恢复一个单位与所有玩家的单位之间的碰撞。没有碰撞时，地面单位和其他单位可以互相穿过，飞行单位也不会互相推开。
+Buildings, walls and cliffs still stop a ground unit. Flying units need EUD Turbo.	建筑、墙和悬崖仍会挡住地面单位。飞行单位需要 EUD Turbo。
+remove unit collision for the unit: inside For each new unit, the waves of a defense map do not get stuck.	移除该单位的单位碰撞：在“对每个新单位”中，防守地图的各波单位不会卡住。
+Change a unit's speed	更改单位速度
+change {unit}'s speed to {pct}%	将 {unit} 的速度改为 {pct}%
+Changes how fast one unit moves, in percent of its normal speed. Other units of the same type keep their speed. Speed upgrades, Stim Packs and Ensnare still count. 100 gives the normal speed back.	更改一个单位的移动速度，以其正常速度的百分比表示。同类型的其他单位保持原速度。速度升级、兴奋剂和诱捕仍然有效。100 会恢复正常速度。
+The animation of a walking unit keeps its pace, so a fast unit slides a little. The speed is for movement only, not for attacks. Buildings keep their speed.	行走单位的动画节奏不变，因此快速的单位会略微滑行。该速度只用于移动，不用于攻击。建筑保持其速度。
+change the unit's speed to 50%: inside For each unit, slow each enemy that walks through the swamp.	将该单位的速度改为 50%：在“对每个单位”中，减慢每个走过沼泽的敌人。
+Block unit attacks	禁止单位攻击
+{state} attacks and spells of {unit}	{state} {unit} 的攻击和技能
+Blocks or allows the attacks and spells of one unit. A blocked unit still moves and takes orders.	禁止或允许一个单位的攻击和技能。被禁止的单位仍会移动并接受命令。
+A computer unit can still walk to its target. Carriers, Reavers, towers, bunkers, Spider Mines and Infested Terrans still attack. Healing, Stim Packs, Scanner Sweep and nuclear strikes work too.	电脑的单位仍可能走向其目标。航母、金甲虫、防御塔、地堡、蜘蛛雷和被感染的人族仍会攻击。治疗、兴奋剂、扫描和核打击也仍然有效。
+block attacks and spells of the unit: inside For each unit, no one can fight in the safe zone. Allow them outside it.	禁止该单位的攻击和技能：在“对每个单位”中，任何人都不能在安全区战斗。在安全区外请允许。
+Push this unit	推动此单位
+push {unit} {d} pixels in direction {a} at speed {v}	将 {unit} 沿方向 {a} 推动 {d} 像素，速度 {v}
+Pushes a unit in a straight line, for a knockback or a dash. Walls, cliffs, buildings and other units stop it. The direction is 0 to 255: 0 is up, 64 is right, 128 is down and 192 is left. The speed is in pixels for each frame.	沿直线推动一个单位，用于击退或冲刺。墙、悬崖、建筑和其他单位会挡住它。方向为 0 到 255：0 是上，64 是右，128 是下，192 是左。速度为每帧的像素数。
+The unit stops after the push. Buildings, burrowed units, units in siege mode, and units in a bunker or a transport do not move. Workers that mine or build, and Ghosts that call a nuclear strike, do not move either.	推动后单位会停止。建筑、潜地的单位、攻城模式的单位，以及地堡或运输工具中的单位不会移动。正在采集或建造的工人，以及正在引导核打击的幽灵特工也不会移动。
+push the unit 96 pixels in direction 64 at speed 12: inside For each unit, a blast throws the units 3 tiles to the right.	将该单位沿方向 64 推动 96 像素，速度 12：在“对每个单位”中，爆炸将单位向右抛出 3 格。
+Survive deadly hit	致命一击后存活
+if {unit} would die, keep it alive with {n} hit points	如果 {unit} 将要死亡，以 {n} 点生命值使其存活
+Keeps a unit alive when a hit takes its last hit points. The unit stops, gets the new hit points, and the actions in Then run.	当一次攻击会耗尽单位最后的生命值时，使其存活。单位会停止并获得新的生命值，“然后”中的动作会运行。
+Run it on every trigger cycle. Kill actions and timed life still kill the unit. A survived hit does not count for Deaths or Kill. Two units with this block can still kill each other at close range.	请在每个触发器周期运行它。“击杀”动作和限时生命仍会杀死单位。存活下来的攻击不计入“死亡数”或“击杀”。两个使用此块的单位在近距离仍可能互相杀死。
+if boss would die, keep it alive with 500 hit points: in Then, show a text and create the guards of the second phase.	如果 boss 将要死亡，以 500 点生命值使其存活：在“然后”中显示文本，并创建第二阶段的守卫。
+Keep location beside unit	使位置保持在单位旁
+keep {where} {d} pixels from {unit} in direction {a} {turn}	使 {where} 与 {unit} 保持 {d} 像素，方向 {a}（{turn}）
+Keeps a location at a distance and a direction from a unit. The location keeps its size. For the direction, see Keep unit beside unit.	使位置与单位保持一定的距离和方向。位置保持其大小。关于方向，请参阅“使单位保持在另一单位旁”。
+Run it on every trigger cycle.	请在每个触发器周期运行它。
+keep Shield 48 pixels from hero in direction 0 from its front: Move an effect to Shield then shows a shield there.	使 Shield 与 hero 保持 48 像素，方向 0（以其正面为准）：之后用“移动特效”移到 Shield，即可在那里显示护盾。
+Set alliance for own units	设置己方单位间的联盟
+set the stance of {player}'s units toward each other to {status}	将 {player} 的单位彼此之间的立场设为 {status}
+Makes all the units of one player enemies or allies of each other. Enemies attack each other. The player still owns and controls them.	使一个玩家的所有单位互为敌人或盟友。互为敌人时会互相攻击。玩家仍然拥有并控制它们。
+It works only for human players, and for all units of the player, not for one unit. While they are enemies, a right-click on an own unit is an attack, so use the buttons to load, repair and heal.	它只对人类玩家有效，并且作用于该玩家的所有单位，而不是一个单位。互为敌人时，右键点击己方单位就是攻击，因此装载、修理和治疗请使用按钮。
+set the stance of Player 1's units toward each other to enemy: a mind control event turns the army against itself. Set it to ally to stop the fights.	将玩家 1 的单位彼此之间的立场设为敌人：精神控制事件使军队自相残杀。设为盟友即可停止战斗。
+Selection circle color	选择圈颜色
+make the selection circles of {player}'s units {color} for {to}	对 {to} 将 {player} 的单位的选择圈显示为 {color}
+Changes the selection circle color for all units of one player. Each player can see a different color.	更改一个玩家所有单位的选择圈颜色。每个玩家可以看到不同的颜色。
+A selected unit gets the new color at its next selection. A change of alliances resets the colors.	已选中的单位在下次选中时才显示新颜色。联盟改变时，颜色会重置。
+make the selection circles of Player 8's units yellow for all players: the merchants of Player 8 do not look like enemies.	对所有玩家将玩家 8 的单位的选择圈显示为黄色：玩家 8 的商人看起来不像敌人。
+show {to} a leaderboard {label} of kills of {unit}	向 {to} 显示排行榜 {label}：{unit} 击杀数
+Ranks players by kills. Each player can see another leaderboard.	按击杀数为玩家排名。每个玩家可以看到不同的排行榜。
+show all players a leaderboard "Kills" of kills of Any unit: show which player killed the most units.	向所有玩家显示排行榜“Kills”：任意单位击杀数：显示哪名玩家击杀的单位最多。
+show {to} a leaderboard {label} of {res}	向 {to} 显示排行榜 {label}：{res}
+Ranks players by resources. Each player can see another leaderboard.	按资源为玩家排名。每个玩家可以看到不同的排行榜。
+show all players a leaderboard "Richest" of minerals: show which player has the most minerals.	向所有玩家显示排行榜“Richest”：晶体矿：显示哪名玩家的晶体矿最多。
+show {to} a leaderboard {label} of {score} score	向 {to} 显示排行榜 {label}：{score} 分数
+Ranks players by a score. Each player can see another leaderboard.	按分数为玩家排名。每个玩家可以看到不同的排行榜。
+show all players a leaderboard "Score" of custom score: show the rounds that each player won.	向所有玩家显示排行榜“Score”：自定义分数：显示每名玩家赢得的回合数。
+show {to} a greed leaderboard, first to {n} resources	向 {to} 显示贪婪排行榜，先达到 {n} 资源者胜
+Ranks players by minerals plus gas, toward a goal. Each player can see another leaderboard.	按晶体矿与瓦斯之和为玩家排名，并以某个目标为准。每个玩家可以看到不同的排行榜。
+show all players a greed leaderboard, first to 10000 resources: show how near each player is to the resource goal.	向所有玩家显示贪婪排行榜，先达到 10000 资源者胜：显示每名玩家离资源目标有多近。
+show {to} a leaderboard {label} of kills of {unit}, goal {n}	向 {to} 显示排行榜 {label}：{unit} 击杀数，目标 {n}
+Shows kills on the leaderboard and counts down to a goal. Each player can see another leaderboard.	在排行榜上显示击杀数，并向目标倒数。每个玩家可以看到不同的排行榜。
+show all players a leaderboard "Kills" of kills of Any unit, goal 50: show how many kills each player needs to win.	向所有玩家显示排行榜“Kills”：任意单位击杀数，目标 50：显示每名玩家还需要多少击杀才能获胜。
+show {to} a leaderboard {label} of {score} score, goal {n}	向 {to} 显示排行榜 {label}：{score} 分数，目标 {n}
+Shows a score on the leaderboard and counts down to a goal. Each player can see another leaderboard.	在排行榜上显示分数，并向目标倒数。每个玩家可以看到不同的排行榜。
+show all players a leaderboard "Score" of total score, goal 1000: show how far each player is from the score goal.	向所有玩家显示排行榜“Score”：总计分数，目标 1000：显示每名玩家离分数目标还有多远。
+Computer target priority	电脑的攻击优先级
+computer players attack {unit} {priority}	电脑玩家 {priority} 攻击 {unit}
+Changes which unit type the units of computer players attack first. It is for all computer players.	更改电脑玩家的单位优先攻击哪种单位类型。它对所有电脑玩家有效。
+A unit changes its target when it looks for a new one, and it still fights back against a unit that attacks it. Siege Tanks have one type for each mode. AI scripts use the same values to see how dangerous an enemy is, so they can send more units.	单位在寻找新目标时才会更换目标，并且仍会反击攻击它的单位。攻城坦克的每种模式各有一个类型。AI 脚本用同样的值判断敌人有多危险，因此可能会派出更多单位。
+computer players attack Terran Medic first: the enemy tries to kill the healers of the team.	电脑玩家最先攻击 Terran Medic：敌人会设法击杀队伍中的治疗者。
+Single victory	单独胜利
+end the game in victory for {player} only	仅 {player} 以胜利结束游戏
+Ends the game in victory for one player. The other players do not lose, and they play on. Use it again for the next player who finishes.	使一个玩家以胜利结束游戏。其他玩家不会失败，并继续游戏。对下一个完成的玩家请再次使用。
+It works for Player 1 to Player 8. The winner can select Continue Playing. Each player can win only once.	它对玩家 1 到玩家 8 有效。获胜者可以选择继续游戏。每个玩家只能获胜一次。
+end the game in victory for Player 1 only: the first player at the finish wins, and the race goes on for the others.	仅玩家 1 以胜利结束游戏：第一个到达终点的玩家获胜，其他玩家继续比赛。
+show {to} a leaderboard {label} of {res}, goal {n}	向 {to} 显示排行榜 {label}：{res}，目标 {n}
+Shows a leaderboard of resources, with a goal. Each player can see another leaderboard.	显示带目标的资源排行榜。每个玩家可以看到不同的排行榜。
+show all players a leaderboard "Richest" of minerals, goal 5000: show how near each player is to 5000 minerals.	向所有玩家显示排行榜“Richest”：晶体矿，目标 5000：显示每名玩家离 5000 晶体矿有多近。
+Custom unit color	自定义单位颜色
+change {unit}'s color to {color}	将 {unit} 的颜色改为 {color}
+Gives one unit a color of its own. The owner of the unit does not change. The colors are the same on every tileset.	为一个单位设置专属颜色。单位的所有者不变。这些颜色在每种图块集上都相同。
+A map can use 3 of these colors. They take the colors of Players 9, 10 and 11. The dot on the minimap keeps the owner's color. The unit gets its owner's color back when it changes owner, or with Change a unit's color.	一张地图最多可用 3 种这样的颜色。它们占用玩家 9、10 和 11 的颜色。小地图上的点保持所有者的颜色。单位更换所有者或使用“更改单位颜色”时，会恢复为所有者的颜色。
+change hero's color to Red: players see quickly which unit is the hero.	将 hero 的颜色改为红色：玩家能很快看出哪个单位是英雄。
+Change player color	更改玩家颜色
+change {player}'s color to {color}	将 {player} 的颜色改为 {color}
+Changes the color of all units of a player, and of their dots on the minimap. The colors are the same on every tileset.	更改一个玩家的所有单位及其小地图上的点的颜色。这些颜色在每种图块集上都相同。
+It does not change the color of the player's name. For the color at the start, use Map properties. For one unit, use Change a unit's color: it gives the unit any player's color.	它不会更改玩家名称的颜色。要设置开始时的颜色，请使用“地图属性”。对于一个单位，请使用“更改单位颜色”：它可将任意玩家的颜色给予该单位。
+change Player 2's color to Red: a neutral village turns against the players.	将玩家 2 的颜色改为红色：一个中立村庄转而与玩家为敌。
+Unit attack started	单位开始攻击
+{unit} starts an attack	{unit} 开始攻击
+True once for each shot or close-range hit of a unit. It includes the turret of a tank or a Goliath.	单位每次射击或近战攻击时为真一次。包括坦克或歌利亚的炮塔。
+Check it on every trigger cycle. It does not see spells, units that explode, Protoss Carriers, Protoss Reavers or bunkers.	请在每个触发器周期检查它。它检测不到技能、自爆的单位、Protoss Carrier、Protoss Reaver 或地堡。
+hero starts an attack: play a sound and show an effect with each shot of the hero.	hero 开始攻击：英雄每次射击时播放声音并显示特效。
+Teal	蓝绿色
+Azure	天蓝色
+Olive	橄榄色
+Tan	黄褐色
+tile state	图块状态
+stance	立场
+fade in	淡入
+fade in from the left	从左侧淡入
+type letter by letter	逐字输入
+type with a cursor	带光标输入
+appear word by word	逐词出现
+decode	解码
+flash in	闪烁出现
+appear immediately	立即出现
+Decode changes random letters into the text. Flash in shows and hides the text three times.	“解码”将随机字符变成文本。“闪烁出现”将文本显示并隐藏三次。
+while it shows	显示期间
+stay	保持不变
+shine	扫光
+pulse	脉动
+blink	闪烁
+show a gradient	显示渐变
+move a gradient	移动渐变
+move a rainbow	移动彩虹
+Shine moves a light over the letters. Pulse makes the color darker and brighter. A gradient or a rainbow replaces the colors of the text.	“扫光”使一道光从字符上移过。“脉动”使颜色变暗再变亮。渐变或彩虹会取代文本的颜色。
+fade out	淡出
+fade out from the right	从右侧淡出
+delete letter by letter	逐字删除
+delete with a cursor	带光标删除
+disappear word by word	逐词消失
+scramble	打乱
+flash out	闪烁消失
+disappear immediately	立即消失
+stay on the screen	留在屏幕上
+gray	灰色
+white	白色
+fire	火焰
+ice	冰霜
+green	绿色
+purple	紫色
+gold	金色
+red	红色
+blue	蓝色
+The colors of the letters in the start effect, the end effect, shine, pulse and gradients.	开始特效、结束特效、扫光、脉动和渐变中字符的颜色。
+circle color	圈颜色
+yellow	黄色
+The colors that the game has for selection circles: green for your own units, yellow for allies, red for enemies.	游戏用于选择圈的颜色：己方单位为绿色，盟友为黄色，敌人为红色。
+player color	玩家颜色
+A color for a player's units and minimap dots. It is the same on every tileset.	玩家的单位和小地图上的点的颜色。在每种图块集上都相同。
+direction from	方向基准
+of the map	以地图为准
+from its front	以其正面为准
+What the direction counts from: up on the map, or where the unit looks. From its front, the place turns with the unit.	方向从哪里算起：地图的上方，或单位面对的方向。以其正面为准时，该处会随单位一起转动。
+unit collision	单位碰撞
+remove	移除
+restore	恢复
+orders	命令
+it stops	使其停止
+it keeps its orders	保留其命令
+attacks	攻击
+block	禁止
+allow	允许
+priority	优先级
+first	最先
+as usual	照常
+last	最后
+The game cannot show colored pictures when triggers change a player's color. Remove these actions from the triggers, or remove the pictures on the Elements tab	触发器更改玩家颜色时，游戏无法显示彩色图片。请从触发器中移除这些动作，或在“元素”选项卡中移除图片
+The game cannot show colored pictures together with colors from More colors. Select other player colors in Map properties, or remove the pictures on the Elements tab	游戏无法同时显示彩色图片和“更多颜色”中的颜色。请在“地图属性”中选择其他玩家颜色，或在“元素”选项卡中移除图片

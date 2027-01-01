@@ -14,6 +14,7 @@
 #include "stardraft/game_data.h"
 #include "stardraft/locations.h"
 #include "stardraft/msqc.h"
+#include "stardraft/player_colors.h"
 #include "stardraft/sprites.h"
 #include "stardraft/units.h"
 #include "text_util.h"
@@ -89,7 +90,7 @@ bool writeTriggerCode(EudProject& pr, const Editor& ed, const ProjectMedia& medi
     if (!openButtons && !buttons.loadEdits(extrasFileOf(pr, "buttons.json"), err)) return false;
     TriggerMapInfo info = projectTriggerMapInfo(ed, pr, media);
     applyProjectUnitFlags(info, ed.gameData(), pr.datFile("units"));
-    const std::string code = set.generate(info, issues, TriggerBuildOptions{pr.debugBuild(), pr.turbo(), (openButtons ? *openButtons : buttons).gameOrder(), kDrawPixels}, &lines);
+    const std::string code = set.generate(info, issues, TriggerBuildOptions{pr.debugBuild(), pr.turbo(), (openButtons ? *openButtons : buttons).gameOrder(), kDrawPixels, pr.unlimiter()}, &lines);
     report.codeGenerated = true;
     report.triggerLines = lines;  // (the caller keeps the code map: a euddraft error in a line selects its block)
     int errors = 0;
@@ -162,6 +163,22 @@ bool writeAiScripts(EudProject& pr, const Editor& ed, const GameData& data, std:
     lines.push_back(aiscript::dataDumperLine(rel));
     pr.setPlugin("dataDumper", true, lines);
     return true;
+}
+
+// The player colors (generated/player_colors.py), after the triggers' and the pictures' code.
+bool writePlayerColors(EudProject& pr, const Editor& ed, BuildReport& report, std::string& err) {
+    const std::filesystem::path gen = pr.folder() / "generated";
+    bool triggers = false;
+    if (std::ifstream in{gen / "triggers.eps", std::ios::binary}) triggers = changesPlayerColors({std::istreambuf_iterator<char>(in), {}});
+    std::vector<std::string> notes;
+    const std::string code = playerColorCode(ed, triggers, notes);
+    std::error_code ec;
+    // (the pictures' colors need the section that these take out)
+    if ((!code.empty() || triggers) && std::filesystem::exists(gen / "sd_piccolors.py", ec))
+        return err = triggers ? "The game cannot show colored pictures when triggers change a player's color. Remove these actions from the triggers, or remove the pictures on the Elements tab"
+                              : "The game cannot show colored pictures together with colors from More colors. Select other player colors in Map properties, or remove the pictures on the Elements tab", false;
+    report.datNotes.insert(report.datNotes.end(), notes.begin(), notes.end());
+    return pr.writeGeneratedScript("player_colors.py", code, err);
 }
 
 }  // namespace
@@ -479,6 +496,27 @@ TriggerMapInfo triggerMapInfo(const Editor& ed) {
         if (of != data->generation()) dat.clear(), data->readFile("arr\\images.dat", dat, error), of = data->generation();
         return image >= 0 && image < 999 && size_t(3996 + image) < dat.size() && dat[size_t(3996 + image)] != 0;
     };
+    for (const ClassicTrigger& t : ed.classicTriggers().triggers)  // (Leader Board: control and control at location, and their goals)
+        for (const ClassicAction& a : t.actions) m.classicUnitBoards |= !t.disabled() && !(a.flags & 2) && (a.type == 17 || a.type == 18 || a.type == 33 || a.type == 34);
+    m.tileBits = [&ed](bool build) {  // (walkable as the game's regions have it: more than 12 of the tile's 16 parts)
+        const TerrainLayer terrain = readTerrain(ed.chk());
+        const Tileset& set = ed.tileset();
+        std::vector<uint32_t> bits((terrain.tiles.size() + 31) / 32);
+        for (size_t i = 0; i < terrain.tiles.size(); ++i) {
+            const size_t g = terrain.tiles[i] >> 4;
+            if (g >= set.groups.size()) continue;
+            const size_t mega = set.groups[g].megatiles[terrain.tiles[i] & 15];
+            bool yes = (set.groups[g].buildability & Tileset::kUnbuildable) == 0;
+            if (!build) {
+                int walk = 0;
+                if (mega < set.minitileFlags.size())
+                    for (const uint16_t f : set.minitileFlags[mega]) walk += (f & Tileset::kWalkable) != 0;
+                yes = walk > 12;
+            }
+            if (yes) bits[i / 32] |= 1u << (i % 32);
+        }
+        return bits;
+    };
     for (uint16_t i = 0; i < ed.unitTypes().size(); ++i) m.unitNames.push_back(ed.unitTypes()[i].name);
     // Create units makes only a type with "Unit Listing & Palette" (2) in its Staredit Availability Flags.
     for (uint16_t i = 0; i < ed.unitTypes().size(); ++i) m.unitNotMade.push_back((ed.unitTypes()[i].availability & UnitAvail::Palette) == 0);
@@ -618,6 +656,7 @@ bool prepareBuild(EudProject& pr, Editor& ed, const GameData& data, const BuildO
     if (!media.load(mediaFileOf(pr), error) || !writeMediaCode(pr, media, report.media, error)) return report.failedStep = "media", false;
     if (!writeTriggerCode(pr, ed, media, open.triggers, open.strings && open.reqs && open.buttons && open.looks ? open.buttons : nullptr, report, error)) return report.failedStep = "triggers", false;
     if (!writePictureCode(pr, ed, media, report.triggerSet, error)) return report.failedStep = "media", false;
+    if (!writePlayerColors(pr, ed, report, error)) return report.failedStep = "media", false;
     if (!writeDatEdits(pr, data, open, report, error)) return report.failedStep = "dat", false;
     if (!writeAiScripts(pr, ed, data, error)) return report.failedStep = "aiscripts", false;
     if (!writeRemakeCode(pr, ed, data, open, report, error)) return report.failedStep = "remake", false;

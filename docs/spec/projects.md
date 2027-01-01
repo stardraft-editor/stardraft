@@ -146,6 +146,16 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-47: The game makes preplaced units before the .dat edits run, so they keep the old graphics. With the option on,
   Build takes each preplaced unit whose type the edits give other graphics out of the map that euddraft gets
   (`generated/<map>`), and `generated/remake.eps` makes the unit at the start. The project's map does not change.
+- PRJ-130: When a player has a custom RGB color, or the map has a CRGB section and the triggers' code changes player colors
+  (Change player color, a write to the properties Unit color and Minimap color or to 0x581D74 to 0x581DE1; a read does not
+  count), Build writes `generated/player_colors.py`. It takes the CRGB section out of the built map, because StarCraft:
+  Remastered does not read the EUD colors of any player when the map has it. At map start it writes, for each player with an
+  RGB color or a color number, the number of the fixed palette color that looks nearest (CIE L*a*b*) to
+  0x581D76 + 8 x player (units; the game reads the first of the 8 bytes) and 0x581DD6 + player (minimap). It runs before the
+  triggers. The project's own map keeps CRGB.
+- PRJ-131: Random and Player's choice exist only in CRGB, and no palette color is near Pink, Navy and Magenta. Build says which
+  players of a map of PRJ-130 get another color than Map properties shows. Pictures whose dots have colors need CRGB, so Build
+  stops when a project has both.
 - PRJ-48: The remake code makes the units in the map's UNIT order, on their place, for their owner and with their values
   (hit points, shields, energy, resources, hangar, cloaked, burrowed, lifted, hallucinated, invincible).
 - PRJ-49: The units' records are in `generated/remake_units.py`, a Python module of data. The code is one loop over the
@@ -315,6 +325,7 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 
 - `include/stardraft/eud_project.h`, `src/eud_project.cpp`: the project file, sections, scripts, plugins, remake plan, `.eds`.
 - `include/stardraft/euddraft.h`, `src/euddraft.cpp`: copies, release download, running a build.
+- `include/stardraft/player_colors.h`, `src/player_colors.cpp`: the player colors of an EUD map and their code.
 - `include/stardraft/project_build.h`, `src/project_build.cpp`: the steps before euddraft (`prepareBuild`, `compileBuild`).
 - `include/stardraft/eptrace.h`, `src/eptrace.cpp`: epTrace's report.
 - `include/stardraft/process.h`, `src/process.cpp`: `runProcess`.

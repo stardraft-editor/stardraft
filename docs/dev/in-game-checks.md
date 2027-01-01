@@ -88,6 +88,13 @@ Show text with an effect (`include/stardraft/trigger_text_fx.h`, TRG-290 to TRG-
 | X3 | A plain text takes the line; Hide; a new message moves the lines and leaves no copy | passed 2026-12-31 |
 | X4 | 2 players on local UDP: each sees their own value and their own texts, no desync | passed 2026-12-31 (about 15 seconds) |
 | X5 | 2 players over Battle.net for 10 minutes | open |
+| X6 | Each way to come: cursor, word by word, decode and flash, with centered and Korean texts and with the text's own colors. The cursor `_` is clear in the game's font; `\|` looks like a letter, and the block characters are missing in the font | passed 2027-01-01 (SD) |
+| X7 | Each gradient, the gradient and the rainbow that move, blink, and a text of 186 letters with a rainbow, with effects on all 11 lines at the same time | passed 2027-01-01 (SD) |
+| X8 | Each way to go: cursor (also centered), word by word, scramble and flash; the lines are empty after it | passed 2027-01-01 (SD) |
+| X9 | Hide (fade) on a centered text that goes with a cursor, and Hide (with a cursor) on one that has none: the first stays in its place, the second moves by half the cursor | passed 2027-01-01 (SD) |
+| X10 | Six effects at the same time with two players, two of them for one player only, and a random number | passed 2027-01-01 (SD): each computer shows its own lines, the random number and the units are the same |
+| X11 | Cursor, decode, word by word, gradient, moving gradient and flash in HD | passed 2027-01-01 |
+| X12 | A text with an effect and an image effect in one map | passed 2027-01-01 (SD and HD) |
 
 ## Pathing problems overlay
 
@@ -181,3 +188,49 @@ Looked at in Remastered 1.23.10.13515, a map with one player: Installation and J
 What stops the game, so the code avoids it: a unit that dies with no sprite (it gets a spare one, which is taken away 3 frames
 later), and a unit made in the last pixel rows of the map (the pictures are made 64 pixels up). Remastered does not hide a sprite
 when a trigger clears its visibility byte. Move Unit finds the carrier only when it searches the whole map.
+
+## Blocks for one unit (triggers)
+
+Checked in Remastered 1.23.10.13515 with maps built from the blocks (badlands), HD, on 2026-12-31. The numbers were read from
+the game's memory.
+
+| Check | What it answers | Status |
+|---|---|---|
+| U1 | Survive deadly hit: a Zealot against 6 Zerglings, 2 Zealots and a Ghost | passed: 91 hits survived in 10 seconds, no deaths and no kills counted. With the block off, it dies |
+| U2 | A unit with the block in a Dropship; then Kill this unit | passed: nothing breaks in 11 seconds, and the kill works |
+| U3 | For each new unit with units at the front of the list | with 5 such units, eudplib's usual loop finds 6 of 46 units; with an allowance of 60 it finds all |
+| U4 | Remove unit collision: a Marine in a ring of Zealots that stand | passed: it walks out; one without the block stays |
+| U5 | 8 Wraiths with the block fly to one point; then it is off, and a new Wraith comes | passed: they do not push each other, then they move apart. The new Wraith is not pushed. With zeros in the push values, a later Wraith was pushed 40 pixels |
+| U6 | Place unit at point: Marine, Siege Tank (both modes), Goliath, Zergling and Wraith | passed: exactly on the point, the turrets too, and each one then moves by an order |
+| U7 | A door and a trap (Installation doors, on badlands) | passed: exactly on the point, and they keep their order 167 |
+| U8 | A point outside the map; the placed units die, also in the same cycle | passed: the unit is at the edge, and the game goes on. A Ghost that died in the same cycle stopped the game (0xD0 is its nuke target dot), so Ghosts and workers use Move Unit (at the bottom edge, which has no free ground, they stay) |
+| U9 | Order one unit to a point in the same trigger, after the placement | passed: it moves from its new place. The order 17 clears the order target, so the helper keeps the target until the unit is placed |
+| U10 | Keep unit beside unit: a Wraith above a Ghost that walks, and a Marine in front of it that turns with it | passed: at most one step behind, exactly there when the Ghost stands. The two then attack from there |
+| U11 | Keep location beside unit | passed: the point is right, and the size stays |
+| U12 | Unit attack started: Marine, Siege Tank (both modes), Goliath, Zealot, Hydralisk, Dragoon, Zergling, Wraith, Mutalisk and SCV, against the hits on a target | passed: once for each attack (a Zealot hits two times). It does not see a Reaver's Scarab |
+| U13 | Selection circle color: 0, 1 and 2, HD and SD | passed: green, yellow and red, from the next selection on. 3 is black, 17 light yellow, 111 and higher change with the ground |
+| U14 | Selection circle color after a change of alliances | the game sets all colors again |
+| U15 | All these blocks at the same time with two players, a circle color for one of them | passed on local UDP: after 25 seconds, position, hit points and order of all units are the same on both computers; the colors are different |
+| U16 | Player colors with EUD (0x581D76, 0x581DD6), HD and SD | passed: the first of the 8 bytes is a number of the tileset's palette; all values 0 to 239 compared with the palette. 14 to 199 are the same in all 8 tilesets |
+| U17 | The same on a map with a CRGB section, one and two players | the game does not use the EUD colors, for any player |
+| U18 | A project with custom colors for Players 1 to 3, built (CRGB is out), one and two players, HD and SD | passed: the colors show from the start |
+| U19 | Change player color for Players 1, 3 and 4 during the game, with units that have Player 1's and 3's color by Change a unit's color, HD and SD | passed: units, these units too, and the minimap change at once |
+| U20 | Move this unit and Give this unit, keeping orders: Marine, Siege Tank, Wraith, SCV, Ghost and two Wraiths on one point, on the way to a point | passed: each one goes on to the same point (order 6), and the owner changes. Without it, the unit stops |
+| U21 | Change a unit's speed: Marine, Zealot, Zergling, Vulture, Wraith and Siege Tank at 50% or 200%, then 100% | passed: the distances are half or double, also back in the other direction; at 100% the type's own values are back. A walking unit's top speed alone changes nothing. A Marine at 50%: Stim Packs make it half faster, Ensnare half as fast, and a Defensive Matrix changes nothing |
+| U22 | Push this unit: 200 pixels at speed 10 in several directions, standing and walking, toward a Supply Depot, the map's edge and another unit | passed: the distance is right; the depot, the edge and the other unit stop it. The units then follow orders as before. After Place unit at point in the same cycle, the push starts at the new point |
+| U23 | Block unit attacks: Marine (also with Hold Position), Siege Tank, Goliath, Wraith and Zergling at a Supply Depot for 3 seconds, then allowed | passed: no damage while it is on, damage again after it |
+| U24 | Custom unit color on Marine, Siege Tank, Goliath and Bunker, and Change a unit's color on a Siege Tank, HD and SD | passed: body and turret have the color |
+| U25 | Leaderboard for one player, two players with other boards (resources, resources with a goal, kills, greed) | passed: each computer shows its own board |
+| U26 | Set alliance for own units: enemy, then ally | passed: the units shoot each other, and stop with ally |
+| U27 | Single victory for one player, two players | passed: the winner gets the victory window, the other one plays on, and can win later |
+| U28 | Computer target priority, computer Hydralisks at a Medic, a Marine and an Ultralisk: Medic first, Marine last, and both as usual again | passed: first, they hit the Medic too; last, they hit the Ultralisk and not the Marine. As usual gives the values 1 (Medic) and 100 (Marine) back. A Marine that shoots at them is attacked also when it is last |
+| U29 | Tile state on a map with water and cliffs, 232 places against where a Marine can walk away | passed: 229 are the same; at 3 walkable ones the Marine was held. The game's own table (0x6D1260) leads to zeros |
+| U30 | All of these at the same time with two players, 20 seconds | passed on local UDP: position, hit points, order and owner of all units are the same on both computers at 3 times; the leaderboards are different |
+| U31 | Text in extended player colors, with EUD colors and with RGB colors (CRGB) | does not work: the text color codes 0x01 to 0x1F keep their colors, and `{:c}` prints the code nearest to the player's color. The table of the text colors (game\tfontgam.pcx) was not found in memory: a read of an unsupported address ends the game |
+| U32 | A leaderboard for one player while the other one sees units owned, two players, units in production: with the leaderboard of units owned for all, and in Run local block only | no desync found: the random number, all units and the two tables of unit counts (0x582324, 0x584DE4) are the same on both computers, 101 samples in 500 cycles. It stays a warning |
+| U33 | Leaderboard for one player with a random goal, two players | passed: the random number and the units are the same on both computers |
+| U34 | Move this unit, keeping orders: an SCV and a Marine to a place full of Supply Depots | passed: they stay, and keep their orders |
+| U35 | Push this unit on an SCV that gathers minerals | passed: it does nothing, and the SCV brings 8 minerals back |
+| U36 | Move this unit, keeping orders, two times in one cycle on a Wraith, with another Wraith on its place | passed: it is at the second place, and goes on to its point |
+| U37 | Place unit at point, a move order and Move this unit (keeping orders) in one cycle on a Wraith alone on its place, and two moves on one with another Wraith on its place (the second does not keep orders) | passed: both are at the second place; the first one goes on to its point, the other one stops |
+| U38 | U25 and U30 again after the merge of 2027-01-01 | passed |

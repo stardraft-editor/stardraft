@@ -259,7 +259,7 @@ static Json cmdCheck(Session& s) {
         if (!media.load(stardraft::mediaFileOf(pr), mediaErr)) problems.items.push_back(Obj().add("kind", "media").add("problem", mediaErr));  // (Build stops there)
         stardraft::TriggerMapInfo info = stardraft::projectTriggerMapInfo(ed, pr, media);
         stardraft::applyProjectUnitFlags(info, s.data, pr.datFile("units"));
-        for (const TriggerIssue& i : set.check(info, {.turbo = pr.turbo()})) {
+        for (const TriggerIssue& i : set.check(info, {.turbo = pr.turbo(), .unlimiter = pr.unlimiter()})) {
             if (i.level == TriggerIssue::Level::Info) continue;
             const Json item = Obj().add("kind", "triggers").add("trigger", i.node ? set.nameOf(i.node) : std::string()).add("problem", i.message);
             (i.level == TriggerIssue::Level::Error ? problems : warnings).items.push_back(item);

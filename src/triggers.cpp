@@ -1,4 +1,5 @@
 #include "stardraft/triggers.h"
+#include "stardraft/player_colors.h"
 
 #include "triggers_parts.h"
 
@@ -119,6 +120,7 @@ std::map<std::string, TriggerType> makeTypes() {
     add("VarName", "name", TriggerPicker::Text, {}, "The variable's name: letters, digits and _.");
     add("VarModifier", "change", TriggerPicker::Choice, {{"SetTo", "set to"}, {"Add", "add"}, {"Subtract", "subtract"}});
     add("TilePart", "tile part", TriggerPicker::Choice, {{"tile", "tile"}, {"group", "tile group"}});  // (val.tileat: roadmap R58)
+    add("TileState", "tile state", TriggerPicker::Choice, {{"walk", "walkable"}, {"build", "buildable"}});
     add("Resource", "resource", TriggerPicker::Choice, {{"Ore", "minerals"}, {"Gas", "gas"}, {"OreAndGas", "minerals and gas"}});
     add("Score", "score", TriggerPicker::Choice,
         {{"Total", "total"}, {"Units", "units"}, {"Buildings", "buildings"}, {"UnitsAndBuildings", "units and buildings"},
@@ -127,6 +129,7 @@ std::map<std::string, TriggerType> makeTypes() {
     add("SwitchAction", "switch change", TriggerPicker::Choice, {{"Set", "turn on"}, {"Clear", "turn off"}, {"Toggle", "flip"}, {"Random", "randomize"}});
     add("AllyStatus", "alliance", TriggerPicker::Choice, {{"Ally", "ally"}, {"Enemy", "enemy"}, {"AlliedVictory", "allied victory"}});
     add("Order", "order", TriggerPicker::Choice, {{"Move", "move"}, {"Patrol", "patrol"}, {"Attack", "attack"}});
+    add("OwnStance", "stance", TriggerPicker::Choice, {{"Enemy", "enemy"}, {"Ally", "ally"}});
     add("OnOff", "on or off", TriggerPicker::Choice, {{"Enable", "on"}, {"Disable", "off"}, {"Toggle", "the other way"}});
     add("CanMake", "can or cannot", TriggerPicker::Choice, {{"1", "can"}, {"0", "cannot"}});
     // The game's counts for the score screen: an array of 12 players at each address.
@@ -145,16 +148,21 @@ std::map<std::string, TriggerType> makeTypes() {
         "One of the 11 message lines. Line 1 is at the top.");
     // Show text with an effect (trigger_text_fx.h has the names).
     add("TextFxIn", "start effect", TriggerPicker::Choice,
-        {{"fade", "fade in"}, {"sweep", "fade in from the left"}, {"type", "type letter by letter"}, {"now", "appear immediately"}});
-    add("TextFxHold", "while it shows", TriggerPicker::Choice, {{"still", "stay"}, {"shine", "shine"}, {"pulse", "pulse"}},
-        "Shine moves a light over the letters. Pulse makes the color darker and brighter.");
+        {{"fade", "fade in"}, {"sweep", "fade in from the left"}, {"type", "type letter by letter"}, {"cursor", "type with a cursor"}, {"words", "appear word by word"},
+         {"decode", "decode"}, {"flash", "flash in"}, {"now", "appear immediately"}},
+        "Decode changes random letters into the text. Flash in shows and hides the text three times.");
+    add("TextFxHold", "while it shows", TriggerPicker::Choice, {{"still", "stay"}, {"shine", "shine"}, {"pulse", "pulse"}, {"blink", "blink"},
+         {"gradient", "show a gradient"}, {"wave", "move a gradient"}, {"rainbow", "move a rainbow"}},
+        "Shine moves a light over the letters. Pulse makes the color darker and brighter. A gradient or a rainbow replaces the colors of the text.");
     add("TextFxGo", "end effect", TriggerPicker::Choice,
-        {{"fade", "fade out"}, {"sweep", "fade out from the right"}, {"type", "delete letter by letter"}, {"now", "disappear immediately"}});
+        {{"fade", "fade out"}, {"sweep", "fade out from the right"}, {"type", "delete letter by letter"}, {"cursor", "delete with a cursor"}, {"words", "disappear word by word"},
+         {"decode", "scramble"}, {"flash", "flash out"}, {"now", "disappear immediately"}});
     add("TextFxOut", "end effect", TriggerPicker::Choice,
-        {{"fade", "fade out"}, {"sweep", "fade out from the right"}, {"type", "delete letter by letter"}, {"now", "disappear immediately"}, {"stays", "stay on the screen"}});
+        {{"fade", "fade out"}, {"sweep", "fade out from the right"}, {"type", "delete letter by letter"}, {"cursor", "delete with a cursor"}, {"words", "disappear word by word"},
+         {"decode", "scramble"}, {"flash", "flash out"}, {"now", "disappear immediately"}, {"stays", "stay on the screen"}});
     add("TextFxColors", "colors", TriggerPicker::Choice,
-        {{"gray", "gray"}, {"white", "white"}, {"fire", "fire"}, {"ice", "ice"}, {"green", "green"}, {"purple", "purple"}},
-        "The colors of the letters in the start effect, the end effect, shine and pulse.");
+        {{"gray", "gray"}, {"white", "white"}, {"fire", "fire"}, {"ice", "ice"}, {"green", "green"}, {"purple", "purple"}, {"gold", "gold"}, {"red", "red"}, {"blue", "blue"}},
+        "The colors of the letters in the start effect, the end effect, shine, pulse and gradients.");
     add("DisplayTo", "who sees it", TriggerPicker::Choice,
         {{"all", "all players"}, {"current", "the current player"}, {"P1", "Player 1"}, {"P2", "Player 2"}, {"P3", "Player 3"}, {"P4", "Player 4"},
          {"P5", "Player 5"}, {"P6", "Player 6"}, {"P7", "Player 7"}, {"P8", "Player 8"}});
@@ -184,6 +192,17 @@ std::map<std::string, TriggerType> makeTypes() {
     add("LocationSize", "location size", TriggerPicker::Choice, {{"keep", "keep its size"}, {"point", "shrink it to a point"}},
         "The size of the location after the move.");
     add("Invincible", "invincibility", TriggerPicker::Choice, {{"set_invincible()", "invincible"}, {"clear_invincible()", "not invincible"}});
+    add("CircleColor", "circle color", TriggerPicker::Choice, {{"0", "green"}, {"1", "yellow"}, {"2", "red"}},
+        "The colors that the game has for selection circles: green for your own units, yellow for allies, red for enemies.");
+    std::vector<TriggerChoice> colors;
+    for (const PaletteColor& c : paletteColors()) colors.push_back({std::to_string(c.index), c.name});
+    add("PlayerColor", "player color", TriggerPicker::Choice, colors, "A color for a player's units and minimap dots. It is the same on every tileset.");
+    add("BesideFrom", "direction from", TriggerPicker::Choice, {{"0", "of the map"}, {"1", "from its front"}},
+        "What the direction counts from: up on the map, or where the unit looks. From its front, the place turns with the unit.");
+    add("PassUnits", "unit collision", TriggerPicker::Choice, {{"1", "remove"}, {"0", "restore"}});
+    add("KeepOrders", "orders", TriggerPicker::Choice, {{"0", "it stops"}, {"1", "it keeps its orders"}});
+    add("BlockAttacks", "attacks", TriggerPicker::Choice, {{"1", "block"}, {"0", "allow"}});
+    add("TargetPriority", "priority", TriggerPicker::Choice, {{"first", "first"}, {"normal", "as usual"}, {"last", "last"}});
     std::vector<TriggerChoice> ai;
     for (const char* n : kAIScripts) ai.push_back({n, n});
     add("AIScript", "AI script", TriggerPicker::Choice, ai, "A built-in computer AI.");

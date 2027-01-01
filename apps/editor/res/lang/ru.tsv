@@ -11822,3 +11822,197 @@ Fixed to the player's screen	Закреплено на экране игрока
 Fixed to the map	Закреплено на карте
 Only on a wide screen, in HD	Только широкий экран, HD
 Game console	Консоль игры
+More colors…	Больше цветов…
+The map has a leaderboard of units and a leaderboard for only some players. Together they can desync the game. Show all leaderboards to all players, or remove the leaderboards of units	На карте есть таблица лидеров по юнитам и таблица лидеров только для некоторых игроков. Вместе они могут рассинхронизировать игру. Покажите все таблицы лидеров всем игрокам или удалите таблицы лидеров по юнитам
+Run local block: Unit attack started desyncs the game here. Check it outside the block	Запустить локальный блок: «Атака юнита началась» рассинхронизирует здесь игру. Проверяйте это вне блока
+Turn on EUD Turbo for Unit attack started	Включите EUD Turbo для «Атака юнита началась»
+The unit can still attack at times. Turn on EUD Turbo	Юнит иногда ещё может атаковать. Включите EUD Turbo
+Turn on EUD Turbo for Push this unit	Включите EUD Turbo для «Толкнуть этого юнита»
+A map can use 3 colors with Custom unit color. Select a color that it uses already	Карта может использовать 3 цвета с «Особый цвет юнита». Выберите цвет, который на ней уже используется
+Turn on EUD Turbo for Survive deadly hit	Включите EUD Turbo для «Пережить смертельный удар»
+For each unit misses deadly hits with More units and sprites. Select one player in For each unit	«Для каждого юнита» пропускает смертельные удары с «Больше юнитов и спрайтов». Выберите одного игрока в «Для каждого юнита»
+Flying units still push each other apart. Turn on EUD Turbo	Летающие юниты всё ещё расталкивают друг друга. Включите EUD Turbo
+The unit takes no orders for 2 seconds. Turn on EUD Turbo	Юнит не принимает приказы 2 секунды. Включите EUD Turbo
+A unit cannot stay beside itself. Select another unit	Юнит не может оставаться рядом с самим собой. Выберите другого юнита
+The unit moves only every 2 seconds. Turn on EUD Turbo	Юнит двигается только раз в 2 секунды. Включите EUD Turbo
+Tile state at a location	Состояние тайла в локации
+the tile at {where} is {state}	тайл в {where}: {state}
+Checks if ground units can walk, or if players can build, on the tile at the center of the location.	Проверяет, могут ли наземные юниты ходить или игроки строить на тайле в центре локации.
+It knows the terrain and the doodads of the map file. Buildings, units and creep do not count. A point outside the map is never walkable or buildable.	Условие знает местность и декорации из файла карты. Здания, юниты и слизь не учитываются. Точка вне карты всегда непроходима, и строить на ней нельзя.
+the tile at Drop is walkable: create the next wave only on ground where the units can walk.	тайл в Drop: проходимо. Создавайте следующую волну только там, где юниты могут ходить.
+Tile state at a point	Состояние тайла в точке
+the tile at x {x}, y {y} is {state}	тайл в x {x}, y {y}: {state}
+Checks if ground units can walk, or if players can build, on the tile at a point of the map, in pixels. One tile is 32 pixels.	Проверяет, могут ли наземные юниты ходить или игроки строить на тайле в точке карты, в пикселях. Один тайл — это 32 пикселя.
+the tile at x 1024, y 960 is buildable: check the place first, then create a tower there.	тайл в x 1024, y 960: можно строить. Сначала проверьте место, затем создайте там башню.
+give {unit} to {player}, and {orders}	передать {unit} игроку {player}, и {orders}
+Gives one unit to another player, as Give units does: the unit's color, the units owned and the supply change too. The unit stops, or it keeps its orders and its queue of orders.	Передаёт одного юнита другому игроку, как «Передать юниты»: меняются также цвет юнита, число принадлежащих юнитов и снабжение. Юнит останавливается или сохраняет свои приказы и очередь приказов.
+Do not give away units inside a loop over the units of that player. This breaks the loop. Collect the units first. The block uses location 255 for a moment, then puts it back. Sometimes only the owner and the color change. This happens when another unit of the same type and owner is on the same point, for example air units. It also happens when the unit is in a transport or a bunker. Then Units owned and the supply still count the unit for the old player. Buildings, Carriers and Reavers always stop.	Не передавайте юнитов внутри цикла по юнитам этого игрока. Это ломает цикл. Сначала соберите юнитов. Блок на мгновение использует локацию 255, затем возвращает её на место. Иногда меняются только владелец и цвет. Так бывает, когда в той же точке есть другой юнит того же типа и владельца, например у воздушных юнитов. Так бывает и тогда, когда юнит находится в транспорте или бункере. Тогда «Принадлежащие юниты» и снабжение по-прежнему считают юнита за прежним игроком. Здания, Carrier и Reaver всегда останавливаются.
+give hero to Player 2, and it stops: the hero in the unit variable changes sides in the story.	передать hero игроку 2, и он останавливается: герой из переменной юнита по сюжету переходит на другую сторону.
+Keep unit beside unit	Держать юнита рядом с юнитом
+keep {unit} {d} pixels from {target} in direction {a} {turn}	держать {unit} в {d} пикселях от {target} в направлении {a} {turn}
+Keeps a unit at a distance and a direction from another unit, also while that unit moves. In the direction, 0 is up, 64 is right and 128 is down. From its front, 0 is the direction in which the other unit looks.	Держит юнита на заданном расстоянии и в заданном направлении от другого юнита, даже когда тот движется. Направление: 0 — вверх, 64 — вправо, 128 — вниз. Относительно его взгляда 0 — это направление, в котором смотрит другой юнит.
+Run it on every trigger cycle. The unit takes no orders while the other unit moves. For ground units, add Remove unit collision. The limits of Place unit at point apply.	Запускайте в каждом цикле триггеров. Юнит не принимает приказы, пока другой юнит движется. Для наземных юнитов добавьте «Убрать столкновение юнита». Действуют ограничения блока «Разместить юнита в точке».
+keep drone 64 pixels from hero in direction 128 from its front: a flying drone stays behind the hero.	держать drone в 64 пикселях от hero в направлении 128 относительно его взгляда: летающий дрон остаётся позади героя.
+Move this unit	Переместить этого юнита
+move {unit} to {where}, and {orders}	переместить {unit} в {where}, и {orders}
+Teleports one unit to the center of a location, or to the nearest free place, as Move units does. The unit stops, or it keeps its orders and its queue of orders.	Телепортирует одного юнита в центр локации или на ближайшее свободное место, как «Переместить юниты». Юнит останавливается или сохраняет свои приказы и очередь приказов.
+Buildings do not move, and neither do units in a bunker or a transport. A unit that patrols or holds a place goes back to that place. Workers and Ghosts do not move while another unit of the same type is on exactly the same point. For an exact point, use Place unit at point.	Здания не перемещаются, как и юниты в бункере или транспорте. Юнит, который патрулирует или удерживает место, возвращается на это место. Рабочие и Ghost не перемещаются, пока другой юнит того же типа находится точно в той же точке. Для точного места используйте «Разместить юнита в точке».
+move the unit to Exit, and it keeps its orders: inside For each unit, a portal does not stop the units that go through it.	переместить юнита в Exit, и он сохраняет свои приказы: внутри «Для каждого юнита» портал не останавливает проходящих через него юнитов.
+Place unit at point	Разместить юнита в точке
+place {unit} at x {x}, y {y}	разместить {unit} в x {x}, y {y}
+Places a unit exactly on a point of the map, in pixels. It does not check for free ground. It also places doors and traps. The unit then stops, or follows the next Order one unit action.	Размещает юнита точно в точке карты, в пикселях. Блок не проверяет, свободно ли место. Он размещает также двери и ловушки. Затем юнит останавливается или выполняет следующее действие «Отдать приказ одному юниту».
+A ground unit on a cliff, on water or inside a building cannot walk away. Workers and Ghosts go to the nearest free place, as with Move Unit. Other buildings do not move, and neither do units in a bunker or a transport.	Наземный юнит на обрыве, на воде или внутри здания не может уйти. Рабочие и Ghost попадают на ближайшее свободное место, как с Move Unit. Другие здания не перемещаются, как и юниты в бункере или транспорте.
+place the door at x 1024, y 960: the door slides away one tile when the player has the key.	разместить дверь в x 1024, y 960: дверь отодвигается на один тайл, когда у игрока есть ключ.
+Remove unit collision	Убрать столкновение юнита
+{state} unit collision for {unit}	{state} столкновение юнитов для {unit}
+Removes or restores the collision of one unit with the units of all players. Without collision, a ground unit and other units pass through each other, and flying units do not push each other apart.	Убирает или возвращает столкновение одного юнита с юнитами всех игроков. Без столкновения наземный юнит и другие юниты проходят друг сквозь друга, а летающие юниты не расталкивают друг друга.
+Buildings, walls and cliffs still stop a ground unit. Flying units need EUD Turbo.	Здания, стены и обрывы по-прежнему останавливают наземного юнита. Летающим юнитам нужен EUD Turbo.
+remove unit collision for the unit: inside For each new unit, the waves of a defense map do not get stuck.	убрать столкновение юнитов для юнита: внутри «Для каждого нового юнита» волны на карте обороны не застревают.
+Change a unit's speed	Изменить скорость юнита
+change {unit}'s speed to {pct}%	изменить скорость {unit} на {pct}%
+Changes how fast one unit moves, in percent of its normal speed. Other units of the same type keep their speed. Speed upgrades, Stim Packs and Ensnare still count. 100 gives the normal speed back.	Меняет скорость движения одного юнита, в процентах от его обычной скорости. Другие юниты того же типа сохраняют свою скорость. Улучшения скорости, Stim Packs и Ensnare по-прежнему действуют. 100 возвращает обычную скорость.
+The animation of a walking unit keeps its pace, so a fast unit slides a little. The speed is for movement only, not for attacks. Buildings keep their speed.	Анимация идущего юнита сохраняет свой темп, поэтому быстрый юнит немного скользит. Скорость касается только движения, а не атак. Здания сохраняют свою скорость.
+change the unit's speed to 50%: inside For each unit, slow each enemy that walks through the swamp.	изменить скорость юнита на 50%: внутри «Для каждого юнита» замедлите каждого врага, который идёт через болото.
+Block unit attacks	Запретить атаки юнита
+{state} attacks and spells of {unit}	{state} атаки и заклинания {unit}
+Blocks or allows the attacks and spells of one unit. A blocked unit still moves and takes orders.	Запрещает или разрешает атаки и заклинания одного юнита. Такой юнит по-прежнему двигается и принимает приказы.
+A computer unit can still walk to its target. Carriers, Reavers, towers, bunkers, Spider Mines and Infested Terrans still attack. Healing, Stim Packs, Scanner Sweep and nuclear strikes work too.	Юнит компьютера всё ещё может идти к своей цели. Carrier, Reaver, башни, бункеры, Spider Mine и Infested Terran по-прежнему атакуют. Лечение, Stim Packs, Scanner Sweep и ядерные удары тоже работают.
+block attacks and spells of the unit: inside For each unit, no one can fight in the safe zone. Allow them outside it.	запретить атаки и заклинания юнита: внутри «Для каждого юнита» никто не может сражаться в безопасной зоне. Разрешите их за её пределами.
+Push this unit	Толкнуть этого юнита
+push {unit} {d} pixels in direction {a} at speed {v}	толкнуть {unit} на {d} пикселей в направлении {a} со скоростью {v}
+Pushes a unit in a straight line, for a knockback or a dash. Walls, cliffs, buildings and other units stop it. The direction is 0 to 255: 0 is up, 64 is right, 128 is down and 192 is left. The speed is in pixels for each frame.	Толкает юнита по прямой, для отбрасывания или рывка. Стены, обрывы, здания и другие юниты останавливают его. Направление — от 0 до 255: 0 — вверх, 64 — вправо, 128 — вниз, 192 — влево. Скорость — в пикселях за кадр.
+The unit stops after the push. Buildings, burrowed units, units in siege mode, and units in a bunker or a transport do not move. Workers that mine or build, and Ghosts that call a nuclear strike, do not move either.	После толчка юнит останавливается. Здания, закопанные юниты, юниты в осадном режиме и юниты в бункере или транспорте не двигаются. Рабочие, которые добывают или строят, и Ghost, которые наводят ядерный удар, тоже не двигаются.
+push the unit 96 pixels in direction 64 at speed 12: inside For each unit, a blast throws the units 3 tiles to the right.	толкнуть юнита на 96 пикселей в направлении 64 со скоростью 12: внутри «Для каждого юнита» взрыв отбрасывает юнитов на 3 тайла вправо.
+Survive deadly hit	Пережить смертельный удар
+if {unit} would die, keep it alive with {n} hit points	если {unit} должен погибнуть, сохранить ему жизнь, очки здоровья: {n}
+Keeps a unit alive when a hit takes its last hit points. The unit stops, gets the new hit points, and the actions in Then run.	Сохраняет юниту жизнь, когда удар отнимает последние очки здоровья. Юнит останавливается, получает новые очки здоровья, и выполняются действия в «Затем».
+Run it on every trigger cycle. Kill actions and timed life still kill the unit. A survived hit does not count for Deaths or Kill. Two units with this block can still kill each other at close range.	Запускайте в каждом цикле триггеров. Действия убийства и ограниченный срок жизни по-прежнему убивают юнита. Пережитый удар не считается для «Смерти» и «Убить». Два юнита с этим блоком всё ещё могут убить друг друга в ближнем бою.
+if boss would die, keep it alive with 500 hit points: in Then, show a text and create the guards of the second phase.	если boss должен погибнуть, сохранить ему жизнь, очки здоровья: 500. В «Затем» покажите текст и создайте стражей второй фазы.
+Keep location beside unit	Держать локацию рядом с юнитом
+keep {where} {d} pixels from {unit} in direction {a} {turn}	держать {where} в {d} пикселях от {unit} в направлении {a} {turn}
+Keeps a location at a distance and a direction from a unit. The location keeps its size. For the direction, see Keep unit beside unit.	Держит локацию на заданном расстоянии и в заданном направлении от юнита. Локация сохраняет размер. О направлении см. «Держать юнита рядом с юнитом».
+Run it on every trigger cycle.	Запускайте в каждом цикле триггеров.
+keep Shield 48 pixels from hero in direction 0 from its front: Move an effect to Shield then shows a shield there.	держать Shield в 48 пикселях от hero в направлении 0 относительно его взгляда: затем «Переместить эффект» в Shield показывает там щит.
+Set alliance for own units	Задать союз для своих юнитов
+set the stance of {player}'s units toward each other to {status}	задать отношение юнитов игрока {player} друг к другу: {status}
+Makes all the units of one player enemies or allies of each other. Enemies attack each other. The player still owns and controls them.	Делает всех юнитов одного игрока врагами или союзниками друг друга. Враги атакуют друг друга. Игрок по-прежнему владеет ими и управляет ими.
+It works only for human players, and for all units of the player, not for one unit. While they are enemies, a right-click on an own unit is an attack, so use the buttons to load, repair and heal.	Работает только для игроков-людей и для всех юнитов игрока, а не для одного. Пока они враги, щелчок правой кнопкой по своему юниту — это атака, поэтому для погрузки, ремонта и лечения используйте кнопки.
+set the stance of Player 1's units toward each other to enemy: a mind control event turns the army against itself. Set it to ally to stop the fights.	задать отношение юнитов игрока 1 друг к другу: враг. Событие с контролем разума обращает армию против самой себя. Задайте «союзник», чтобы прекратить бой.
+Selection circle color	Цвет кругов выделения
+make the selection circles of {player}'s units {color} for {to}	задать цвет кругов выделения юнитов игрока {player} для {to}: {color}
+Changes the selection circle color for all units of one player. Each player can see a different color.	Меняет цвет кругов выделения для всех юнитов одного игрока. Каждый игрок может видеть другой цвет.
+A selected unit gets the new color at its next selection. A change of alliances resets the colors.	Выбранный юнит получает новый цвет при следующем выборе. Изменение союзов сбрасывает цвета.
+make the selection circles of Player 8's units yellow for all players: the merchants of Player 8 do not look like enemies.	задать цвет кругов выделения юнитов игрока 8 для всех игроков: жёлтый. Торговцы игрока 8 не выглядят врагами.
+show {to} a leaderboard {label} of kills of {unit}	показать для {to} таблицу лидеров {label}: убийства {unit}
+Ranks players by kills. Each player can see another leaderboard.	Ранжирует игроков по убийствам. Каждый игрок может видеть другую таблицу лидеров.
+show all players a leaderboard "Kills" of kills of Any unit: show which player killed the most units.	показать для всех игроков таблицу лидеров "Kills": убийства Any unit. Покажите, какой игрок убил больше всего юнитов.
+show {to} a leaderboard {label} of {res}	показать для {to} таблицу лидеров {label}: {res}
+Ranks players by resources. Each player can see another leaderboard.	Ранжирует игроков по ресурсам. Каждый игрок может видеть другую таблицу лидеров.
+show all players a leaderboard "Richest" of minerals: show which player has the most minerals.	показать для всех игроков таблицу лидеров "Richest": минералы. Покажите, у какого игрока больше всего минералов.
+show {to} a leaderboard {label} of {score} score	показать для {to} таблицу лидеров {label}: счёт {score}
+Ranks players by a score. Each player can see another leaderboard.	Ранжирует игроков по счёту. Каждый игрок может видеть другую таблицу лидеров.
+show all players a leaderboard "Score" of custom score: show the rounds that each player won.	показать для всех игроков таблицу лидеров "Score": счёт свой. Покажите раунды, которые выиграл каждый игрок.
+show {to} a greed leaderboard, first to {n} resources	показать для {to} таблицу жадности: кто первым соберёт {n} ресурсов
+Ranks players by minerals plus gas, toward a goal. Each player can see another leaderboard.	Ранжирует игроков по сумме минералов и газа, до цели. Каждый игрок может видеть другую таблицу лидеров.
+show all players a greed leaderboard, first to 10000 resources: show how near each player is to the resource goal.	показать для всех игроков таблицу жадности: кто первым соберёт 10000 ресурсов. Покажите, насколько каждый игрок близок к цели по ресурсам.
+show {to} a leaderboard {label} of kills of {unit}, goal {n}	показать для {to} таблицу лидеров {label}: убийства {unit}, цель {n}
+Shows kills on the leaderboard and counts down to a goal. Each player can see another leaderboard.	Показывает убийства в таблице лидеров и ведёт обратный отсчёт до цели. Каждый игрок может видеть другую таблицу лидеров.
+show all players a leaderboard "Kills" of kills of Any unit, goal 50: show how many kills each player needs to win.	показать для всех игроков таблицу лидеров "Kills": убийства Any unit, цель 50. Покажите, сколько убийств нужно каждому игроку для победы.
+show {to} a leaderboard {label} of {score} score, goal {n}	показать для {to} таблицу лидеров {label}: счёт {score}, цель {n}
+Shows a score on the leaderboard and counts down to a goal. Each player can see another leaderboard.	Показывает счёт в таблице лидеров и ведёт обратный отсчёт до цели. Каждый игрок может видеть другую таблицу лидеров.
+show all players a leaderboard "Score" of total score, goal 1000: show how far each player is from the score goal.	показать для всех игроков таблицу лидеров "Score": счёт всего, цель 1000. Покажите, как далеко каждый игрок от цели по счёту.
+Computer target priority	Приоритет целей компьютера
+computer players attack {unit} {priority}	компьютерные игроки атакуют {unit} {priority}
+Changes which unit type the units of computer players attack first. It is for all computer players.	Меняет, какой тип юнитов юниты компьютерных игроков атакуют первым. Действует для всех компьютерных игроков.
+A unit changes its target when it looks for a new one, and it still fights back against a unit that attacks it. Siege Tanks have one type for each mode. AI scripts use the same values to see how dangerous an enemy is, so they can send more units.	Юнит меняет цель, когда ищет новую, и по-прежнему отвечает юниту, который его атакует. У Siege Tank свой тип для каждого режима. Скрипты ИИ используют те же значения, чтобы оценить опасность врага, поэтому могут послать больше юнитов.
+computer players attack Terran Medic first: the enemy tries to kill the healers of the team.	компьютерные игроки атакуют Terran Medic в первую очередь: враг старается убить лекарей команды.
+Single victory	Победа одного игрока
+end the game in victory for {player} only	завершить игру победой только для {player}
+Ends the game in victory for one player. The other players do not lose, and they play on. Use it again for the next player who finishes.	Завершает игру победой одного игрока. Другие игроки не проигрывают и продолжают играть. Используйте блок снова для следующего игрока, который дойдёт до финиша.
+It works for Player 1 to Player 8. The winner can select Continue Playing. Each player can win only once.	Работает для игроков от 1 до 8. Победитель может выбрать «Continue Playing». Каждый игрок может победить только один раз.
+end the game in victory for Player 1 only: the first player at the finish wins, and the race goes on for the others.	завершить игру победой только для игрока 1: первый игрок на финише побеждает, а гонка продолжается для остальных.
+show {to} a leaderboard {label} of {res}, goal {n}	показать для {to} таблицу лидеров {label}: {res}, цель {n}
+Shows a leaderboard of resources, with a goal. Each player can see another leaderboard.	Показывает таблицу лидеров по ресурсам с целью. Каждый игрок может видеть другую таблицу лидеров.
+show all players a leaderboard "Richest" of minerals, goal 5000: show how near each player is to 5000 minerals.	показать для всех игроков таблицу лидеров "Richest": минералы, цель 5000. Покажите, насколько каждый игрок близок к 5000 минералов.
+Custom unit color	Особый цвет юнита
+change {unit}'s color to {color}	изменить цвет {unit} на {color}
+Gives one unit a color of its own. The owner of the unit does not change. The colors are the same on every tileset.	Даёт одному юниту собственный цвет. Владелец юнита не меняется. Цвета одинаковы на всех тайлсетах.
+A map can use 3 of these colors. They take the colors of Players 9, 10 and 11. The dot on the minimap keeps the owner's color. The unit gets its owner's color back when it changes owner, or with Change a unit's color.	Карта может использовать 3 таких цвета. Они занимают цвета игроков 9, 10 и 11. Точка на миникарте сохраняет цвет владельца. Юнит снова получает цвет владельца, когда меняет владельца, или с помощью «Изменить цвет юнита».
+change hero's color to Red: players see quickly which unit is the hero.	изменить цвет hero на Красный: игроки быстро видят, какой юнит — герой.
+Change player color	Изменить цвет игрока
+change {player}'s color to {color}	изменить цвет игрока {player} на {color}
+Changes the color of all units of a player, and of their dots on the minimap. The colors are the same on every tileset.	Меняет цвет всех юнитов игрока и их точек на миникарте. Цвета одинаковы на всех тайлсетах.
+It does not change the color of the player's name. For the color at the start, use Map properties. For one unit, use Change a unit's color: it gives the unit any player's color.	Цвет имени игрока не меняется. Для цвета в начале игры используйте «Свойства карты». Для одного юнита используйте «Изменить цвет юнита»: блок даёт юниту цвет любого игрока.
+change Player 2's color to Red: a neutral village turns against the players.	изменить цвет игрока 2 на Красный: нейтральная деревня ополчается против игроков.
+Unit attack started	Атака юнита началась
+{unit} starts an attack	{unit} начинает атаку
+True once for each shot or close-range hit of a unit. It includes the turret of a tank or a Goliath.	Верно один раз для каждого выстрела или удара вблизи. Башня танка или Goliath тоже учитывается.
+Check it on every trigger cycle. It does not see spells, units that explode, Protoss Carriers, Protoss Reavers or bunkers.	Проверяйте в каждом цикле триггеров. Условие не видит заклинания, взрывающихся юнитов, Protoss Carrier, Protoss Reaver и бункеры.
+hero starts an attack: play a sound and show an effect with each shot of the hero.	hero начинает атаку: проиграйте звук и покажите эффект при каждом выстреле героя.
+Teal	Сине-зелёный
+Azure	Лазурный
+Olive	Оливковый
+Tan	Светло-коричневый
+tile state	состояние тайла
+stance	отношение
+fade in	плавно появиться
+fade in from the left	плавно появиться слева
+type letter by letter	печатать по буквам
+type with a cursor	печатать с курсором
+appear word by word	появляться по словам
+decode	расшифровать
+flash in	появиться с миганием
+appear immediately	появиться сразу
+Decode changes random letters into the text. Flash in shows and hides the text three times.	«Расшифровать» превращает случайные буквы в текст. «Появиться с миганием» показывает и скрывает текст три раза.
+while it shows	во время показа
+stay	оставаться
+shine	сиять
+pulse	пульсировать
+blink	мигать
+show a gradient	показывать градиент
+move a gradient	двигать градиент
+move a rainbow	двигать радугу
+Shine moves a light over the letters. Pulse makes the color darker and brighter. A gradient or a rainbow replaces the colors of the text.	«Сиять» проводит свет по буквам. «Пульсировать» делает цвет темнее и ярче. Градиент или радуга заменяет цвета текста.
+fade out	плавно исчезнуть
+fade out from the right	плавно исчезнуть справа
+delete letter by letter	стирать по буквам
+delete with a cursor	стирать с курсором
+disappear word by word	исчезать по словам
+scramble	зашифровать
+flash out	исчезнуть с миганием
+disappear immediately	исчезнуть сразу
+stay on the screen	остаться на экране
+gray	серый
+white	белый
+fire	огонь
+ice	лёд
+green	зелёный
+purple	фиолетовый
+gold	золотой
+red	красный
+blue	синий
+The colors of the letters in the start effect, the end effect, shine, pulse and gradients.	Цвета букв в начальном эффекте, конечном эффекте, сиянии, пульсации и градиентах.
+circle color	цвет круга
+yellow	жёлтый
+The colors that the game has for selection circles: green for your own units, yellow for allies, red for enemies.	Цвета, которые есть в игре для кругов выделения: зелёный для своих юнитов, жёлтый для союзников, красный для врагов.
+player color	цвет игрока
+A color for a player's units and minimap dots. It is the same on every tileset.	Цвет юнитов игрока и их точек на миникарте. Он одинаков на всех тайлсетах.
+direction from	отсчёт направления
+of the map	относительно карты
+from its front	относительно его взгляда
+What the direction counts from: up on the map, or where the unit looks. From its front, the place turns with the unit.	От чего отсчитывается направление: от верха карты или от того, куда смотрит юнит. Относительно его взгляда место поворачивается вместе с юнитом.
+unit collision	столкновение юнитов
+remove	убрать
+restore	вернуть
+orders	приказы
+it stops	он останавливается
+it keeps its orders	он сохраняет свои приказы
+attacks	атаки
+block	запретить
+allow	разрешить
+priority	приоритет
+first	в первую очередь
+as usual	как обычно
+last	в последнюю очередь
+The game cannot show colored pictures when triggers change a player's color. Remove these actions from the triggers, or remove the pictures on the Elements tab	Игра не может показывать цветные изображения, когда триггеры меняют цвет игрока. Удалите эти действия из триггеров или удалите изображения на вкладке «Элементы»
+The game cannot show colored pictures together with colors from More colors. Select other player colors in Map properties, or remove the pictures on the Elements tab	Игра не может показывать цветные изображения вместе с цветами из «Больше цветов». Выберите другие цвета игроков в «Свойства карты» или удалите изображения на вкладке «Элементы»

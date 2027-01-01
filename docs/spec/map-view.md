@@ -293,7 +293,10 @@ translates events and shows windows.
 - VIEW-57: A player's type and race show a number that has no name as Unknown with its number, and keep it. The game sets
   the values "(game)" while it runs.
 - VIEW-58: A player's color is a number of COLR (or CRGB when the map has it), Random, Player's choice or a custom RGB
-  (the game uses it only in multiplayer games). A Cosmonarchy map offers the mod's colors and races.
+  (the game uses it only in multiplayer games). A Cosmonarchy map offers the mod's colors and races. In an EUD project the
+  list ends with More colors, which opens a pop-out with the colors of the game's palette that are the same on every tileset
+  (numbers 14 to 199, no two that look the same): the game's own player colors first, in its order, then the others by family. The picked color is kept as a custom RGB, so undo, the map
+  view and shared maps work as for other colors, and Build gives it with EUD (PRJ-130).
 - VIEW-59: A save writes the game's slots (OWNR) as the page shows them, except that a Computer player with no units and no
   start location is Inactive (its type stays in IOWN).
 - VIEW-60: The page lists what StarCraft needs to start: at least two players, at least one human, a start location for
@@ -394,7 +397,7 @@ translates events and shows windows.
   (what it covers, restore, export, a state in the map's place: `HistoryLook`), `include/stardraft/history_walk.h`,
   `src/history_walk.cpp` (its states to and fro, a brush's order of an entry's tiles), `include/stardraft/edit_random.h`
   (the seeds' numbers).
-- Pages: `core/views_map_props.inc`, `views_players.inc`, `views_map_strings.inc`, `views_resize.inc`,
+- Pages: `core/views_map_props.inc`, `views_players.inc`, `views_color_pop.inc`, `views_map_strings.inc`, `views_resize.inc`,
   `map_resize_mode.inc`, `views_map_pages.inc`, `src/strings.cpp`.
 - Recolor and Immersive mode: `core/views_recolor.inc`, `core/fun_mode.inc`.
 - Edited graphics: `core/map_scene.inc` (syncMapUnitGraphics, spritesFor, the marker), `include/stardraft/dat_preview.h`,
