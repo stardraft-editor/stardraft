@@ -295,7 +295,7 @@ translates events and shows windows.
 - VIEW-58: A player's color is a number of COLR (or CRGB when the map has it), Random, Player's choice or a custom RGB
   (the game uses it only in multiplayer games). A Cosmonarchy map offers the mod's colors and races. In an EUD project the
   list ends with More colors, which opens a pop-out with the colors of the game's palette that are the same on every tileset
-  (numbers 14 to 199, no two that look the same), by family. The picked color is kept as a custom RGB, so undo, the map
+  (numbers 14 to 199, no two that look the same): the game's own player colors first, in its order, then the others by family. The picked color is kept as a custom RGB, so undo, the map
   view and shared maps work as for other colors, and Build gives it with EUD (PRJ-130).
 - VIEW-59: A save writes the game's slots (OWNR) as the page shows them, except that a Computer player with no units and no
   start location is Inactive (its type stays in IOWN).

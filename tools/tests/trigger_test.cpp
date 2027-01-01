@@ -2593,6 +2593,9 @@ int main(int argc, char** argv) {
             own &= paletteColor(c.index) == &c && nearestPaletteColor(c.rgb).index == c.index;
         }
         check(fixed && own && names.size() == paletteColors().size() && names.size() > 100, "The player colors: fixed numbers, each one its own name and color");
+        bool standardFirst = paletteColors()[0].name == "Red" && paletteColors()[1].name == "Blue" && paletteColors()[11].name == "Azure";
+        for (size_t i = 0; i < paletteColors().size(); ++i) standardFirst &= (paletteColors()[i].family == kStandardColor) == (i < 12);
+        check(standardFirst, "The player colors: the game's own 12 first, in its order, then the others");
         check(nearestPaletteColor(0xFF0000).name.rfind("Red", 0) == 0 && nearestPaletteColor(0x0000FF).name.rfind("Blue", 0) == 0 && !paletteColor(255), "The nearest player color");
     }
     {  // Selection circle color (TRG-345): this computer's own data

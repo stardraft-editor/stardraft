@@ -1,5 +1,5 @@
-// The player color picker (portable, core.inc): the colors of paletteColors() as squares, one family after the other, in a
-// pop-out. A click or Enter picks, the arrows move, Esc closes. The name of the color under the mouse (or the keys) is under them.
+// The player color picker (portable, core.inc): the colors of paletteColors() as squares in a pop-out: the game's own player
+// colors first, a line, then the others, one family after the other. A click or Enter picks, the arrows move, Esc closes. The name of the color under the mouse (or the keys) is under them.
 // Map properties (core/views_players.inc) and the block Change player color (core/triggers_values.inc) open it through
 // pickPlayerColor (sdl_triggers.inc).
 
@@ -25,12 +25,14 @@ public:
     std::function<void()> onDone;
     int picked() const { return picked_; }  // (-1: closed)
     int advance() const { return advance_; }  // Tab: 1, Shift+Tab: -1
-    draw::Point outerSize() const { return {2 * pad() + kColumns * pitch() - gap(), 2 * pad() + (cells_.back().y + 1) * pitch() + scale(20)}; }
+    draw::Point outerSize() const { return {2 * pad() + kColumns * pitch() - gap(), 2 * pad() + (cells_.back().y + 1) * pitch() + split() + scale(20)}; }
 
     bool focusable() const override { return true; }
     draw::Cursor cursor(draw::Point p) override { return hit(p) >= 0 ? draw::Cursor::Hand : draw::Cursor::Arrow; }
     void paint(draw::Canvas& c) override {
         c.fill({0, 0, width(), height()}, kPanel);
+        const int line = pad() + standardRows() * pitch() - gap() + (split() + gap()) / 2;
+        c.fill({pad(), line, width() - pad(), line + 1}, kBorder);
         for (int i = 0; i < int(colors_.size()); ++i) {
             const draw::Rect r = cell(i);
             const uint32_t v = colors_[size_t(i)].rgb;
@@ -54,9 +56,9 @@ public:
         case draw::Key::Space:
             if (at_ >= 0) choose(at_);
             return true;
-        case draw::Key::Tab:  // (in a block: the next value, Shift+Tab: the one before; the color under the mouse is not picked)
+        case draw::Key::Tab:  // (in a block: the next value, Shift+Tab: the one before; only a color that the keys went to is picked)
             advance_ = e.mods & draw::kShift ? -1 : 1;
-            if (const int i = keyed_ ? at_ : now_; i >= 0) choose(i);
+            if (keyed_ && at_ >= 0) choose(at_);
             else finish();
             return true;
         case draw::Key::Left: at_ = std::max(0, at_ - 1); break;
@@ -77,8 +79,14 @@ private:
     static int pad() { return scale(10); }
     static int gap() { return scale(4); }
     static int pitch() { return scale(24); }
+    static int split() { return scale(10); }  // between the standard colors and the others
+    int standardRows() const {
+        int rows = 0;
+        for (size_t i = 0; i < cells_.size() && colors_[i].family == stardraft::kStandardColor; ++i) rows = cells_[i].y + 1;
+        return rows;
+    }
     draw::Rect cell(int i) const {
-        const int x = pad() + cells_[size_t(i)].x * pitch(), y = pad() + cells_[size_t(i)].y * pitch();
+        const int x = pad() + cells_[size_t(i)].x * pitch(), y = pad() + cells_[size_t(i)].y * pitch() + (colors_[size_t(i)].family == stardraft::kStandardColor ? 0 : split());
         return {x, y, x + pitch() - gap(), y + pitch() - gap()};
     }
     int hit(draw::Point p) const {

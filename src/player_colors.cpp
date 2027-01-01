@@ -70,13 +70,13 @@ int familyOf(uint32_t c) {
 
 std::vector<PaletteColor> makeColors() {
     std::vector<PaletteColor> out;
-    for (const auto& [i, name] : kNamed) out.push_back({i, kColors[i - kFirst], name, familyOf(kColors[i - kFirst])});
+    for (const auto& [i, name] : kNamed) out.push_back({i, kColors[i - kFirst], name, kStandardColor});
     for (int i = kFirst; i < kFirst + int(std::size(kColors)); ++i) {
         const uint32_t c = kColors[i - kFirst];
         if (std::any_of(out.begin(), out.end(), [&](const PaletteColor& o) { return distance(o.rgb, c) < 500; })) continue;
         out.push_back({i, c, "", familyOf(c)});
     }
-    std::stable_sort(out.begin(), out.end(), [](const PaletteColor& a, const PaletteColor& b) { return a.family != b.family ? a.family < b.family : light(a.rgb) > light(b.rgb); });
+    std::stable_sort(out.begin(), out.end(), [](const PaletteColor& a, const PaletteColor& b) { return a.family != b.family ? a.family < b.family : a.family != kStandardColor && light(a.rgb) > light(b.rgb); });
     std::map<int, int> count;
     for (PaletteColor& c : out)
         if (c.name.empty()) c.name = std::string(kFamilies[c.family]) + " " + std::to_string(++count[c.family]);
@@ -119,12 +119,13 @@ std::string playerColorCode(const Editor& ed, bool triggers, std::vector<std::st
     notes.clear();
     std::string list;
     std::vector<std::string> says;
-    bool custom = false, section = false;
+    const bool section = ed.chk().has("CRGB");  // (also one with only the colors that COLR has)
+    bool custom = false;
     for (int p = 0; p < 8; ++p) {
         const Editor::PlayerColor c = ed.player(p).color;
         const std::string who = "Player " + std::to_string(p + 1);
         const bool rgb = c.kind == Editor::PlayerColor::Custom, id = c.kind == Editor::PlayerColor::Id;
-        custom |= rgb, section |= !id || c.id >= 12;
+        custom |= rgb;
         if (!rgb && !id) says.push_back(who + " does not get a random or chosen color, because this map has custom or changed player colors");
         if (!rgb && (!id || c.id >= Editor::kColorIds)) continue;
         // (Every player: the map's COLR can have another color than the section that goes.)

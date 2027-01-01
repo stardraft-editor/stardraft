@@ -10,13 +10,14 @@ namespace stardraft {
 
 class Editor;
 
+constexpr int kStandardColor = -1;
 struct PaletteColor {
     int index = 0;       // the number in the palette
     uint32_t rgb = 0;    // 0xRRGGBB
     std::string name;    // "Red", "Green 3"
-    int family = 0;      // the colors of one family are together, the light ones first
+    int family = 0;      // the colors of one family are together, the light ones first; kStandardColor: the game's own player colors
 };
-// The colors, by family; colors that look the same are in the list once.
+// The colors: the game's own player colors in its order, then the others by family; colors that look the same are in the list once.
 const std::vector<PaletteColor>& paletteColors();
 // The color with this number; null: none.
 const PaletteColor* paletteColor(int index);

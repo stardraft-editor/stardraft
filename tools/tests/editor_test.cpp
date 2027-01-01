@@ -3818,6 +3818,12 @@ int main(int argc, char** argv) {
                 CHECK(code.find("    (3, 164),") != std::string::npos && lost.size() == 1 && lost[0].find("is Purple in the game, not Magenta") != std::string::npos,
                       "player colors: Magenta is Purple, and Build says so");
                 pc.undo();
+                some.resize(7);  // (Player 8 is not given: the section stays)
+                for (int p = 0; p < 7; ++p) some[size_t(p)].color = {Editor::PlayerColor::Id, uint8_t(p), 0};
+                pc.setPlayersAndForces(some, forces);
+                CHECK(pc.chk().has("CRGB") && stardraft::playerColorCode(pc, true, lost).find("delsection") != std::string::npos && lost.empty(),
+                      "player colors: a CRGB section with only COLR's colors goes too when a block changes them");
+                pc.undo();
             }
             const fs::path p = fs::path(argv[3]) / ("editor_test_colors" + fs::path(argv[2]).extension().string());
             Editor back(data);
