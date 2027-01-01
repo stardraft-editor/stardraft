@@ -243,7 +243,7 @@ std::string TriggerSet::helperLibrary() {
            "    sd_unitFirst(p);\n"
            "    return saved;\n"
            "}\n";
-    // Pass through units: the units that do, with their generation. Each cycle (sd_passAll), because the game sets the push of
+    // Remove unit collision: the units that do, with their generation. Each cycle (sd_passAll), because the game sets the push of
     // flying units again in each frame, and orders such as Burrow change the flags of the others.
     out += "const sd_passUnit = EUDArray(1700);\n"
            "const sd_passGen = EUDArray(1700);\n"

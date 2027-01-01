@@ -174,7 +174,7 @@
   },
   "act.unitpass": {
     "unit": "The unit to change.",
-    "state": "Pass through units, or stop at them."
+    "state": "Remove the collision, or restore it."
   },
   "act.unitsurvive": {
     "unit": "The unit to keep alive.",

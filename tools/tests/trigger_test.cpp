@@ -2505,14 +2505,14 @@ int main(int argc, char** argv) {
         code = unitCode(block("act.unitkill", {"hero"}), found);
         check(code.find("EUDLoopNewCUnit()") != std::string::npos, "For each new unit is as before without it");
     }
-    {  // Pass through units (TRG-341)
+    {  // Remove unit collision (TRG-341)
         std::vector<TriggerIssue> found;
         const std::string code = unitCode(block("act.unitpass", {"hero", "1"}), found);
         check(code.find("if (" + heroLives + ") sd_pass(v_hero, 1);") != std::string::npos && code.find("import .sdlib.f_sd_passAll;") != std::string::npos,
-              "Pass through units: only a live unit");
+              "Remove unit collision: only a live unit");
         const size_t each = code.find("    sd_passAll();"), triggers = code.find("one_unit();", code.find("function afterTriggerExec() {"));
         check(each != std::string::npos && each > code.find("function afterTriggerExec() {") && (triggers == std::string::npos || each < triggers), "its units are kept in each cycle");
-        check(found.empty(), "Pass through units has no problems with EUD Turbo");
+        check(found.empty(), "Remove unit collision has no problems with EUD Turbo");
         unitCode(block("act.unitpass", {"hero", "1"}), found, false);
         check(hasIssue(found, "Flying units still push", TriggerIssue::Level::Warning), "flying units need EUD Turbo to pass through");
         check(unitCode(block("act.unitpass", {"hero", "0"}), found, false).find("sd_pass(v_hero, 0);") != std::string::npos && found.empty(), "off: no EUD Turbo needed");

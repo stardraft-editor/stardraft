@@ -170,7 +170,7 @@ std::map<std::string, TriggerType> makeTypes() {
         "The colors that the game has for selection circles: green for your own units, yellow for allies, red for enemies.");
     add("BesideFrom", "direction from", TriggerPicker::Choice, {{"0", "of the map"}, {"1", "from its front"}},
         "What the direction counts from: up on the map, or where the unit looks. From its front, the place turns with the unit.");
-    add("PassUnits", "pass through units", TriggerPicker::Choice, {{"1", "pass through other units"}, {"0", "stop at other units"}});
+    add("PassUnits", "unit collision", TriggerPicker::Choice, {{"1", "remove"}, {"0", "restore"}});
     std::vector<TriggerChoice> ai;
     for (const char* n : kAIScripts) ai.push_back({n, n});
     add("AIScript", "AI script", TriggerPicker::Choice, ai, "A built-in computer AI.");

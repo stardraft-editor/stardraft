@@ -420,7 +420,7 @@ Users:
   state 1 is not saved. Only one unit can be first, so two such units can still kill each other at close range. An error without EUD Turbo.
   With More units and sprites, eudplib's loop over all players' units passes over a unit with the order Die, so the block in it is
   an error; a loop over one player is not.
-- TRG-341: Pass through units keeps a list of units (address and generation), and `sd_passAll` goes through it in each cycle
+- TRG-341: Remove unit collision keeps a list of units (address and generation), and `sd_passAll` goes through it in each cycle
   before the triggers. On the ground, a unit has the status flags 0x200000 (others do not collide with it) and 0x800000 (it does
   not collide with them). In the air, the push away from other units (0x14C, 0x14D) is up in one frame and down in the next, by the
   game's frame counter, so it adds up to nothing. Zeros there leave a crowd in the game's data, which pushes units that
