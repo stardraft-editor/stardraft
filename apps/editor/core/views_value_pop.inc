@@ -12,6 +12,7 @@
 struct ValuePopSpec {
     std::wstring title, help;
     bool inRepeat = false, inPlayerLoop = false;  // what the block sits in: counter and current player exist there
+    bool listItem = false;  // which item of a list: the current player is suggested outside a loop too (one item for each player)
     std::string type;                      // the value's type
     const TriggerProperty* prop = nullptr;  // when the value is a property's
     long long min = 0, max = -1;
@@ -185,9 +186,9 @@ inline std::vector<ValueSuggestion> valuePopSuggestions(const ValuePopSpec& spec
     auto fits = [&](const std::wstring& name) { return name.rfind(word, 0) == 0; };
     std::vector<ValueSuggestion> rows, loop, vars;
     if (spec.inRepeat && fits(L"counter")) loop.push_back({ValueSuggestion::Kind::Item, L"counter", L"0, 1, 2 \x2026", L"", L"counter"});
-    if (spec.inPlayerLoop && fits(L"current")) loop.push_back({ValueSuggestion::Kind::Item, L"current player", L"0\x2013" L"7", L"", L"current player"});
+    if ((spec.inPlayerLoop || spec.listItem) && fits(L"current")) loop.push_back({ValueSuggestion::Kind::Item, L"current player", L"0\x2013" L"7", L"", L"current player"});
     if (!loop.empty()) {
-        rows.push_back({ValueSuggestion::Kind::Heading, L"Loop"});
+        rows.push_back({ValueSuggestion::Kind::Heading, spec.inRepeat || spec.inPlayerLoop ? L"Loop" : L"Players"});
         rows.insert(rows.end(), loop.begin(), loop.end());
     }
     for (const auto& [name, node] : trigVariables()) {
@@ -718,7 +719,7 @@ public:
             add(soundList_, {0, 0, 0, 0});
         }
         if ((number_ && (!spec.constantOnly || spec.constantsNamed)) || sounds_) {
-            int rows = 2 + int(spec.inRepeat) + int(spec.inPlayerLoop);
+            int rows = 2 + int(spec.inRepeat) + int(spec.inPlayerLoop || spec.listItem);
             for (const auto& [name, node] : trigVariables()) rows += node->variable.kind != TriggerVariable::Kind::Unit;
             listH_ = sounds_ ? scale(kListMaxH) : std::clamp(rows * scale(kListRowH), scale(kListRowH), scale(kListMaxH));
             bar_.onScroll = [this](int pos) {

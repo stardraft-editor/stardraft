@@ -973,6 +973,9 @@ Users:
   on the block. Insert value asks for it when the variable is a list or a player array.
 - TRG-205: A unit type or a location can also be a number variable or an item of a list (`types[wave]`), checked as in a number. The
   picker lists the lists, then asks for the item.
+- TRG-355: Change a variable with an item of a list asks for the item in the same pop-out as the other values: it suggests the project's variables, and
+  `current player` for a list of 8 items or more, also outside For each player (`ValuePopSpec::listItem`). Cancel keeps the value of before. A typed
+  `the current player` is the same as `current player`. Tests: `typed-list-item-set`, trigger_test.
 - TRG-203: A leaderboard's label is a text, or one text variable alone (it follows the variable). A sum or a value in it is an error.
 - TRG-204: Set to of a map building's hit points above its maximum (units.dat in use) is a warning: the game can stop when it is hit.
 

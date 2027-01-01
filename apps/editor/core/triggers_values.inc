@@ -70,7 +70,7 @@ bool trigPickListItem(TriggerNode& t, const TrigListRef& ref, const std::string&
     ValuePopSpec spec;
     spec.type = "Number", spec.min = 0, spec.max = triggerListSize(it->second->variable, vars) - 1;
     spec.title = tr(L"Item of ") + widen(name) + L"   0\x2013" + std::to_wstring(spec.max);
-    spec.inRepeat = trigInsideEffect(t, ref, "counter"), spec.inPlayerLoop = trigInsideEffect(t, ref, "curplayer");
+    spec.inRepeat = trigInsideEffect(t, ref, "counter"), spec.inPlayerLoop = trigInsideEffect(t, ref, "curplayer"), spec.listItem = spec.max >= 7;
     spec.initial = now.rfind(name + "[", 0) == 0 && now.back() == ']' ? now.substr(name.size() + 1, now.size() - name.size() - 2) : "0";
     std::string index;
     if (!trigPopValue(spec, at, index)) return false;
@@ -530,12 +530,9 @@ void trigEditParam(TrigParamHit h) {
             return;
         }
         got = trigPopList(L"Search variables", items, value, at, picked);
-        // Arrays and per-player values: say which one (name[index]).
+        // A list: then which item (trigPickListItem below).
         if (got && p.type == "NumberTarget")
-            if (const auto vars = trigVariables(); vars.count(picked) && vars.at(picked)->variable.kind == TriggerVariable::Kind::Array) {
-                finish(picked + "[0]");
-                return trigEditText(h, picked + "[0]", false, false);
-            }
+            if (const auto vars = trigVariables(); vars.count(picked) && vars.at(picked)->variable.kind == TriggerVariable::Kind::Array) picked = "\x01list:" + picked;
         break;
     }
     case TriggerPicker::Trigger: {
@@ -678,7 +675,7 @@ void trigEditText(TrigParamHit h, const std::string& value, bool, bool) {
             return;
         }
         const int size = triggerListSize(list->variable, trigVariables());
-        spec.min = 0, spec.max = size - 1;
+        spec.min = 0, spec.max = size - 1, spec.listItem = size >= 8;
         spec.title = tr(L"Which item of ") + widen(list->name) + tr(L"  (0 to ") + std::to_wstring(size - 1) + L")";
         spec.help.clear();
         if (list->variable.kind == TriggerVariable::Kind::PerPlayer) {

@@ -1027,6 +1027,10 @@ struct ExprParser {
             out.v = name[1] - '1', out.constant = true, out.code = std::to_string(out.v);
             return true;
         }
+        if (name == "the" && !vars.count(name)) {  // "the current player", as the lists write it
+            ws();
+            if (t.compare(i, 7, "current") == 0) i += 7, name = "current";
+        }
         if (name == "current") {  // "current player"
             ws();
             if (t.compare(i, 6, "player") == 0) i += 6;

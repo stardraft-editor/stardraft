@@ -3279,7 +3279,7 @@ int main(int argc, char** argv) {
         TriggerNode t = TriggerSet::newTrigger("Score");
         TriggerCall each = make("act.foreachplayer");
         TriggerCall withVar = block("act.setvar", {"SetTo", "score[current player] + kills", "score[current player]"});
-        TriggerCall withGame = block("act.setvar", {"Add", "0", "score[current player]"});
+        TriggerCall withGame = block("act.setvar", {"Add", "0", "score[the current player]"});  // (the words of the lists)
         withGame.argBlocks[size_t(TriggerDef::find("act.setvar")->param("value"))] = {block("val.kills", {"37", "getcurpl()"})};
         each.lists[0] = {withVar, withGame};
         t.actions = {each};

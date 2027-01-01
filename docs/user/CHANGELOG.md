@@ -25,6 +25,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Triggers: the warning icon of a condition or an action no longer covers its text.
 - Triggers: when an update adds a choice to a list of a condition or an action, the choice has a dot until you use it.
 - Code panes: Ctrl+wheel changes the text size, and Ctrl+0 resets it.
+- EUD triggers: Change a variable with an item of a list, for example scores[0], suggests variables and the current player while you type the item. Before, it was a plain text box. "the current player" now also works there.
 - Dynamic triggers: calculations and conditions with variables give the correct result. Before, products, differences, comparisons, "and" and "or", loops in conditions, and amounts from a variable were often wrong.
 - Dynamic triggers: a number divided by 0 is 0. Before, the program stopped in the game.
 - EUD triggers: an order to a dead unit, or to a variable with no unit, does nothing. Before, an order could bring a dying unit back.

@@ -419,6 +419,14 @@ draw::Point sdlTrigPanePoint(draw::Point at) {
 // The list picker with each entry's icon (the units, the .dat entries, a set's buttons), as the Windows showListPicker.
 bool sdlTrigPickAt(const std::wstring& title, std::vector<ListPickItem> items, const std::string& current, draw::Point at, std::string& out,
                    std::function<draw::Bitmap*(const ListPickItem&, int)> pictures) {
+    if (gPopShot.wanted && !gShotListPicks.empty()) {  // (--listpick in a snapshot: the item with that value, no picker)
+        const std::string want = gShotListPicks.front();
+        gShotListPicks.pop_front();
+        const bool found = std::any_of(items.begin(), items.end(), [&](const ListPickItem& i) { return i.value == want; });
+        std::printf("list pick: %s: %s\n", want.c_str(), found ? "picked" : "not in the list (WRONG)");
+        if (found) out = want;
+        return found;
+    }
     if (gPopShot.wanted) {  // (a snapshot: the picker shows in the picture, sdl_popshot.inc)
         auto v = std::make_unique<ListPickView>(title, std::move(items), current);
         v->pictureOf = std::move(pictures);
@@ -448,6 +456,9 @@ bool sdlTrigPopValueAt(const ValuePopSpec& spec, draw::Point at, std::string& ou
         v->setPlace(at);
         v->gameTexts = sdlTrigGameTexts;
         const draw::Point size = v->outerSize();
+        std::printf("value pop: %s:", narrow(spec.title).c_str());
+        for (const ValueSuggestion& s : v->suggestions()) std::printf(" %s |", narrow(s.name.empty() ? s.tag : s.name).c_str());
+        std::printf("\n");
         popShotTake(std::move(v), at, {size.x - 2, size.y - 2});
         return false;
     }
