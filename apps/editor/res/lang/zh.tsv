@@ -11788,18 +11788,22 @@ Frame color	边框颜色
 Outline	轮廓
 Part	部分
 Part name	部分名称
-Whole element	整个元素
 Pixels	像素
 Style	样式
 Select an element to change its look	选择一个元素以更改其外观
 The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.	地图上的元素和单位使用这些精灵。射击和爆炸需要剩余的精灵。如果没有剩余，它们就不会显示。
-Select elements: click or drag a box. Drag elements to move them. Double-click a part to select it.	选择元素：点击或拖出方框。拖动元素可移动它们。双击某个部分可选中它。
-Text: click the map to add a text. Shift+click adds it to the selected element.	文本：点击地图添加文本。Shift+点击将其添加到选中的元素。
-Button: click the map, or drag its size. Shift+drag adds it to the selected element.	按钮：点击地图，或拖出其大小。Shift+拖动将其添加到选中的元素。
-Icon: click the map to add a command icon. Shift+click adds it to the selected element.	图标：点击地图添加命令图标。Shift+点击将其添加到选中的元素。
-Box: click the map, or drag its size. Shift+drag adds it to the selected element.	方框：点击地图，或拖出其大小。Shift+拖动将其添加到选中的元素。
 Picture: click the map, then select a PNG or GIF file	图片：点击地图，然后选择 PNG 或 GIF 文件
 Add to selected element	添加到选中的元素
 Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Select a tool, then click the map.	元素是显示在游戏画面上的文字、按钮、图标和图片，例如菜单。请选择一个工具，然后点击地图。
 Elements are texts, icons, menus, pictures and effects that show over the game. Make one with New element, or put it directly on the map in the map's Elements mode. Triggers show and hide elements, and say what a click on a button does.	元素是显示在游戏画面上的文字、图标、菜单、图片和特效。用“新建元素”创建，或在地图的“元素”模式中直接放到地图上。触发器显示和隐藏元素，并决定点击按钮时做什么。
 Help on elements	元素帮助
+Select elements: click or drag a box. Drag elements to move them. Click a selected menu again to select one part.	选择元素：点击或拖出方框。拖动元素可移动它们。再次点击已选中的菜单可选中一个部分。
+Menu: click the map to add a menu with a title and buttons	菜单：点击地图添加带标题和按钮的菜单
+Text: click the map to add a text. Click an element to add the text to it.	文本：点击地图添加文本。点击元素可将文本添加到其中。
+Button: click the map, or drag its size. Start in an element to add the button to it.	按钮：点击地图，或拖出其大小。从元素内开始可将按钮添加到其中。
+Icon: click the map to add a command icon. Click an element to add the icon to it.	图标：点击地图添加命令图标。点击元素可将图标添加到其中。
+Box: click the map, or drag its size. Start in an element to add the box to it.	方框：点击地图，或拖出其大小。从元素内开始可将方框添加到其中。
+Duplicated the part	已复制该部分
+Add to %s	添加到 %s
+Go to the map, where you can move the element and change it	转到地图，可在那里移动和更改元素
+Alt	Alt

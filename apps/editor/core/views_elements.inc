@@ -153,8 +153,11 @@ UiIcon elementIcon(const TriggerNode& n) {
         if (c.def == "act.drawbutton") return UiIcon::DatButtons;
         icon |= c.def == "act.drawicon";
     }
+    if (!n.actions.empty() && std::all_of(n.actions.begin(), n.actions.end(), [](const TriggerCall& c) { return c.def == "act.drawbox"; })) return UiIcon::Rect;
     return icon ? UiIcon::DatIcons : UiIcon::DatStrings;
 }
+
+void elementsShowOnMap(const std::string& name, bool picture);  // (elements_tool.inc)
 
 class ElementsView final : public draw::View {
 public:
@@ -427,7 +430,13 @@ private:
             const Row row = *r;
             surface_.add({b, nullptr, [this, row, b, none = uses.empty()] { none ? elementAddTriggers(row.name, row.picture), refresh() : usesMenu(row, {b.left, b.bottom}); },
                           uses.empty() ? std::wstring(tr(L"Add a trigger that shows it, and one for each button")) : std::wstring(), draw::Cursor::Hand, nullptr, label});
-            right = b.left - scale(16);
+            const TriggerNode* n = row.picture ? nullptr : elementNamed(row.name).node;
+            const bool on = row.picture ? gTE.set.picturePlaces.count(row.name) != 0 : n && n->variable.place.on;
+            const std::wstring map = tr(on ? L"Show on map" : L"Put on map");
+            const draw::Rect m{b.left - scale(8) - kitpaint::buttonWidth(c, map), b.top, b.left - scale(8), b.bottom};
+            kitpaint::drawButtonFace(c, m, map, kitpaint::Tone::Normal, surface_.hot(m) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+            surface_.add({m, nullptr, [row] { elementsShowOnMap(row.name, row.picture); }, tr(L"Go to the map, where you can move the element and change it"), draw::Cursor::Hand, nullptr, map});
+            right = m.left - scale(16);
         }
         const ElementSprites s = sprites();
         const int total = stardraft::kEffectSprites, left = total - s.used;

@@ -18,7 +18,14 @@ struct ElementsState {
     ElementsPreview preview = ElementsPreview::Edit;
     ElementsHeld held = ElementsHeld::None;
     float fromX = 0, fromY = 0, toX = 0, toY = 0;
-    bool moved = false, add = false;  // (add: Shift is down with a tool: a part for the selected drawing)
+    bool moved = false;
+    std::string into;       // a tool: the drawing that gets the new part (empty: a new element)
+    bool again = false;     // the click is on an element that was selected before: it selects the part there
+    bool fresh = false;     // the element is new: Enter in its name goes on to its text
+    std::optional<ElementRef> hover;  // what is under the mouse, and its part
+    int hoverPart = -1;
+    struct Guide { bool down; int at, from, to; };
+    std::vector<Guide> guides;  // a drag: the lines of other elements or parts that it is on, in map pixels
     int corner = 0;
     std::vector<ElementRef> before;       // (a box: what was selected)
     std::map<std::string, TriggerNode> nodes;                // (a drag: the drawings and effects as they were)
@@ -49,6 +56,7 @@ struct ElementsHost {
 ElementsHost gElementsHost;
 void elementsPanelSync();  // (below: ElementsPanelView)
 void elementsFocusName();
+void elementsFocusText();
 bool prompt(const wchar_t* title, std::wstring& text);
 bool shellAfter(int ms, std::function<void()> fn);
 
@@ -138,7 +146,7 @@ void elementsChanged() {
 }
 void elementsSelect(std::vector<ElementRef> to, int part = -1) {
     elementsFlush();
-    gElem.selected = std::move(to), gElem.part = part;
+    gElem.selected = std::move(to), gElem.part = part, gElem.fresh = false;
     appState().dirty = true;
     elementsPanelSync();
     shellMenusChanged();
@@ -384,7 +392,61 @@ int elementsCornerAt(float x, float y) {
         if (const auto [cx, cy] = elementsCorner(b, k); std::abs(x - float(cx)) <= reach && std::abs(y - float(cy)) <= reach) return k;
     return -1;
 }
-void elementsSizeTo(float x, float y) {
+// --- Lines to align to -----------------------------------------------------------------------------------------------------------
+std::array<int, 3> elementsLines(const draw::Rect& b, bool down) { return down ? std::array{b.left, (b.left + b.right) / 2, b.right} : std::array{b.top, (b.top + b.bottom) / 2, b.bottom}; }
+// What a drag aligns to: the other parts of the drawing, or the other elements on the map.
+std::vector<draw::Rect> elementsBeside(bool parts) {
+    std::vector<draw::Rect> out;
+    if (const TriggerNode* n = elementsDrawing(); parts && n) {
+        for (int i = 0; i < int(n->actions.size()); ++i)
+            if (i != gElem.part) out.push_back(elementsPartBox(*n, i));
+        return out;
+    }
+    for (const ElementRef& r : elementsPlaced())
+        if (!elementsSelected(r)) out.push_back(elementsBox(r));
+    return out;
+}
+int elementsSnapReach() { return std::max(1, int(std::lround(float(scale(5)) / std::max(0.05f, appState().zoom)))); }
+// How far to the nearest line of `to` from one of `from`; 0: none is near.
+int elementsSnap(const std::vector<int>& from, const std::vector<draw::Rect>& to, bool down) {
+    int best = elementsSnapReach() + 1;
+    for (const draw::Rect& o : to)
+        for (const int line : elementsLines(o, down))
+            for (const int f : from)
+                if (std::abs(line - f) < std::abs(best)) best = line - f;
+    return std::abs(best) > elementsSnapReach() ? 0 : best;
+}
+// The lines that `b` is on now.
+void elementsGuides(const draw::Rect& b, const std::vector<draw::Rect>& to) {
+    gElem.guides.clear();
+    for (const bool down : {true, false})
+        for (const int f : elementsLines(b, down)) {
+            int from = INT_MAX, end = INT_MIN;
+            for (const draw::Rect& o : to)
+                for (const int line : elementsLines(o, down))
+                    if (line == f) from = std::min({from, down ? o.top : o.left, down ? b.top : b.left}), end = std::max({end, down ? o.bottom : o.right, down ? b.bottom : b.right});
+            if (from < end) gElem.guides.push_back({down, f, from, end});
+        }
+}
+// The part that a drag moves, or all selected elements.
+draw::Rect elementsHeldBox() {
+    if (const TriggerNode* n = elementsDrawing(); n && gElem.part >= 0) return elementsPartBox(*n, gElem.part);
+    draw::Rect all{INT_MAX, INT_MAX, INT_MIN, INT_MIN};
+    for (const ElementRef& r : gElem.selected)
+        if (elementsPlace(r).on) {
+            const draw::Rect b = elementsBox(r);
+            all = {std::min(all.left, b.left), std::min(all.top, b.top), std::max(all.right, b.right), std::max(all.bottom, b.bottom)};
+        }
+    return all;
+}
+void elementsSizeTo(float x, float y, bool snaps) {
+    gElem.guides.clear();
+    std::vector<draw::Rect> beside;
+    if (const TriggerNode* n = gElem.selected[0].picture ? nullptr : elementsDrawing(); n && snaps && n->actions[size_t(elementsPart(*n))].def != "act.drawtext") {
+        beside = elementsBeside(n->actions.size() > 1);
+        x = std::round(x), y = std::round(y);
+        x += float(elementsSnap({int(x)}, beside, true)), y += float(elementsSnap({int(y)}, beside, false));
+    }
     const ElementRef r = gElem.selected[0];
     const draw::Rect& b = gElem.sizeBox;
     const auto [ax, ay] = elementsCorner(b, (gElem.corner + 2) % 4);
@@ -430,6 +492,7 @@ void elementsSizeTo(float x, float y) {
         if (elementsNumber(c, "y", py)) elementsSetNumber(c, "y", py + dy);
         elementsTidyParts(*n);
     }
+    if (!beside.empty()) elementsGuides(elementsPartBox(*n, part), beside);
 }
 
 // --- The mouse ------------------------------------------------------------------------------------------------------------------
@@ -455,25 +518,58 @@ void elementsToSelect() {
     shellToolsChanged();
     updateStatus();
 }
-// A new element (or with `add` a part of the selected drawing) at the map point.
-void elementsPut(int tool, int x, int y, int w, int h, bool add) {
+// The drawing that gets a tool's part: the selected one with Shift, else the one that the point is in. Alt, or nothing there: a new element.
+std::string elementsInto(int tool, float x, float y, unsigned mods) {
+    if (tool == ESelect || tool == EPicture || tool == EMenu || (mods & draw::kAlt)) return {};
+    const TriggerNode* now = elementsDrawing();
+    if (now && !now->variable.place.on) now = nullptr;
+    const draw::Point at{int(std::floor(x)), int(std::floor(y))};
+    if (now && ((mods & draw::kShift) || elementsBox(gElem.selected[0]).contains(at))) return now->name;
+    const auto all = elementsPlaced();
+    for (auto it = all.rbegin(); it != all.rend(); ++it)
+        if (const TriggerNode* n = it->picture ? nullptr : elementNamed(it->name).node; n && n->isDrawing() && elementsBox(*it).contains(at)) return n->name;
+    return {};
+}
+void elementsNamePart(const TriggerNode& n, TriggerCall& part) {
+    std::string* name = elementsArg(part, "name");
+    if (!name) return;
+    std::set<std::string> used;
+    for (TriggerCall c : n.actions)
+        if (const std::string* o = elementsArg(c, "name")) used.insert(*o);
+    std::string base = *name;
+    while (used.count(*name) && base.size() > 1 && base.back() >= '0' && base.back() <= '9') base.pop_back();
+    for (int k = 2; used.count(*name); ++k) *name = base + std::to_string(k);
+}
+void elementsPutMenu(int x, int y) {
+    if (elementsLocked()) return;
+    TriggerNode n = elementDrawing("Menu", {elementPart("act.drawbox", {{"w", "120"}, {"h", "88"}}), elementPart("act.drawtext", {{"name", "Title"}, {"text", "Menu"}, {"x", "10"}, {"y", "4"}}),
+                                            elementPart("act.drawbutton", {{"name", "Button"}, {"text", "Button 1"}, {"x", "10"}, {"y", "22"}, {"w", "100"}, {"h", "18"}}),
+                                            elementPart("act.drawbutton", {{"name", "Button2"}, {"text", "Button 2"}, {"x", "10"}, {"y", "43"}, {"w", "100"}, {"h", "18"}}),
+                                            elementPart("act.drawbutton", {{"name", "Button3"}, {"text", "Button 3"}, {"x", "10"}, {"y", "64"}, {"w", "100"}, {"h", "18"}})});
+    n.variable.place = {true, std::max(0, x), std::max(0, y)};
+    const std::string name = elementAdd(std::move(n), "Menu");
+    if (name.empty()) return;
+    elementsToSelect();
+    gElem.selected = {{false, name}}, gElem.part = -1;
+    elementsStore(mediaText(L"Added the element %s", widen(name)));
+    elementsFocusName();
+}
+// A new element, or a part of the drawing `into`, at the map point.
+void elementsPut(int tool, int x, int y, int w, int h, const std::string& into) {
+    if (tool == EMenu) return elementsPutMenu(x, y);
     if (elementsLocked()) return;
     TriggerCall part = elementsNewPart(tool, w, h);
-    TriggerNode* to = add ? elementsDrawing() : nullptr;
-    if (to && to->variable.place.on) {
+    if (TriggerNode* to = into.empty() ? nullptr : elementNamed(into).node; to && to->isDrawing() && to->variable.place.on) {
         elementsSetNumber(part, "x", x - to->variable.place.x), elementsSetNumber(part, "y", y - to->variable.place.y);
-        if (std::string* name = elementsArg(part, "name")) {
-            std::set<std::string> used;
-            for (TriggerCall& c : to->actions)
-                if (const std::string* o = elementsArg(c, "name")) used.insert(*o);
-            const std::string base = *name;
-            for (int k = 2; used.count(*name); ++k) *name = base + std::to_string(k);
-        }
+        elementsNamePart(*to, part);
         to->actions.push_back(std::move(part));
+        gElem.selected = {{false, into}};
         gElem.part = int(to->actions.size()) - 1;
         elementsTidyParts(*to);
         elementsToSelect();
-        return elementsStore(mediaText(L"Added the part to %s", widen(to->name)));
+        elementsStore(mediaText(L"Added the part to %s", widen(into)));
+        if (tool == EText || tool == EButton) elementsFocusText();
+        return;
     }
     static constexpr const char* names[] = {"", "Text", "Button", "Icon", "Box"};
     std::vector<TriggerCall> parts;
@@ -484,6 +580,7 @@ void elementsPut(int tool, int x, int y, int w, int h, bool add) {
     if (name.empty()) return;
     elementsToSelect();
     gElem.selected = {{false, name}}, gElem.part = -1;
+    gElem.fresh = true;
     elementsStore(mediaText(L"Added the element %s", widen(name)));
     elementsFocusName();
 }
@@ -517,7 +614,8 @@ void elementsDown(float x, float y, unsigned mods) {
     const int tool = currentTool(app);
     const bool shift = (mods & draw::kShift) != 0;
     app.dirty = true;
-    gElem.fromX = gElem.toX = x, gElem.fromY = gElem.toY = y, gElem.moved = false;
+    gElem.fromX = gElem.toX = x, gElem.fromY = gElem.toY = y, gElem.moved = gElem.again = false;
+    gElem.guides.clear(), gElem.hover.reset();
     if (tool == EPicture) {
         if (elementsLocked()) return;
         gElem.pictureAt = {int(x), int(y)};
@@ -525,7 +623,7 @@ void elementsDown(float x, float y, unsigned mods) {
         return;
     }
     if (tool != ESelect) {
-        gElem.held = ElementsHeld::New, gElem.add = shift, app.drag = Drag::Elements;
+        gElem.held = ElementsHeld::New, gElem.into = elementsInto(tool, x, y, mods), app.drag = Drag::Elements;
         return;
     }
     if (const int k = elementsCornerAt(x, y); k >= 0) {
@@ -548,6 +646,7 @@ void elementsDown(float x, float y, unsigned mods) {
         if (!shift) sel.clear();
         sel.push_back(*hit), elementsSelect(sel);
     } else if (const TriggerNode* n = elementsDrawing(); n && gElem.part >= 0) elementsSelect(sel, elementsPartAt(*n, x, y));  // (another part of the same menu)
+    else gElem.again = !shift;
     elementsKeep();
     gElem.held = ElementsHeld::Move, app.drag = Drag::Elements;
 }
@@ -555,7 +654,17 @@ void elementsMove(float x, float y, unsigned mods) {
     AppState& app = appState();
     if (!elementsToolOn()) return;
     if (gElem.preview != ElementsPreview::Edit) app.dirty = true;  // (the button under the mouse)
-    if (gElem.held == ElementsHeld::None) return;
+    if (gElem.held == ElementsHeld::None) {
+        if (!elementsSync()) return;
+        const int tool = currentTool(app);
+        const auto hit = tool == ESelect ? elementsAt(x, y) : std::nullopt;
+        const TriggerNode* n = hit && !hit->picture && elementsSelected(*hit) ? elementsDrawing() : nullptr;  // (a click there selects the part)
+        const int part = n && n->actions.size() > 1 ? elementsPartAt(*n, x, y) : -1;
+        const std::string into = elementsInto(tool, x, y, mods);
+        if (hit != gElem.hover || part != gElem.hoverPart || into != gElem.into) app.dirty = true;
+        gElem.hover = hit, gElem.hoverPart = part, gElem.into = into;
+        return;
+    }
     app.dirty = true;
     gElem.toX = x, gElem.toY = y;
     if (std::hypot(x - gElem.fromX, y - gElem.fromY) * app.zoom > 3) gElem.moved = true;
@@ -568,7 +677,7 @@ void elementsMove(float x, float y, unsigned mods) {
             if (const draw::Rect b = elementsBox(r); b.right > in.left && b.left < in.right && b.bottom > in.top && b.top < in.bottom && !elementsSelected(r)) gElem.selected.push_back(r);
         return;
     }
-    case ElementsHeld::Size: return elementsSizeTo(x, y);
+    case ElementsHeld::Size: return elementsSizeTo(x, y, !(mods & draw::kAlt)), elementsPanelSync();
     case ElementsHeld::Move: {
         if (elementsLocked()) return void(elementsCancel());
         elementsPutBack();
@@ -576,6 +685,14 @@ void elementsMove(float x, float y, unsigned mods) {
         if (mods & (draw::kCtrl | draw::kSuper))  // (to the grid of 8 pixels)
             if (const ElementPlace p = elementsPlace(gElem.selected[0]); p.on) dx = (p.x + dx + 4) / 8 * 8 - p.x, dy = (p.y + dy + 4) / 8 * 8 - p.y;
         elementsMoveBy(dx, dy);
+        gElem.guides.clear();
+        if (!(mods & (draw::kCtrl | draw::kSuper | draw::kAlt))) {
+            const auto beside = elementsBeside(gElem.part >= 0);
+            const draw::Rect b = elementsHeldBox();
+            const auto lines = [&](bool down) { const auto l = elementsLines(b, down); return std::vector<int>(l.begin(), l.end()); };
+            if (const int sx = elementsSnap(lines(true), beside, true), sy = elementsSnap(lines(false), beside, false); sx || sy) elementsPutBack(), elementsMoveBy(dx + sx, dy + sy);
+            elementsGuides(elementsHeldBox(), beside);
+        }
         return elementsPanelSync();
     }
     default: return;
@@ -594,11 +711,12 @@ void elementsUp() {
     AppState& app = appState();
     app.drag = Drag::None, app.dirty = true;
     const ElementsHeld held = std::exchange(gElem.held, ElementsHeld::None);
+    gElem.guides.clear();
     if (!elementsToolOn()) return;
     if (held == ElementsHeld::New) {
         const int tool = currentTool(app), l = int(std::min(gElem.fromX, gElem.toX)), t = int(std::min(gElem.fromY, gElem.toY)), w = int(std::abs(gElem.toX - gElem.fromX)), h = int(std::abs(gElem.toY - gElem.fromY));
-        if (gElem.moved && (tool == EButton || tool == EBox) && w > 3 && h > 3) return elementsPut(tool, l, t, w, h, gElem.add);
-        return elementsPut(tool, int(gElem.toX), int(gElem.toY), 0, 0, gElem.add);
+        if (gElem.moved && (tool == EButton || tool == EBox) && w > 3 && h > 3) return elementsPut(tool, gElem.toX < gElem.fromX ? std::max(l, int(gElem.fromX) - 200) : l, gElem.toY < gElem.fromY ? std::max(t, int(gElem.fromY) - 100) : t, w, h, std::string(gElem.into));
+        return elementsPut(tool, int(gElem.toX), int(gElem.toY), 0, 0, std::string(gElem.into));
     }
     if (held == ElementsHeld::Box) {
         gElem.part = -1;
@@ -606,7 +724,11 @@ void elementsUp() {
         elementsPanelSync();
         return shellMenusChanged();
     }
-    if (!gElem.moved) return;
+    if (!gElem.moved) {  // (a click on a selected menu: the part there)
+        if (const TriggerNode* n = elementsDrawing(); held == ElementsHeld::Move && gElem.again && n && n->actions.size() > 1)
+            if (const int part = elementsPartAt(*n, gElem.fromX, gElem.fromY); part >= 0) elementsSelect(gElem.selected, part);
+        return;
+    }
     if (held == ElementsHeld::Move) elementsStore(elementsSaid(L"Moved 1 element", L"Moved %1 elements", gElem.part >= 0 ? 1 : gElem.selected.size()));
     else if (held == ElementsHeld::Size) {
         if (const int size = std::exchange(gElem.pictureSize, 0)) {
@@ -620,7 +742,7 @@ bool elementsCancel() {
     if (gElem.held == ElementsHeld::None) return false;
     if (gElem.held == ElementsHeld::Move || gElem.held == ElementsHeld::Size) elementsPutBack();
     if (gElem.held == ElementsHeld::Box) gElem.selected = gElem.before;
-    gElem.held = ElementsHeld::None, gElem.pictureSize = 0;
+    gElem.held = ElementsHeld::None, gElem.pictureSize = 0, gElem.guides.clear();
     if (appState().drag == Drag::Elements) appState().drag = Drag::None;
     appState().dirty = true;
     elementsPanelSync();
@@ -632,7 +754,6 @@ bool elementsDeselect() {  // (a part: its element stays selected)
     if (gElem.part >= 0) return elementsSelect(gElem.selected), true;
     return elementsSelect({}), true;
 }
-void elementsFocusText();
 bool elementsEnter() {
     if (!elementsToolOn() || gElem.selected.size() != 1) return false;
     elementsFocusText();
@@ -687,6 +808,25 @@ void elementsDelete(const wchar_t* one = L"Deleted 1 element", const wchar_t* ma
     setMessage(elementsSaid(one, many, n));
     elementsPanelSync();
 }
+// A copy of the selected part, under it: as far from it as it is from the part above it, so that buttons make an even column.
+bool elementsDuplicatePart() {
+    TriggerNode* n = elementsDrawing();
+    if (!n || gElem.part < 0 || n->actions.size() < 2) return false;
+    if (elementsLocked()) return true;
+    const draw::Rect b = elementsPartBox(*n, gElem.part);
+    int gap = INT_MAX, y = 0;
+    for (int i = 0; i < int(n->actions.size()); ++i)
+        if (const draw::Rect o = elementsPartBox(*n, i); i != gElem.part && o.right > b.left && o.left < b.right && o.bottom <= b.top) gap = std::min(gap, b.top - o.bottom);
+    if (gap > 24) gap = 2;
+    TriggerCall copy = n->actions[size_t(gElem.part)];
+    elementsNamePart(*n, copy);
+    if (std::string* key = elementsArg(copy, "key")) *key = "none";  // (a hotkey is for one button)
+    if (elementsNumber(copy, "y", y)) elementsSetNumber(copy, "y", y + b.height() + gap);
+    n->actions.push_back(std::move(copy));
+    gElem.part = int(n->actions.size()) - 1;
+    elementsStore(tr(L"Duplicated the part"));
+    return true;
+}
 std::vector<ElementsClip> elementsPicked() {
     std::vector<ElementsClip> out;
     for (const ElementRef& r : gElem.selected)
@@ -710,6 +850,18 @@ void elementsPaste(const std::vector<ElementsClip>& from, const std::pair<int, i
     elementSlotsTidy();
     gElem.selected = std::move(sel), gElem.part = -1;
     elementsStore(elementsSaid(one, many, gElem.selected.size()));
+}
+// The map goes to an element that is out of view.
+void elementsLookAt(const ElementRef& r) {
+    AppState& app = appState();
+    int w = 0, h = 0;
+    viewSize(w, h);
+    if (w <= 0 || h <= 0 || app.zoom <= 0 || !elementsPlace(r).on) return;
+    const draw::Rect b = elementsBox(r);
+    const float vw = float(w) / app.zoom, vh = float(h) / app.zoom;
+    if (float(b.right) >= app.camX && float(b.left) <= app.camX + vw && float(b.bottom) >= app.camY && float(b.top) <= app.camY + vh) return;
+    app.camX = float(b.left + b.right) / 2 - vw / 2, app.camY = float(b.top + b.bottom) / 2 - vh / 2;
+    clampCamera();
 }
 bool elementsPasteGray() { return gElementsClip.empty(); }
 void elementsRename(const ElementRef& r, const std::string& to) {
@@ -834,7 +986,7 @@ bool elementsCommand(int id) {
         break;
     }
     case ID_EDIT_DUPLICATE:
-        if (!gElem.selected.empty()) elementsPaste(elementsPicked(), nullptr, L"Duplicated 1 element", L"Duplicated %1 elements");
+        if (!elementsDuplicatePart() && !gElem.selected.empty()) elementsPaste(elementsPicked(), nullptr, L"Duplicated 1 element", L"Duplicated %1 elements");
         break;
     case ID_EDIT_RENAME:
         if (gElem.selected.size() == 1) elementsAskName(gElem.selected[0]);
@@ -846,6 +998,19 @@ bool elementsCommand(int id) {
         break;
     }
     return true;
+}
+
+// From the Elements workspace: the map in this mode, with the element selected. With no place yet, it goes in the middle of the view.
+void elementsShowOnMap(const std::string& name, bool picture) {
+    setWorkspace(Workspace::Map);
+    if (!appState().ed || !appState().ed->isOpen()) return;
+    setMode(Mode::Elements);
+    const ElementRef r{picture, name};
+    if (!elementsToolOn() || !elementsSync() || !elementsThere(r)) return;
+    if (!inSelection()) enterSelection();
+    elementsSelect({r});
+    if (!elementsPlace(r).on) elementsDo(ElementsDo::Put);
+    elementsLookAt(r);
 }
 
 // --- Undo: a picture's size, name and file are steps of the project's lists -----------------------------------------------------
@@ -966,9 +1131,47 @@ void elementsPaint(draw::Canvas& c, draw::Rect view) {
         }
     }
     const int tool = currentTool(app);
+    const auto drawn = [&] {  // (a button or a box: not larger than it can be)
+        float x = gElem.toX, y = gElem.toY;
+        if (gElem.held == ElementsHeld::New) x = std::clamp(x, gElem.fromX - 200, gElem.fromX + 200), y = std::clamp(y, gElem.fromY - 100, gElem.fromY + 100);
+        const int l = int(std::min(gElem.fromX, x)), t = int(std::min(gElem.fromY, y));
+        return draw::Rect{l, t, l + std::max(1, int(std::abs(x - gElem.fromX))), t + std::max(1, int(std::abs(y - gElem.fromY)))};
+    };
     if (gElem.held == ElementsHeld::Box || (gElem.held == ElementsHeld::New && gElem.moved && (tool == EButton || tool == EBox))) {
-        const draw::Rect q = onScreen({int(std::min(gElem.fromX, gElem.toX)), int(std::min(gElem.fromY, gElem.toY)), int(std::max(gElem.fromX, gElem.toX)) + 1, int(std::max(gElem.fromY, gElem.toY)) + 1});
+        const draw::Rect q = onScreen(drawn());
         c.fill(q, kAccent, 40), c.frame(q, kAccent);
+    }
+    const auto note = [&](int x, int y, const std::wstring& text) {  // (small, over the map: what a drag or a click does)
+        const int w = c.measure(text) + scale(10), h = scale(20);
+        x = std::clamp(x, view.left + 2, std::max(view.left + 2, view.right - w - 2)), y = std::clamp(y, view.top + 2, std::max(view.top + 2, view.bottom - h - 2));
+        c.fill({x, y, x + w, y + h}, kPanel, 225), c.text({x, y, x + w, y + h}, text, kText, draw::kMiddle | draw::kCenter | draw::kAsIs);
+    };
+    if (edit && app.mouseIn && gElem.held == ElementsHeld::None && gElem.hover && elementsThere(*gElem.hover)) {
+        const TriggerNode* n = gElem.hoverPart >= 0 ? elementsDrawing() : nullptr;
+        if (n && gElem.hoverPart < int(n->actions.size()) && gElem.hoverPart != gElem.part) c.frame(onScreen(elementsPartBox(*n, gElem.hoverPart)), kBorderStrong);
+        else if (!elementsSelected(*gElem.hover)) {
+            const draw::Rect b = onScreen(elementsBox(*gElem.hover));
+            c.frame({b.left - scale(3), b.top - scale(3), b.right + scale(3), b.bottom + scale(3)}, kBorderStrong);
+            note(b.left - scale(3), b.top - scale(26), widen(gElem.hover->name));
+        }
+    }
+    if (tool != ESelect && app.mouseIn && !gElem.into.empty() && elementNamed(gElem.into).node) {  // (the element that gets the part)
+        const draw::Rect b = onScreen(elementsBox({false, gElem.into}));
+        c.frame({b.left - scale(3), b.top - scale(3), b.right + scale(3), b.bottom + scale(3)}, kAccent);
+        note(b.left - scale(3), b.top - scale(26), mediaText(L"Add to %s", widen(gElem.into)));
+    }
+    for (const auto& g : gElem.guides) {
+        const draw::Rect l = onScreen(g.down ? draw::Rect{g.at, g.from, g.at, g.to} : draw::Rect{g.from, g.at, g.to, g.at});
+        c.line(l.left, l.top, l.right, l.bottom, kTrigAmber);
+    }
+    if (gElem.moved && gElem.held == ElementsHeld::Size && !gElem.pictureSize) {
+        if (const TriggerNode* n = elementsDrawing(); n && elementsPart(*n) >= 0 && n->actions[size_t(elementsPart(*n))].def != "act.drawtext") {
+            const draw::Rect b = elementsPartBox(*n, elementsPart(*n)), q = onScreen(b);
+            note(q.right + scale(8), q.bottom + scale(8), std::to_wstring(b.width() - 2) + L" x " + std::to_wstring(b.height() - 2));
+        }
+    } else if (gElem.moved && gElem.held == ElementsHeld::New && (tool == EButton || tool == EBox)) {
+        const draw::Rect q = drawn(), on = onScreen(q);
+        note(on.right + scale(8), on.bottom + scale(8), std::to_wstring(q.width()) + L" x " + std::to_wstring(q.height()));
     }
     c.popClip();
     if (plays) elementsTickLater();

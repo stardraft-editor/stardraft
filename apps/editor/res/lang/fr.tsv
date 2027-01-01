@@ -11788,18 +11788,22 @@ Frame color	Couleur du cadre
 Outline	Contour
 Part	Partie
 Part name	Nom de la partie
-Whole element	Élément entier
 Pixels	Pixels
 Style	Style
 Select an element to change its look	Sélectionnez un élément pour changer son aspect
 The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.	Les éléments et les unités de la carte utilisent ces sprites. Les tirs et les explosions ont besoin du reste. S'il n'en reste aucun, ils ne s'affichent pas.
-Select elements: click or drag a box. Drag elements to move them. Double-click a part to select it.	Sélectionner des éléments : cliquez ou tracez un cadre. Faites glisser les éléments pour les déplacer. Double-cliquez sur une partie pour la sélectionner.
-Text: click the map to add a text. Shift+click adds it to the selected element.	Texte : cliquez sur la carte pour ajouter un texte. Maj+clic l'ajoute à l'élément sélectionné.
-Button: click the map, or drag its size. Shift+drag adds it to the selected element.	Bouton : cliquez sur la carte ou tracez sa taille. Maj+glisser l'ajoute à l'élément sélectionné.
-Icon: click the map to add a command icon. Shift+click adds it to the selected element.	Icône : cliquez sur la carte pour ajouter une icône de commande. Maj+clic l'ajoute à l'élément sélectionné.
-Box: click the map, or drag its size. Shift+drag adds it to the selected element.	Rectangle : cliquez sur la carte ou tracez sa taille. Maj+glisser l'ajoute à l'élément sélectionné.
 Picture: click the map, then select a PNG or GIF file	Image : cliquez sur la carte, puis sélectionnez un fichier PNG ou GIF
 Add to selected element	Ajouter à l'élément sélectionné
 Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Select a tool, then click the map.	Les éléments sont des textes, des boutons, des icônes et des images affichés par-dessus le jeu, par exemple un menu. Sélectionnez un outil, puis cliquez sur la carte.
 Elements are texts, icons, menus, pictures and effects that show over the game. Make one with New element, or put it directly on the map in the map's Elements mode. Triggers show and hide elements, and say what a click on a button does.	Les éléments sont des textes, des icônes, des menus, des images et des effets affichés par-dessus le jeu. Créez-en un avec Nouvel élément, ou mettez-le directement sur la carte dans le mode Éléments de la carte. Les déclencheurs affichent et masquent les éléments, et disent ce que fait un clic sur un bouton.
 Help on elements	Aide sur les éléments
+Select elements: click or drag a box. Drag elements to move them. Click a selected menu again to select one part.	Sélectionner des éléments : cliquez ou tracez un cadre. Faites glisser les éléments pour les déplacer. Cliquez de nouveau sur un menu sélectionné pour sélectionner une partie.
+Menu: click the map to add a menu with a title and buttons	Menu : cliquez sur la carte pour ajouter un menu avec un titre et des boutons
+Text: click the map to add a text. Click an element to add the text to it.	Texte : cliquez sur la carte pour ajouter un texte. Cliquez sur un élément pour lui ajouter le texte.
+Button: click the map, or drag its size. Start in an element to add the button to it.	Bouton : cliquez sur la carte ou tracez sa taille. Commencez dans un élément pour lui ajouter le bouton.
+Icon: click the map to add a command icon. Click an element to add the icon to it.	Icône : cliquez sur la carte pour ajouter une icône de commande. Cliquez sur un élément pour lui ajouter l'icône.
+Box: click the map, or drag its size. Start in an element to add the box to it.	Rectangle : cliquez sur la carte ou tracez sa taille. Commencez dans un élément pour lui ajouter le rectangle.
+Duplicated the part	Partie dupliquée
+Add to %s	Ajouter à %s
+Go to the map, where you can move the element and change it	Aller à la carte, où vous pouvez déplacer l'élément et le modifier
+Alt	Alt

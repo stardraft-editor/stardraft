@@ -9,13 +9,13 @@ enum class Drag { None, Pan, AutoPan, PlaceStroke, MoveUnits, BoxSelect, Pending
 const wchar_t* kTerrainTools[] = {L"Brush", L"Spray", L"Fill", L"Replace (click terrain)", L"Select", L"Line", L"Contour", L"Polygon", L"Jumble", L"Erase", L"Rectangle", L"Filled rectangle", L"Ellipse", L"Filled ellipse", L"Diamond", L"Filled diamond", L"Bridge", L"Ramp", L"Magic wand", L"Move", L"Lasso", L"Paint fog", L"Erase fog", L"Remix brush", L"Measure brush", L"Measure rectangle", L"Measure polygon", L"Measure line", L"Edges"};
 const wchar_t* kLayersTools[] = {L"Move layer"};
 const wchar_t* kNotesTools[] = {L"Select", L"Brush", L"Erase", L"Line", L"Contour", L"Polygon", L"Rectangle", L"Filled rectangle", L"Ellipse", L"Filled ellipse", L"Diamond", L"Filled diamond", L"Text"};
-const wchar_t* kElementsTools[] = {L"Select", L"Text", L"Button", L"Icon", L"Box", L"Picture"};
+const wchar_t* kElementsTools[] = {L"Select", L"Text", L"Button", L"Icon", L"Box", L"Picture", L"Menu"};
 const wchar_t* kUnitTools[] = {L"Place / select", L"Spray", L"Replace (click unit)", L"Fill", L"Erase"};
 const wchar_t* kDoodadTools[] = {L"Place", L"Spray", L"Fill", L"Erase"};
 enum TerrainTool { TBrush, TSpray, TFill, TReplace, TSelect, TLine, TContour, TPolygon, TJumble, TErase, TRect, TRectFill, TEllipse, TEllipseFill, TDiamond, TDiamondFill, TBridge, TRamp, TWand, TMoveSel, TLasso, TFog, TFogErase, TRemix, TMeasure, TMeasureRect, TMeasurePoly, TMeasureLine, TEdges };
 enum NotesTool { NSelect, NBrush, NErase, NLine, NContour, NPolygon, NRect, NRectFill, NEllipse, NEllipseFill, NDiamond, NDiamondFill, NText };  // (core/notes_tool.inc)
 // Elements: the texts, icons, menus, pictures and effects of an EUD project, put on the map (core/elements_tool.inc).
-enum ElementsTool { ESelect, EText, EButton, EIcon, EBox, EPicture };
+enum ElementsTool { ESelect, EText, EButton, EIcon, EBox, EPicture, EMenu };
 bool elementsToolOn();            // Elements mode, a map of an EUD project
 bool elementsSteps();             // Undo and Redo are the elements' (Elements mode, in the Map workspace)
 void elementsDown(float x, float y, unsigned mods);

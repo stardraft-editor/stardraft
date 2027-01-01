@@ -16,16 +16,22 @@ public:
     int fullHeight() const { return std::max(1, int(rows_.size())) * rowH(); }
     void resized() override { place(); }
     void sync() {
-        rows_ = ElementsView::order();
+        const std::vector<ElementsView::Row> order = ElementsView::order();
+        rows_.clear();
+        for (const ElementsView::Row& r : order) {  // (the parts of the selected menu are under it)
+            rows_.push_back({r});
+            if (const TriggerNode* n = elementsDrawing(); n && !r.picture && n->name == r.name && n->actions.size() > 1)
+                for (int i = 0; i < int(n->actions.size()); ++i) rows_.push_back({r, i});
+        }
         place();
         if (gElem.selected.size() == 1)
             for (size_t i = 0; i < rows_.size(); ++i)
-                if (refOf(rows_[i]) == gElem.selected[0] && !(shown_ == gElem.selected[0])) {
+                if (refOf(rows_[i]) == gElem.selected[0] && rows_[i].part == gElem.part && !(shown_ == gElem.selected[0] && shownPart_ == gElem.part)) {
                     const int y = int(i) * rowH();
                     if (y < scroll_) scrollTo(y);
                     else if (y + rowH() > scroll_ + height()) scrollTo(y + rowH() - height());
                 }
-        shown_ = gElem.selected.size() == 1 ? gElem.selected[0] : ElementRef{};
+        shown_ = gElem.selected.size() == 1 ? gElem.selected[0] : ElementRef{}, shownPart_ = gElem.part;
         invalidate();
     }
     void paint(draw::Canvas& c) override {
@@ -40,12 +46,20 @@ public:
             return help_.setFrame({x, h + scale(10), std::min(width(), x + help_.preferredWidth(c)), h + scale(32)});
         }
         for (size_t i = size_t(scroll_ / rowH()); i < rows_.size() && int(i) * rowH() < scroll_ + height(); ++i) {
-            const auto& row = rows_[i];
+            const auto& row = rows_[i].row;
             const draw::Rect r{0, int(i) * rowH() - scroll_, w, int(i + 1) * rowH() - scroll_};
             const ElementRef ref = refOf(row);
-            const bool sel = elementsSelected(ref), on = elementsPlace(ref).on, over = hasPointer_ && r.contains(pointer_);
+            const int part = rows_[i].part;
+            const bool sel = elementsSelected(ref) && (part >= 0 ? gElem.part == part : gElem.part < 0 || gElem.selected.size() > 1), on = elementsPlace(ref).on, over = hasPointer_ && r.contains(pointer_);
             kitpaint::drawListRow(c, r, sel, over);
             const TriggerNode* n = row.picture ? nullptr : elementNamed(row.name).node;
+            if (part >= 0) {
+                if (!n || part >= int(n->actions.size())) continue;
+                const TriggerCall& p = n->actions[size_t(part)];
+                c.icon({scale(26), r.top, scale(44), r.bottom}, int(partIcon(p)), kDim, scale(14));
+                c.text({scale(50), r.top, r.right - scale(6), r.bottom}, partName(p), kitpaint::rowText(sel), draw::kMiddle | draw::kEllipsis | draw::kAsIs);
+                continue;
+            }
             if (row.inSlot) c.fill({0, r.top, scale(2), r.bottom}, kAccent);
             c.icon({scale(6), r.top, scale(24), r.bottom}, int(row.picture ? UiIcon::FilePicture : n && n->isDrawing() ? elementIcon(*n) : UiIcon::Effect), on ? kDim : kFaint, scale(15));
             const std::wstring count = row.sprites ? std::to_wstring(row.sprites) : std::wstring();
@@ -65,36 +79,54 @@ public:
         const int at = (e.pt.y + scroll_) / rowH();
         const bool on = e.pt.y >= 0 && at >= 0 && at < int(rows_.size());
         if (e.kind == MouseKind::Move) return invalidate(), true;
-        if (e.kind == MouseKind::DoubleClick && e.button == 0 && on) return elementsAskName(refOf(rows_[size_t(at)])), true;
+        if (e.kind == MouseKind::DoubleClick && e.button == 0 && on) return rows_[size_t(at)].part >= 0 ? (void)elementsEnter() : elementsAskName(refOf(rows_[size_t(at)].row)), true;
         if (e.kind != MouseKind::Down || e.button > 1) return true;
         if (appState().mode != Mode::Elements) setMode(Mode::Elements);
         if (!elementsSync()) return true;
         if (!on) return elementsSelect({}), e.button == 1 ? menu(false) : void(), true;
-        const ElementRef r = refOf(rows_[size_t(at)]);
+        const ElementRef r = refOf(rows_[size_t(at)].row);
+        const int part = rows_[size_t(at)].part;
         if (e.button == 1) {
-            if (!elementsSelected(r)) elementsSelect({r});
+            if (part >= 0 || !elementsSelected(r)) elementsSelect({r}, part);
             return menu(true), true;
         }
         if (!inSelection()) enterSelection();  // (a drag on the map moves it)
+        if (part >= 0) return shown_ = r, shownPart_ = part, elementsSelect({r}, part), elementsLookAt(r), true;
         std::vector<ElementRef> sel = gElem.selected;
         if (e.mods & (draw::kCtrl | draw::kSuper | draw::kShift)) elementsSelected(r) ? (void)std::erase(sel, r) : sel.push_back(r);
         else sel = {r};
         shown_ = r;  // (it stays where it is)
+        shownPart_ = -1;
         elementsSelect(sel);
-        look(r);
+        elementsLookAt(r);
         return true;
     }
     std::wstring tip(draw::Point p) override {
         const int at = (p.y + scroll_) / rowH();
         if (at < 0 || at >= int(rows_.size())) return {};
-        const auto& row = rows_[size_t(at)];
+        if (rows_[size_t(at)].part >= 0) return {};
+        const auto& row = rows_[size_t(at)].row;
         std::wstring t = numbersIn(L"Sprites: %1", {row.sprites});
         if (row.inSlot) t = tr(L"Shares its sprites: a player sees one element of the group at a time");
         return elementsPlace(refOf(row)).on ? t : t + L"\n" + tr(L"Not on the map");
     }
 
 private:
+    struct Item {
+        ElementsView::Row row;
+        int part = -1;  // a part of the element (-1: the element)
+    };
     static ElementRef refOf(const ElementsView::Row& r) { return {r.picture, r.name}; }
+    static ElementRef refOf(const Item& r) { return refOf(r.row); }
+    static UiIcon partIcon(const TriggerCall& c) { return c.def == "act.drawbutton" ? UiIcon::DatButtons : c.def == "act.drawicon" ? UiIcon::DatIcons : c.def == "act.drawbox" ? UiIcon::Rect : UiIcon::DatStrings; }
+    // A text or a button: its words; an icon: its name.
+    static std::wstring partName(const TriggerCall& c) {
+        const TriggerDef* d = TriggerDef::find(c.def);
+        const auto value = [&](const char* name) { const int i = d ? d->param(name) : -1; return i >= 0 && i < int(c.args.size()) ? c.args[size_t(i)] : std::string(); };
+        if (c.def == "act.drawicon") return argName("icons", std::atoi(value("icon").c_str()));
+        if (const std::string text = value("text"); !text.empty()) return widen(text);
+        return d ? std::wstring(tr(widen(d->title))) : widen(c.def);
+    }
     int rowH() const { return scale(24); }
     void scrollTo(int p) {
         scroll_ = std::clamp(p, 0, std::max(0, int(rows_.size()) * rowH() - height()));
@@ -109,18 +141,6 @@ private:
         help_.setVisible(rows_.empty());
         scrollTo(scroll_);
     }
-    // The map goes to an element that is out of view.
-    void look(const ElementRef& r) {
-        AppState& app = appState();
-        int w = 0, h = 0;
-        viewSize(w, h);
-        if (w <= 0 || h <= 0 || app.zoom <= 0 || !elementsPlace(r).on) return;
-        const draw::Rect b = elementsBox(r);
-        const float vw = float(w) / app.zoom, vh = float(h) / app.zoom;
-        if (float(b.right) >= app.camX && float(b.left) <= app.camX + vw && float(b.bottom) >= app.camY && float(b.top) <= app.camY + vh) return;
-        app.camX = float(b.left + b.right) / 2 - vw / 2, app.camY = float(b.top + b.bottom) / 2 - vh / 2;
-        clampCamera();
-    }
     void menu(bool on) {
         shellMenuAt(*this, pointer_, elementsMenu(on), L"the elements", [](int id) {
             if (!elementsMenuPick(id)) elementsCommand(id);
@@ -128,8 +148,9 @@ private:
     }
     kit::ScrollBar bar_{kit::Axis::Vertical};
     kit::Link help_{L"", [] { shellShowHelp("map-objects#elements"); }};
-    std::vector<ElementsView::Row> rows_;
+    std::vector<Item> rows_;
     ElementRef shown_;
+    int shownPart_ = -1;
     draw::Point pointer_{};
     bool hasPointer_ = false;
     int scroll_ = 0;
@@ -222,9 +243,12 @@ private:
             if (const std::wstring t = widen(get()); p->text() != t) p->setText(t);
         });
     }
-    void choice(const std::wstring& label, std::vector<std::pair<std::string, std::wstring>> of, std::function<std::string()> get, std::function<void(const std::string&)> set) {
+    void choice(const std::wstring& label, std::vector<std::pair<std::string, std::wstring>> of, std::function<std::string()> get, std::function<void(const std::string&)> set, bool color = false) {
         std::vector<kit::DropdownItem> items;
-        for (const auto& [code, name] : of) items.emplace_back().label = name;
+        for (const auto& [code, name] : of) {
+            items.emplace_back().label = name;
+            if (color) items.back().swatch = code == "green" ? draw::rgb(36, 152, 36) : code == "blue" ? draw::rgb(40, 72, 200) : draw::rgb(255, 255, 255);  // (as src/drawing.cpp draws them)
+        }
         auto d = std::make_unique<kit::Dropdown>(std::move(items));
         kit::Dropdown* p = d.get();
         p->onChange = [of, set](int i) { if (i >= 0 && i < int(of.size())) set(std::string(of[size_t(i)].first)); };
@@ -263,7 +287,12 @@ private:
             kit::TextField* p = f.get();
             p->setMaxLength(60);
             const auto commit = [p, ref] { elementsRename(ref, narrow(p->text())); };
-            p->onEnter = commit, p->onFocusLost = commit;
+            p->onEnter = [commit] {  // (a new element: then its text)
+                const bool fresh = std::exchange(gElem.fresh, false);
+                commit();
+                if (fresh) elementsFocusText();
+            };
+            p->onFocusLost = commit;
             p->onEscape = [p, ref] { p->setText(widen(ref.name)), p->model().selectAll(); };
             put(tr(L"Name"), std::move(f), [p, ref] { if (!p->hasFocus() || p->text().empty()) p->setText(widen(ref.name)); }, L"name");
         }
@@ -308,16 +337,6 @@ private:
                        elementsPictureResize(ref.name, s.size), appState().dirty = true, elementsPanelSync();
                    });
         }
-        if (n && n->actions.size() > 1) {
-            std::vector<std::pair<std::string, std::wstring>> of = {{"-1", tr(L"Whole element")}};
-            for (size_t i = 0; i < n->actions.size(); ++i) {
-                const TriggerCall& c = n->actions[i];
-                const TriggerDef* d = TriggerDef::find(c.def);
-                const int named = d ? d->param("name") : -1;
-                of.push_back({std::to_string(i), (d ? std::wstring(tr(widen(d->title))) : widen(c.def)) + (named >= 0 ? L": " + widen(c.args[size_t(named)]) : L" " + std::to_wstring(i + 1))});
-            }
-            choice(tr(L"Part"), std::move(of), [] { return std::to_string(gElem.part); }, [](const std::string& v) { elementsSelect(gElem.selected, std::atoi(v.c_str())); });
-        }
         if (part >= 0) buildPart(ref, *n, part);
         button(tr(L"Add triggers"), [] { elementsDo(ElementsDo::Triggers); });
         rows_.back().half = true;
@@ -349,7 +368,7 @@ private:
             } else if (type && type->picker == stardraft::TriggerPicker::Choice) {
                 std::vector<std::pair<std::string, std::wstring>> of;
                 for (const auto& o : type->choices) of.push_back({o.code, trigCapital(trigLabelText(o.label))});
-                choice(label, std::move(of), get, set);
+                choice(label, std::move(of), get, set, param.type == "DrawColor");
             } else if (param.type == "Dat:icons") {
                 auto v = std::make_unique<kit::Dropdown>(std::vector<kit::DropdownItem>(1), 0);
                 kit::Dropdown* p = v.get();

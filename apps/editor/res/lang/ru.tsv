@@ -11788,18 +11788,22 @@ Frame color	Цвет рамки
 Outline	Контур
 Part	Часть
 Part name	Имя части
-Whole element	Весь элемент
 Pixels	Пиксели
 Style	Стиль
 Select an element to change its look	Выберите элемент, чтобы изменить его вид
 The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.	Элементы и юниты на карте используют эти спрайты. Выстрелам и взрывам нужны остальные. Если их не осталось, они не видны.
-Select elements: click or drag a box. Drag elements to move them. Double-click a part to select it.	Выбор элементов: щёлкните или растяните рамку. Перетащите элементы, чтобы переместить их. Дважды щёлкните часть, чтобы выбрать её.
-Text: click the map to add a text. Shift+click adds it to the selected element.	Текст: щёлкните по карте, чтобы добавить текст. Shift+щелчок добавляет его к выбранному элементу.
-Button: click the map, or drag its size. Shift+drag adds it to the selected element.	Кнопка: щёлкните по карте или растяните размер. Shift+перетаскивание добавляет её к выбранному элементу.
-Icon: click the map to add a command icon. Shift+click adds it to the selected element.	Значок: щёлкните по карте, чтобы добавить значок команды. Shift+щелчок добавляет его к выбранному элементу.
-Box: click the map, or drag its size. Shift+drag adds it to the selected element.	Прямоугольник: щёлкните по карте или растяните размер. Shift+перетаскивание добавляет его к выбранному элементу.
 Picture: click the map, then select a PNG or GIF file	Картинка: щёлкните по карте и выберите файл PNG или GIF
 Add to selected element	Добавить к выбранному элементу
 Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Select a tool, then click the map.	Элементы — это тексты, кнопки, значки и изображения поверх игры, например меню. Выберите инструмент, затем щёлкните по карте.
 Elements are texts, icons, menus, pictures and effects that show over the game. Make one with New element, or put it directly on the map in the map's Elements mode. Triggers show and hide elements, and say what a click on a button does.	Элементы — это тексты, значки, меню, изображения и эффекты поверх игры. Создайте элемент кнопкой «Новый элемент» или поместите его прямо на карту в режиме карты «Элементы». Триггеры показывают и скрывают элементы и задают, что делает щелчок по кнопке.
 Help on elements	Справка об элементах
+Select elements: click or drag a box. Drag elements to move them. Click a selected menu again to select one part.	Выбор элементов: щёлкните или растяните рамку. Перетащите элементы, чтобы переместить их. Щёлкните выбранное меню ещё раз, чтобы выбрать одну часть.
+Menu: click the map to add a menu with a title and buttons	Меню: щёлкните по карте, чтобы добавить меню с заголовком и кнопками
+Text: click the map to add a text. Click an element to add the text to it.	Текст: щёлкните по карте, чтобы добавить текст. Щёлкните элемент, чтобы добавить текст к нему.
+Button: click the map, or drag its size. Start in an element to add the button to it.	Кнопка: щёлкните по карте или растяните размер. Начните внутри элемента, чтобы добавить кнопку к нему.
+Icon: click the map to add a command icon. Click an element to add the icon to it.	Значок: щёлкните по карте, чтобы добавить значок команды. Щёлкните элемент, чтобы добавить значок к нему.
+Box: click the map, or drag its size. Start in an element to add the box to it.	Прямоугольник: щёлкните по карте или растяните размер. Начните внутри элемента, чтобы добавить прямоугольник к нему.
+Duplicated the part	Часть продублирована
+Add to %s	Добавить к %s
+Go to the map, where you can move the element and change it	Перейти на карту, где элемент можно переместить и изменить
+Alt	Alt

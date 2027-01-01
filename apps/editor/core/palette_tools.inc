@@ -721,11 +721,12 @@ std::vector<StripItem> stripTools(Mode m) {
                                          {UiIcon::DiamondFill, L"Filled diamond: drag from corner to corner. Hold Shift for equal sides.", NDiamondFill, false}}),
                 {UiIcon::DatStrings, L"Text: click the map to add a text. Click a text to edit it.", NText, false}};
     case Mode::Elements:  // (core/elements_tool.inc)
-        return {{UiIcon::Select, L"Select elements: click or drag a box. Drag elements to move them. Double-click a part to select it.", ESelect, true},
-                {UiIcon::DatStrings, L"Text: click the map to add a text. Shift+click adds it to the selected element.", EText, false},
-                {UiIcon::DatButtons, L"Button: click the map, or drag its size. Shift+drag adds it to the selected element.", EButton, false},
-                {UiIcon::DatIcons, L"Icon: click the map to add a command icon. Shift+click adds it to the selected element.", EIcon, false},
-                {UiIcon::Rect, L"Box: click the map, or drag its size. Shift+drag adds it to the selected element.", EBox, false},
+        return {{UiIcon::Select, L"Select elements: click or drag a box. Drag elements to move them. Click a selected menu again to select one part.", ESelect, true},
+                {UiIcon::Screens, L"Menu: click the map to add a menu with a title and buttons", EMenu, false},
+                {UiIcon::DatStrings, L"Text: click the map to add a text. Click an element to add the text to it.", EText, false},
+                {UiIcon::DatButtons, L"Button: click the map, or drag its size. Start in an element to add the button to it.", EButton, false},
+                {UiIcon::DatIcons, L"Icon: click the map to add a command icon. Click an element to add the icon to it.", EIcon, false},
+                {UiIcon::Rect, L"Box: click the map, or drag its size. Start in an element to add the box to it.", EBox, false},
                 {UiIcon::FilePicture, L"Picture: click the map, then select a PNG or GIF file", EPicture, false}};
     case Mode::Locations:
         return {{UiIcon::Select, L"Select, move and resize locations. Drag on empty ground to make one.", LSelect, true},

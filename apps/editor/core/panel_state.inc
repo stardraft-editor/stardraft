@@ -360,7 +360,7 @@ bool panelStateRead(PanelState& s, const std::vector<std::string>& part, size_t 
     if (s.terrainRect && m == Mode::Terrain) s.brushSize = std::max(1.0f, s.brushSize);  // (the Rectangle tools: a tile is the least)
     if (m == Mode::Terrain && (s.tool > TRamp || (s.terrainRect && s.tool == TJumble))) s.tool = TBrush;  // (Jumble: Isometric's only)
     if ((m == Mode::Units && s.tool > UErase) || (m == Mode::Doodads && s.tool > DErase) || (m == Mode::Sprites && s.tool > SErase) ||
-        (m == Mode::Locations && s.tool > LErase) || (m == Mode::Layers && s.tool > LayersMove) || (m == Mode::Notes && s.tool > NText) || (m == Mode::Elements && s.tool > EPicture))
+        (m == Mode::Locations && s.tool > LErase) || (m == Mode::Layers && s.tool > LayersMove) || (m == Mode::Notes && s.tool > NText) || (m == Mode::Elements && s.tool > EMenu))
         s.tool = 0;
     s.owner = std::clamp(num(8), 0, 11), s.palette = num(9);
     s.chosen.clear();
