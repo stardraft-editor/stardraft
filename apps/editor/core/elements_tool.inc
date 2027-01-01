@@ -1264,4 +1264,13 @@ draw::Cursor elementsCursor(int sx, int sy) {
     return draw::Cursor::Arrow;
 }
 
+// The picture of a drawing in `r`, as large as it fits (2 times its size at most); the icon without the game's fonts.
+void elementsPaintNode(draw::Canvas& c, draw::Rect r, const TriggerNode& n, UiIcon icon) {
+    ElementArt& a = elementsDrawingArt(n, -1);
+    if (!a.any || a.w <= 0 || a.h <= 0) return c.icon(r, int(icon), kitpaint::kPictureDim, scale(20));
+    const float k = std::min({2.0f * float(scale(100)) / 100, float(r.width()) / float(a.w), float(r.height()) / float(a.h)});
+    const int w = std::max(1, int(float(a.w) * k)), h = std::max(1, int(float(a.h) * k)), x = r.left + (r.width() - w) / 2, y = r.top + (r.height() - h) / 2;
+    draw::Bitmap& art = w < a.bitmap.width() && h < a.bitmap.height() ? elementsSmaller(a, w, h) : a.bitmap;
+    c.bitmap(art, {0, 0, art.width(), art.height()}, {x, y, x + w, y + h}, false, 255);
+}
 #include "views_elements_panel.inc"  // the Elements panel: the list, the sprites, the preview and the look of the selected one

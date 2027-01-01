@@ -11767,7 +11767,6 @@ Changed the size	Размер изменён
 Select the elements to copy first	Сначала выберите элементы для копирования
 A map can show each picture once. To show it again, add its file again.	Карта может показать каждую картинку один раз. Чтобы показать её ещё раз, добавьте файл снова.
 Elements need an EUD project. To make one from this map, use File > Project > Convert map to project.	Для элементов нужен проект EUD. Чтобы создать его из этой карты, используйте Файл > Проект > Преобразовать карту в проект.
-Edit: all elements	Правка: все элементы
 At map start	В начале карты
 Buttons off	Кнопки выключены
 Mouse over buttons	Мышь над кнопками
@@ -11784,7 +11783,6 @@ Part	Часть
 Part name	Имя части
 Pixels	Пиксели
 Style	Стиль
-Select an element to change its look	Выберите элемент, чтобы изменить его вид
 The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.	Элементы и юниты на карте используют эти спрайты. Выстрелам и взрывам нужны остальные. Если их не осталось, они не видны.
 Picture: click the map, then select a PNG or GIF file	Картинка: щёлкните по карте и выберите файл PNG или GIF
 Add to selected element	Добавить к выбранному элементу
@@ -11805,3 +11803,4 @@ Question	Вопрос
 Shop	Магазин
 Click the map to put it there	Щёлкните по карте, чтобы поместить его туда
 Duplicated the part. The box cannot be higher than 100 pixels.	Часть продублирована. Прямоугольник не может быть выше 100 пикселей.
+All elements	Все элементы

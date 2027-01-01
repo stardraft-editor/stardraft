@@ -11767,7 +11767,6 @@ Changed the size	Tamaño cambiado
 Select the elements to copy first	Selecciona primero los elementos que quieras copiar
 A map can show each picture once. To show it again, add its file again.	Un mapa puede mostrar cada imagen una vez. Para mostrarla de nuevo, añade su archivo otra vez.
 Elements need an EUD project. To make one from this map, use File > Project > Convert map to project.	Los elementos necesitan un proyecto EUD. Para crear uno a partir de este mapa, usa Archivo > Proyecto > Convertir mapa en proyecto.
-Edit: all elements	Editar: todos los elementos
 At map start	Al inicio del mapa
 Buttons off	Botones desactivados
 Mouse over buttons	Ratón sobre los botones
@@ -11784,7 +11783,6 @@ Part	Parte
 Part name	Nombre de la parte
 Pixels	Píxeles
 Style	Estilo
-Select an element to change its look	Selecciona un elemento para cambiar su aspecto
 The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.	Los elementos y las unidades del mapa usan estos sprites. Los disparos y las explosiones necesitan el resto. Si no queda ninguno, no se muestran.
 Picture: click the map, then select a PNG or GIF file	Imagen: haz clic en el mapa y selecciona un archivo PNG o GIF
 Add to selected element	Añadir al elemento seleccionado
@@ -11805,3 +11803,4 @@ Question	Pregunta
 Shop	Tienda
 Click the map to put it there	Haz clic en el mapa para ponerlo allí
 Duplicated the part. The box cannot be higher than 100 pixels.	Parte duplicada. El recuadro no puede medir más de 100 píxeles de alto.
+All elements	Todos los elementos

@@ -1153,12 +1153,13 @@ In the code and the files, an element of these kinds is a "drawing". The program
   a double-click also goes to its text. The element or the part under the mouse has an outline. Duplicate with a part selected puts a copy under it, at the distance that it has from the part above it, with no hotkey.
   The copy goes under the other parts of its column, a number at the end of its text goes on (Button 3, Button 4), and the box around it grows with it, up to its limit of 100 pixels.
   The corners size a button and a box, set the font of a text, and size a picture. Cut, copy, paste, duplicate, delete, rename and Select all work. A picture cannot be copied: a map shows each one once.
-- TRG-350: The Elements panel has all elements of the project with their sprites (gray: not on the map), the sum and what is left for the game, and the values of the selected one: its name, its place,
-  Show at map start, how a picture plays, and their look. The parts of the selected drawing are rows under it. A change shows at once. In the Elements workspace, Show on map (Put on map) goes to the element in this mode. Of a slot (TRG-338), only one element shows at map start.
+- TRG-350: The Elements panel has the order of the other modes' panels: the preview (TRG-351), a search box with New element, all elements of the project with their sprites (gray: not on the map), and
+  the sum and what is left for the game at the bottom. The Inspector (OBJ-115) has the values of the selected one (of a selected part: the part's): its picture, its name, its place, Show at map start, how a picture plays, its look,
+  Add triggers and Open element. The parts of the selected drawing are rows under it. A change shows at once. In the Elements workspace, Show on map (Put on map) goes to the element in this mode. Of a slot (TRG-338), only one element shows at map start.
 - TRG-351: The preview has four states: all elements (those that do not show at map start are dim), at map start, with the buttons off, and with the mouse over the buttons. In the last three, nothing is
   selected on the map and a button lights up under the mouse.
 - TRG-352: Undo and Redo in this mode take the steps of the triggers, and the steps that this mode made in the project's lists (a picture's file, name and size). A step that changes only other triggers shows the Triggers workspace.
-- TRG-353: While a project has no elements, the Elements panel and the Elements workspace show a short text on how elements work, and the link "Help on elements" to the help page (UX-22).
+- TRG-353: While a project has no elements, the Elements panel and the Elements workspace show a short text on how elements work, the link "Help on elements" to the help page (UX-22), and a card with the picture of each ready-made element. A click on a card selects it for the next click on the map, or in the workspace makes it.
 - TRG-354: New element in the Elements workspace has the same ready-made elements. Add triggers makes the trigger of a button with the name Close hide the element for the player who clicks.
 
 ### Text menus

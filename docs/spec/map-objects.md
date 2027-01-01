@@ -415,7 +415,7 @@ except that layers are flattened into the sections.
   it, as a hidden one: a map protection writes random numbers in the locations, and their fills together hid the map.
   The list keeps it with its eye off; a click on the eye shows it, and the map's data keeps that.
 - OBJ-115: The Inspector (View > Panels > Inspector, shown by default) is a panel beside the map with the properties of what is
-  selected: units, a location, sprites, doodads or a terrain selection. A changed value applies to every selected thing at
+  selected: units, a location, sprites, doodads, a terrain selection or an element (TRG-350). A changed value applies to every selected thing at
   Enter or when the field loses the keyboard, a list or a check box at once; each change is one undo step. A value that the
   selected things do not share shows as Mixed, and stays as it is in each of them until the user gives one. A row shows
   only when a selected thing can have the value. Over a live game or an earlier state it only shows.

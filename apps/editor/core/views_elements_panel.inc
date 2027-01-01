@@ -1,6 +1,23 @@
-// The Elements panel (the Elements mode's place in the side bar, or a window of its own): all elements of the project with the
-// sprites that each one uses, as the Elements workspace lists them, how the map previews them, and the name, the place and
-// the look of the selected one. A change shows on the map at once. Included by core/elements_tool.inc.
+// The Elements panel (the Elements mode's place in the side bar, or a window of its own), in the order of the other modes' panels:
+// how the map shows the elements, a search box with New element, the list of all elements with the sprites that each one uses, and
+// the sprites in use at the bottom. ElementsLookView has the name, the place and the look of the selected one: the Inspector shows it
+// (core/views_inspector.inc). A change shows on the map at once. Included by core/elements_tool.inc.
+
+// The picture of ready-made element `i` in `r`, on the dark ground of the game's pictures; its icon without the game's fonts.
+void elementsPaintReady(draw::Canvas& c, draw::Rect r, int i) {
+    TriggerNode n = elementReady(i);
+    n.name = "\x01ready" + std::to_string(i);  // (no element has this name)
+    elementsPaintNode(c, r, n, kReadyElements[i].icon);
+}
+// A card with that picture and the name under it, as the pictures of the other lists.
+void elementsPaintReadyCard(draw::Canvas& c, draw::Rect r, int i, bool hot) {
+    c.roundBox(r, hot ? kRowHot : kCtl, hot ? kBorderHot : kBorder, float(scale(4)));
+    const int name = scale(24);
+    const draw::Rect pic{r.left + scale(4), r.top + scale(4), r.right - scale(4), r.bottom - name};
+    c.roundBox(pic, kitpaint::kCellGround, draw::kNone, float(scale(3)));
+    elementsPaintReady(c, {pic.left + scale(4), pic.top + scale(4), pic.right - scale(4), pic.bottom - scale(4)}, i);
+    c.text({r.left + scale(4), r.bottom - name, r.right - scale(4), r.bottom}, tr(kReadyElements[i].title), kText, draw::kCenter | draw::kMiddle | draw::kEllipsis);
+}
 
 class ElementsListView final : public draw::View {
 public:
@@ -11,14 +28,24 @@ public:
         help_.setVisible(false);
     }
     ~ElementsListView() override { remove(help_), remove(bar_); }
-    bool empty() const { return rows_.empty(); }
+    bool empty() const { return rows_.empty() && filter_.empty(); }
+    static UiIcon partIcon(const TriggerCall& c) { return c.def == "act.drawbutton" ? UiIcon::DatButtons : c.def == "act.drawicon" ? UiIcon::DatIcons : c.def == "act.drawbox" ? UiIcon::Rect : UiIcon::DatStrings; }
+    // A text or a button: its words; an icon: its name.
+    static std::wstring partName(const TriggerCall& c) {
+        const TriggerDef* d = TriggerDef::find(c.def);
+        const auto value = [&](const char* name) { const int i = d ? d->param(name) : -1; return i >= 0 && i < int(c.args.size()) ? c.args[size_t(i)] : std::string(); };
+        if (c.def == "act.drawicon") return argName("icons", std::atoi(value("icon").c_str()));
+        if (const std::string text = value("text"); !text.empty()) return widen(text);
+        return d ? std::wstring(tr(widen(d->title))) : widen(c.def);
+    }
+    void setFilter(std::wstring f) { filter_ = dataLower(std::move(f)), sync(); }
     std::wstring feedbackName(draw::Point) override { return L"the elements"; }
-    int fullHeight() const { return std::max(1, int(rows_.size())) * rowH(); }
     void resized() override { place(); }
     void sync() {
         const std::vector<ElementsView::Row> order = ElementsView::order();
         rows_.clear();
         for (const ElementsView::Row& r : order) {  // (the parts of the selected menu are under it)
+            if (!filter_.empty() && dataLower(widen(r.name)).find(filter_) == std::wstring::npos) continue;
             rows_.push_back({r});
             if (const TriggerNode* n = elementsDrawing(); n && !r.picture && n->name == r.name && n->actions.size() > 1)
                 for (int i = 0; i < int(n->actions.size()); ++i) rows_.push_back({r, i});
@@ -38,12 +65,22 @@ public:
         const MutedAccent muted(appState().mode != Mode::Elements);
         c.fill({0, 0, width(), height()}, kPanel);
         const int w = bar_.visible() ? bar_.frame().left : width();
+        cards_.clear();
+        if (rows_.empty() && !filter_.empty()) return c.text({0, 0, width(), height()}, tr(L"None"), kDim, draw::kCenter | draw::kMiddle);
         if (rows_.empty()) {  // (how elements work, and the link to the help page under it)
             const std::wstring info = tr(L"Elements are texts, buttons, icons and pictures that show over the game, for example a menu. Click New element, then click the map.");
             const int x = scale(4), h = c.measureBox(info, width() - 2 * x, draw::kWrap).y;
             c.text({x, 0, width() - x, h + scale(4)}, info, kDim, draw::kWrap);
             help_.setText(tr(L"Help on elements"));
-            return help_.setFrame({x, h + scale(10), std::min(width(), x + help_.preferredWidth(c)), h + scale(32)});
+            help_.setFrame({x, h + scale(10), std::min(width(), x + help_.preferredWidth(c)), h + scale(32)});
+            const int gap = scale(6), cw = (width() - gap) / 2, ch = scale(88), y0 = h + scale(44);  // (and the ready-made ones: a click takes one to the map)
+            for (int i = 0; i < int(std::size(kReadyElements)); ++i) {
+                const int cx = (i % 2) * (cw + gap), cy = y0 + (i / 2) * (ch + gap);
+                if (cy + ch > height()) break;
+                cards_.push_back({cx, cy, cx + cw, cy + ch});
+                elementsPaintReadyCard(c, cards_.back(), i, (hasPointer_ && cards_.back().contains(pointer_)) || (appState().mode == Mode::Elements && appState().toolByMode[int(Mode::Elements)] == EMenu && gElem.ready == i));
+            }
+            return;
         }
         for (size_t i = size_t(scroll_ / rowH()); i < rows_.size() && int(i) * rowH() < scroll_ + height(); ++i) {
             const auto& row = rows_[i].row;
@@ -79,6 +116,9 @@ public:
         const int at = (e.pt.y + scroll_) / rowH();
         const bool on = e.pt.y >= 0 && at >= 0 && at < int(rows_.size());
         if (e.kind == MouseKind::Move) return invalidate(), true;
+        if (e.kind == MouseKind::Down && e.button == 0)
+            for (size_t i = 0; i < cards_.size(); ++i)
+                if (cards_[i].contains(e.pt)) return elementsPickNew(EMenu, int(i)), invalidate(), true;
         if (e.kind == MouseKind::DoubleClick && e.button == 0 && on) return rows_[size_t(at)].part >= 0 ? (void)elementsEnter() : elementsAskName(refOf(rows_[size_t(at)].row)), true;
         if (e.kind != MouseKind::Down || e.button > 1) return true;
         if (appState().mode != Mode::Elements) setMode(Mode::Elements);
@@ -118,15 +158,6 @@ private:
     };
     static ElementRef refOf(const ElementsView::Row& r) { return {r.picture, r.name}; }
     static ElementRef refOf(const Item& r) { return refOf(r.row); }
-    static UiIcon partIcon(const TriggerCall& c) { return c.def == "act.drawbutton" ? UiIcon::DatButtons : c.def == "act.drawicon" ? UiIcon::DatIcons : c.def == "act.drawbox" ? UiIcon::Rect : UiIcon::DatStrings; }
-    // A text or a button: its words; an icon: its name.
-    static std::wstring partName(const TriggerCall& c) {
-        const TriggerDef* d = TriggerDef::find(c.def);
-        const auto value = [&](const char* name) { const int i = d ? d->param(name) : -1; return i >= 0 && i < int(c.args.size()) ? c.args[size_t(i)] : std::string(); };
-        if (c.def == "act.drawicon") return argName("icons", std::atoi(value("icon").c_str()));
-        if (const std::string text = value("text"); !text.empty()) return widen(text);
-        return d ? std::wstring(tr(widen(d->title))) : widen(c.def);
-    }
     int rowH() const { return scale(24); }
     void scrollTo(int p) {
         scroll_ = std::clamp(p, 0, std::max(0, int(rows_.size()) * rowH() - height()));
@@ -138,7 +169,7 @@ private:
         bar_.setFrame({width() - scale(10), 0, width(), height()});
         bar_.setRange(all, height());
         bar_.setVisible(all > height());
-        help_.setVisible(rows_.empty());
+        help_.setVisible(empty());
         scrollTo(scroll_);
     }
     void menu(bool on) {
@@ -149,6 +180,8 @@ private:
     kit::ScrollBar bar_{kit::Axis::Vertical};
     kit::Link help_{L"", [] { shellShowHelp("map-objects#elements"); }};
     std::vector<Item> rows_;
+    std::vector<draw::Rect> cards_;  // the ready-made elements, while there are none
+    std::wstring filter_;            // what the search box has, in lowercase
     ElementRef shown_;
     int shownPart_ = -1;
     draw::Point pointer_{};
@@ -156,7 +189,12 @@ private:
     int scroll_ = 0;
 };
 
-// The values of the selected element, a control each.
+// The drawing whose part is selected on its own (one part of more than one); null: an element is selected, or nothing.
+const TriggerNode* elementsPartAlone() {
+    const TriggerNode* n = gElem.selected.size() == 1 ? elementsDrawing() : nullptr;
+    return n && n->actions.size() > 1 && gElem.part >= 0 && gElem.part < int(n->actions.size()) ? n : nullptr;
+}
+// The values of the selected element or part, a control each, in the look of the Inspector's form (kit::Form).
 class ElementsLookView final : public draw::View {
 public:
     ElementsLookView() {
@@ -183,16 +221,20 @@ public:
                 return;
             }
     }
+    // A value that is being typed goes into the element now.
+    void flush() {
+        for (Row& r : rows_)
+            if (auto* f = dynamic_cast<kit::TextField*>(r.view.get()); f && f->hasFocus() && f->onFocusLost) return f->onFocusLost();
+    }
     bool hasRow(const wchar_t* key) const { return std::any_of(rows_.begin(), rows_.end(), [&](const Row& r) { return r.key == key; }); }
     void paint(draw::Canvas& c) override {
-        c.fill({0, 0, width(), height()}, kPanel);
-        if (rows_.empty())
-            return c.text({0, 0, width(), height()}, gElem.selected.size() > 1 ? elementsSaid(L"1 element is selected", L"%1 elements are selected", gElem.selected.size()) : std::wstring(tr(L"Select an element to change its look")), kDim, draw::kWrap);
-        for (const Row& r : rows_)
-            if (!r.label.empty()) {
-                const draw::Rect f = r.view->frame();
-                c.text({r.x, f.top, f.left - scale(6), f.bottom}, r.label, kText, draw::kMiddle | draw::kEllipsis);
-            }
+        c.fill({0, 0, width(), height()}, kBg);
+        const int right = width() - (bar_.visible() ? scale(14) : 0);
+        for (const Row& r : rows_) {
+            const draw::Rect f = r.view->frame();
+            if (!r.section.empty()) kitpaint::drawSectionHeader(c, 0, right, f.top - scale(kSectionH), scale(22), r.section);
+            if (!r.label.empty()) kitpaint::drawFieldLabel(c, {0, f.top, f.left - scale(6), f.bottom}, r.label, false);
+        }
     }
     bool mouse(const draw::MouseEvent& e) override {
         if (e.kind != draw::MouseKind::Wheel || e.horizontal || !bar_.visible()) return false;
@@ -202,11 +244,10 @@ public:
 
 private:
     struct Row {
-        std::wstring label, key;
+        std::wstring label, key, section;  // (section: the heading over it)
         std::unique_ptr<draw::View> view;
         std::function<void()> load;
         bool half = false;  // it shares its line with the next one
-        int x = 0;          // where its label starts
     };
     // What the controls are for: others are made when it changes.
     static std::string shape() {
@@ -223,13 +264,13 @@ private:
     }
     Row& put(std::wstring label, std::unique_ptr<draw::View> v, std::function<void()> load, const wchar_t* key = L"") {
         add(*v, {0, 0, 0, 0});
-        rows_.push_back({std::move(label), key, std::move(v), std::move(load)});
+        rows_.push_back({std::move(label), key, {}, std::move(v), std::move(load)});
         return rows_.back();
     }
     void number(const std::wstring& label, std::function<std::string()> get, std::function<void(int)> set) {
         auto f = std::make_unique<StripNumberField>();
         StripNumberField* p = f.get();
-        p->setMaxLength(6);
+        p->setMaxLength(6), p->setAlignRight(true);
         const auto commit = [p, get, set] {
             const std::string was = get(), now = narrow(p->text());
             if (now == was || now.empty() || now == "-") return p->setText(widen(was));
@@ -260,7 +301,7 @@ private:
     }
     static void changed() { elementsStore(); }
     static std::wstring labelOf(const std::string& param) {
-        static const std::map<std::string, const wchar_t*> names = {{"text", L"Text"}, {"x", L"X"}, {"y", L"Y"}, {"w", L"Width"}, {"h", L"Height"}, {"font", L"Text size"}, {"color", L"Color"}, {"outline", L"Outline"},
+        static const std::map<std::string, const wchar_t*> names = {{"text", L"Text"}, {"font", L"Text size"}, {"color", L"Color"}, {"outline", L"Outline"},
                                                                     {"pixels", L"Pixels"}, {"fill", L"Style"}, {"frame", L"Frame"}, {"framecolor", L"Frame color"}, {"key", L"Hotkey"}, {"icon", L"Icon"}, {"name", L"Part name"}};
         const auto it = names.find(param);
         return it == names.end() ? widen(param) : std::wstring(tr(it->second));
@@ -282,6 +323,7 @@ private:
         scroll_ = 0;
         if (gElem.selected.size() != 1 || !elementsThere(gElem.selected[0])) return;
         const ElementRef ref = gElem.selected[0];
+        if (const TriggerNode* of = elementsPartAlone()) return buildPart(ref, *of, gElem.part, false);  // (what is selected is the part)
         {
             auto f = std::make_unique<kit::TextField>();
             kit::TextField* p = f.get();
@@ -300,7 +342,7 @@ private:
         const int part = n ? elementsPart(*n) : -1;
         if (elementsPlace(ref).on) {
             for (const bool y : {false, true})
-                number(y ? L"Y" : L"X", [ref, y] { const ElementPlace p = elementsPlace(ref); return std::to_string(y ? p.y : p.x); },
+                number(y ? L"" : tr(L"Position"), [ref, y] { const ElementPlace p = elementsPlace(ref); return std::to_string(y ? p.y : p.x); },
                        [ref, y](int v) {
                            if (elementsLocked()) return;
                            ElementPlace p = elementsPlace(ref);
@@ -337,17 +379,15 @@ private:
                        elementsPictureResize(ref.name, s.size), appState().dirty = true, elementsPanelSync();
                    });
         }
-        if (part >= 0) buildPart(ref, *n, part);
-        button(tr(L"Add triggers"), [] { elementsDo(ElementsDo::Triggers); });
-        rows_.back().half = true;
-        button(tr(L"Open element"), [] { elementsDo(ElementsDo::Open); });
+        if (part >= 0) buildPart(ref, *n, part, true);
     }
     void button(const std::wstring& label, std::function<void()> run) { put({}, std::make_unique<kit::Button>(label, kit::Tone::Normal, std::move(run)), {}); }
-    void buildPart(const ElementRef& ref, const TriggerNode& n, int part) {
+    void buildPart(const ElementRef& ref, const TriggerNode& n, int part, bool heading) {
         const TriggerCall& c = n.actions[size_t(part)];
         const TriggerDef* d = TriggerDef::find(c.def);
         if (!d) return;
         const std::string name = ref.name;
+        const size_t first = rows_.size();
         for (int i = 0; i < int(d->params.size()); ++i) {
             const auto& param = d->params[size_t(i)];
             if (n.actions.size() == 1 && (param.name == "x" || param.name == "y")) continue;  // (its place on the map)
@@ -361,7 +401,7 @@ private:
                 }
             };
             const auto* type = stardraft::triggerType(param.type);
-            const std::wstring label = labelOf(param.name);
+            const std::wstring label = param.name == "x" ? std::wstring(tr(L"Position")) : param.name == "w" ? std::wstring(tr(L"Size")) : param.name == "y" || param.name == "h" ? std::wstring() : labelOf(param.name);
             if (param.type == "Number") {
                 number(label, get, [set, lo = int(param.min), hi = int(param.max)](int v) { set(std::to_string(hi < lo ? v : std::clamp(v, lo, hi))); });
                 if (param.name == "x" || param.name == "w") rows_.back().half = true;
@@ -408,21 +448,19 @@ private:
                 put(label, std::move(f), [p, get] { if (const std::wstring t = widen(get()); !p->hasFocus() && p->text() != t) p->setText(t); }, L"text");
             }
         }
+        if (heading && first < rows_.size()) rows_[first].section = tr(widen(d->title));
     }
+    static constexpr int kSectionH = 34;  // a heading, its line and the room over and under it
     void place() {
-        const int h = scale(26), gap = scale(6), left = scale(84);
+        const int h = scale(kit::kFieldH), step = scale(kit::kFormRowH), left = scale(92);
         const auto lines = [&](int w, int off) {
-            int y = -off;
+            int y = -off + (step - h) / 2;
             for (size_t i = 0; i < rows_.size(); ++i) {
-                const bool pair = rows_[i].half && i + 1 < rows_.size();
-                const auto at = [&](Row& r, int x0, int x1) {
-                    const int from = r.label.empty() ? x0 : x0 + (pair && x0 ? scale(50) : left);
-                    r.x = x0;
-                    r.view->setFrame({std::min(from, x1 - scale(20)), y, x1, y + h});
-                };
-                if (pair) at(rows_[i], 0, rows_[i].label.empty() ? w / 2 - scale(3) : (w + left - scale(50)) / 2 - scale(3)), at(rows_[i + 1], rows_[i].label.empty() ? w / 2 + scale(3) : (w + left - scale(50)) / 2 + scale(5), w), ++i;
-                else at(rows_[i], 0, w);
-                y += h + gap;
+                if (!rows_[i].section.empty()) y += scale(kSectionH);
+                const int from = std::min(left, w - scale(20)), mid = (from + w) / 2;
+                if (rows_[i].half && i + 1 < rows_.size()) rows_[i].view->setFrame({from, y, mid - scale(3), y + h}), rows_[++i].view->setFrame({mid + scale(3), y, w, y + h});
+                else rows_[i].view->setFrame({from, y, w, y + h});
+                y += step;
             }
             return y + off;
         };
@@ -444,11 +482,13 @@ private:
     int scroll_ = 0;
 };
 
+ElementsLookView gElementsLook;  // (in the Inspector)
+
 class ElementsPanelView final : public draw::View {
 public:
     ElementsPanelView() {
         std::vector<kit::DropdownItem> items;
-        for (const wchar_t* name : {L"Edit: all elements", L"At map start", L"Buttons off", L"Mouse over buttons"}) items.emplace_back().label = tr(name);
+        for (const wchar_t* name : {L"All elements", L"At map start", L"Buttons off", L"Mouse over buttons"}) items.emplace_back().label = tr(name);
         preview_.setItems(std::move(items));
         preview_.setValue(0);
         preview_.onChange = [](int i) {
@@ -456,36 +496,44 @@ public:
             gElem.preview = ElementsPreview(i), appState().dirty = true;
             if (appState().mode != Mode::Elements) setMode(Mode::Elements);
         };
+        preview_.setTip(std::wstring(tr(L"Preview")));
+        search_.setPlaceholder(tr(L"Search elements"));
+        search_.onChange = [this] { list_.setFilter(search_.text()); };
+        search_.onEscape = [this] { search_.setText(L""), list_.setFilter(L""), shellFocusView(); };
         new_.setText(tr(L"New element"));
         new_.onClick = [this] {
-            if (gElementsHost.showMenu) gElementsHost.showMenu(*this, {0, new_.frame().bottom}, elementsNewItems());
+            if (gElementsHost.showMenu) gElementsHost.showMenu(*this, {new_.frame().left, new_.frame().bottom}, elementsNewItems());
         };
-        for (draw::View* v : std::initializer_list<draw::View*>{&new_, &list_, &preview_, &look_}) add(*v, {0, 0, 0, 0});
+        for (draw::View* v : views()) add(*v, {0, 0, 0, 0});
     }
     ~ElementsPanelView() override {
-        for (draw::View* v : std::initializer_list<draw::View*>{&new_, &list_, &preview_, &look_}) remove(*v);
+        for (draw::View* v : views()) remove(*v);
     }
     std::wstring feedbackName(draw::Point) override { return L"the Elements panel"; }
     void sync() {
         if (!elementsSync()) return;
         sprites_ = ElementsView::sprites();
         if (preview_.value() != int(gElem.preview)) preview_.setValue(int(gElem.preview));
-        list_.sync(), look_.sync();
+        list_.sync(), gElementsLook.sync();
+        new_.setTone(list_.empty() ? kit::Tone::Primary : kit::Tone::Normal);
         place();
         seen_ = seen();
         invalidate();
     }
-    void focusRow(const wchar_t* key) { look_.focusRow(look_.hasRow(key) ? key : L"name"); }
+    void clearSearch() { if (!search_.text().empty()) search_.setText(L""), list_.setFilter(L""); }
     void resized() override { place(); }
     void paint(draw::Canvas& c) override {
         if (seen() != seen_) sync();  // (another project, or a change in another workspace)
         c.fill({0, 0, width(), height()}, kPanel);
         const int total = stardraft::kEffectSprites, left = total - sprites_.used;
         const draw::Color tone = left <= 0 ? kBad : sprites_.used >= total / 2 ? kTrigAmber : kText;
-        const int y0 = kTop();
-        c.text({0, y0, width(), y0 + scale(22)}, numbersIn(L"%1 of %2 sprites", {sprites_.used, total}), tone, draw::kMiddle);
-        c.text({0, y0, width(), y0 + scale(22)}, left < 0 ? numbersIn(L"%1 too many", {-left}) : numbersIn(L"%1 left for the game", {left}), kDim, draw::kMiddle | draw::kRight);
-        const draw::Rect bar{0, y0 + scale(24), width(), y0 + scale(32)};
+        const int want = new_.preferredWidth(c);
+        if (want != newW_) newW_ = want, place();
+        const int y0 = height() - kFoot();  // (the sprites in use: under the list, as the count of the other lists)
+        c.fill({0, y0, width(), y0 + 1}, kBorder);
+        c.text({0, y0 + scale(4), width(), y0 + scale(26)}, numbersIn(L"%1 of %2 sprites", {sprites_.used, total}), tone, draw::kMiddle);
+        c.text({0, y0 + scale(4), width(), y0 + scale(26)}, left < 0 ? numbersIn(L"%1 too many", {-left}) : numbersIn(L"%1 left for the game", {left}), kDim, draw::kMiddle | draw::kRight);
+        const draw::Rect bar{0, y0 + scale(28), width(), y0 + scale(36)};
         kitpaint::drawBox(c, bar, kCtlDown, kBorder, 2);
         int sum = 0, mine = 0;
         for (const auto& p : sprites_.parts) mine += p.sprites;
@@ -502,13 +550,9 @@ public:
             });
             c.fill({seg.left, seg.top, seg.width() > 2 ? seg.right - 1 : seg.right, seg.bottom}, on ? kAccent : p.open.empty() ? kFaint : kBorderHot);
         }
-        if (list_.empty()) return;
-        const draw::Rect f = preview_.frame();
-        c.fill({0, f.top - scale(8), width(), f.top - scale(7)}, kBorder);
-        c.text({0, f.top, f.left - scale(6), f.bottom}, tr(L"Preview"), kText, draw::kMiddle | draw::kEllipsis);
     }
     std::wstring tip(draw::Point p) override {
-        return p.y >= kTop() && p.y < kTop() + scale(34) ? std::wstring(tr(L"The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.")) : std::wstring();
+        return p.y >= height() - kFoot() ? std::wstring(tr(L"The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.")) : std::wstring();
     }
 
 private:
@@ -516,27 +560,62 @@ private:
         return std::to_string(uintptr_t(activeProject())) + "," + std::to_string(gTrigHist.at) + "," + std::to_string(gTrigHist.steps.size()) + "," + std::to_string(projectMedia().pictures.size()) + "," +
                std::to_string(picturesDotCount()) + "," + std::to_string(gTE.project == activeProject());
     }
+    // From the top: the view, the search box with New element, the list; the sprites in use at the bottom.
     void place() {
-        new_.setFrame({0, 0, width(), scale(28)});
-        const int top = kTop() + scale(38), w = width(), rest = std::max(0, height() - top);
-        preview_.setVisible(!list_.empty()), look_.setVisible(!list_.empty());
-        if (list_.empty()) return list_.setFrame({0, top, w, top + rest});  // (only its text on how elements work)
-        const int list = std::min(std::max(list_.fullHeight(), scale(40)), std::max(scale(48), rest * 2 / 5));
-        list_.setFrame({0, top, w, top + list});
-        int y = top + list + scale(16);
-        preview_.setFrame({scale(84), y, std::max(scale(104), w), y + scale(26)});
-        y += scale(36);
-        look_.setFrame({0, y, w, std::max(y, height())});
+        const int w = width(), h = scale(kit::kFieldH), gap = scale(8);
+        preview_.setFrame({0, 0, w, h});
+        const int y = h + gap, nw = std::clamp(newW_, 0, w * 3 / 5);
+        search_.setFrame({0, y, std::max(1, w - nw - gap), y + h});
+        new_.setFrame({w - nw, y, w, y + h});
+        const int top = y + h + gap;
+        list_.setFrame({0, top, w, std::max(top, height() - kFoot() - scale(4))});
     }
-    static int kTop() { return scale(36); }  // (under New element)
-    kit::Button new_{L"", kit::Tone::Normal, [] {}};
-    ElementsListView list_;
+    static int kFoot() { return scale(38); }
+    std::array<draw::View*, 4> views() { return {&preview_, &search_, &new_, &list_}; }
     kit::Dropdown preview_;
-    ElementsLookView look_;
+    kit::TextField search_;
+    kit::Button new_{L"", kit::Tone::Normal, [] {}};
+    int newW_ = 0;
+    ElementsListView list_;
     ElementSprites sprites_;
     std::string seen_;
 };
 ElementsPanelView gElementsPanel;
 void elementsPanelSync() { gElementsPanel.sync(); }
-void elementsFocusName() { gElementsPanel.focusRow(L"name"); }
-void elementsFocusText() { gElementsPanel.focusRow(L"text"); }
+// What the Inspector shows for the selection: a head, a line under it, and the selected element's picture.
+std::string elementsInspected() {
+    if (!elementsModeShown() || gElem.selected.empty()) return {};
+    std::string s;
+    for (const ElementRef& r : gElem.selected) s += (r.picture ? "p" : "e") + r.name + "\n";
+    return s + std::to_string(gElem.part) + "," + std::to_string(gTrigHist.at) + "," + std::to_string(gTrigHist.steps.size());
+}
+std::pair<std::wstring, std::wstring> elementsInspectedHead() {
+    if (gElem.selected.size() != 1) return {elementsSaid(L"1 element is selected", L"%1 elements are selected", gElem.selected.size()), L""};
+    const ElementRef& r = gElem.selected[0];
+    if (const TriggerNode* n = elementsPartAlone()) {  // (the part's words, its kind and the element it is in)
+        const TriggerCall& p = n->actions[size_t(gElem.part)];
+        const TriggerDef* d = TriggerDef::find(p.def);
+        return {ElementsListView::partName(p), (d ? std::wstring(tr(widen(d->title))) + L"  \x00b7  " : std::wstring()) + widen(r.name)};
+    }
+    int sprites = 0;
+    for (const ElementsView::Row& o : ElementsView::order())
+        if (o.picture == r.picture && o.name == r.name) sprites = o.sprites;
+    return {widen(r.name), numbersIn(L"Sprites: %1", {sprites}) + (elementsPlace(r).on ? std::wstring() : L"  \x00b7  " + std::wstring(tr(L"Not on the map")))};
+}
+void elementsPaintInspected(draw::Canvas& c, draw::Rect box) {
+    if (gElem.selected.size() != 1) return;
+    const ElementRef& r = gElem.selected[0];
+    c.roundBox(box, kitpaint::kGameTextGround, draw::kNone, float(scale(4)));
+    const draw::Rect in{box.left + scale(3), box.top + scale(3), box.right - scale(3), box.bottom - scale(3)};
+    if (const TriggerNode* of = elementsPartAlone()) return c.icon(in, int(ElementsListView::partIcon(of->actions[size_t(gElem.part)])), kitpaint::kPictureDim, scale(20));
+    const TriggerNode* n = r.picture ? nullptr : elementNamed(r.name).node;
+    if (n && n->isDrawing()) return elementsPaintNode(c, in, *n, elementIcon(*n));
+    c.icon(in, int(r.picture ? UiIcon::FilePicture : UiIcon::Effect), kitpaint::kPictureDim, scale(20));
+}
+void inspectorSync();  // (sdl_inspector.inc: the Inspector shows what is selected now)
+void elementsFocusRow(const wchar_t* key) {
+    inspectorSync();
+    if (gElementsLook.shown()) gElementsLook.focusRow(gElementsLook.hasRow(key) ? key : L"name");
+}
+void elementsFocusName() { gElementsPanel.clearSearch(), elementsFocusRow(L"name"); }  // (a new element: the list shows it)
+void elementsFocusText() { elementsFocusRow(L"text"); }

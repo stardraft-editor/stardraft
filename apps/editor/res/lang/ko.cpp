@@ -11763,7 +11763,6 @@ constexpr UiText kRows[] = {
     {L"Select the elements to copy first", L"\uBCF5\uC0AC\uD560 \uC694\uC18C\uB97C \uBA3C\uC800 \uC120\uD0DD\uD558\uC138\uC694"},
     {L"A map can show each picture once. To show it again, add its file again.", L"\uB9F5\uC740 \uAC01 \uADF8\uB9BC\uC744 \uD55C \uBC88\uB9CC \uD45C\uC2DC\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uB2E4\uC2DC \uD45C\uC2DC\uD558\uB824\uBA74 \uD30C\uC77C\uC744 \uB2E4\uC2DC \uCD94\uAC00\uD558\uC138\uC694."},
     {L"Elements need an EUD project. To make one from this map, use File > Project > Convert map to project.", L"\uC694\uC18C\uC5D0\uB294 EUD \uD504\uB85C\uC81D\uD2B8\uAC00 \uD544\uC694\uD569\uB2C8\uB2E4. \uC774 \uB9F5\uC73C\uB85C \uB9CC\uB4E4\uB824\uBA74 \uD30C\uC77C > \uD504\uB85C\uC81D\uD2B8 > \uB9F5\uC744 \uD504\uB85C\uC81D\uD2B8\uB85C \uBCC0\uD658\uC744 \uC0AC\uC6A9\uD558\uC138\uC694."},
-    {L"Edit: all elements", L"\uD3B8\uC9D1: \uBAA8\uB4E0 \uC694\uC18C"},
     {L"At map start", L"\uB9F5 \uC2DC\uC791 \uB54C"},
     {L"Buttons off", L"\uBC84\uD2BC \uAEBC\uC9D0"},
     {L"Mouse over buttons", L"\uBC84\uD2BC \uC704\uC5D0 \uB9C8\uC6B0\uC2A4"},
@@ -11780,7 +11779,6 @@ constexpr UiText kRows[] = {
     {L"Part name", L"\uBD80\uBD84 \uC774\uB984"},
     {L"Pixels", L"\uD53D\uC140"},
     {L"Style", L"\uC2A4\uD0C0\uC77C"},
-    {L"Select an element to change its look", L"\uBAA8\uC591\uC744 \uBC14\uAFC0 \uC694\uC18C\uB97C \uC120\uD0DD\uD558\uC138\uC694"},
     {L"The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.", L"\uB9F5\uC758 \uC694\uC18C\uC640 \uC720\uB2DB\uC774 \uC774 \uC2A4\uD504\uB77C\uC774\uD2B8\uB97C \uC501\uB2C8\uB2E4. \uACF5\uACA9\uACFC \uD3ED\uBC1C\uC5D0\uB294 \uB098\uBA38\uC9C0\uAC00 \uD544\uC694\uD569\uB2C8\uB2E4. \uB0A8\uC740 \uAC83\uC774 \uC5C6\uC73C\uBA74 \uD45C\uC2DC\uB418\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."},
     {L"Picture: click the map, then select a PNG or GIF file", L"\uADF8\uB9BC: \uB9F5\uC744 \uD074\uB9AD\uD55C \uB2E4\uC74C PNG \uB610\uB294 GIF \uD30C\uC77C\uC744 \uC120\uD0DD\uD569\uB2C8\uB2E4"},
     {L"Add to selected element", L"\uC120\uD0DD\uD55C \uC694\uC18C\uC5D0 \uCD94\uAC00"},
@@ -11801,6 +11799,7 @@ constexpr UiText kRows[] = {
     {L"Shop", L"\uC0C1\uC810"},
     {L"Click the map to put it there", L"\uB9F5\uC744 \uD074\uB9AD\uD558\uBA74 \uADF8 \uC790\uB9AC\uC5D0 \uB193\uC785\uB2C8\uB2E4"},
     {L"Duplicated the part. The box cannot be higher than 100 pixels.", L"\uBD80\uBD84\uC744 \uBCF5\uC81C\uD588\uC2B5\uB2C8\uB2E4. \uC0C1\uC790\uC758 \uB192\uC774\uB294 100\uD53D\uC140\uC744 \uB118\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4."},
+    {L"All elements", L"\uBAA8\uB4E0 \uC694\uC18C"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

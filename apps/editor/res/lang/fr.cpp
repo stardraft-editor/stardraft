@@ -11763,7 +11763,6 @@ constexpr UiText kRows[] = {
     {L"Select the elements to copy first", L"S\u00E9lectionnez d'abord les \u00E9l\u00E9ments \u00E0 copier"},
     {L"A map can show each picture once. To show it again, add its file again.", L"Une carte peut afficher chaque image une fois. Pour l'afficher de nouveau, ajoutez encore son fichier."},
     {L"Elements need an EUD project. To make one from this map, use File > Project > Convert map to project.", L"Les \u00E9l\u00E9ments ont besoin d'un projet EUD. Pour en cr\u00E9er un \u00E0 partir de cette carte, utilisez Fichier > Projet > Convertir la carte en projet."},
-    {L"Edit: all elements", L"Modifier : tous les \u00E9l\u00E9ments"},
     {L"At map start", L"Au d\u00E9but de la carte"},
     {L"Buttons off", L"Boutons d\u00E9sactiv\u00E9s"},
     {L"Mouse over buttons", L"Souris sur les boutons"},
@@ -11780,7 +11779,6 @@ constexpr UiText kRows[] = {
     {L"Part name", L"Nom de la partie"},
     {L"Pixels", L"Pixels"},
     {L"Style", L"Style"},
-    {L"Select an element to change its look", L"S\u00E9lectionnez un \u00E9l\u00E9ment pour changer son aspect"},
     {L"The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.", L"Les \u00E9l\u00E9ments et les unit\u00E9s de la carte utilisent ces sprites. Les tirs et les explosions ont besoin du reste. S'il n'en reste aucun, ils ne s'affichent pas."},
     {L"Picture: click the map, then select a PNG or GIF file", L"Image : cliquez sur la carte, puis s\u00E9lectionnez un fichier PNG ou GIF"},
     {L"Add to selected element", L"Ajouter \u00E0 l'\u00E9l\u00E9ment s\u00E9lectionn\u00E9"},
@@ -11801,6 +11799,7 @@ constexpr UiText kRows[] = {
     {L"Shop", L"Boutique"},
     {L"Click the map to put it there", L"Cliquez sur la carte pour le placer \u00E0 cet endroit"},
     {L"Duplicated the part. The box cannot be higher than 100 pixels.", L"Partie dupliqu\u00E9e. Le rectangle ne peut pas d\u00E9passer 100 pixels de haut."},
+    {L"All elements", L"Tous les \u00E9l\u00E9ments"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

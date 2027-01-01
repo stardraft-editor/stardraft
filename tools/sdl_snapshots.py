@@ -687,10 +687,15 @@ CASES += [
     # with no Shift; Alt makes a new element. Its text is typed at once.
     ("map-elements-menu-tool", ELEMENTS_MAP + ["--click", "123,433", "--click", "560,250", "--type", "shopMenu", "--key", "Enter", "--click", "630,345", "--key", "Ctrl+D", "--key", "Ctrl+D"], "data"),
     # New element in the panel: its list, the shop at the mouse before the click, and a question put on a map that is small on the screen.
-    ("map-elements-new", ELEMENTS_MAP + ["--click", "200,468"], "data"),
-    ("map-elements-new-mouse", ELEMENTS_MAP + ["--click", "200,468:Pick2", "--move", "560,350"], "data"),
-    ("map-elements-new-zoom", ["--newproject", "{newdir}", "--mode", "elements", "--click", "200,468:Pick1", "--click", "800,500"], "data"),
-    ("map-elements-new-title", ELEMENTS_MAP + ["--click", "200,468:Pick3", "--click", "560,250", "--type", "res", "--key", "Enter", "--click", "200,468:Pick4", "--click", "560,350", "--type", "intro", "--key", "Enter"], "data"),
+    # The card of the shop puts it on the map, the Inspector has the values of its first button, and the search box leaves one element.
+    ("map-elements-card", ELEMENTS_MAP + ["--click", "136,750", "--click", "560,250", "--type", "buy", "--key", "Enter"], "data"),
+    ("map-elements-inspector", ELEMENTS_MAP + ["--click", "136,750", "--click", "560,250", "--type", "buy", "--key", "Enter", "--click", "630,300"], "data"),
+    ("map-elements-search", ELEMENTS_MAP + ["--click", "136,750", "--click", "560,250", "--type", "buy", "--key", "Enter", "--click", "191,433", "--click", "900,600", "--type", "other", "--key", "Enter",
+                                            "--click", "150,498", "--type", "oth"], "data"),
+    ("map-elements-new", ELEMENTS_MAP + ["--click", "285,498"], "data"),
+    ("map-elements-new-mouse", ELEMENTS_MAP + ["--click", "285,498:Pick2", "--move", "560,350"], "data"),
+    ("map-elements-new-zoom", ["--newproject", "{newdir}", "--mode", "elements", "--click", "285,498:Pick1", "--click", "800,500"], "data"),
+    ("map-elements-new-title", ELEMENTS_MAP + ["--click", "285,498:Pick3", "--click", "560,250", "--type", "res", "--key", "Enter", "--click", "285,498:Pick4", "--click", "560,350", "--type", "intro", "--key", "Enter"], "data"),
     ("map-elements-inside", ELEMENTS_MAP + ["--click", "259,433", "--drag", "560,250-869,404", "--type", "shop", "--key", "Enter", "--click", "191,433", "--drag", "580,290-850,335",
                              "--type", "Buy", "--click", "157,433", "--move", "700,270"], "data"),
     # A drag stops at the lines of other elements; with Alt it does not.
@@ -699,7 +704,7 @@ CASES += [
     ("elements-show-on-map", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick0", "--click", "1440,115"], "data"),
     # No elements yet: the panel and the Elements workspace say how elements work (UX-22). The link opens the help page.
     ("map-elements-empty", ["--newproject", "{newdir}", "--mode", "elements"], "data"),
-    ("map-elements-empty-help", ["--newproject", "{newdir}", "--mode", "elements", "--click", "110,594"], "data"),
+    ("map-elements-empty-help", ["--newproject", "{newdir}", "--mode", "elements", "--click", "110,584"], "data"),
     ("elements-empty", ["--newproject", "{newdir}", "--workspace", "elements"], "data"),
     ("elements-empty-help", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "300,230"], "data"),
     # A map with no EUD project has no Elements mode: it says why.
@@ -2257,6 +2262,7 @@ CASES += [
     # made in the background (with the art of StarCraft: Remastered; without it, the page says why not). Undo takes the
     # picture out again.
     ("elements-empty", ["--newproject", "{newdir}", "--workspace", "elements"], "data"),
+    ("elements-empty-card", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "740,310"], "data"),
     ("elements-new-list", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121"], "data"),
     ("elements-new-text", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick6", "--click", "1530,115"], "data"),
     ("elements-new-icon", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick7"], "data"),
@@ -8837,6 +8843,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-elements-picture": check_lines("Put 1 element on the map"),
           "map-elements-rclick": check_lines("menu: Remove from map", "menu: Add triggers", "menu: Open element"),
           "map-elements-menu-tool": check_lines("Added the element Menu", "Duplicated the part", "Duplicated the part. The box cannot be higher than 100 pixels."),
+          "map-elements-card": check_lines("Added the element Shop", "Renamed the element and 0 uses of it"),
+          "elements-empty-card": check_lines("state: effects:; elements:; open Shop; used 1319; no effect"),
           "map-elements-new-mouse": check_lines("Click the map to put it there"),
           "map-elements-new-zoom": check_lines("Added the element Question"),
           "map-elements-new-title": check_lines("Added the element Resources", "Added the element Title"),

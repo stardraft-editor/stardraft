@@ -60,7 +60,7 @@ list is shorter than those documents, they give the details; where they do not a
   add hint lines, descriptions in menu items or labels that explain. Users explore and click; they do not read.
 - UX-21: If a text must explain how to use a control, change the control.
 - UX-22: Empty states stay empty: an empty list or value shows "None" (dim, no full stop). Elements are different: while
-  a project has none, the Elements workspace and the Elements panel of the map say in a few words how elements work, with
+  a project has none, the Elements workspace and the Elements panel of the map show the ready-made ones as cards and say in a few words how elements work, with
   a link to the help page.
 - UX-23: A tooltip says what a control does, with its shortcut at the end in parentheses (the user's key: `tipKey`,
   SHL-115). The first tooltip in a row

@@ -200,6 +200,7 @@ TriggerNode elementReady(int which) {
 }
 
 void elementsShowOnMap(const std::string& name, bool picture);  // (elements_tool.inc)
+void elementsPaintReadyCard(draw::Canvas& c, draw::Rect r, int i, bool hot);  // (views_elements_panel.inc)
 
 class ElementsView final : public draw::View {
 public:
@@ -329,6 +330,13 @@ public:
             const int x = listW() + scale(24), y = kitpaint::pageTabsH() + scale(24), w = std::max(scale(80), std::min(width() - x - scale(24), scale(560))), h = c.measureBox(info, w, draw::kWrap).y;
             c.text({x, y, x + w, y + h + scale(4)}, info, kDim, draw::kWrap);
             kitui::link(c, surface_, x, y + h + scale(10), scale(22), tr(L"Help on elements"), [] { shellShowHelp("eud-triggers#elements"); });
+            const int cw = scale(180), ch = scale(132), gap = scale(12), across = std::max(1, (width() - x - scale(24) + gap) / (cw + gap)), y0 = y + h + scale(48);  // (and the ready-made ones)
+            for (int i = 0; i < int(std::size(kReadyElements)); ++i) {
+                const int cx = x + (i % across) * (cw + gap), cy = y0 + (i / across) * (ch + gap);
+                const draw::Rect r{cx, cy, cx + cw, cy + ch};
+                elementsPaintReadyCard(c, r, i, surface_.hot(r));
+                surface_.add({r, nullptr, [this, i] { newDrawing(kReadyElements[i].name, elementReady(i).actions); }, std::wstring(), draw::Cursor::Hand, nullptr, tr(kReadyElements[i].title)});
+            }
         }
         surface_.paintFocus(c, *this);
     }

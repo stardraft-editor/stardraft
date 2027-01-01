@@ -11763,7 +11763,6 @@ constexpr UiText kRows[] = {
     {L"Select the elements to copy first", L"\u8BF7\u5148\u9009\u62E9\u8981\u590D\u5236\u7684\u5143\u7D20"},
     {L"A map can show each picture once. To show it again, add its file again.", L"\u5730\u56FE\u4E2D\u6BCF\u5F20\u56FE\u7247\u53EA\u80FD\u663E\u793A\u4E00\u6B21\u3002\u8981\u518D\u6B21\u663E\u793A\uFF0C\u8BF7\u518D\u6B21\u6DFB\u52A0\u5176\u6587\u4EF6\u3002"},
     {L"Elements need an EUD project. To make one from this map, use File > Project > Convert map to project.", L"\u5143\u7D20\u9700\u8981 EUD \u9879\u76EE\u3002\u8981\u7528\u6B64\u5730\u56FE\u521B\u5EFA\u9879\u76EE\uFF0C\u8BF7\u4F7F\u7528\u201C\u6587\u4EF6 > \u9879\u76EE > \u5C06\u5730\u56FE\u8F6C\u6362\u4E3A\u9879\u76EE\u201D\u3002"},
-    {L"Edit: all elements", L"\u7F16\u8F91\uFF1A\u6240\u6709\u5143\u7D20"},
     {L"At map start", L"\u5730\u56FE\u5F00\u59CB\u65F6"},
     {L"Buttons off", L"\u6309\u94AE\u5173\u95ED"},
     {L"Mouse over buttons", L"\u9F20\u6807\u5728\u6309\u94AE\u4E0A"},
@@ -11780,7 +11779,6 @@ constexpr UiText kRows[] = {
     {L"Part name", L"\u90E8\u5206\u540D\u79F0"},
     {L"Pixels", L"\u50CF\u7D20"},
     {L"Style", L"\u6837\u5F0F"},
-    {L"Select an element to change its look", L"\u9009\u62E9\u4E00\u4E2A\u5143\u7D20\u4EE5\u66F4\u6539\u5176\u5916\u89C2"},
     {L"The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.", L"\u5730\u56FE\u4E0A\u7684\u5143\u7D20\u548C\u5355\u4F4D\u4F7F\u7528\u8FD9\u4E9B\u7CBE\u7075\u3002\u5C04\u51FB\u548C\u7206\u70B8\u9700\u8981\u5269\u4F59\u7684\u7CBE\u7075\u3002\u5982\u679C\u6CA1\u6709\u5269\u4F59\uFF0C\u5B83\u4EEC\u5C31\u4E0D\u4F1A\u663E\u793A\u3002"},
     {L"Picture: click the map, then select a PNG or GIF file", L"\u56FE\u7247\uFF1A\u70B9\u51FB\u5730\u56FE\uFF0C\u7136\u540E\u9009\u62E9 PNG \u6216 GIF \u6587\u4EF6"},
     {L"Add to selected element", L"\u6DFB\u52A0\u5230\u9009\u4E2D\u7684\u5143\u7D20"},
@@ -11801,6 +11799,7 @@ constexpr UiText kRows[] = {
     {L"Shop", L"\u5546\u5E97"},
     {L"Click the map to put it there", L"\u70B9\u51FB\u5730\u56FE\u5373\u53EF\u653E\u5728\u90A3\u91CC"},
     {L"Duplicated the part. The box cannot be higher than 100 pixels.", L"\u5DF2\u590D\u5236\u8BE5\u90E8\u5206\u3002\u65B9\u6846\u9AD8\u5EA6\u4E0D\u80FD\u8D85\u8FC7 100 \u50CF\u7D20\u3002"},
+    {L"All elements", L"\u6240\u6709\u5143\u7D20"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

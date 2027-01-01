@@ -11763,7 +11763,6 @@ constexpr UiText kRows[] = {
     {L"Select the elements to copy first", L"Selecione primeiro os elementos para copiar"},
     {L"A map can show each picture once. To show it again, add its file again.", L"Um mapa pode mostrar cada imagem uma vez. Para mostr\u00E1-la de novo, adicione o arquivo outra vez."},
     {L"Elements need an EUD project. To make one from this map, use File > Project > Convert map to project.", L"Os elementos precisam de um projeto EUD. Para criar um a partir deste mapa, use Arquivo > Projeto > Converter o mapa em projeto."},
-    {L"Edit: all elements", L"Editar: todos os elementos"},
     {L"At map start", L"No in\u00EDcio do mapa"},
     {L"Buttons off", L"Bot\u00F5es desligados"},
     {L"Mouse over buttons", L"Mouse sobre os bot\u00F5es"},
@@ -11780,7 +11779,6 @@ constexpr UiText kRows[] = {
     {L"Part name", L"Nome da parte"},
     {L"Pixels", L"Pixels"},
     {L"Style", L"Estilo"},
-    {L"Select an element to change its look", L"Selecione um elemento para mudar a apar\u00EAncia"},
     {L"The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.", L"Os elementos e as unidades do mapa usam estes sprites. Os tiros e as explos\u00F5es precisam do resto. Se n\u00E3o sobrar nenhum, eles n\u00E3o aparecem."},
     {L"Picture: click the map, then select a PNG or GIF file", L"Imagem: clique no mapa e selecione um arquivo PNG ou GIF"},
     {L"Add to selected element", L"Adicionar ao elemento selecionado"},
@@ -11801,6 +11799,7 @@ constexpr UiText kRows[] = {
     {L"Shop", L"Loja"},
     {L"Click the map to put it there", L"Clique no mapa para coloc\u00E1-lo ali"},
     {L"Duplicated the part. The box cannot be higher than 100 pixels.", L"Parte duplicada. A caixa n\u00E3o pode ter mais de 100 pixels de altura."},
+    {L"All elements", L"Todos os elementos"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

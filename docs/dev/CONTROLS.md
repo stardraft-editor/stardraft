@@ -212,8 +212,10 @@ The Elements workspace (`core/views_elements.inc`, an EUD project) is a list at 
 sprites, New element as an add row over it with a menu, a right-click menu, a drag on another row to share sprites), a bar of the sprites over the page with
 the button Add triggers or Triggers (n), and the open element's page: the trigger pane with the parts, the effect's page (`core/views_effect.inc`), or the picture's page.
 
-The Elements panel of the map (`core/views_elements_panel.inc`, the Elements mode) has the sprites in use as a text and a bar, the list of the elements (`drawListRow`: an icon, the name, the sprites; a name
-that is not on the map is dim), the Preview dropdown, and the values of the selected element, a row each: a label at the left and a field, a dropdown or a check box. X and Y, and the width and the height, share a row.
+The Elements panel of the map (`core/views_elements_panel.inc`, the Elements mode) has the order of the other modes' panels: a dropdown for the view (the preview), a search box with the button New element,
+the list of the elements (`drawListRow`: an icon, the name, the sprites; a name that is not on the map is dim), and the sprites in use at the bottom as a text and a bar. With no elements the list has a
+text, the help link and the ready-made elements as cards (`elementsPaintReadyCard`: a picture on the dark ground and the name; the Elements workspace has the same cards). The values of the selected
+element are in the Inspector (`ElementsLookView`), in the look of its form: a dim label and a field. Position and Size are one row with two fields, and the part has its own section heading.
 
 The picture's page (`core/views_pictures.inc`) has the file with its crop frame (handles at the corners and on the edges; a drag inside moves it), the result in HD
 and SD, and the settings (sliders) in a side panel. Painted or Pixelated is a segmented control at its top. Remove crop, Reset colors and the HD/SD balance show only when they

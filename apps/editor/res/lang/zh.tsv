@@ -11767,7 +11767,6 @@ Changed the size	已更改大小
 Select the elements to copy first	请先选择要复制的元素
 A map can show each picture once. To show it again, add its file again.	地图中每张图片只能显示一次。要再次显示，请再次添加其文件。
 Elements need an EUD project. To make one from this map, use File > Project > Convert map to project.	元素需要 EUD 项目。要用此地图创建项目，请使用“文件 > 项目 > 将地图转换为项目”。
-Edit: all elements	编辑：所有元素
 At map start	地图开始时
 Buttons off	按钮关闭
 Mouse over buttons	鼠标在按钮上
@@ -11784,7 +11783,6 @@ Part	部分
 Part name	部分名称
 Pixels	像素
 Style	样式
-Select an element to change its look	选择一个元素以更改其外观
 The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.	地图上的元素和单位使用这些精灵。射击和爆炸需要剩余的精灵。如果没有剩余，它们就不会显示。
 Picture: click the map, then select a PNG or GIF file	图片：点击地图，然后选择 PNG 或 GIF 文件
 Add to selected element	添加到选中的元素
@@ -11805,3 +11803,4 @@ Question	问题
 Shop	商店
 Click the map to put it there	点击地图即可放在那里
 Duplicated the part. The box cannot be higher than 100 pixels.	已复制该部分。方框高度不能超过 100 像素。
+All elements	所有元素

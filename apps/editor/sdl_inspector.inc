@@ -42,3 +42,4 @@ void sdlInspectorSync() {
 }
 
 void inspectorFlush() { gInspectorSdl.flush(); }
+void inspectorSync() { sdlInspectorSync(); }

@@ -11763,7 +11763,6 @@ constexpr UiText kRows[] = {
     {L"Select the elements to copy first", L"Zuerst die zu kopierenden Elemente ausw\u00E4hlen"},
     {L"A map can show each picture once. To show it again, add its file again.", L"Eine Karte kann jedes Bild einmal zeigen. Um es noch einmal zu zeigen, f\u00FCgen Sie die Datei erneut hinzu."},
     {L"Elements need an EUD project. To make one from this map, use File > Project > Convert map to project.", L"Elemente brauchen ein EUD-Projekt. Um aus dieser Karte eines zu machen, verwenden Sie Datei > Projekt > Karte in ein Projekt umwandeln."},
-    {L"Edit: all elements", L"Bearbeiten: alle Elemente"},
     {L"At map start", L"Beim Kartenstart"},
     {L"Buttons off", L"Schaltfl\u00E4chen aus"},
     {L"Mouse over buttons", L"Maus \u00FCber Schaltfl\u00E4chen"},
@@ -11780,7 +11779,6 @@ constexpr UiText kRows[] = {
     {L"Part name", L"Teilname"},
     {L"Pixels", L"Pixel"},
     {L"Style", L"Stil"},
-    {L"Select an element to change its look", L"W\u00E4hlen Sie ein Element, um sein Aussehen zu \u00E4ndern"},
     {L"The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.", L"Die Elemente und die Einheiten auf der Karte verwenden diese Sprites. Sch\u00FCsse und Explosionen brauchen den Rest. Ist keiner \u00FCbrig, sind sie nicht zu sehen."},
     {L"Picture: click the map, then select a PNG or GIF file", L"Bild: auf die Karte klicken, dann eine PNG- oder GIF-Datei ausw\u00E4hlen"},
     {L"Add to selected element", L"Zum ausgew\u00E4hlten Element hinzuf\u00FCgen"},
@@ -11801,6 +11799,7 @@ constexpr UiText kRows[] = {
     {L"Shop", L"Laden"},
     {L"Click the map to put it there", L"Klicken Sie auf die Karte, um es dort zu platzieren"},
     {L"Duplicated the part. The box cannot be higher than 100 pixels.", L"Teil dupliziert. Der Kasten kann nicht h\u00F6her als 100 Pixel sein."},
+    {L"All elements", L"Alle Elemente"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

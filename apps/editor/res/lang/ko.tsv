@@ -11767,7 +11767,6 @@ Changed the size	크기를 바꿨습니다
 Select the elements to copy first	복사할 요소를 먼저 선택하세요
 A map can show each picture once. To show it again, add its file again.	맵은 각 그림을 한 번만 표시할 수 있습니다. 다시 표시하려면 파일을 다시 추가하세요.
 Elements need an EUD project. To make one from this map, use File > Project > Convert map to project.	요소에는 EUD 프로젝트가 필요합니다. 이 맵으로 만들려면 파일 > 프로젝트 > 맵을 프로젝트로 변환을 사용하세요.
-Edit: all elements	편집: 모든 요소
 At map start	맵 시작 때
 Buttons off	버튼 꺼짐
 Mouse over buttons	버튼 위에 마우스
@@ -11784,7 +11783,6 @@ Part	부분
 Part name	부분 이름
 Pixels	픽셀
 Style	스타일
-Select an element to change its look	모양을 바꿀 요소를 선택하세요
 The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.	맵의 요소와 유닛이 이 스프라이트를 씁니다. 공격과 폭발에는 나머지가 필요합니다. 남은 것이 없으면 표시되지 않습니다.
 Picture: click the map, then select a PNG or GIF file	그림: 맵을 클릭한 다음 PNG 또는 GIF 파일을 선택합니다
 Add to selected element	선택한 요소에 추가
@@ -11805,3 +11803,4 @@ Question	질문
 Shop	상점
 Click the map to put it there	맵을 클릭하면 그 자리에 놓입니다
 Duplicated the part. The box cannot be higher than 100 pixels.	부분을 복제했습니다. 상자의 높이는 100픽셀을 넘을 수 없습니다.
+All elements	모든 요소
