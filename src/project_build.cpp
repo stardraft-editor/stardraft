@@ -13,6 +13,7 @@
 #include "stardraft/game_data.h"
 #include "stardraft/locations.h"
 #include "stardraft/msqc.h"
+#include "stardraft/player_colors.h"
 #include "stardraft/sprites.h"
 #include "stardraft/units.h"
 #include "text_util.h"
@@ -161,6 +162,22 @@ bool writeAiScripts(EudProject& pr, const Editor& ed, const GameData& data, std:
     lines.push_back(aiscript::dataDumperLine(rel));
     pr.setPlugin("dataDumper", true, lines);
     return true;
+}
+
+// The player colors (generated/player_colors.py), after the triggers' and the pictures' code.
+bool writePlayerColors(EudProject& pr, const Editor& ed, BuildReport& report, std::string& err) {
+    const std::filesystem::path gen = pr.folder() / "generated";
+    bool triggers = false;
+    if (std::ifstream in{gen / "triggers.eps", std::ios::binary}) triggers = changesPlayerColors({std::istreambuf_iterator<char>(in), {}});
+    std::vector<std::string> notes;
+    const std::string code = playerColorCode(ed, triggers, notes);
+    std::error_code ec;
+    // (the pictures' colors need the section that these take out)
+    if ((!code.empty() || triggers) && std::filesystem::exists(gen / "sd_piccolors.py", ec))
+        return err = triggers ? "The game cannot show colored pictures when triggers change a player's color. Remove these actions from the triggers, or remove the pictures in the Assets workspace"
+                              : "The game cannot show colored pictures together with colors from More colors. Select other player colors in Map properties, or remove the pictures in the Assets workspace", false;
+    report.datNotes.insert(report.datNotes.end(), notes.begin(), notes.end());
+    return pr.writeGeneratedScript("player_colors.py", code, err);
 }
 
 }  // namespace
@@ -588,6 +605,7 @@ bool prepareBuild(EudProject& pr, Editor& ed, const GameData& data, const BuildO
     if (!media.load(mediaFileOf(pr), error) || !writeMediaCode(pr, media, report.media, error)) return report.failedStep = "media", false;
     if (!writeTriggerCode(pr, ed, media, open.triggers, open.strings && open.reqs && open.buttons && open.looks ? open.buttons : nullptr, report, error)) return report.failedStep = "triggers", false;
     if (!writePictureCode(pr, ed, media, report.triggerSet, error)) return report.failedStep = "media", false;
+    if (!writePlayerColors(pr, ed, report, error)) return report.failedStep = "media", false;
     if (!writeDatEdits(pr, data, open, report, error)) return report.failedStep = "dat", false;
     if (!writeAiScripts(pr, ed, data, error)) return report.failedStep = "aiscripts", false;
     if (!writeRemakeCode(pr, ed, data, open, report, error)) return report.failedStep = "remake", false;

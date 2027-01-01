@@ -22,6 +22,8 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - EUD triggers: Keep unit beside unit and Keep location beside unit hold a distance and a direction from a unit that moves, for example to show an effect in front of a hero.
 - EUD triggers: Unit attack started, a new condition, is true once for each shot or hit of a unit.
 - EUD triggers: Selection circle color makes the circles of one player's units green, yellow or red.
+- EUD projects: many more player colors. In Map properties > Players and forces, select More colors at a player's color. The colors look the same on every tileset, in HD and SD.
+- EUD triggers: Change player color gives a player one of these colors during the game. Change a unit's color then shows one unit in any player's color.
 - Briefing: a sound of Play sound or Transmission has a play button, as in triggers.
 - Briefing: the times below a long timeline no longer cover each other. A last text that stays for hours no longer makes the other blocks too small to see.
 - Triggers: the warning icon of a condition or an action no longer covers its text.

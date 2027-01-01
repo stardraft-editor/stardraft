@@ -1608,6 +1608,10 @@ struct Gen {
             const std::string set = "dwwrite(0x657A9C, " + arg(c, *d, "n") + ");";
             return raw(c, *d, "to") == "all" ? set + tag + "\n" : "if (IsUserCP()) { " + set + " }" + tag + "\n";
         }
+        if (id == "act.playercolor") {
+            helpers.insert("playercolor");
+            return "sd_playerColor(" + playerNumber(c, d->param("player"), raw(c, *d, "player")) + ", " + raw(c, *d, "color") + ");" + tag + "\n";
+        }
         if (id == "act.circlecolor") {  // this computer's own table: a byte for each owner (local data)
             const std::string set = "bwrite(0x581D6A + " + playerNumber(c, d->param("player"), raw(c, *d, "player")) + ", " + raw(c, *d, "color") + ");";
             return raw(c, *d, "to") == "all" ? set + tag + "\n" : "if (IsUserCP()) { " + set + " }" + tag + "\n";

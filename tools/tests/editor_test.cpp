@@ -18,6 +18,7 @@
 #include <utility>
 
 #include <fstream>
+#include "stardraft/player_colors.h"
 #include "stardraft/dat_edit.h"
 #include "stardraft/dat_extras.h"
 #include "stardraft/terrain_gen.h"
@@ -3796,6 +3797,28 @@ int main(int argc, char** argv) {
             CHECK(pc.playerRgb(1) == 0xFCFC7C && pc.playerRgb(2) == 0x00E4FC && pc.playerRgb(3) == 0x123456, "player colors: the map view's colors");
             CHECK(pc.chk().effective("COLR").size() == 8 && pc.chk().effective("COLR")[1] == 9 && pc.chk().effective("CRGB").size() == 32,
                   "player colors: COLR has the id, CRGB is there");
+            {  // the code that gives these colors with EUD (PRJ-130): Build takes CRGB out
+                std::vector<std::string> lost;
+                std::string code = stardraft::playerColorCode(pc, false, lost);
+                CHECK(code.find("delsection(\"CRGB\")") != std::string::npos && code.find("    (1, 136),") != std::string::npos && lost.empty() &&
+                          code.find("    (2, " + std::to_string(stardraft::nearestPaletteColor(0x00E4FC).index) + "),") != std::string::npos &&
+                          code.find("    (3, " + std::to_string(stardraft::nearestPaletteColor(0x123456).index) + "),") != std::string::npos,
+                      "player colors: the EUD code has the RGB, the Remastered id and the ids that COLR has");
+                auto some = players;
+                some[3].color = {Editor::PlayerColor::Random, 0, 0};
+                pc.setPlayersAndForces(some, forces);
+                CHECK(stardraft::playerColorCode(pc, false, lost).empty() && lost.empty(), "player colors: no RGB and no block: no code, CRGB stays");
+                code = stardraft::playerColorCode(pc, true, lost);
+                CHECK(code.find("delsection") != std::string::npos && lost.size() == 1 && lost[0].rfind("Player 4 ", 0) == 0,
+                      "player colors: a block that changes them takes CRGB out, and Random is lost");
+                pc.undo();
+                some[3].color = {Editor::PlayerColor::Id, 19, 0};
+                pc.setPlayersAndForces(some, forces);
+                code = stardraft::playerColorCode(pc, true, lost);
+                CHECK(code.find("    (3, 164),") != std::string::npos && lost.size() == 1 && lost[0].find("is Purple in the game, not Magenta") != std::string::npos,
+                      "player colors: Magenta is Purple, and Build says so");
+                pc.undo();
+            }
             const fs::path p = fs::path(argv[3]) / ("editor_test_colors" + fs::path(argv[2]).extension().string());
             Editor back(data);
             const bool saved = pc.save(p, err) && back.open(p, err);

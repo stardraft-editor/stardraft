@@ -308,6 +308,7 @@ add_library(stardraft
     src/collab.cpp src/collab_links.cpp
     src/editor_selection.cpp
     src/editor_settings.cpp
+    src/player_colors.cpp
     src/editor_triggers.cpp
     src/new_map.cpp
     src/project_import.cpp

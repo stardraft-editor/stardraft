@@ -237,6 +237,10 @@
     "color": "The circle color.",
     "to": "The player who sees the change. All players is the default."
   },
+  "act.playercolor": {
+    "player": "The player whose units change color.",
+    "color": "The new color. Click it to see all colors."
+  },
   "act.damagemult": {
     "dtype": "The damage type of the weapons to change: explosive, concussive, normal or ignore armor.",
     "size": "The unit size that takes the damage: small, medium, large or independent.",

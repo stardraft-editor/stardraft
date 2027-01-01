@@ -248,6 +248,15 @@ void buildMap(const GameData& data, const PictureKit& kit, int argc, char** argv
     const auto r = compileBuild(pr, [&](const std::string& line) { log += line + "\n"; });
     if (!r.ok) std::printf("%s\n", log.c_str());
     check(r.ok, "euddraft builds the map with the pictures: " + pr.outputMap().string());
+    if (fs::exists(pr.folder() / "generated" / "sd_piccolors.py")) {  // (PRJ-131) their colors need the section that a player's RGB color takes out
+        std::vector<Editor::Player> all;
+        std::vector<Editor::Force> forces;
+        for (int p = 0; p < 12; ++p) all.push_back(ed->player(p));
+        for (int f = 0; f < 4; ++f) forces.push_back(ed->force(f));
+        all[0].color = {Editor::PlayerColor::Custom, 0, 0x123456};
+        ed->setPlayersAndForces(all, forces);
+        check(!prepareBuild(pr, *ed, data, BuildOpen{}, report, err) && err.find("colored pictures") != std::string::npos, "picture colors with a custom player color: Build says it cannot");
+    }
 }
 
 }  // namespace

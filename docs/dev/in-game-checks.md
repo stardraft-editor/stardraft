@@ -200,3 +200,7 @@ the game's memory.
 | U13 | Selection circle color: 0, 1 and 2, HD and SD | passed: green, yellow and red, from the next selection on. 3 is black, 17 light yellow, 111 and higher change with the ground |
 | U14 | Selection circle color after a change of alliances | the game sets all colors again |
 | U15 | All these blocks at the same time with two players, a circle color for one of them | passed on local UDP: after 25 seconds, position, hit points and order of all units are the same on both computers; the colors are different |
+| U16 | Player colors with EUD (0x581D76, 0x581DD6), HD and SD | passed: the first of the 8 bytes is a number of the tileset's palette; all values 0 to 239 compared with the palette. 14 to 199 are the same in all 8 tilesets |
+| U17 | The same on a map with a CRGB section, one and two players | the game does not use the EUD colors, for any player |
+| U18 | A project with custom colors for Players 1 to 3, built (CRGB is out), one and two players, HD and SD | passed: the colors show from the start |
+| U19 | Change player color for Players 1, 3 and 4 during the game, with units that have Player 1's and 3's color by Change a unit's color, HD and SD | passed: units, these units too, and the minimap change at once |

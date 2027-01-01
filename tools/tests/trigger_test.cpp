@@ -12,6 +12,7 @@
 #include <sstream>
 #include <string>
 
+#include "stardraft/player_colors.h"
 #include "stardraft/dat_edit.h"
 #include "stardraft/editor.h"
 #include "stardraft/eptrace.h"
@@ -2573,6 +2574,26 @@ int main(int argc, char** argv) {
               "Place unit at point: Move Unit for ghosts (0xD0 is their nuke target dot)");
         unitCode(block("cond.unitattacks", {"hero"}), found, false, true);
         check(hasIssue(found, "Turn on EUD Turbo for Unit attack started"), "Unit attack started without EUD Turbo is an error");
+    }
+    {  // Change player color (TRG-346), and the colors that are the same on every tileset (VIEW-58)
+        std::vector<TriggerIssue> found;
+        check(unitCode(block("act.playercolor", {"P2", "111"}), found).find("sd_playerColor(1, 111);") != std::string::npos && found.empty(), "Change player color");
+        check(unitCode(block("act.playercolor", {"getcurpl()", "111"}), found, true).find("sd_playerColor(getcurpl(), 111);") != std::string::npos, "Change player color of the current player");
+        for (const char* prop : {"unitColor", "minimapColor"})
+            for (const char* mod : {"SetTo", "Add", "Subtract"})
+                check(changesPlayerColors(unitCode(block("act.prop.player", {"P1", prop, mod, "111"}), found)), std::string("A change of a player's ") + prop + " is found: " + mod);
+        const std::string reads = unitCode(block("cond.prop.player", {"P1", "unitColor", "==", "111"}), found, true, true);
+        check(reads.find(".unitColor") != std::string::npos && !changesPlayerColors(reads), "A check of a player's color is no change");
+        check(changesPlayerColors("bwrite(0x581d7E, 3);") && changesPlayerColors("dwwrite_epd(EPD(0x581D74), 3);") && changesPlayerColors("SetMemoryX(0x581DD4, SetTo, 3, 0xFF);") &&
+                  !changesPlayerColors("bread(0x581D76); MemoryX(0x581D76, Exactly, 1, 0xFF); bwrite(0x581D6A + 1, 2);"), "Writes to the colors' addresses are found, reads are not");
+        std::set<std::string> names;
+        bool fixed = true, own = true;
+        for (const PaletteColor& c : paletteColors()) {
+            names.insert(c.name), fixed &= c.index >= 14 && c.index < 200;
+            own &= paletteColor(c.index) == &c && nearestPaletteColor(c.rgb).index == c.index;
+        }
+        check(fixed && own && names.size() == paletteColors().size() && names.size() > 100, "The player colors: fixed numbers, each one its own name and color");
+        check(nearestPaletteColor(0xFF0000).name.rfind("Red", 0) == 0 && nearestPaletteColor(0x0000FF).name.rfind("Blue", 0) == 0 && !paletteColor(255), "The nearest player color");
     }
     {  // Selection circle color (TRG-345): this computer's own data
         std::vector<TriggerIssue> found;

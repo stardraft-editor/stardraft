@@ -401,6 +401,12 @@ std::string TriggerSet::helperLibrary() {
            "    bwrite(p + 0x4E, 1);\n"
            "    bwrite(p + 0x4D, 17);\n"
            "}\n";
+    // A player's color: the number in the palette of the units (Remastered reads the first of the 8 bytes) and of the minimap's dots.
+    out += "function sd_playerColor(pl, color) {\n"
+           "    if (pl >= 12) return;\n"
+           "    bwrite(0x581D76 + 8 * pl, color);\n"
+           "    bwrite(0x581DD6 + pl, color);\n"
+           "}\n";
     // Beside a unit: a point at a distance and a direction from it. With `turn`, the direction counts from the unit's own.
     out += "function sd_beside(u: CUnit, to: CUnit, d, a, turn) {\n"
            "    if (turn) a += to.currentDirection1;\n"
@@ -1482,6 +1488,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             {"locbeside", "sd_locBeside"},
             {"beside", "sd_beside"},
             {"place", "sd_place sd_placeDone"},
+            {"playercolor", "sd_playerColor"},
             {"pass", "sd_pass sd_passAll"},
             {"survive", "sd_survive"},
             {"centerall", "sd_centerViewAll"},

@@ -481,6 +481,9 @@ def check_feedback_name(name):
     return check
 
 
+# Map properties > Players and forces in a project: More colors at Player 4 (the last item), and the first color.
+CASES += [("project-players-color", ["--size", "1400x900", "--workspace", "props", "--click", "238,116", "--click", "820,320", "--key", "End", "--key", "Enter",
+                                     "--key", "Home", "--key", "Enter", "--wait", "600"], "project")]
 # The Map data page's unit Rename: the game text pop-out.
 CASES += [("map-textpop-unitname", ["--workspace", "classic", "--textpop", "unitname"], "map")]
 # The Map data page's list, as the Data workspace's (GitHub #146): the Changed filter, pins, and an entry's menu (Copy

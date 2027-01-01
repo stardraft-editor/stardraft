@@ -11,6 +11,7 @@
 
 bool trigPopList(const std::wstring& title, std::vector<ListPickItem> items, const std::string& current, draw::Point at, std::string& out);
 bool trigPopValue(const ValuePopSpec& spec, draw::Point at, std::string& out);
+bool trigPopColor(draw::Point at, int current, int& picked);  // the player color picker (core/views_color_pop.inc)
 std::string trigPopValueBlock(draw::Point at, const std::string& current);  // a value from the game: its id, or ""
 bool trigPopButton(std::string& text, draw::Point at);  // a whole button (buttonToText's text): true when OK
 int trigPopAdvance();  // Tab (+1) or Shift+Tab (-1) closed the last pop-out; 0 none (and it is 0 after the call)
@@ -369,6 +370,11 @@ void trigEditParam(TrigParamHit h) {
         break;
     }
     case TriggerPicker::Choice: {
+        if (typeName == "PlayerColor") {
+            int color = -1;
+            if (trigPopColor({at.x, at.y + scale(4)}, std::atoi(value.c_str()), color)) finish(std::to_string(color));
+            return;
+        }
         std::vector<ListPickItem> items;
         for (const auto& ch : type->choices) {
             if (typeName == "TextPlace" && ch.code.rfind("line", 0) == 0) {  // the message lines: a section of their own

@@ -456,11 +456,11 @@ bool EudProject::writeGeneratedScript(const std::string& name, const std::string
             changedEds = true;
         }
     }
-    // The scripts run in the order of the .eds: the data edits, then the units, then the triggers (a trigger that runs on
+    // The scripts run in the order of the .eds: the data edits, then the units and the player colors, then the triggers (a trigger that runs on
     // map start changes the edited buttons and texts, not the game's). A file with another order is put right.
-    static const char* const kOrder[] = {"strings.eps", "requirements.eps", "buttons.eps", "unit_display.eps", "remake.eps", "triggers.eps"};
+    static const char* const kOrder[] = {"strings.eps", "requirements.eps", "buttons.eps", "unit_display.eps", "remake.eps", "player_colors.py", "triggers.eps"};
     const auto rank = [](const Section& s) {
-        for (int i = 0; i < 6; ++i)
+        for (int i = 0; i < 7; ++i)
             if (s.name == std::string("generated/") + kOrder[i]) return std::max(0, i - 3);
         return -1;
     };

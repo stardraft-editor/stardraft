@@ -1,4 +1,5 @@
 #include "stardraft/triggers.h"
+#include "stardraft/player_colors.h"
 
 #include "triggers_parts.h"
 
@@ -168,6 +169,9 @@ std::map<std::string, TriggerType> makeTypes() {
     add("Invincible", "invincibility", TriggerPicker::Choice, {{"set_invincible()", "invincible"}, {"clear_invincible()", "not invincible"}});
     add("CircleColor", "circle color", TriggerPicker::Choice, {{"0", "green"}, {"1", "yellow"}, {"2", "red"}},
         "The colors that the game has for selection circles: green for your own units, yellow for allies, red for enemies.");
+    std::vector<TriggerChoice> colors;
+    for (const PaletteColor& c : paletteColors()) colors.push_back({std::to_string(c.index), c.name});
+    add("PlayerColor", "player color", TriggerPicker::Choice, colors, "A color for a player's units and minimap dots. It is the same on every tileset.");
     add("BesideFrom", "direction from", TriggerPicker::Choice, {{"0", "of the map"}, {"1", "from its front"}},
         "What the direction counts from: up on the map, or where the unit looks. From its front, the place turns with the unit.");
     add("PassUnits", "unit collision", TriggerPicker::Choice, {{"1", "remove"}, {"0", "restore"}});

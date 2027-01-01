@@ -446,6 +446,9 @@ Users:
   show black or colors that change, so they are not offered. It is data of the computer that draws (effect `local`). The game writes
   all 12 again when an alliance changes, and reads
   it when a player selects a unit.
+- TRG-346: Change player color writes a player's color for the units and the minimap (PRJ-130), for players 1 to 12. It offers
+  the colors of More colors (VIEW-58) in the same pop-out. All units of the player change at once, also units that show this
+  player's color by Change a unit's color. It is the same on all computers.
 - TRG-163: A camera block for all players (Center the camera, Center the camera on a unit, Pan, Shake) calls the helper
   `sd_centerViewAll`, not eudplib's `CenterViewAll`: it sets the current player to this computer's player, runs
   `CenterView` as the last action of its own trigger, then sets the current player back in a later trigger. The game
