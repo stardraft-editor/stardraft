@@ -11683,8 +11683,8 @@ A text in an element. X and Y are its place in the element. The text can have va
 label Score: "Score: {score}" at 40, 4.	40, 4에 라벨 Score: "Score: {score}".
 A command icon of the game in an element. X and Y are its place in the element.	요소 안에 있는 게임의 명령 아이콘입니다. X와 Y는 요소 안의 위치입니다.
 A frame or a filled box in an element. X and Y are its place in the element.	요소 안의 테두리 또는 채워진 상자입니다. X와 Y는 요소 안의 위치입니다.
-button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}	{x}, {y}에 버튼 {name}: {text}, {w} x {h}픽셀: 크기 {font}, {color}, {frame} {framecolor}, {outline}, 단축키 {key}
-A button in an element. The condition Button clicked is true when a player clicks it or presses its hotkey. Under the mouse, its frame has another color.	요소 안의 버튼입니다. 플레이어가 버튼을 클릭하거나 단축키를 누르면 버튼 클릭 조건이 참이 됩니다. 마우스를 올리면 테두리 색이 바뀝니다.
+button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}, icon {icon}: {iconat}	{x}, {y}에 버튼 {name}: {text}, {w} x {h}픽셀: 크기 {font}, {color}, {frame} {framecolor}, {outline}, 단축키 {key}, 아이콘 {icon}: {iconat}
+A button in an element. The condition Button clicked is true when a player clicks it or presses its hotkey. Under the mouse, its frame has another color. It can have a command icon of the game with its text or in place of it.	요소 안의 버튼입니다. 플레이어가 버튼을 클릭하거나 단축키를 누르면 버튼 클릭 조건이 참이 됩니다. 마우스를 올리면 테두리 색이 바뀝니다. 텍스트와 함께, 또는 텍스트 대신 게임의 명령 아이콘을 넣을 수 있습니다.
 The click also goes to the game: a unit behind the button can become selected. A button at the bottom of the screen, next to the game's console, cannot be clicked.	클릭은 게임에도 전달되므로 버튼 뒤의 유닛이 선택될 수 있습니다. 화면 아래쪽, 게임 콘솔 옆에 있는 버튼은 클릭할 수 없습니다.
 button Buy: "Buy a medic" with the hotkey B.	버튼 Buy: "Buy a medic", 단축키 B.
 Button clicked	버튼 클릭
@@ -11804,3 +11804,13 @@ Shop	상점
 Click the map to put it there	맵을 클릭하면 그 자리에 놓입니다
 Duplicated the part. The box cannot be higher than 100 pixels.	부분을 복제했습니다. 상자의 높이는 100픽셀을 넘을 수 없습니다.
 All elements	모든 요소
+not shown	표시 안 함
+at the left	왼쪽
+over the text	텍스트 위
+place of the icon	아이콘 위치
+An icon needs about 200 sprites.	아이콘 하나에 스프라이트가 약 200개 필요합니다.
+Type a text, or select an icon	텍스트를 입력하거나 아이콘을 선택하세요
+The icon does not fit in the button. Make the button larger	아이콘이 버튼에 들어가지 않습니다. 버튼을 더 크게 만드세요
+Icon place	아이콘 위치
+Icon buttons	아이콘 버튼
+The box cannot be higher than 100 pixels.	상자의 높이는 100픽셀을 넘을 수 없습니다.

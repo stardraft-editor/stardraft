@@ -165,6 +165,7 @@ struct ReadyElement {
     UiIcon icon;
 };
 constexpr ReadyElement kReadyElements[] = {{L"Menu", "Menu", UiIcon::DatButtons}, {L"Question", "Question", UiIcon::Help}, {L"Shop", "Shop", UiIcon::Tag},
+                                           {L"Icon buttons", "IconShop", UiIcon::DatIcons},
                                            {L"Resources", "Resources", UiIcon::Data}, {L"Title", "Title", UiIcon::DatStrings}};
 TriggerNode elementReady(int which) {
     const auto part = [](const char* id, std::initializer_list<std::pair<const char*, const char*>> values) {
@@ -185,11 +186,19 @@ TriggerNode elementReady(int which) {
         parts = {part("act.drawbox", {{"w", "140"}, {"h", "92"}}), part("act.drawtext", {{"name", "Title"}, {"text", "Shop"}, {"x", "8"}, {"y", "4"}}), button("Item1", "Marine: 50", "8", "20", "124"),
                  button("Item2", "Medic: 75", "8", "37", "124"), button("Item3", "Firebat: 100", "8", "54", "124"), button("Close", "Close", "8", "71", "124", "c")};
         break;
-    case 3:
+    case 3: {
+        const auto icon = [&](const char* name, const char* text, const char* x, const char* id) {
+            return part("act.drawbutton", {{"name", name}, {"text", text}, {"x", x}, {"y", "20"}, {"w", "44"}, {"h", "50"}, {"iconat", "top"}, {"icon", id}});
+        };
+        parts = {part("act.drawbox", {{"w", "148"}, {"h", "75"}}), part("act.drawtext", {{"name", "Title"}, {"text", "Shop"}, {"x", "8"}, {"y", "4"}}), icon("Item1", "50", "5", "237"), icon("Item2", "75", "52", "230"),
+                 icon("Item3", "100", "99", "231")};
+        break;
+    }
+    case 4:
         parts = {part("act.drawtext", {{"name", "Minerals"}, {"text", "Minerals: {=val.resources}"}, {"x", "0"}, {"y", "0"}}), part("act.drawtext", {{"name", "Gas"}, {"text", "Gas: {=val.resources}"}, {"x", "0"}, {"y", "14"}})};
         if (auto* of = parts[1].textValues(true); of && !of->empty() && !(*of)[0].args.empty()) (*of)[0].args[0] = "Gas";
         break;
-    case 4:
+    case 5:
         parts = {part("act.drawtext", {{"name", "Title"}, {"text", "Title"}, {"x", "0"}, {"y", "0"}, {"font", "16"}}), part("act.drawtext", {{"name", "Subtitle"}, {"text", "Subtitle"}, {"x", "0"}, {"y", "22"}})};
         break;
     default:

@@ -11679,8 +11679,8 @@ constexpr UiText kRows[] = {
     {L"label Score: \"Score: {score}\" at 40, 4.", L"\u5728 40, 4 \u5904\u7684\u6807\u7B7E Score\uFF1A\"Score: {score}\"\u3002"},
     {L"A command icon of the game in an element. X and Y are its place in the element.", L"\u5143\u7D20\u4E2D\u7684\u6E38\u620F\u6307\u4EE4\u56FE\u6807\u3002X \u548C Y \u662F\u5B83\u5728\u5143\u7D20\u4E2D\u7684\u4F4D\u7F6E\u3002"},
     {L"A frame or a filled box in an element. X and Y are its place in the element.", L"\u5143\u7D20\u4E2D\u7684\u8FB9\u6846\u6216\u5B9E\u5FC3\u65B9\u6846\u3002X \u548C Y \u662F\u5B83\u5728\u5143\u7D20\u4E2D\u7684\u4F4D\u7F6E\u3002"},
-    {L"button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}", L"\u5728 {x}, {y} \u5904\u7684\u6309\u94AE {name}\uFF1A{text}\uFF0C{w} x {h} \u50CF\u7D20\uFF1A\u5927\u5C0F {font}\uFF0C{color}\uFF0C{frame}\uFF0C{framecolor}\uFF0C{outline}\uFF0C\u5FEB\u6377\u952E {key}"},
-    {L"A button in an element. The condition Button clicked is true when a player clicks it or presses its hotkey. Under the mouse, its frame has another color.", L"\u5143\u7D20\u4E2D\u7684\u6309\u94AE\u3002\u73A9\u5BB6\u70B9\u51FB\u5B83\u6216\u6309\u4E0B\u5B83\u7684\u5FEB\u6377\u952E\u65F6\uFF0C\u6761\u4EF6\u201C\u6309\u94AE\u88AB\u70B9\u51FB\u201D\u4E3A\u771F\u3002\u9F20\u6807\u5728\u5B83\u4E0A\u9762\u65F6\uFF0C\u8FB9\u6846\u4F1A\u53D8\u8272\u3002"},
+    {L"button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}, icon {icon}: {iconat}", L"\u5728 {x}, {y} \u5904\u7684\u6309\u94AE {name}\uFF1A{text}\uFF0C{w} x {h} \u50CF\u7D20\uFF1A\u5927\u5C0F {font}\uFF0C{color}\uFF0C{frame}\uFF0C{framecolor}\uFF0C{outline}\uFF0C\u5FEB\u6377\u952E {key}\uFF0C\u56FE\u6807 {icon}\uFF1A{iconat}"},
+    {L"A button in an element. The condition Button clicked is true when a player clicks it or presses its hotkey. Under the mouse, its frame has another color. It can have a command icon of the game with its text or in place of it.", L"\u5143\u7D20\u4E2D\u7684\u6309\u94AE\u3002\u73A9\u5BB6\u70B9\u51FB\u5B83\u6216\u6309\u4E0B\u5B83\u7684\u5FEB\u6377\u952E\u65F6\uFF0C\u6761\u4EF6\u201C\u6309\u94AE\u88AB\u70B9\u51FB\u201D\u4E3A\u771F\u3002\u9F20\u6807\u5728\u5B83\u4E0A\u9762\u65F6\uFF0C\u8FB9\u6846\u4F1A\u53D8\u8272\u3002\u5B83\u53EF\u4EE5\u5E26\u6709\u6E38\u620F\u7684\u547D\u4EE4\u56FE\u6807\uFF0C\u4E0E\u6587\u672C\u4E00\u8D77\u663E\u793A\u6216\u4EE3\u66FF\u6587\u672C\u3002"},
     {L"The click also goes to the game: a unit behind the button can become selected. A button at the bottom of the screen, next to the game's console, cannot be clicked.", L"\u70B9\u51FB\u4E5F\u4F1A\u4F20\u7ED9\u6E38\u620F\uFF1A\u6309\u94AE\u540E\u9762\u7684\u5355\u4F4D\u53EF\u80FD\u4F1A\u88AB\u9009\u4E2D\u3002\u4F4D\u4E8E\u5C4F\u5E55\u5E95\u90E8\u3001\u6E38\u620F\u63A7\u5236\u53F0\u65C1\u8FB9\u7684\u6309\u94AE\u65E0\u6CD5\u70B9\u51FB\u3002"},
     {L"button Buy: \"Buy a medic\" with the hotkey B.", L"\u6309\u94AE Buy\uFF1A\"Buy a medic\"\uFF0C\u5FEB\u6377\u952E B\u3002"},
     {L"Button clicked", L"\u6309\u94AE\u88AB\u70B9\u51FB"},
@@ -11800,6 +11800,16 @@ constexpr UiText kRows[] = {
     {L"Click the map to put it there", L"\u70B9\u51FB\u5730\u56FE\u5373\u53EF\u653E\u5728\u90A3\u91CC"},
     {L"Duplicated the part. The box cannot be higher than 100 pixels.", L"\u5DF2\u590D\u5236\u8BE5\u90E8\u5206\u3002\u65B9\u6846\u9AD8\u5EA6\u4E0D\u80FD\u8D85\u8FC7 100 \u50CF\u7D20\u3002"},
     {L"All elements", L"\u6240\u6709\u5143\u7D20"},
+    {L"not shown", L"\u4E0D\u663E\u793A"},
+    {L"at the left", L"\u5728\u5DE6\u4FA7"},
+    {L"over the text", L"\u5728\u6587\u672C\u4E0A\u65B9"},
+    {L"place of the icon", L"\u56FE\u6807\u7684\u4F4D\u7F6E"},
+    {L"An icon needs about 200 sprites.", L"\u4E00\u4E2A\u56FE\u6807\u5927\u7EA6\u9700\u8981 200 \u4E2A\u7CBE\u7075\u3002"},
+    {L"Type a text, or select an icon", L"\u8BF7\u8F93\u5165\u6587\u672C\uFF0C\u6216\u9009\u62E9\u56FE\u6807"},
+    {L"The icon does not fit in the button. Make the button larger", L"\u56FE\u6807\u653E\u4E0D\u8FDB\u6309\u94AE\u3002\u8BF7\u628A\u6309\u94AE\u8C03\u5927"},
+    {L"Icon place", L"\u56FE\u6807\u4F4D\u7F6E"},
+    {L"Icon buttons", L"\u56FE\u6807\u6309\u94AE"},
+    {L"The box cannot be higher than 100 pixels.", L"\u65B9\u6846\u9AD8\u5EA6\u4E0D\u80FD\u8D85\u8FC7 100 \u50CF\u7D20\u3002"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

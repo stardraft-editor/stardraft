@@ -189,6 +189,54 @@ private:
     int scroll_ = 0;
 };
 
+// Whether the button has an icon.
+bool elementsIconShown(TriggerCall& c) {
+    const std::string* at = c.def == "act.drawbutton" ? elementsArg(c, "iconat") : nullptr;
+    return at && !at->empty() && *at != "none";
+}
+// A button gets an icon: at the left of its text, and the button as large as the two need. The parts below it move down, and the
+// box around it grows with it. False: the box is at its limit.
+bool elementsShowIcon(const std::string& element, int part, const std::string& icon) {
+    TriggerNode* n = elementNamed(element).node;
+    const auto art = elementsDrawArt();
+    if (!n || part >= int(n->actions.size()) || !art) return true;
+    TriggerCall& c = n->actions[size_t(part)];
+    const TriggerDef* d = TriggerDef::find(c.def);
+    std::string *at = elementsArg(c, "iconat"), *of = elementsArg(c, "icon");
+    if (!d || !at || !of) return true;
+    const draw::Rect was = elementsPartBox(*n, part);
+    std::vector<int> below;
+    int around = -1;
+    for (int i = 0; i < int(n->actions.size()); ++i) {
+        const draw::Rect o = elementsPartBox(*n, i);
+        if (i == part) continue;
+        if (n->actions[size_t(i)].def == "act.drawbox" && o.left <= was.left && o.top <= was.top && o.right >= was.right && o.bottom >= was.bottom) around = i;
+        else if (o.top >= was.bottom - 3) below.push_back(i);
+    }
+    *at = "left", *of = icon;
+    const stardraft::DrawUse u = stardraft::drawUse(c, *d, art.get(), gTE.set.variables());
+    if (u.badge < 0 || size_t(u.badge) >= art->icons.size()) return true;
+    const stardraft::DrawShape& shape = art->icons[size_t(u.badge)];
+    const auto font = art->fonts.find(u.font);
+    const int text = u.sample.empty() || font == art->fonts.end() ? 0 : stardraft::drawTextShape(u.sample, font->second).width + 2;
+    const auto grow = [](TriggerCall& of, const char* param, int to, int most) {
+        int now = 0;
+        if (!elementsNumber(of, param, now) || to <= now) return 0;
+        elementsSetNumber(of, param, std::min(most, to));
+        return std::min(most, to) - now;
+    };
+    grow(c, "w", shape.width + text + 8, 200);
+    const int down = grow(c, "h", shape.height + 4, 100);
+    for (const int i : below)
+        if (int y = 0; elementsNumber(n->actions[size_t(i)], "y", y)) elementsSetNumber(n->actions[size_t(i)], "y", y + down);
+    if (around < 0) return true;
+    TriggerCall& box = n->actions[size_t(around)];
+    int h = 0;
+    const bool room = !elementsNumber(box, "h", h) || h + down <= 100;
+    grow(box, "h", h + down, 100);
+    if (int w = 0; elementsNumber(box, "w", w)) grow(box, "w", w + elementsPartBox(*n, part).right + 3 - elementsPartBox(*n, around).right, 200);
+    return room;
+}
 // The drawing whose part is selected on its own (one part of more than one); null: an element is selected, or nothing.
 const TriggerNode* elementsPartAlone() {
     const TriggerNode* n = gElem.selected.size() == 1 ? elementsDrawing() : nullptr;
@@ -218,6 +266,11 @@ public:
         for (Row& r : rows_)
             if (r.key == key && r.view) {
                 if (auto* f = dynamic_cast<kit::TextField*>(r.view.get())) f->focus(), f->model().selectAll();
+                else if (dynamic_cast<kit::Dropdown*>(r.view.get()))  // (an icon: its list opens, after this event)
+                    shellAfter(0, [this, k = std::wstring(key)] {
+                        for (Row& o : rows_)
+                            if (auto* d = o.key == k ? dynamic_cast<kit::Dropdown*>(o.view.get()) : nullptr; d && d->onOpen && d->shown()) return d->onOpen();
+                    });
                 return;
             }
     }
@@ -255,7 +308,7 @@ private:
         const ElementRef& r = gElem.selected[0];
         std::string s = (r.picture ? "picture " : "element ") + r.name + (elementsPlace(r).on ? " on " : " off ") + std::to_string(gElem.part);
         if (const TriggerNode* n = elementsDrawing())
-            for (const TriggerCall& c : n->actions) s += " " + c.def + (n->actions.size() > 1 && !c.args.empty() ? c.args[0] : std::string());
+            for (TriggerCall& c : const_cast<TriggerNode*>(n)->actions) s += " " + c.def + (elementsIconShown(c) ? "+" : "") + (n->actions.size() > 1 && !c.args.empty() ? c.args[0] : std::string());
         return s;
     }
     void clear() {
@@ -302,7 +355,7 @@ private:
     static void changed() { elementsStore(); }
     static std::wstring labelOf(const std::string& param) {
         static const std::map<std::string, const wchar_t*> names = {{"text", L"Text"}, {"font", L"Text size"}, {"color", L"Color"}, {"outline", L"Outline"},
-                                                                    {"pixels", L"Pixels"}, {"fill", L"Style"}, {"frame", L"Frame"}, {"framecolor", L"Frame color"}, {"key", L"Hotkey"}, {"icon", L"Icon"}, {"name", L"Part name"}};
+                                                                    {"pixels", L"Pixels"}, {"fill", L"Style"}, {"frame", L"Frame"}, {"framecolor", L"Frame color"}, {"key", L"Hotkey"}, {"icon", L"Icon"}, {"iconat", L"Icon place"}, {"name", L"Part name"}};
         const auto it = names.find(param);
         return it == names.end() ? widen(param) : std::wstring(tr(it->second));
     }
@@ -388,8 +441,16 @@ private:
         if (!d) return;
         const std::string name = ref.name;
         const size_t first = rows_.size();
-        for (int i = 0; i < int(d->params.size()); ++i) {
+        std::vector<int> order;  // (a button's icon is after its text)
+        for (int i = 0; i < int(d->params.size()); ++i) order.push_back(i);
+        const bool button = c.def == "act.drawbutton", icon = button && elementsIconShown(const_cast<TriggerCall&>(c));
+        if (button && d->param("icon") > 0 && d->param("iconat") > 0) {
+            std::erase_if(order, [&](int i) { return i == d->param("icon") || i == d->param("iconat"); });
+            order.insert(std::find(order.begin(), order.end(), d->param("text")) + 1, {d->param("icon"), d->param("iconat")});
+        }
+        for (const int i : order) {
             const auto& param = d->params[size_t(i)];
+            if (button && param.name == "iconat" && !icon) continue;
             if (n.actions.size() == 1 && (param.name == "x" || param.name == "y")) continue;  // (its place on the map)
             const auto get = [name, part, i] { const std::string* v = value(name, part, i); return v ? *v : std::string(); };
             const auto set = [name, part, i](const std::string& to) {
@@ -412,17 +473,21 @@ private:
             } else if (param.type == "Dat:icons") {
                 auto v = std::make_unique<kit::Dropdown>(std::vector<kit::DropdownItem>(1), 0);
                 kit::Dropdown* p = v.get();
-                p->onOpen = [p, get, set] {
+                p->onOpen = [p, get, set, name, part, button, icon] {
                     std::string out;
                     const draw::Point o = p->origin();
                     dataLoadForProject();
-                    if (gElementsHost.pickIcon && gElementsHost.pickIcon(entryItems("icons"), get(), {o.x, o.y + p->height()}, out)) set(out);
+                    if (gElementsHost.pickIcon && gElementsHost.pickIcon(entryItems("icons"), get(), {o.x, o.y + p->height()}, out)) {
+                        if (!button || icon) return set(out);
+                        if (elementsLocked()) return;
+                        elementsStore(elementsShowIcon(name, part, out) ? L"" : tr(L"The box cannot be higher than 100 pixels."));
+                    }
                 };
-                put(label, std::move(v), [p, get] {
+                put(label, std::move(v), [p, get, none = button && !icon] {
                     std::vector<kit::DropdownItem> one(1);
-                    one[0].label = argName("icons", std::atoi(get().c_str()));
+                    one[0].label = none ? std::wstring(tr(L"None")) : argName("icons", std::atoi(get().c_str()));
                     if (p->items().empty() || p->items()[0].label != one[0].label) p->setItems(std::move(one)), p->setValue(0);
-                });
+                }, button ? L"icon" : L"text");  // (a double-click on an icon opens its list)
             } else if (param.type == "DrawName") {
                 auto f = std::make_unique<kit::TextField>();
                 kit::TextField* p = f.get();
@@ -607,7 +672,12 @@ void elementsPaintInspected(draw::Canvas& c, draw::Rect box) {
     const ElementRef& r = gElem.selected[0];
     c.roundBox(box, kitpaint::kGameTextGround, draw::kNone, float(scale(4)));
     const draw::Rect in{box.left + scale(3), box.top + scale(3), box.right - scale(3), box.bottom - scale(3)};
-    if (const TriggerNode* of = elementsPartAlone()) return c.icon(in, int(ElementsListView::partIcon(of->actions[size_t(gElem.part)])), kitpaint::kPictureDim, scale(20));
+    if (const TriggerNode* of = elementsPartAlone()) {  // (the part as it shows, on its own)
+        TriggerNode one = elementDrawing("", {of->actions[size_t(gElem.part)]});
+        one.name = "\x01part";
+        elementsSetNumber(one.actions[0], "x", 0), elementsSetNumber(one.actions[0], "y", 0);
+        return elementsPaintNode(c, in, one, ElementsListView::partIcon(one.actions[0]));
+    }
     const TriggerNode* n = r.picture ? nullptr : elementNamed(r.name).node;
     if (n && n->isDrawing()) return elementsPaintNode(c, in, *n, elementIcon(*n));
     c.icon(in, int(r.picture ? UiIcon::FilePicture : UiIcon::Effect), kitpaint::kPictureDim, scale(20));

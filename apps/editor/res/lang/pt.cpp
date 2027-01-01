@@ -11679,8 +11679,8 @@ constexpr UiText kRows[] = {
     {L"label Score: \"Score: {score}\" at 40, 4.", L"r\u00F3tulo Score: \"Score: {score}\" em 40, 4."},
     {L"A command icon of the game in an element. X and Y are its place in the element.", L"Um \u00EDcone de comando do jogo em um elemento. X e Y s\u00E3o o seu lugar no elemento."},
     {L"A frame or a filled box in an element. X and Y are its place in the element.", L"Uma moldura ou uma caixa preenchida em um elemento. X e Y s\u00E3o o seu lugar no elemento."},
-    {L"button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}", L"bot\u00E3o {name}: {text} em {x}, {y}, {w} por {h} pixels: tamanho {font} na cor {color}, {frame} na cor {framecolor}, {outline}, tecla de atalho {key}"},
-    {L"A button in an element. The condition Button clicked is true when a player clicks it or presses its hotkey. Under the mouse, its frame has another color.", L"Um bot\u00E3o em um elemento. A condi\u00E7\u00E3o Bot\u00E3o clicado \u00E9 verdadeira quando um jogador clica nele ou pressiona a sua tecla de atalho. Sob o mouse, a sua moldura tem outra cor."},
+    {L"button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}, icon {icon}: {iconat}", L"bot\u00E3o {name}: {text} em {x}, {y}, {w} por {h} pixels: tamanho {font} na cor {color}, {frame} na cor {framecolor}, {outline}, tecla de atalho {key}, \u00EDcone {icon}: {iconat}"},
+    {L"A button in an element. The condition Button clicked is true when a player clicks it or presses its hotkey. Under the mouse, its frame has another color. It can have a command icon of the game with its text or in place of it.", L"Um bot\u00E3o em um elemento. A condi\u00E7\u00E3o Bot\u00E3o clicado \u00E9 verdadeira quando um jogador clica nele ou pressiona a sua tecla de atalho. Sob o mouse, a sua moldura tem outra cor. Ele pode ter um \u00EDcone de comando do jogo com o texto ou no lugar dele."},
     {L"The click also goes to the game: a unit behind the button can become selected. A button at the bottom of the screen, next to the game's console, cannot be clicked.", L"O clique tamb\u00E9m vai para o jogo: uma unidade atr\u00E1s do bot\u00E3o pode ser selecionada. Um bot\u00E3o na parte inferior da tela, ao lado do console do jogo, n\u00E3o pode ser clicado."},
     {L"button Buy: \"Buy a medic\" with the hotkey B.", L"bot\u00E3o Buy: \"Buy a medic\" com a tecla de atalho B."},
     {L"Button clicked", L"Bot\u00E3o clicado"},
@@ -11800,6 +11800,16 @@ constexpr UiText kRows[] = {
     {L"Click the map to put it there", L"Clique no mapa para coloc\u00E1-lo ali"},
     {L"Duplicated the part. The box cannot be higher than 100 pixels.", L"Parte duplicada. A caixa n\u00E3o pode ter mais de 100 pixels de altura."},
     {L"All elements", L"Todos os elementos"},
+    {L"not shown", L"n\u00E3o exibido"},
+    {L"at the left", L"\u00E0 esquerda"},
+    {L"over the text", L"acima do texto"},
+    {L"place of the icon", L"lugar do \u00EDcone"},
+    {L"An icon needs about 200 sprites.", L"Um \u00EDcone precisa de cerca de 200 sprites."},
+    {L"Type a text, or select an icon", L"Digite um texto ou selecione um \u00EDcone"},
+    {L"The icon does not fit in the button. Make the button larger", L"O \u00EDcone n\u00E3o cabe no bot\u00E3o. Aumente o bot\u00E3o"},
+    {L"Icon place", L"Lugar do \u00EDcone"},
+    {L"Icon buttons", L"Bot\u00F5es com \u00EDcone"},
+    {L"The box cannot be higher than 100 pixels.", L"A caixa n\u00E3o pode ter mais de 100 pixels de altura."},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

@@ -827,7 +827,9 @@
     "frame": "Brackets at the left and the right, a whole frame, or nothing. Brackets need fewer sprites than a frame.",
     "framecolor": "The color of the brackets or the frame.",
     "outline": "The dark line around the letters and the frame. It needs many sprites.",
-    "key": "The key that clicks the button while the element shows. Its first letter in the text has another color."
+    "key": "The key that clicks the button while the element shows. Its first letter in the text has another color.",
+    "iconat": "Where the icon of the button is. With no text, the icon is in the middle.",
+    "icon": "The command icon of the game. It has the color of the text, and needs about 200 sprites."
   },
   "act.setunitvartarget": {
     "unit": "The unit whose order target is kept.",

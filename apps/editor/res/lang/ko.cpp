@@ -11679,8 +11679,8 @@ constexpr UiText kRows[] = {
     {L"label Score: \"Score: {score}\" at 40, 4.", L"40, 4\uC5D0 \uB77C\uBCA8 Score: \"Score: {score}\"."},
     {L"A command icon of the game in an element. X and Y are its place in the element.", L"\uC694\uC18C \uC548\uC5D0 \uC788\uB294 \uAC8C\uC784\uC758 \uBA85\uB839 \uC544\uC774\uCF58\uC785\uB2C8\uB2E4. X\uC640 Y\uB294 \uC694\uC18C \uC548\uC758 \uC704\uCE58\uC785\uB2C8\uB2E4."},
     {L"A frame or a filled box in an element. X and Y are its place in the element.", L"\uC694\uC18C \uC548\uC758 \uD14C\uB450\uB9AC \uB610\uB294 \uCC44\uC6CC\uC9C4 \uC0C1\uC790\uC785\uB2C8\uB2E4. X\uC640 Y\uB294 \uC694\uC18C \uC548\uC758 \uC704\uCE58\uC785\uB2C8\uB2E4."},
-    {L"button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}", L"{x}, {y}\uC5D0 \uBC84\uD2BC {name}: {text}, {w} x {h}\uD53D\uC140: \uD06C\uAE30 {font}, {color}, {frame} {framecolor}, {outline}, \uB2E8\uCD95\uD0A4 {key}"},
-    {L"A button in an element. The condition Button clicked is true when a player clicks it or presses its hotkey. Under the mouse, its frame has another color.", L"\uC694\uC18C \uC548\uC758 \uBC84\uD2BC\uC785\uB2C8\uB2E4. \uD50C\uB808\uC774\uC5B4\uAC00 \uBC84\uD2BC\uC744 \uD074\uB9AD\uD558\uAC70\uB098 \uB2E8\uCD95\uD0A4\uB97C \uB204\uB974\uBA74 \uBC84\uD2BC \uD074\uB9AD \uC870\uAC74\uC774 \uCC38\uC774 \uB429\uB2C8\uB2E4. \uB9C8\uC6B0\uC2A4\uB97C \uC62C\uB9AC\uBA74 \uD14C\uB450\uB9AC \uC0C9\uC774 \uBC14\uB01D\uB2C8\uB2E4."},
+    {L"button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}, icon {icon}: {iconat}", L"{x}, {y}\uC5D0 \uBC84\uD2BC {name}: {text}, {w} x {h}\uD53D\uC140: \uD06C\uAE30 {font}, {color}, {frame} {framecolor}, {outline}, \uB2E8\uCD95\uD0A4 {key}, \uC544\uC774\uCF58 {icon}: {iconat}"},
+    {L"A button in an element. The condition Button clicked is true when a player clicks it or presses its hotkey. Under the mouse, its frame has another color. It can have a command icon of the game with its text or in place of it.", L"\uC694\uC18C \uC548\uC758 \uBC84\uD2BC\uC785\uB2C8\uB2E4. \uD50C\uB808\uC774\uC5B4\uAC00 \uBC84\uD2BC\uC744 \uD074\uB9AD\uD558\uAC70\uB098 \uB2E8\uCD95\uD0A4\uB97C \uB204\uB974\uBA74 \uBC84\uD2BC \uD074\uB9AD \uC870\uAC74\uC774 \uCC38\uC774 \uB429\uB2C8\uB2E4. \uB9C8\uC6B0\uC2A4\uB97C \uC62C\uB9AC\uBA74 \uD14C\uB450\uB9AC \uC0C9\uC774 \uBC14\uB01D\uB2C8\uB2E4. \uD14D\uC2A4\uD2B8\uC640 \uD568\uAED8, \uB610\uB294 \uD14D\uC2A4\uD2B8 \uB300\uC2E0 \uAC8C\uC784\uC758 \uBA85\uB839 \uC544\uC774\uCF58\uC744 \uB123\uC744 \uC218 \uC788\uC2B5\uB2C8\uB2E4."},
     {L"The click also goes to the game: a unit behind the button can become selected. A button at the bottom of the screen, next to the game's console, cannot be clicked.", L"\uD074\uB9AD\uC740 \uAC8C\uC784\uC5D0\uB3C4 \uC804\uB2EC\uB418\uBBC0\uB85C \uBC84\uD2BC \uB4A4\uC758 \uC720\uB2DB\uC774 \uC120\uD0DD\uB420 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uD654\uBA74 \uC544\uB798\uCABD, \uAC8C\uC784 \uCF58\uC194 \uC606\uC5D0 \uC788\uB294 \uBC84\uD2BC\uC740 \uD074\uB9AD\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4."},
     {L"button Buy: \"Buy a medic\" with the hotkey B.", L"\uBC84\uD2BC Buy: \"Buy a medic\", \uB2E8\uCD95\uD0A4 B."},
     {L"Button clicked", L"\uBC84\uD2BC \uD074\uB9AD"},
@@ -11800,6 +11800,16 @@ constexpr UiText kRows[] = {
     {L"Click the map to put it there", L"\uB9F5\uC744 \uD074\uB9AD\uD558\uBA74 \uADF8 \uC790\uB9AC\uC5D0 \uB193\uC785\uB2C8\uB2E4"},
     {L"Duplicated the part. The box cannot be higher than 100 pixels.", L"\uBD80\uBD84\uC744 \uBCF5\uC81C\uD588\uC2B5\uB2C8\uB2E4. \uC0C1\uC790\uC758 \uB192\uC774\uB294 100\uD53D\uC140\uC744 \uB118\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4."},
     {L"All elements", L"\uBAA8\uB4E0 \uC694\uC18C"},
+    {L"not shown", L"\uD45C\uC2DC \uC548 \uD568"},
+    {L"at the left", L"\uC67C\uCABD"},
+    {L"over the text", L"\uD14D\uC2A4\uD2B8 \uC704"},
+    {L"place of the icon", L"\uC544\uC774\uCF58 \uC704\uCE58"},
+    {L"An icon needs about 200 sprites.", L"\uC544\uC774\uCF58 \uD558\uB098\uC5D0 \uC2A4\uD504\uB77C\uC774\uD2B8\uAC00 \uC57D 200\uAC1C \uD544\uC694\uD569\uB2C8\uB2E4."},
+    {L"Type a text, or select an icon", L"\uD14D\uC2A4\uD2B8\uB97C \uC785\uB825\uD558\uAC70\uB098 \uC544\uC774\uCF58\uC744 \uC120\uD0DD\uD558\uC138\uC694"},
+    {L"The icon does not fit in the button. Make the button larger", L"\uC544\uC774\uCF58\uC774 \uBC84\uD2BC\uC5D0 \uB4E4\uC5B4\uAC00\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uBC84\uD2BC\uC744 \uB354 \uD06C\uAC8C \uB9CC\uB4DC\uC138\uC694"},
+    {L"Icon place", L"\uC544\uC774\uCF58 \uC704\uCE58"},
+    {L"Icon buttons", L"\uC544\uC774\uCF58 \uBC84\uD2BC"},
+    {L"The box cannot be higher than 100 pixels.", L"\uC0C1\uC790\uC758 \uB192\uC774\uB294 100\uD53D\uC140\uC744 \uB118\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4."},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

@@ -114,7 +114,8 @@ DrawLook lookOf(const std::string& color) { return color == "green" ? DrawLook::
 // A button's frame (level 3): 0 none, 1 brackets, 2 whole. (The game's code, sd_drawButton, makes the same.)
 int bracketArm(int width, int height) { return std::min(std::max(3, height / 5), width / 2); }
 constexpr int kRound = 4;  // a whole frame's corners are round, as those of the game's menus (sd_dwButton does the same)
-DrawShape buttonShape(int width, int height, int frame, const std::string& letters, const DrawFont* font, char key) {
+constexpr int kBadgeLeft = 3, kBadgeGap = 2;  // the empty pixels at the left of a button's icon, and between it and the text
+DrawShape buttonShape(int width, int height, int frame, const std::string& letters, const DrawFont* font, char key, const DrawShape* icon = nullptr, bool top = false, uint8_t bright = 2) {
     DrawShape s{width, height, std::vector<uint8_t>(size_t(width) * size_t(height), 0)};
     const int arm = bracketArm(width, height);
     const auto set = [&](int x, int y, uint8_t level) { if (x >= 0 && y >= 0 && x < width && y < height) s.level[size_t(y) * size_t(width) + size_t(x)] = level; };
@@ -125,17 +126,25 @@ DrawShape buttonShape(int width, int height, int frame, const std::string& lette
     for (int k = 1; k < cut; ++k)  // (1, 3), (1, 2), (2, 1) and (3, 1) of each corner
         for (const int x : {k, width - 1 - k})
             for (const int y : {k == 1 ? 2 : 1, k == 1 ? 3 : 1}) set(x, y, 3), set(x, height - 1 - y, 3);
-    if (!font) return s;
+    // The icon has no dark pixels; its bright ones have the color of the hotkey's letter. With no text it is in the middle.
+    const int iw = icon ? icon->width : 0, ih = icon ? icon->height : 0, line = font ? font->line : 0;
+    const int from0 = icon && !top ? std::min(width, kBadgeLeft + iw + kBadgeGap) : 0, room = width - from0;
     std::string fits;
-    for (const char c : letters) {
-        if (drawTextShape(fits + c, *font).width > width) break;
+    for (const char c : font ? letters : std::string()) {
+        if (drawTextShape(fits + c, *font).width > room) break;
         fits += c;
     }
+    const int used = fits.empty() ? ih : top ? ih + line : ih, iy = height > used ? (height - used) / 2 : 0;
+    const int ix = top || fits.empty() ? width > iw ? (width - iw) / 2 : 0 : kBadgeLeft;
+    for (int y = 0; y < ih; ++y)
+        for (int x = 0; x < iw; ++x)
+            if (const uint8_t l = icon->at(x, y); l > 1) set(ix + x, iy + y, l == 3 ? bright : 1);
+    if (!font) return s;
     const DrawShape text = drawTextShape(fits, *font);
     const size_t at = key ? fits.find_first_of(std::string{key, char(key + 32)}) : std::string::npos;
     const int from = at == std::string::npos ? -1 : drawTextShape(fits.substr(0, at), *font).width;
     const int to = from < 0 ? -1 : drawTextShape(fits.substr(0, at + 1), *font).width;
-    const int x0 = (width - text.width) / 2, y0 = height > font->line ? (height - font->line) / 2 : 0;
+    const int x0 = from0 + (room - text.width) / 2, y0 = icon && top ? iy + ih : height > line ? (height - line) / 2 : 0;
     for (int y = 0; y < text.height; ++y)
         for (int x = 0; x < text.width; ++x)
             if (text.at(x, y)) set(x0 + x, y0 + y, x >= from && x < to ? 2 : 1);
@@ -283,9 +292,13 @@ DrawUse drawUse(const TriggerCall& c, const TriggerDef& d, const DrawArt* art, c
         const char letter = u.key > 27 ? u.key : char(0);
         const auto other = [](DrawLook l) { return l == DrawLook::White ? DrawLook::Green : DrawLook::White; };
         const DrawLook line = lookOf(value(c, d, "framecolor"));
-        u.picture.looks = {look, other(look), line}, u.picture.shape = buttonShape(u.boxWidth, u.boxHeight, u.frame, u.sample, font, letter);
-        u.over = u.picture, u.over.looks[2] = other(line), u.over.shape = buttonShape(u.boxWidth, u.boxHeight, std::max(1, u.frame), u.sample, font, letter);
-        u.off = u.picture, u.off.looks = {DrawLook::Blue, DrawLook::Blue, DrawLook::Blue}, u.off.shape = buttonShape(u.boxWidth, u.boxHeight, 0, u.sample, font, 0);
+        const std::string badge = value(c, d, "icon"), at = value(c, d, "iconat");
+        if ((at == "left" || at == "top") && !badge.empty() && badge.size() < 5 && std::all_of(badge.begin(), badge.end(), digit)) u.badge = std::stoi(badge), u.badgeTop = at == "top";
+        const DrawShape* icon = art && u.badge >= 0 && size_t(u.badge) < art->icons.size() ? &art->icons[size_t(u.badge)] : nullptr;
+        const uint8_t bright = look == DrawLook::White ? 1 : 2;  // (an icon in white has one color)
+        u.picture.looks = {look, other(look), line}, u.picture.shape = buttonShape(u.boxWidth, u.boxHeight, u.frame, u.sample, font, letter, icon, u.badgeTop, bright);
+        u.over = u.picture, u.over.looks[2] = other(line), u.over.shape = buttonShape(u.boxWidth, u.boxHeight, std::max(1, u.frame), u.sample, font, letter, icon, u.badgeTop, bright);
+        u.off = u.picture, u.off.looks = {DrawLook::Blue, DrawLook::Blue, DrawLook::Blue}, u.off.shape = buttonShape(u.boxWidth, u.boxHeight, 0, u.sample, font, 0, icon, u.badgeTop, bright);
         return u;
     }
     u.picture.looks = {look, look, look};
@@ -300,10 +313,15 @@ int DrawPlan::drawingOf(const TriggerNode* node) const {
 }
 namespace {
 DrawPlan::Bitmap bitmapOf(const DrawUse& u) { return {u.icon, u.boxWidth, u.boxHeight, u.filled, u.picture.looks}; }
+DrawPlan::Bitmap badgeBitmap(const DrawUse& u) { return {u.badge, 0, 0, false, {DrawLook::None, DrawLook::White, DrawLook::White}}; }  // (the button gives its colors)
 }  // namespace
 int DrawPlan::iconOf(const DrawUse& u) const {
     const auto it = std::find(icons.begin(), icons.end(), bitmapOf(u));
     return it == icons.end() ? 0 : int(it - icons.begin());
+}
+int DrawPlan::badgeOf(const DrawUse& u) const {
+    const auto it = u.badge < 0 ? icons.end() : std::find(icons.begin(), icons.end(), badgeBitmap(u));
+    return it == icons.end() ? 0 : int(it - icons.begin()) + 1;
 }
 int DrawPlan::fontOf(int size) const { return fonts.count(size) ? int(std::distance(fonts.begin(), fonts.find(size))) : 0; }
 int DrawPlan::needed() const {
@@ -401,6 +419,7 @@ DrawPlan drawPlan(const std::vector<TriggerNode>& roots, const DrawArt* art, int
             for (const DrawUse& u : uses) {
                 plan.buttons |= u.button;
                 if (u.key) plan.keys.insert(u.key);
+                if (u.badge >= 0 && std::find(plan.icons.begin(), plan.icons.end(), badgeBitmap(u)) == plan.icons.end()) plan.icons.push_back(badgeBitmap(u));
                 if (!u.font) {
                     if (std::find(plan.icons.begin(), plan.icons.end(), bitmapOf(u)) == plan.icons.end()) plan.icons.push_back(bitmapOf(u));
                 } else {
@@ -739,9 +758,26 @@ function sd_dwText(s, text, font, look, place, x, y, outline) {
     }
     sd_dwMake(s, wide, high, look * 16, outline);
 }
+// The icon of a button: its pixels from (ix, iy) of the box, which is `w` by `h`. A bright one has the level `bright`.
+function sd_dwBadge(icon, wide, ix, iy, w, h, bright) {
+    sd_dwAt = sd_dwIconAt[icon]; sd_dwLeft = 0;
+    const iw = sd_dwBits(8); const ih = sd_dwBits(8);
+    const end = iw * ih; const right = ix + iw; const back = wide - iw;
+    var level = sd_dwBits(2); var n = 0; var x = ix; var y = iy; var i = (iy + 1) * wide + ix + 1;
+    while (n < end) {
+        var run = sd_dwRun();
+        n += run;
+        while (run > 0) {
+            if (level > 1 && x < w && y < h) { var l = 1; if (level == 3) l = bright; sd_dwMark(i, wide, l); }
+            i += 1; x += 1; run -= 1;
+            if (x == right) { x = ix; y += 1; i += back; }
+        }
+        if (n < end) { const step = sd_dwBits(1); if (step == 1) { const b = sd_dwBits(1); level += 2 + b; } else { level += 1; } level = level & 3; }
+    }
+}
 // A button in its box: `style` 0 no frame, 1 brackets, 2 a whole frame. `looks`, `over`: its colors, and those under the mouse
-// (4 bits each for the letters, the hotkey's letter and the frame). `n`: its number for a click. Only for this computer's player.
-function sd_dwButton(s, n, text, font, looks, over, style, key, w, h, can, place, x, y, outline) {
+// (4 bits each for the letters, the hotkey's letter and the frame). `badge`: 0 no icon, else 2 times its number from 1, + 1 over the text. `n`: its number for a click. Only for this computer's player.
+function sd_dwButton(s, n, text, font, looks, over, style, key, badge, w, h, can, place, x, y, outline) {
     var bx = x + 1; var by = y + 1;
     if (place == 1) { bx = x - (w + 2) / 2 + 1; by = y - (h + 2) / 2 + 1; }
     const my = dwread_epd(EPD(0x6CDDC8));
@@ -762,13 +798,19 @@ function sd_dwButton(s, n, text, font, looks, over, style, key, w, h, can, place
     }
     if (state != 1 && sd_dwOver == s + 1) sd_dwOver = 0;
     const space = sd_dwSpace[font]; const letters = font * 95 - 32;
+    var iw = 0; var ih = 0; var tx = 0; var room = w; const over_ = badge & 1;
+    if (badge != 0) {
+        sd_dwAt = sd_dwIconAt[badge / 2 - 1]; sd_dwLeft = 0;
+        iw = sd_dwBits(8); ih = sd_dwBits(8);
+        if (over_ == 0) { tx = iw + 5; if (tx > w) tx = w; room = w - tx; }
+    }
     var hash = 99 + state; var long = 0; var p = text;
     while (1) {
         const c = bread(p); if (c == 0) break;
         var add = 0;
         if (c == 32) { add = space; }
         else if (c > 32 && c < 127) { const g = sd_dwGlyph[letters + c]; if (g != 0) { sd_dwAt = g - 1; sd_dwLeft = 0; add = sd_dwBits(5); add += 1; } }
-        if (long + add > w) break;
+        if (long + add > room) break;
         hash = hash * 16777619 + c;
         if (c == 1 && long > 0) { long -= 1; }
         long += add; p += 1;
@@ -797,8 +839,17 @@ function sd_dwButton(s, n, text, font, looks, over, style, key, w, h, can, place
     }
     var end = p;
     p = text;
-    var at = (w - long) / 2 + 1; var top = 1; const line = sd_dwLine[font];
+    var at = tx + (room - long) / 2 + 1; var top = 1; const line = sd_dwLine[font];
     if (h > line) top += (h - line) / 2;
+    if (badge != 0) {
+        var ix = 3; var iy = 0; var used = ih;
+        if (over_ == 1 && end != text) used += line;
+        if (over_ == 1 || end == text) { ix = 0; if (w > iw) ix = (w - iw) / 2; }
+        if (h > used) iy = (h - used) / 2;
+        if (over_ == 1) top = iy + ih + 1;
+        var bright = 2; if ((colors & 0xF0) == 0) bright = 1;  // (in white it has one color)
+        sd_dwBadge(badge / 2 - 1, wide, ix, iy, w, h, bright);
+    }
     while (p < end) {
         const c = bread(p);
         p += 1;
@@ -971,12 +1022,12 @@ function sd_drawText(s, text, font, look, x, y, outline) {
     if (sd_dwMode != 1) { px += x; py += y; }
     sd_dwText(s, text, font, look, sd_dwMode, px, py, outline);
 }
-function sd_drawButton(s, text, font, looks, over, style, key, w, h, x, y, outline) {
+function sd_drawButton(s, text, font, looks, over, style, key, badge, w, h, x, y, outline) {
     if (sd_dwHere == 0) return;
     var px = sd_dwBx; var py = sd_dwBy;
     if (sd_dwMode != 1) { px += x; py += y; }
     var can = 1; if (sd_dwOff[s * 8 + getcurpl()] != 0) can = 0;
-    sd_dwButton(s, s + 1, text, font, looks, over, style, key, w, h, can, sd_dwMode, px, py, outline);
+    sd_dwButton(s, s + 1, text, font, looks, over, style, key, badge, w, h, can, sd_dwMode, px, py, outline);
 }
 )SD";
     return c;

@@ -167,6 +167,7 @@ std::map<std::string, TriggerType> makeTypes() {
     add("DrawFrame", "frame", TriggerPicker::Choice, {{"brackets", "brackets"}, {"frame", "a frame"}, {"none", "no frame"}}, "Brackets need the fewest pixels.");
     std::vector<TriggerChoice> drawKeys{{"none", "none"}, {"esc", "Esc"}};
     for (char k = 'a'; k <= 'z'; ++k) drawKeys.push_back({std::string(1, k), std::string(1, char(k - 32))});
+    add("DrawIconAt", "place of the icon", TriggerPicker::Choice, {{"none", "not shown"}, {"left", "at the left"}, {"top", "over the text"}}, "An icon needs about 200 sprites.");
     add("DrawKey", "hotkey", TriggerPicker::Choice, drawKeys, "The key clicks the button while it shows. Its letter in the text has another color.");
     add("DrawName", "name", TriggerPicker::Text, {}, "The name that triggers use for this part. Players do not see it.");
     add("DrawOn", "state", TriggerPicker::Choice, {{"on", "on"}, {"off", "off"}});
@@ -2034,7 +2035,7 @@ std::map<std::string, const TriggerNode*> TriggerSet::variablesIn(const TriggerN
 
 int TriggerSet::formatVersion() const {
     bool timer = false, params = false, typed = false, units = false, items = false, menus = false, effects = false;
-    bool placed = !picturePlaces.empty(), drawings = false, code = roots.size() > 3 && (!roots[3].children.empty() || !roots[3].extra.empty());
+    bool icons = false, placed = !picturePlaces.empty(), drawings = false, code = roots.size() > 3 && (!roots[3].children.empty() || !roots[3].extra.empty());
     static const std::set<std::string> old = {"Number", "Player", "UnitType", "Location", "UnitRef"};
     const std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& n) {
         for (const auto& p : n.params) params |= !old.count(paramType(p));
@@ -2058,11 +2059,12 @@ int TriggerSet::formatVersion() const {
             effects |= d && !d->own && d->param("effect") >= 0;
             typed |= c.def == "act.newvar";
             placed |= c.def == "act.drawshowhere";
+            if (const int at = c.def == "act.drawbutton" ? d->param("iconat") : -1; at >= 0 && at < int(c.args.size())) icons |= c.args[size_t(at)] != "none" && !c.args[size_t(at)].empty();
             drawings |= c.def == "act.drawshow" || c.def == "act.drawshowat" || c.def == "act.drawhide" || c.def == "act.drawturn" || c.def == "act.drawsettext" || c.def == "cond.drawclick";
             menus |= c.def == "act.menushow" || c.def == "act.menuhide" || c.def == "cond.menuopen" || c.def.rfind("act.card", 0) == 0 || c.def == "cond.cardopen" || c.def == "act.loctarget" || c.def == "val.targetx" || c.def == "val.targety" || c.def == "act.textfx" || c.def == "act.textfxhide";
         });
     }
-    return placed ? kFormatVersion : drawings ? 13 : code ? 12 : effects ? 11 : menus ? 10 : items ? 9 : units ? 8 : typed ? 7 : params ? 6 : timer ? 5 : 4;
+    return icons ? kFormatVersion : placed ? 14 : drawings ? 13 : code ? 12 : effects ? 11 : menus ? 10 : items ? 9 : units ? 8 : typed ? 7 : params ? 6 : timer ? 5 : 4;
 }
 
 std::string TriggerSet::text() const {

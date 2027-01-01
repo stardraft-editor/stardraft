@@ -81,6 +81,8 @@ struct DrawUse {
     // A button: its text in the middle of a frame (0 none, 1 brackets, 2 whole), with the letter of its hotkey in another color.
     bool button = false;
     int frame = 0;
+    int badge = -1;          // a button's command icon (-1: none), at the left of its text or over it
+    bool badgeTop = false;
     char key = 0;            // 'A' to 'Z', 27 for Esc, 0: none
     DrawPicture over, off;  // under the mouse; when a trigger turned it off
 };
@@ -120,6 +122,7 @@ struct DrawPlan {
     int drawingOf(const TriggerNode* node) const;  // -1: none
     int parts() const { return drawings.empty() ? 0 : drawings.back().first + drawings.back().parts; }
     int iconOf(const DrawUse& u) const;
+    int badgeOf(const DrawUse& u) const;  // the icon of a button, from 1 (0: none)
     int fontOf(int size) const;
     int needed() const;  // the pixels of all slots
     int pixels() const;  // the pool

@@ -1201,6 +1201,22 @@ static void effectTests(const fs::path& dir) {
             check(levels(u.picture.shape, 2) == 3 && levels(u.picture.shape, 1) == 4, "the letter of the hotkey has its own color");
             const DrawShape round = drawUse(block("act.drawbutton", {"B", "", "0", "0", "30", "20", "10", "green", "frame", "green", "off", "none"}), *TriggerDef::find("act.drawbutton"), art.get(), {}).picture.shape;
             check(levels(round, 3) == 2 * (30 + 18) - 4 * 3 && round.at(0, 0) == 0 && round.at(0, 4) == 3 && round.at(1, 2) == 3 && round.at(27, 18) == 3 && round.at(4, 19) == 3, "a whole frame has round corners");
+            {  // a button with an icon (TRG-337)
+                auto pics = std::make_shared<DrawArt>(*art);
+                pics->icons = {DrawShape{4, 3, {0, 1, 2, 0, 2, 3, 3, 2, 0, 2, 1, 0}}};
+                const auto with_ = [&](const char* text, const char* w, const char* h, const char* color, const char* at) { return block("act.drawbutton", {"B", text, "0", "0", w, h, "10", color, "none", "green", "off", "none", at, "0"}); };
+                const auto use = [&](const TriggerCall& c) { return drawUse(c, *TriggerDef::find("act.drawbutton"), pics.get(), {}); };
+                const DrawUse left = use(with_("", "20", "9", "green", "left")), none = use(with_("", "20", "9", "green", "none")), white = use(with_("", "20", "9", "white", "top"));
+                check(left.badge == 0 && levels(left.picture.shape, 1) == 4 && levels(left.picture.shape, 2) == 2 && left.picture.shape.at(8, 4) == 1 && left.picture.shape.at(9, 4) == 2, "an icon with no text is in the middle of its button");
+                check(none.badge < 0 && levels(none.picture.shape, 1) == 0 && levels(white.picture.shape, 1) == 6 && levels(white.picture.shape, 2) == 0, "no icon, and one in white");
+                const DrawUse text = use(with_("A", "30", "20", "green", "left")), over = use(with_("A", "30", "20", "green", "top"));
+                check(text.picture.shape.at(3, 9) == 1 && text.picture.shape.at(4, 9) == 2 && levels(text.picture.shape, 1) > 4 && over.picture.shape.at(13, 9 - (art->fonts.at(10).line + 1) / 2) != 255, "an icon at the left of the text");
+                TriggerSet icons = with({{"Shop", {with_("", "20", "9", "green", "left"), with_("A", "30", "20", "green", "top")}}}, {show("Shop", "all")});
+                icons.roots[0].children.back().actions[1].args[0] = "C";
+                const DrawPlan plan = drawPlan(icons.roots, pics.get(), 1200, {});
+                check(plan.icons.size() == 1 && plan.badgeOf(left) == 1 && plan.badgeOf(none) == 0 && icons.formatVersion() == 15 && menu.formatVersion() < 15, "the map has the icon one time");
+                check(has(icons.text(), "\"iconat\": \"left\""), "an icon is saved");
+            }
             const DrawPlan p = drawPlan(menu.roots, art.get(), 1200, {});
             check(p.buttons && p.turned.count("Shop/Sell") && p.says.count("Shop/Buy") && p.need[3] == 7 && p.need[0] >= 3 + levels(u.over.shape, 3), "pixels for a button that is off, for the one under the mouse, and for a text that a trigger sets");
             check(menu.renamePart("Shop", "Buy", "Pay") == 2 && menu.roots[2].children[menu.roots[2].children.size() - 2].conditions[0].args[1] == "Shop/Pay", "a new name of a button goes to the triggers");

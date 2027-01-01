@@ -1109,7 +1109,7 @@ struct Gen {
             return "sd_draw.sd_drawBitmap(" + at + std::to_string(drawings.iconOf(u)) + ", " + end;
         }
         const std::string text = raw(c, d, "text");
-        if (text.empty()) issue(TriggerIssue::Level::Error, &c, d.param("text"), "Type a text");
+        if (text.empty() && u.badge < 0) issue(TriggerIssue::Level::Error, &c, d.param("text"), u.button ? "Type a text, or select an icon" : "Type a text");
         auto words = triggerTextParts(text);
         if (std::any_of(words.begin(), words.end(), [](const auto& p) { return p.kind == TriggerTextPart::Kind::Words && std::any_of(p.text.begin(), p.text.end(), [](char ch) { return ch < 0 || ch > 126 || ch == '\n'; }); }))
             issue(TriggerIssue::Level::Warning, &c, d.param("text"), "Drawn text is one line of English letters, digits and signs. The other characters do not show");
@@ -1126,11 +1126,16 @@ struct Gen {
         if (const int said = drawings.saidOf(ref); said >= 0) shows = "sd_draw.sd_drawSaid(" + std::to_string(said) + ", " + shows + ")";
         if (u.button) {
             size("A button is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot set its size");
-            if (font && !u.values && drawTextShape(u.sample, *font).width > u.boxWidth - (u.frame ? 4 : 0))
+            const DrawShape* icon = art && u.badge >= 0 && size_t(u.badge) < art->icons.size() ? &art->icons[size_t(u.badge)] : nullptr;
+            if (u.badge >= 0 && art && !art->icons.empty() && !icon) return issue(TriggerIssue::Level::Error, &c, d.param("icon"), "Select an icon"), "";
+            const int edge = u.frame ? 2 : 0, line = font && !text.empty() && u.badgeTop ? font->line : 0;
+            if (icon && (icon->width + edge > u.boxWidth || icon->height + line > u.boxHeight))
+                issue(TriggerIssue::Level::Warning, &c, d.param("h"), "The icon does not fit in the button. Make the button larger");
+            else if (font && !u.values && drawTextShape(u.sample, *font).width > u.boxWidth - (u.frame ? 4 : 0) - (icon && !u.badgeTop ? icon->width + 5 - edge : 0))
                 issue(TriggerIssue::Level::Warning, &c, d.param("w"), "The text is wider than the button. Make the button wider, or select a smaller font");
             const auto looks = [](const DrawPicture& p) { return std::to_string(int(p.looks[0]) << 4 | int(p.looks[1]) << 8 | int(p.looks[2]) << 12); };
             return make + "sd_draw.sd_drawButton(" + at + shows + ", " + std::to_string(drawings.fontOf(u.font)) + ", " +
-                   looks(u.picture) + ", " + looks(u.over) + ", " + std::to_string(u.frame) + ", " + std::to_string(int(u.key)) + ", " + std::to_string(u.boxWidth) + ", " + std::to_string(u.boxHeight) + ", " + end;
+                   looks(u.picture) + ", " + looks(u.over) + ", " + std::to_string(u.frame) + ", " + std::to_string(int(u.key)) + ", " + std::to_string(drawings.badgeOf(u) * 2 + (drawings.badgeOf(u) && u.badgeTop)) + ", " + std::to_string(u.boxWidth) + ", " + std::to_string(u.boxHeight) + ", " + end;
         }
         return make + "sd_draw.sd_drawText(" + at + shows + ", " + std::to_string(drawings.fontOf(u.font)) + ", " + std::to_string(int(u.picture.looks[0])) + ", " + end;
     }

@@ -11683,8 +11683,8 @@ A text in an element. X and Y are its place in the element. The text can have va
 label Score: "Score: {score}" at 40, 4.	étiquette Score : "Score: {score}" à 40, 4.
 A command icon of the game in an element. X and Y are its place in the element.	Une icône de commande du jeu dans un élément. X et Y sont sa place dans l'élément.
 A frame or a filled box in an element. X and Y are its place in the element.	Un cadre ou un rectangle plein dans un élément. X et Y sont sa place dans l'élément.
-button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}	bouton {name} : {text} à {x}, {y}, {w} sur {h} pixels : taille {font} en {color}, {frame} en {framecolor}, {outline}, raccourci {key}
-A button in an element. The condition Button clicked is true when a player clicks it or presses its hotkey. Under the mouse, its frame has another color.	Un bouton dans un élément. La condition « Bouton cliqué » est vraie quand un joueur clique dessus ou appuie sur son raccourci. Sous la souris, son cadre a une autre couleur.
+button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}, icon {icon}: {iconat}	bouton {name} : {text} à {x}, {y}, {w} sur {h} pixels : taille {font} en {color}, {frame} en {framecolor}, {outline}, raccourci {key}, icône {icon} : {iconat}
+A button in an element. The condition Button clicked is true when a player clicks it or presses its hotkey. Under the mouse, its frame has another color. It can have a command icon of the game with its text or in place of it.	Un bouton dans un élément. La condition « Bouton cliqué » est vraie quand un joueur clique dessus ou appuie sur son raccourci. Sous la souris, son cadre a une autre couleur. Il peut avoir une icône de commande du jeu avec son texte ou à sa place.
 The click also goes to the game: a unit behind the button can become selected. A button at the bottom of the screen, next to the game's console, cannot be clicked.	Le clic va aussi au jeu : une unité derrière le bouton peut être sélectionnée. Un bouton en bas de l'écran, à côté de la console du jeu, ne peut pas être cliqué.
 button Buy: "Buy a medic" with the hotkey B.	bouton Buy : "Buy a medic" avec le raccourci B.
 Button clicked	Bouton cliqué
@@ -11804,3 +11804,13 @@ Shop	Boutique
 Click the map to put it there	Cliquez sur la carte pour le placer à cet endroit
 Duplicated the part. The box cannot be higher than 100 pixels.	Partie dupliquée. Le rectangle ne peut pas dépasser 100 pixels de haut.
 All elements	Tous les éléments
+not shown	non affichée
+at the left	à gauche
+over the text	au-dessus du texte
+place of the icon	place de l'icône
+An icon needs about 200 sprites.	Une icône a besoin d'environ 200 sprites.
+Type a text, or select an icon	Tapez un texte ou sélectionnez une icône
+The icon does not fit in the button. Make the button larger	L'icône ne tient pas dans le bouton. Agrandissez le bouton
+Icon place	Place de l'icône
+Icon buttons	Boutons à icône
+The box cannot be higher than 100 pixels.	Le rectangle ne peut pas dépasser 100 pixels de haut.

@@ -677,7 +677,7 @@ CASES += [
     # was typed. A drag moves, a drag of a corner changes the size, Duplicate, Copy and Paste, Delete; Undo gives the element back.
     ("map-elements-menu", ELEMENTS_MAP + ["--click", "259,433", "--drag", "560,250-869,404", "--type", "shopMenu", "--key", "Enter", "--click", "157,433", "--click", "690,258:Shift",
                            "--click", "191,433", "--drag", "580,290-850,335:Shift", "--click", "191,433", "--drag", "580,345-850,390:Shift",
-                           "--click", "225,433", "--click", "1000,270", "--type", "coin", "--key", "Enter",
+                           "--click", "225,433", "--click", "1000,270", "--type", "coin", "--key", "Enter", "--key", "Esc",
                            "--click", "157,433", "--click", "1000,360", "--type", "score", "--key", "Enter", "--click", "750,300"], "data"),
     ("map-elements-edit", ELEMENTS_MAP + ["--click", "191,433", "--drag", "560,250-760,300", "--type", "buy", "--key", "Enter", "--drag", "757,298-850,360",
                            "--drag", "660,275-760,475", "--key", "Ctrl+D", "--key", "Ctrl+C", "--move", "900,700", "--key", "Ctrl+V", "--key", "Del", "--key", "Ctrl+Z"], "data"),
@@ -695,7 +695,10 @@ CASES += [
     ("map-elements-new", ELEMENTS_MAP + ["--click", "285,498"], "data"),
     ("map-elements-new-mouse", ELEMENTS_MAP + ["--click", "285,498:Pick2", "--move", "560,350"], "data"),
     ("map-elements-new-zoom", ["--newproject", "{newdir}", "--mode", "elements", "--click", "285,498:Pick1", "--click", "800,500"], "data"),
-    ("map-elements-new-title", ELEMENTS_MAP + ["--click", "285,498:Pick3", "--click", "560,250", "--type", "res", "--key", "Enter", "--click", "285,498:Pick4", "--click", "560,350", "--type", "intro", "--key", "Enter"], "data"),
+    ("map-elements-new-title", ELEMENTS_MAP + ["--click", "285,498:Pick4", "--click", "560,250", "--type", "res", "--key", "Enter", "--click", "285,498:Pick5", "--click", "560,350", "--type", "intro", "--key", "Enter"], "data"),
+    ("map-elements-icon-buttons", ELEMENTS_MAP + ["--click", "285,498:Pick3", "--click", "560,250", "--type", "buy", "--key", "Enter", "--click", "630,345"], "data"),
+    ("map-elements-button-icon", ELEMENTS_MAP + ["--click", "285,498:Pick0", "--click", "560,250", "--type", "main", "--key", "Enter", "--click", "660,300", "--click", "1498,814", "--key", "Enter"], "data"),
+    ("map-elements-button-icon-list", ELEMENTS_MAP + ["--click", "285,498:Pick0", "--click", "560,250", "--type", "main", "--key", "Enter", "--click", "660,300", "--popclick", "1498,814"], "data"),
     ("map-elements-inside", ELEMENTS_MAP + ["--click", "259,433", "--drag", "560,250-869,404", "--type", "shop", "--key", "Enter", "--click", "191,433", "--drag", "580,290-850,335",
                              "--type", "Buy", "--click", "157,433", "--move", "700,270"], "data"),
     # A drag stops at the lines of other elements; with Alt it does not.
@@ -2264,16 +2267,16 @@ CASES += [
     ("elements-empty", ["--newproject", "{newdir}", "--workspace", "elements"], "data"),
     ("elements-empty-card", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "740,310"], "data"),
     ("elements-new-list", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121"], "data"),
-    ("elements-new-text", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick6", "--click", "1530,115"], "data"),
-    ("elements-new-icon", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick7"], "data"),
+    ("elements-new-text", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick7", "--click", "1530,115"], "data"),
+    ("elements-new-icon", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick8"], "data"),
     ("elements-new-menu", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick0", "--click", "1530,115"], "data"),
     # The triggers of a shop: the one of the button Close hides the shop.
     ("elements-new-shop", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick2", "--click", "1530,115"], "data"),
-    ("assets-pictures", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick9", "--pick", "{dotpng}"] +
+    ("assets-pictures", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick10", "--pick", "{dotpng}"] +
                         ["--wait", "2000"] * 10, "data"),
-    ("assets-pictures-pixels", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick9", "--pick", "{dotpng}", "--click", "1510,160"] +
+    ("assets-pictures-pixels", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick10", "--pick", "{dotpng}", "--click", "1510,160"] +
                                ["--wait", "2000"] * 5, "data"),
-    ("assets-pictures-undo", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick9", "--pick", "{dotpng}",
+    ("assets-pictures-undo", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick10", "--pick", "{dotpng}",
                               "--wait", "1500", "--key", "Ctrl+Z", "--wait", "500"], "data"),
     ("assets-media-lists", ["--newproject", "{newdir}", "--command", "project.addmusic", "--pick", "{musicwav}", "--command", "project.adddots",
                             "--pick", "{dotpng}"], "data"),
@@ -6830,7 +6833,7 @@ CASES += [("menus-page", MENUS + ["--trig", "0:1", "{menus}"], "map"),
           ("element-triggers", MENUS + ["--trig", "0:5", "--click", "1530,115", "{menus}"], "map"),
           ("element-add-triggers", MENUS + ["--trig", "0:5", "--click", "1530,115:Pick3", "--key", "Ctrl+Z", "{menus}"], "map"),
           ("element-german", MENUS + ["--size", "1100x700", "--lang", "de", "--trig", "0:5", "{menus}"], "map"),
-          ("element-edit", MENUS + ["--trig", "0:5", "--click", "150,214", "--key", "Ctrl+D", "--key", "Ctrl+X", "--key", "Ctrl+V", "--click", "150,121:Pick0", "--click", "150,121:Pick10", "--key", "Ctrl+X",
+          ("element-edit", MENUS + ["--trig", "0:5", "--click", "150,214", "--key", "Ctrl+D", "--key", "Ctrl+X", "--key", "Ctrl+V", "--click", "150,121:Pick0", "--click", "150,121:Pick11", "--key", "Ctrl+X",
                                     "--key", "Del", "{menus}"], "map"),
           ("element-back", MENUS + ["--trig", "2:1", "--click", "31,424", "--click", "150,158", "--key", "Del", "--click", "31,250", "{menus}"], "map"),
           ("element-share", MENUS + ["--trig", "0:5", "--drag", "150,218-150,162", "--key", "Ctrl+Z", "{menus}"], "map"),
@@ -6962,7 +6965,7 @@ CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
           ("effect-sounds-menu", TIMERS + ["--trig", "0:2", "--rclick", "491,655", "{effects}"], "map"),
           # TRG-340: the list of the Elements workspace: a new one and its undo, a click and Del, the menu and its items, a name that a
           # trigger uses, an undo of a trigger's step (Triggers shows), and a block that takes a new effect or shows its own.
-          ("effect-list-new", TIMERS + ["--trig", "0:0", "--click", "154,120:Pick10", "--key", "Ctrl+Z", "--key", "Ctrl+Y", "{effects}"], "map"),
+          ("effect-list-new", TIMERS + ["--trig", "0:0", "--click", "154,120:Pick11", "--key", "Ctrl+Z", "--key", "Ctrl+Y", "{effects}"], "map"),
           ("effect-list-delete", TIMERS + ["--trig", "0:0", "--click", "130,185", "--key", "Del", "--key", "Down", "--key", "Ctrl+Z", "{effects}"], "map"),
           ("effect-list-menu", TIMERS + ["--trig", "0:0", "--rclick", "130,157", "{effects}"], "map"),
           ("effect-list-duplicate", TIMERS + ["--trig", "0:0", "--rclick", "130,157:1", "--check", "ui", "{effects}"], "map"),
@@ -8848,6 +8851,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-elements-new-mouse": check_lines("Click the map to put it there"),
           "map-elements-new-zoom": check_lines("Added the element Question"),
           "map-elements-new-title": check_lines("Added the element Resources", "Added the element Title"),
+          "map-elements-icon-buttons": check_lines("Added the element IconShop"),
           "map-elements-inside": check_lines("Added the element Box", "Added the part to shop"),
           "elements-show-on-map": check_lines("Put 1 element on the map", "mode=Elements"),
           "map-elements-empty-help": check_lines('page map-objects, place "elements"'),

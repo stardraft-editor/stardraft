@@ -11679,8 +11679,8 @@ constexpr UiText kRows[] = {
     {L"label Score: \"Score: {score}\" at 40, 4.", L"Label Score: \"Score: {score}\" bei 40, 4."},
     {L"A command icon of the game in an element. X and Y are its place in the element.", L"Ein Befehlssymbol des Spiels in einem Element. X und Y sind seine Stelle im Element."},
     {L"A frame or a filled box in an element. X and Y are its place in the element.", L"Ein Rahmen oder ein gef\u00FCllter Kasten in einem Element. X und Y sind seine Stelle im Element."},
-    {L"button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}", L"Schaltfl\u00E4che {name}: {text} bei {x}, {y}, {w} mal {h} Pixel: Gr\u00F6\u00DFe {font} in {color}, {frame} in {framecolor}, {outline}, Hotkey {key}"},
-    {L"A button in an element. The condition Button clicked is true when a player clicks it or presses its hotkey. Under the mouse, its frame has another color.", L"Eine Schaltfl\u00E4che in einem Element. Die Bedingung \u201ESchaltfl\u00E4che angeklickt\u201C ist wahr, wenn ein Spieler sie anklickt oder ihren Hotkey dr\u00FCckt. Unter der Maus hat ihr Rahmen eine andere Farbe."},
+    {L"button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}, icon {icon}: {iconat}", L"Schaltfl\u00E4che {name}: {text} bei {x}, {y}, {w} mal {h} Pixel: Gr\u00F6\u00DFe {font} in {color}, {frame} in {framecolor}, {outline}, Hotkey {key}, Symbol {icon}: {iconat}"},
+    {L"A button in an element. The condition Button clicked is true when a player clicks it or presses its hotkey. Under the mouse, its frame has another color. It can have a command icon of the game with its text or in place of it.", L"Eine Schaltfl\u00E4che in einem Element. Die Bedingung \u201ESchaltfl\u00E4che angeklickt\u201C ist wahr, wenn ein Spieler sie anklickt oder ihren Hotkey dr\u00FCckt. Unter der Maus hat ihr Rahmen eine andere Farbe. Sie kann ein Befehlssymbol des Spiels neben ihrem Text oder anstelle des Textes haben."},
     {L"The click also goes to the game: a unit behind the button can become selected. A button at the bottom of the screen, next to the game's console, cannot be clicked.", L"Der Klick geht auch an das Spiel: Eine Einheit hinter der Schaltfl\u00E4che kann ausgew\u00E4hlt werden. Eine Schaltfl\u00E4che unten auf dem Bildschirm, neben der Konsole des Spiels, kann nicht angeklickt werden."},
     {L"button Buy: \"Buy a medic\" with the hotkey B.", L"Schaltfl\u00E4che Buy: \"Buy a medic\" mit dem Hotkey B."},
     {L"Button clicked", L"Schaltfl\u00E4che angeklickt"},
@@ -11800,6 +11800,16 @@ constexpr UiText kRows[] = {
     {L"Click the map to put it there", L"Klicken Sie auf die Karte, um es dort zu platzieren"},
     {L"Duplicated the part. The box cannot be higher than 100 pixels.", L"Teil dupliziert. Der Kasten kann nicht h\u00F6her als 100 Pixel sein."},
     {L"All elements", L"Alle Elemente"},
+    {L"not shown", L"nicht angezeigt"},
+    {L"at the left", L"links"},
+    {L"over the text", L"\u00FCber dem Text"},
+    {L"place of the icon", L"Platz des Symbols"},
+    {L"An icon needs about 200 sprites.", L"Ein Symbol braucht etwa 200 Sprites."},
+    {L"Type a text, or select an icon", L"Geben Sie einen Text ein, oder w\u00E4hlen Sie ein Symbol"},
+    {L"The icon does not fit in the button. Make the button larger", L"Das Symbol passt nicht in die Schaltfl\u00E4che. Machen Sie die Schaltfl\u00E4che gr\u00F6\u00DFer"},
+    {L"Icon place", L"Symbolplatz"},
+    {L"Icon buttons", L"Symbolschaltfl\u00E4chen"},
+    {L"The box cannot be higher than 100 pixels.", L"Der Kasten kann nicht h\u00F6her als 100 Pixel sein."},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }
