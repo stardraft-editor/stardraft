@@ -50,6 +50,15 @@
 <p>The game makes the map's units before the .dat changes run, so these units keep the old graphics. With the option on, Build takes these units out of the map that euddraft gets, and code makes them again at the start with your graphics, on their places and with their values. Some units stay with the old graphics: a unit in a transport, linked units (an add-on, a Nydus Canal), a unit type above 227, a unit on the map's edge, or when the map has no free unit property. Build counts each case in the Log. The project's own map does not change.</p>
 <h3 id="debug-mode">Debug mode and epTrace</h3>
 <p>Debug mode, beside Build in the top bar, turns Debug build and Trace build on or off together. With Trace build, epTrace (Windows only, with administrator rights) reads the game while the map plays. When its window closes, the Log and the Project page show the script lines that took the most time. A click on a line goes to its trigger block or script.</p>
+<p>To find the line where the game stops with an EUD error, or the lines that take the most time:</p>
+<ol>
+<li>Turn on Debug mode and click Build.</li>
+<li>Start the new map in StarCraft.</li>
+<li>On the Project page, click Start epTrace. Its window shows the script line that runs.</li>
+<li>Play until the problem occurs, then look at the line in the epTrace window before you close the game.</li>
+<li>Close the epTrace window to get the report.</li>
+</ol>
+<p>Turn off Debug mode before you release the map, because the map runs slower with it.</p>
 <h2 id="project-files">Project files</h2>
 <ul>
 <li>File &gt; Project &gt; Open project folder shows the project's folder.</li>
