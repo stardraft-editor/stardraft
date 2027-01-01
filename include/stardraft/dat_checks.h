@@ -32,7 +32,8 @@ struct DatProblem {
 struct DatCheckTables {
     const DatTable *units = nullptr, *weapons = nullptr, *flingy = nullptr, *sprites = nullptr, *images = nullptr;
     bool complete() const { return units && weapons && flingy && sprites && images; }
-    bool changed() const;  // a value of a complete set differs from the game's
+    // The values that the checks use, of a complete set, as one number. 0: none of them differs from the game's (most projects).
+    uint64_t changes() const;
 };
 
 class DatChecks {

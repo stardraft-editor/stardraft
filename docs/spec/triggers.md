@@ -1087,7 +1087,7 @@ An effect is images of the game, blended in layers and shown at a place. What th
   image, its frames (one, or a range that plays in a loop, each for the same number of game frames), a look, a place from the
   effect's place, how far it moves while it shows, when it starts and how long it shows, and whether it is visible. A value out
   of range in a file loads as the nearest one, an unknown look as Original. A set with an effect saves as version 11.
-- TRG-257: An effect lasts until its last visible layer ends, with all copies of its pattern (TRG-264). It takes one sprite for each
+- TRG-257: An effect lasts until its last visible layer ends, with all copies of its pattern (an area in an effect that repeats: its cycle, TRG-264). It takes one sprite for each
   frame of each visible layer, and of each copy, for the whole game. A frame that two layers show counts twice.
 - TRG-258: Show an effect starts it at the middle of a location, also when it shows already. Move an effect changes its place and not its
   time. Hide an effect hides it at once. An effect that does not repeat hides itself at its end. An effect is in one place at a time.
@@ -1111,16 +1111,20 @@ An effect is images of the game, blended in layers and shown at a place. What th
   button with its name while the effect has no layer).
 - TRG-262: A new layer of an image that does not turn plays its frames (at most 24). Another one is a still picture. A flat color
   limits the frames to 0 to 16, on the page too. An effect with no layer shows the ready-made effects.
+  Five of them are scenery: Pond, Wake (up is the way of the boat), Rain, Snow and Shade. Their images look nearly the same in HD and SD.
 - TRG-263: A flat color keeps how see-through a glowing image is. The preview draws an image as the .dat files say, with the project's
   edits, and in the color of the player that the pictures belong to.
 - TRG-264: A layer can have a pattern: 2 to 32 copies of it round its place. Its size (1 to 1024 pixels) and its angle (0 is up,
   90 is right) say how far it reaches and where to. Ring: evenly on a circle, the first copy at the angle. Cross: four arms from
   the middle out, so a multiple of 4 copies. Fan: on a quarter of a circle, its middle at the angle. Spiral: each copy 45 degrees
   further and farther out. Trail: a line from the layer's place. Each copy starts the delay (0 to 60 game frames) after the one
-  before; on a cross, all four arms go on together. A copy has the layer's frames, look, movement and length. Copies are at one
+  before; on a cross, all four arms go on together. Area: over a square, its size is from the middle to a side, and it has no angle;
+  the copies are even but not in rows, and each is far from the ones before it. In an effect that repeats, an area
+  has a cycle of its own: copies times delay, or one copy if that is longer. It goes on over the effect's end, also when another
+  layer or a sound makes the effect longer, so as many copies show at each time. A copy has the layer's frames, look, movement and length. Copies are at one
   height, and the lower one on the screen is on top.
 - TRG-265: The page shows nothing of patterns until a layer has one. The layer's right-click menu gives the patterns and their
-  keys: 0 for none, 1 to 5 for a pattern, + and - for more and fewer copies. Each pattern in the menu has a
+  keys: 0 for none, 1 to 6 for a pattern, + and - for more and fewer copies. Each pattern in the menu has a
   small drawing of its shape. With a pattern, the stage draws the shape with a dot for each copy (a full one while the copy shows)
   and has a handle for its size and angle (it snaps to each 45 degrees, and waits at the stage's edge when the pattern reaches
   farther). The right side then has the patterns as tiles, 32 dots that set the copies with a click or a drag, and the fields
@@ -1420,6 +1424,8 @@ Classic triggers and settings:
 
 EUD blocks:
 - `include/stardraft/trigger_effects.h`, `src/trigger_effects.cpp`: the code of the effects, the looks and the ready-made effects.
+- `include/stardraft/trigger_looks.h`, `src/trigger_looks.cpp`, `src/data/unit_looks.inc`: units that show any frame of any image, still or
+  moving, in their own or one flat color. No block uses it yet.
 - `apps/editor/core/views_elements.inc`: the Elements workspace (ElementsView); `apps/editor/core/views_effect.inc`: the page of an effect (EffectPageView) and its pictures.
 - `apps/editor/core/elements_tool.inc`: Elements mode of the map; `apps/editor/core/views_elements_panel.inc`: its panel.
 - `include/stardraft/trigger_text_fx.h`, `src/trigger_text_fx.cpp`: the texts with an effect: the game's code and the preview's steps (TRG-290 to TRG-296);

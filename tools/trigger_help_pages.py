@@ -273,7 +273,7 @@ def eud_page(data, pdocs):
            '<p><strong>Watch out:</strong> elements need EUD Turbo, on the Project page. The fog of war hides them.</p>',
            '<h2 id="effects">Effects</h2>',
            '<p>An effect is images of the game in layers, for example a red explosion under a rising flame. Open Elements, and '
-           'click New element, then Effect. Start with one of the ready-made effects or with Add image.</p>',
+           'click New element, then Effect. Start with one of the ready-made effects or with Add image. Pond, Wake, Rain, Snow and Shade are scenery for a map.</p>',
            '<ul>',
            '<li><strong>Layers</strong>: up to 8. The first one in the list is on top. Drag a layer to change the order.</li>',
            '<li><strong>Color</strong>: the original colors, see-through, a shadow, blue, white, or one flat color.</li>',
@@ -281,9 +281,9 @@ def eud_page(data, pdocs):
            'the frames 0 to 16.</li>',
            '<li><strong>Place</strong>: drag the layer in the preview. Drag its round handle to make it move while it shows.</li>',
            '<li><strong>Timeline</strong>: drag a bar to change when the layer starts, and its ends to change how long it shows.</li>',
-           '<li><strong>Pattern</strong>: right-click a layer to repeat it in a ring, a cross, a fan, a spiral or a trail. Drag the '
+           '<li><strong>Pattern</strong>: right-click a layer to repeat it in a ring, a cross, a fan, a spiral, a trail or an area. Drag the '
            'yellow handle in the preview to set its size and direction. Click or drag over the dots to set the number of copies. Drag the '
-           'yellow handle in the timeline to start the copies one after the other.</li>',
+           'yellow handle in the timeline to start the copies one after the other. An area with a delay goes on without a break while the effect repeats, as in Rain and Snow.</li>',
            '<li><strong>Sound</strong>: right-click the preview or the timeline to add a sound. Drag it in the timeline to change when it plays.</li>',
            '<li><strong>Repeat</strong>: the effect plays until a trigger hides it.</li>',
            '</ul>',

@@ -22,6 +22,7 @@ const std::vector<EffectPatternInfo>& effectPatterns() {
     static const std::vector<EffectPatternInfo> list = {
         {P::None, "none", "No pattern", 1, 0}, {P::Ring, "ring", "Ring", 8, 0},       {P::Cross, "cross", "Cross", 12, 3},
         {P::Fan, "fan", "Fan", 5, 0},          {P::Spiral, "spiral", "Spiral", 12, 2}, {P::Trail, "trail", "Trail", 5, 4},
+        {P::Area, "area", "Area", 16, 3},
     };
     return list;
 }
@@ -30,7 +31,7 @@ void fixEffectPattern(EffectLayer& l) {
     l.copies = none ? 1 : std::clamp(l.copies, 2, kEffectCopies);
     if (l.pattern == EffectPattern::Cross) l.copies = (l.copies + 3) / 4 * 4;
     l.size = std::clamp(l.size, 1, kEffectSize), l.delay = none ? 0 : std::clamp(l.delay, 0, kEffectDelay);
-    l.angle = (l.angle % 360 + 360) % 360;
+    l.angle = l.pattern == EffectPattern::Area ? 0 : (l.angle % 360 + 360) % 360;
 }
 std::vector<EffectLayer> effectCopies(const EffectLayer& l) {
     if (l.pattern == EffectPattern::None) return {l};
@@ -52,17 +53,26 @@ std::vector<EffectLayer> effectCopies(const EffectLayer& l) {
         }
         const double a = angle * 3.14159265358979323846 / 180;
         copy.x = at.x + int(std::lround(std::sin(a) * far)), copy.y = at.y - int(std::lround(std::cos(a) * far));
+        if (at.pattern == EffectPattern::Area) {  // a square, filled evenly but not in rows: each copy far from the ones before it
+            const auto part = [&](double step) { return std::fmod(0.5 + i * step, 1.0) * 2 - 1; };
+            copy.x = at.x + int(std::lround(part(0.7548776662466927) * at.size)), copy.y = at.y + int(std::lround(part(0.5698402909980532) * at.size));
+        }
         copy.start = at.start + turn * at.delay;
         out.push_back(copy);
     }
     return out;
 }
 
-int effectLength(const std::vector<EffectLayer>& layers, const std::vector<EffectSound>& sounds) {
+int effectCycle(const EffectLayer& l, bool repeat) { return repeat && l.pattern == EffectPattern::Area ? std::max({1, l.length, l.copies * l.delay}) : 0; }
+int effectCopyTime(const EffectLayer& l, const EffectLayer& copy, int time, int since) {
+    const int cycle = effectCycle(l, since >= 0);
+    return cycle ? copy.start + ((since - copy.start) % cycle + cycle) % cycle : time;
+}
+int effectLength(const std::vector<EffectLayer>& layers, const std::vector<EffectSound>& sounds, bool repeat) {
     int n = 0;
     for (const auto& s : sounds) n = std::max(n, s.start + 1);
     for (const auto& l : layers)
-        if (l.visible) n = std::max(n, effectCopies(l).back().start + l.length);
+        if (l.visible) n = std::max(n, effectCycle(l, repeat) ? effectCycle(l, repeat) : effectCopies(l).back().start + l.length);
     return n;
 }
 // A layer of an effect that turns: its pictures are whole turns of 32, from the turn of its first frame to that of its last.
@@ -109,6 +119,20 @@ const std::vector<EffectTemplate>& effectTemplates() {
         {"Blue spiral", false, {{213, 0, 8, 2, L::Blue, 0, 0, 0, 0, 0, 18, true, P::Spiral, 12, 72, 0, 2}}},
         {"Afterimages", false,
          {{151, 0, 0, 2, L::White, 0, 40, 0, 0, 0, 6, true, P::Trail, 4, 72, 0, 4}, {151, 0, 0, 2, L::Half, 0, 40, 0, 0, 6, 14, true, P::Trail, 4, 72, 0, 4}}},
+        // Scenery. The images look nearly the same in HD and in SD.
+        {"Pond", true,
+         {{555, 2, 2, 2, L::Blue, -44, 4, 0, 0, 0, 80, true}, {555, 2, 2, 2, L::Blue, 40, -6, 0, 0, 0, 80, true}, {555, 2, 2, 2, L::Blue, 0, 16, 0, 0, 0, 80, true},
+          {974, 0, 19, 2, L::Blue, -34, 0, 0, 0, 0, 40, true}, {974, 0, 19, 2, L::Blue, 36, 8, 0, 0, 40, 40, true}}},
+        {"Wake", true, {{441, 0, 3, 6, L::Half, -8, 14, -34, 80, 0, 24, true, P::Area, 4, 1, 0, 6}, {441, 0, 3, 6, L::Half, 8, 14, 34, 80, 0, 24, true, P::Area, 4, 1, 0, 6}}},
+        // Drops that fall, and where the drops of the first two layers land.
+        {"Rain", true,
+         {{360, 15, 15, 2, L::Half, -13, -60, 26, 120, 0, 8, true, P::Area, 24, 200, 0, 1}, {360, 15, 15, 2, L::Half, 54, -101, 26, 120, 0, 8, true, P::Area, 24, 200, 0, 1},
+          {360, 15, 15, 2, L::Half, -60, -4, 26, 120, 0, 8, true, P::Area, 24, 200, 0, 1}, {441, 0, 0, 2, L::Half, 13, 72, 0, 0, 8, 3, true, P::Area, 24, 200, 0, 1},
+          {441, 0, 0, 2, L::Half, 80, 31, 0, 0, 8, 3, true, P::Area, 24, 200, 0, 1}}},
+        {"Snow", true,
+         {{426, 1, 1, 2, L::White, -12, -75, 24, 150, 0, 96, true, P::Area, 32, 200, 0, 3}, {953, 209, 209, 2, L::White, 38, -44, 24, 150, 0, 96, true, P::Area, 32, 200, 0, 3},
+          {232, 6, 6, 2, L::White, -59, -12, 24, 150, 0, 96, true, P::Area, 32, 200, 0, 3}}},
+        {"Shade", true, {{754, 0, 0, 2, L::Shadow, 0, 0, 0, 0, 0, 48, true}}},
     };
     return list;
 }
@@ -124,8 +148,10 @@ EffectCode effectCode(const std::vector<EffectDecl>& effects, int player, const 
     // One item for each piece, for each copy of a layer, and for each effect.
     Table image{"Image", {}}, frame{"Frame", {}}, draw{"Draw", {}}, script{"Script", {}}, turn{"Turn", {}}, wait{"Wait", {}}, height{"Height", {}};
     Table first{"First", {}}, count{"Count", {}}, step{"Step", {}}, start{"Start", {}}, length{"Length", {}}, x{"X", {}}, y{"Y", {}}, moveX{"MoveX", {}}, moveY{"MoveY", {}};
+    Table wraps{"Wraps", {}};  // (only with an area in an effect that repeats)
     Table layer{"LayerFrom", {}}, layers{"Layers", {}}, time{"Time", {}}, repeat{"Repeat", {}};
     Table turned{"Turned", {}}, from{"From", {}};  // (only when an effect turns)
+    bool wrapping = false;
     const bool turning = std::any_of(effects.begin(), effects.end(), [](const EffectDecl& d) { return d.turned; });
     std::string sounds;  // each effect's sounds, for the frames from `was` to t
     for (size_t e = 0; e < effects.size(); ++e) {
@@ -144,13 +170,16 @@ EffectCode effectCode(const std::vector<EffectDecl>& effects, int player, const 
     for (size_t e = 0; e < effects.size(); ++e) {
         const EffectDecl& d = effects[e];
         names += d.comment + "const v_" + d.name + " = " + std::to_string(e) + ";  // " + d.name + " (effect, " + std::to_string(effectPieces(d.layers, d.turned ? turns : EffectTurns{})) + " sprites)\n";
-        layer.add(rows), time.add(std::max(1, effectLength(d.layers, d.sounds))), repeat.add(d.repeat);
+        const int all = std::max(1, effectLength(d.layers, d.sounds, d.repeat));
+        layer.add(rows), time.add(all), repeat.add(d.repeat);
         int n = 0;
         for (size_t k = 0; k < d.layers.size(); ++k) {
             if (!d.layers[k].visible) continue;
+            const int cycle = effectCycle(d.layers[k], d.repeat);
+            wrapping |= cycle > 0;
             for (const EffectLayer& l : effectCopies(d.layers[k])) {
                 const EffectLookInfo& look = effectLook(l.look);
-                first.add(pieces), count.add(l.last - l.first + 1), step.add(std::max(1, l.step)), start.add(l.start), length.add(std::max(1, l.length));
+                first.add(pieces), count.add(l.last - l.first + 1), step.add(std::max(1, l.step)), start.add(cycle ? l.start % cycle : l.start), wraps.add(cycle), length.add(std::max(1, l.length));
                 x.add(l.x), y.add(l.y), moveX.add(l.moveX), moveY.add(l.moveY);
                 const bool flat = look.color >= 0, whole = d.turned && effectLayerTurns(l, turns);
                 turned.add(whole), from.add(l.first);
@@ -181,6 +210,7 @@ EffectCode effectCode(const std::vector<EffectDecl>& effects, int player, const 
     for (const Table* t : {&image, &frame, &draw, &script, &turn, &wait, &height, &first, &count, &step, &start, &length, &x, &y, &moveX, &moveY, &layer, &layers, &time, &repeat})
         c += std::string("const sd_fx") + t->name + " = EUDArray(list(" + t->items + "));\n";
     if (!rows) turned.add(0), from.add(0);
+    if (wrapping) c += "const sd_fxWraps = EUDArray(list(" + wraps.items + "));  // an area: its own cycle in game frames, else 0\n";
     if (turning)
         for (const Table* t : {&turned, &from}) c += std::string("const sd_fx") + t->name + " = EUDArray(list(" + t->items + "));\n";
     const std::string P = std::to_string(std::max(1, pieces)), R = std::to_string(std::max(1, rows)), E = std::to_string(effects.size());
@@ -364,13 +394,20 @@ function sd_fxPart(way, t, n) {
     if (way >= 0x80000000) return -((-way) * t / n);
     return way * t / n;
 }
-function sd_fxLayer(r, on, place_x, place_y, t) {
-    var want = 0;
+)";
+    c += wrapping ? "function sd_fxLayer(r, on, place_x, place_y, t, since) {\n" : "function sd_fxLayer(r, on, place_x, place_y, t) {\n";
+    c += R"(    var want = 0;
     var x = 0;
     var y = 0;
     var start = sd_fxStart[r];
     var length = sd_fxLength[r];
-    if (on == 1 && t >= start && t < start + length) {
+)";
+    if (wrapping) c += "    var cycle = sd_fxWraps[r];\n"
+                       "    if (cycle != 0) {  // it goes on over the end of the effect\n"
+                       "        t = since % cycle;\n"
+                       "        if (t < start) { t += cycle; }\n"
+                       "    }\n";
+    c += R"(    if (on == 1 && t >= start && t < start + length) {
         t -= start;
         x = place_x + sd_fxX[r] + sd_fxPart(sd_fxMoveX[r], t, length);
         y = place_y + sd_fxY[r] + sd_fxPart(sd_fxMoveY[r], t, length);
@@ -491,7 +528,7 @@ function sd_fxLayer(r, on, place_x, place_y, t) {
              "        }\n"
              "        if (sd_fxOn[e] == 1 || sd_fxBusy[e] == 1) {\n"
              + std::string(turning ? "            sd_fxFace = sd_fxFaces[e];\n" : "") +
-             "            for (var k = 0; k < layers; k++) { sd_fxLayer(sd_fxLayerFrom[e] + k, sd_fxOn[e], sd_fxPlaceX[e], sd_fxPlaceY[e], t); }\n"
+             "            for (var k = 0; k < layers; k++) { sd_fxLayer(sd_fxLayerFrom[e] + k, sd_fxOn[e], sd_fxPlaceX[e], sd_fxPlaceY[e], t" + (wrapping ? ", now - since" : "") + "); }\n"
              "            sd_fxBusy[e] = sd_fxOn[e];\n"
              "        }\n"
              "    }\n"

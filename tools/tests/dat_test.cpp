@@ -4,6 +4,7 @@
 // usage: dat_test <install dir> <a Brood War map (.scx)> <scratch dir>
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -674,11 +675,30 @@ int main(int argc, char** argv) {
     // Combinations of values that crash the game or stop a unit (DAT-122 to DAT-124): the game's own data has none.
     {
         DatChecks checks;
+        const auto now = [] { return std::chrono::steady_clock::now(); };
+        const auto ms = [](auto from, auto to) { return std::chrono::duration<double, std::milli>(to - from).count(); };
+        const auto loading = now();
         check(checks.load(data, err), "the data checks load " + err);
+        const auto loadedAt = now();
         std::map<std::string, DatTable> t;
         for (const char* n : {"units", "weapons", "flingy", "sprites", "images"}) check(t[n].load(data, *DatSchema::find(n), err), std::string(n) + err);
         const DatCheckTables tables{&t["units"], &t["weapons"], &t["flingy"], &t["sprites"], &t["images"]};
+        const auto running = now();
         const auto stock = checks.run(tables, true);
+        const auto ranAt = now();
+        check(tables.changes() == 0, "the game's own data has no change for the data checks");
+        std::printf("  data checks: load %.1f ms, run %.1f ms, changes %.2f ms\n", ms(loading, loadedAt), ms(running, ranAt), ms(ranAt, now()));
+        {
+            DatTable& u = t["units"];
+            const DatField *points = u.field("Hit Points"), *weapon = u.field("Ground Weapon");
+            u.set(*points, 0, 99 * 256);
+            check(tables.changes() == 0, "hit points do not count for the data checks");
+            u.set(*weapon, 0, 1);
+            const uint64_t one = tables.changes();
+            u.set(*weapon, 0, 2);
+            check(one && tables.changes() && tables.changes() != one, "each ground weapon counts for the data checks");
+            u.set(*points, 0, u.stock(*points, 0)), u.set(*weapon, 0, u.stock(*weapon, 0));
+        }
         for (const DatProblem& p : stock) std::printf("  %s %d: %s\n", p.owner.dat.c_str(), p.owner.entry, p.text.c_str());
         check(stock.empty(), "the game's own data has no problem");
 

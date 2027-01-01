@@ -978,6 +978,35 @@ static void effectTests(const fs::path& dir) {
         same(places(EffectPattern::Fan, 3, 100, 90, 0), "71,-71@0 100,0@0 71,71@0 ", "a fan round its direction");
         same(places(EffectPattern::Spiral, 4, 80, 0, 1), "0,-20@0 28,-28@1 60,0@2 57,57@3 ", "a spiral");
         same(places(EffectPattern::Trail, 3, 40, 270, 4), "0,0@0 -20,0@4 -40,0@8 ", "a trail");
+        // An area: evenly on a square, in the order of the starts; its angle does nothing.
+        same(places(EffectPattern::Area, 4, 100, 90, 3), "0,0@0 -49,-86@3 -98,28@6 53,-58@9 ", "an area");
+        EffectLayer rain = a;
+        rain.start = 2, rain.length = 8, rain.pattern = EffectPattern::Area, rain.copies = 8, rain.size = 100, rain.delay = 2;
+        fixEffectPattern(rain);
+        check(effectLength({rain}) == 2 + 7 * 2 + 8 && effectLength({rain}, {}, true) == 16, "an area in an effect that repeats goes on over its end, so the effect is as long as its starts");
+        const std::vector<EffectLayer> drops = effectCopies(rain);
+        bool even = true;
+        for (int t = 0; t < 16; ++t) {
+            int n = 0;
+            for (const EffectLayer& c : drops) n += effectFrameAt(c, effectCopyTime(rain, c, t, t)) >= 0;
+            even &= n == 4;
+        }
+        check(even, "at each time as many copies of the area show");
+        check(effectCopyTime(rain, drops[7], 3, 3) == 19 && effectCopyTime(rain, drops[7], 3, 35) == 19 && effectCopyTime(rain, drops[7], 3, -1) == 3 && effectCopyTime(a, drops[7], 3, 3) == 3, "only an area in an effect that repeats goes on");
+        {
+            TriggerSet w = project({block("act.effectshow", {"blast", "1"})});
+            auto& v = w.roots[0].children[0].variable;
+            v.layers = {rain}, v.effectRepeat = false;
+            check(!has(w.generate({}, is), "sd_fxWraps"), "an effect that does not repeat has no code for it");
+            v.effectRepeat = true;
+            const std::string text = w.generate({}, is);
+            check(has(text, "const sd_fxWraps = EUDArray(list(16, 16, 16, 16, 16, 16, 16, 16));") && has(text, "const sd_fxStart = EUDArray(list(2, 4, 6, 8, 10, 12, 14, 0));") && has(text, "const sd_fxTime = EUDArray(list(16));") &&
+                      has(text, "t = since % cycle;") && has(text, "if (t < start) { t += cycle; }"),
+                  "the code goes on with an area over the end of the effect");
+            v.layers.push_back(b), v.layers.back().length = 100;  // a longer layer: the area keeps its cycle
+            const std::string longer = w.generate({}, is);
+            check(has(longer, "list(16, 16, 16, 16, 16, 16, 16, 16, 0));") && has(longer, "const sd_fxTime = EUDArray(list(106));"), "a longer layer makes the effect longer, and not the area's cycle");
+        }
         EffectLayer ring = a;
         ring.pattern = EffectPattern::Ring, ring.copies = 6, ring.size = 40, ring.delay = 4;
         check(effectPieces({ring}) == 54 && effectLength({ring}) == 18 + 5 * 4, "each copy takes the sprites of its layer, and the effect ends with the last copy");

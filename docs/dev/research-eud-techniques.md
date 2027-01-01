@@ -133,6 +133,9 @@ Not checked in the data, because it is not a .dat value:
 
 ## Scenery
 
+StarDraft has Pond, Wake, Rain, Snow and Shade as ready-made effects, with images of its own choice (E30 and E32 in
+[in-game-checks.md](in-game-checks.md)). A large area of water and a light were left out.
+
 - Water: the warp texture (image 210, 192 x 192) with a second one over it that has script 374 and draw function 3, moved a
   few pixels every 100 ticks [77]. Smaller water: image 555, frames 0 to 2, half see-through, with images 973 and 975 in
   draw function 3 for ripples [78]. Coasts are hard: the edges are straight.

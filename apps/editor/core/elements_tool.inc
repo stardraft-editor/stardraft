@@ -283,7 +283,9 @@ ElementArt& elementsDrawingArt(const TriggerNode& n, int over) {
 }
 int elementsGameFrame() { return int(dataTickMs() / 42); }
 void elementsFramesTrim() {
-    if (gElementsFrames.size() > 400) gElementsFrames.clear();
+    size_t pixels = 0;
+    for (const auto& [key, a] : gElementsFrames) pixels += size_t(a.bitmap.width()) * size_t(a.bitmap.height()) + size_t(a.smaller.width()) * size_t(a.smaller.height());
+    if (gElementsFrames.size() > 400 || pixels > (size_t(32) << 20)) gElementsFrames.clear();  // (128 MB)
 }
 // A picture at the time of now; null: its dots are not ready.
 ElementArt* elementsPictureArt(const stardraft::ProjectPicture& p) {
@@ -315,28 +317,32 @@ int elementsEffectReach(const TriggerNode& n) {
         const int art = std::max(g->width, g->height) / 2, way = std::max({std::abs(l.x), std::abs(l.y), std::abs(l.x + l.moveX), std::abs(l.y + l.moveY)});
         reach = std::max(reach, std::min(art, 96) + way + (l.pattern == stardraft::EffectPattern::None ? 0 : l.size));
     }
-    return std::min(reach, 256);
+    return std::min(reach, 1024);
 }
 ElementArt* elementsEffectArt(const TriggerNode& n) {
     const auto& layers = n.variable.layers;
-    const int length = std::max(1, stardraft::effectLength(layers));
-    const int time = elementsGameFrame() % length / 2 * 2, reach = elementsEffectReach(n);
+    const bool repeat = n.variable.effectRepeat;
+    const int length = std::max(1, stardraft::effectLength(layers, {}, repeat));
+    int64_t all = length;  // until each area's own cycle begins together with the effect again (TRG-264)
+    for (const auto& l : layers)
+        if (const int cycle = l.visible ? stardraft::effectCycle(l, repeat) : 0; cycle && std::lcm(all, int64_t(cycle)) <= 1 << 16) all = std::lcm(all, int64_t(cycle));
+    const int since = int(elementsGameFrame() % all) / 2 * 2, time = since % length, reach = elementsEffectReach(n);
     if (layers.empty()) return nullptr;
     elementsFramesTrim();
-    ElementArt& a = gElementsFrames[{"e" + n.name, time}];
-    std::string of = std::to_string(widgetsHd()) + "," + std::to_string(dataState().edits);
+    ElementArt& a = gElementsFrames[{"e" + n.name, since}];
+    std::string of = std::to_string(widgetsHd()) + "," + std::to_string(dataState().edits) + "," + std::to_string(int(repeat));
     for (const auto& l : layers)
         for (int v : {l.image, l.first, l.last, l.step, int(l.look), l.x, l.y, l.moveX, l.moveY, l.start, l.length, int(l.visible), int(l.pattern), l.copies, l.size, l.angle, l.delay}) of += "," + std::to_string(v);
     if (a.of == of) return &a;
     a.of = of;
     // On black and on white: what is the same on both is the effect, the rest is the ground.
-    const int k = widgetsHd() ? kHdScale : 1, side = reach * 2;
+    const int k = widgetsHd() && reach <= 256 ? kHdScale : 1, side = reach * 2;  // (a large one: the SD images, to draw it in time)
     Sprite dark, light;
     for (Sprite* s : {&dark, &light}) {
         s->width = s->height = side * k, s->originX = s->originY = reach * k;
         s->rgba.assign(size_t(s->width) * size_t(s->height) * 4, s == &light ? 255 : 0);
         for (size_t i = 3; i < s->rgba.size(); i += 4) s->rgba[i] = 255;
-        effectpage::drawLayers(*s, k, layers, time, effectpage::gOwner);
+        effectpage::drawLayers(*s, k, layers, time, repeat ? since : -1, effectpage::gOwner);
     }
     a.any = true, a.w = a.h = side, a.dx = a.dy = -reach;
     a.bitmap.resize(dark.width, dark.height);

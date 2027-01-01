@@ -92,10 +92,25 @@ bool DatChecks::load(const GameData& data, std::string& error) {
     return true;
 }
 
-bool DatCheckTables::changed() const {
-    for (const DatTable* d : {units, weapons, flingy, sprites, images})
-        if (d->bytes() != d->stockBytes()) return true;
-    return false;
+uint64_t DatCheckTables::changes() const {
+    static const std::pair<const DatTable* DatCheckTables::*, std::vector<const char*>> used[] = {
+        {&DatCheckTables::units, {"Graphics", "Subunit 1", "Special Ability Flags", "Ground Weapon", "Air Weapon", "Attack Unit"}},
+        {&DatCheckTables::weapons, {"Graphics"}},
+        {&DatCheckTables::flingy, {"Sprite", "Movement Control"}},
+        {&DatCheckTables::sprites, {"Image File"}},
+        {&DatCheckTables::images, {"Iscript ID", "Use Full Iscript", "Draw Function"}},
+    };
+    uint64_t hash = 14695981039346656037ull;
+    bool any = false;
+    int place = 0;
+    for (const auto& [table, fields] : used)
+        for (const char* name : fields) {
+            const DatTable* d = this->*table;
+            const DatField* f = d->field(name);
+            for (int i = 0; f && i < d->schema().entries; ++i, ++place)
+                if (f->covers(i) && d->changed(*f, i)) any = true, hash = ((hash ^ uint64_t(place)) * 1099511628211ull ^ d->value(*f, i)) * 1099511628211ull;
+        }
+    return any ? std::max<uint64_t>(hash, 1) : 0;
 }
 
 size_t DatChecks::start(int script, int anim) const {
@@ -416,7 +431,7 @@ std::vector<DatProblem> datProblems(const GameData& data, const std::vector<cons
     };
     const DatCheckTables t{find("units"), find("weapons"), find("flingy"), find("sprites"), find("images")};
     if (!t.complete()) return {};
-    if (!t.changed()) return {};
+    if (!t.changes()) return {};
     DatChecks checks;
     std::string error;
     return checks.load(data, error) ? checks.run(t) : std::vector<DatProblem>{};

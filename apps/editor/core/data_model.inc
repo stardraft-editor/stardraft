@@ -962,14 +962,18 @@ const std::vector<stardraft::DatProblem>& dataProblems() {
     static stardraft::DatChecks checks;
     static bool tried = false;
     static std::pair<const EudProject*, int> key{nullptr, -1};
+    static uint64_t ran = 0;  // the values that `found` is of
     const DataModel& d = dataState();
     if (key == std::pair{d.project, d.edits}) return found;
     key = {d.project, d.edits};
-    found.clear();
-    if (!d.project || d.mod || d.map()) return found;
+    const auto none = [&]() -> const std::vector<stardraft::DatProblem>& { return ran = 0, found.clear(), found; };
+    if (!d.project || d.mod || d.map()) return none();
     const auto table = [](const char* name) -> const DatTable* { return datTable(datTabOf(name)); };
     const stardraft::DatCheckTables t{table("units"), table("weapons"), table("flingy"), table("sprites"), table("images")};
-    if (!t.complete() || !t.changed()) return found;  // (most projects: the scripts are not read)
+    const uint64_t changes = t.complete() ? t.changes() : 0;
+    if (!changes) return none();  // (most projects: the scripts are not read)
+    if (changes == ran) return found;  // (another value: hit points, a cost)
+    ran = changes;
     std::string error;
     if (!std::exchange(tried, true)) checks.load(shellState().data, error);
     return found = checks.run(t);
