@@ -98,14 +98,18 @@ void sdlUndoSteps(bool redo, size_t steps) {
         if (done > 1 && done < steps) setMessage(historyMessage(redo, done, {}));
         return;
     }
-    if (gWorkspace == Workspace::Triggers || effectsShown()) {  // the Triggers workspace's own steps (core/triggers_model.inc)
+    if (elementsSteps() && elementsPictureUndo(redo, steps)) return;
+    if (gWorkspace == Workspace::Triggers || effectsShown() || elementsSteps()) {  // the Triggers workspace's own steps (core/triggers_model.inc)
         const std::wstring name = steps == 1 ? workspaceNextStep(redo) : std::wstring();
         const size_t can = redo ? gTrigHist.steps.size() - 1 - gTrigHist.at : gTrigHist.at;
         const TriggerSet was = gTE.set;
         if (!trigUndo(redo, steps)) return;
         // The effects have the same steps: what the step changed shows (TRG-268).
         const EffectsChange now = effectsChangeFrom(was);
-        if (effectsShown() ? !now.effects && now.others : now.effects && !now.others) effectsShown() ? setWorkspace(Workspace::Triggers) : effectsShow();
+        if (elementsSteps()) {
+            if (!now.effects && now.others && was.picturePlaces == gTE.set.picturePlaces) setWorkspace(Workspace::Triggers);
+            elementsChanged();
+        } else if (effectsShown() ? !now.effects && now.others : now.effects && !now.others) effectsShown() ? setWorkspace(Workspace::Triggers) : effectsShow();
         gSdlElements.refresh();
         setMessage(historyMessage(redo, std::min(steps, can), name));
         return;

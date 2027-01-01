@@ -268,6 +268,7 @@ def eud_page(data, pdocs):
            "<li><strong>Sprites</strong>: the bar at the top shows how many of the game's 2500 sprites the elements take. Units and shots use the others. Outlines and filled boxes take the most.</li>",
            '<li><strong>Share sprites</strong>: drag a menu on another one in the list. Then a player sees one of them at a time, and only the larger one counts. Use it for submenus.</li>',
            '</ul>',
+           '<p><strong>On the map</strong>: in the <a href="map-objects.html#elements">Elements mode of the map</a>, you put elements directly on the map. They show there at map start, or when <a href="#act-drawshowhere">Show an element at its place</a> shows them.</p>',
            '<p>The actions <a href="#act-drawshow">Show an element on the screen</a>, <a href="#act-drawshowat">Show an element on the map</a> and <a href="#act-drawhide">Hide an element</a> use texts, icons and menus. Each player can see a different one.</p>',
            '<p><strong>Watch out:</strong> elements need EUD Turbo, on the Project page. The fog of war hides them.</p>',
            '<h2 id="effects">Effects</h2>',

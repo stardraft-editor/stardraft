@@ -127,6 +127,8 @@ VALUESON = ["--click", "199,271:Pick1", "--click", "303,271", "--wheel", "323,24
 VALUESGO = VALUES + VALUESON + ["--click", "31,191"] + LONG
 FITMOD = ["{fitmod}" if x == "{newdir}" else x for x in STORY] + ["--box", "0"]
 
+# A new EUD project, its map in Elements mode at about 150%.
+ELEMENTS_MAP = ["--newproject", "{newdir}", "--mode", "elements"] + ["--key", "+"] * 9
 CASES = [("start", [], "")]
 # No StarCraft install found (--noinstall: no search): the start page's banner asks for the folder. --pickinstall gives
 # Browse's folder dialog an answer: a folder with no game data (the banner says so and stays), or the install (the game
@@ -671,6 +673,18 @@ CASES += [
     ("map-notes-text", ["--mode", "notes", "--key", "Shift+T", "--click", "600,300", "--type", "Third base", "--key", "Enter", "--type", "watch the cliff", "--key", "Esc"], "map"),
     ("map-notes-select", ["--mode", "notes", "--key", "B", "--drag", "480,250-700,400", "--key", "V", "--drag", "590,325-690,425", "--key", "Ctrl+C", "--key", "Ctrl+V",
                           "--key", "Del"], "map"),
+    # Elements mode (TRG-346): a menu drawn on the map (a box, and with Shift a text and two buttons in it), an icon and a text; each has the name that
+    # was typed. A drag moves, a drag of a corner changes the size, Duplicate, Copy and Paste, Delete; Undo gives the element back.
+    ("map-elements-menu", ELEMENTS_MAP + ["--click", "225,433", "--drag", "560,250-869,404", "--type", "shopMenu", "--key", "Enter", "--click", "123,433", "--click", "690,258:Shift",
+                           "--click", "157,433", "--drag", "580,290-850,335:Shift", "--click", "157,433", "--drag", "580,345-850,390:Shift",
+                           "--click", "191,433", "--click", "1000,270", "--type", "coin", "--key", "Enter",
+                           "--click", "123,433", "--click", "1000,360", "--type", "score", "--key", "Enter", "--click", "750,300"], "data"),
+    ("map-elements-edit", ELEMENTS_MAP + ["--click", "157,433", "--drag", "560,250-760,300", "--type", "buy", "--key", "Enter", "--drag", "757,298-850,360",
+                           "--drag", "660,275-760,475", "--key", "Ctrl+D", "--key", "Ctrl+C", "--move", "900,700", "--key", "Ctrl+V", "--key", "Del", "--key", "Ctrl+Z"], "data"),
+    ("map-elements-picture", ELEMENTS_MAP + ["--pick", "{dotpng}", "--click", "259,433", "--click", "800,400", "--wait", "1500"], "data"),
+    ("map-elements-rclick", ELEMENTS_MAP + ["--click", "157,433", "--drag", "560,250-760,300", "--type", "buy", "--key", "Enter", "--rclick", "660,275"], "data"),
+    # A map with no EUD project has no Elements mode: it says why.
+    ("map-elements-no-project", ["--mode", "elements"], "map"),
     # OBJ-135: a picture dropped in Notes mode goes on the map (the drop comes before the other inputs), a line is drawn over it;
     # Select: a drag moves the image, Undo puts it back.
     ("map-notes-image", ["--mode", "notes", "--drop", "{wirepng}", "--key", "B", "--drag", "480,250-700,400", "--key", "V",
@@ -3819,6 +3833,11 @@ def check_drag_unit(output):
     return None
 
 
+def check_lines(*want):
+    """Each text of `want` is in the output."""
+    return lambda o: next((f"no: {w}" for w in want if w not in o), None)
+
+
 def check_notes(*expected):
     """A check that each input's line ends with its message (Notes mode says what it did); None: any message."""
     def check(output):
@@ -6921,7 +6940,7 @@ CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
           ("effect-list-menu", TIMERS + ["--trig", "0:0", "--rclick", "130,157", "{effects}"], "map"),
           ("effect-list-duplicate", TIMERS + ["--trig", "0:0", "--rclick", "130,157:1", "--check", "ui", "{effects}"], "map"),
           ("effect-list-rename", TIMERS + ["--trig", "0:0", "--click", "130,157", "--key", "F2", "--key", "Ctrl+A", "--type", "lavaPortal", "--key", "Enter", "--click", "31,250", "--click", "200,231", "{effects}"], "map"),
-          ("effect-undo-triggers", TIMERS + ["--trig", "2:0", "--click", "700,377", "--key", "Del", "--click", "31,424", "--key", "Ctrl+Z", "{effects}"], "map"),
+          ("effect-undo-triggers", TIMERS + ["--trig", "2:0", "--click", "700,377", "--key", "Del", "--click", "31,366", "--key", "Ctrl+Z", "{effects}"], "map"),
           ("effect-undo-delete", TIMERS + ["--trig", "0:4", "--click", "31,424", "--click", "130,157", "--key", "Del", "--key", "Ctrl+Z", "--click", "31,250", "{effects}"], "map"),
           ("effect-list-focus", TIMERS + ["--trig", "0:0", "--click", "130,185", "--key", "Shift+Tab", "--key", "Tab", "--click", "130,157", "--click", "1100,500", "--key", "Enter", "{effects}"], "map"),
           ("effect-block-list", TIMERS + ["--trig", "2:0", "--trigsel", "4", "--trigpop", "0", "{effects}"], "map"),
@@ -8785,6 +8804,11 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-notes-draw": check_notes(None, None, "Added the line", None, None, None, None, "Added the shape", "Undo: Change the map notes", "Redo: Change the map notes"),
           "map-notes-text": check_notes(None, None, None, None, None, "Added the text"),
           "map-notes-select": check_notes(None, "Added the line", None, "Moved 1 note", "Copied 1 note", "Pasted 1 note", "Deleted 1 note"),
+          "map-elements-menu": check_lines("Added the element Box", "Added the part to shopMenu", "Added the element Icon", "Added the element Text"),
+          "map-elements-edit": check_lines("Added the element Button", "Changed the size", "Moved 1 element", "Copied 1 element", "Pasted 1 element", "Deleted 1 element", "Undo: Delete buy"),
+          "map-elements-picture": check_lines("Put 1 element on the map"),
+          "map-elements-rclick": check_lines("menu: Remove from map", "menu: Add triggers", "menu: Open element"),
+          "map-elements-no-project": check_lines("Elements need an EUD project."),
           "map-notes-image-jpeg": lambda o: None if 'note image: "Photo" shows' in o else "the image does not show",
           "map-notes-image-photo": lambda o: None if 'note image: "Photo" shows' in o else "the image does not show",
           "map-notes-image-dialog": lambda o: None if 'note image: "Photo" shows' in o else "the image does not show",

@@ -481,6 +481,7 @@ bool commandMapEdit(AppState& app, int id) {
     const bool open = app.ed && app.ed->isOpen();
     mapLayersSync();  // (the last edit is in its layer before the next one: core/map_layers.inc)
     if (notesCommand(id)) return true;  // (Notes mode: core/notes_tool.inc)
+    if (elementsCommand(id)) return true;  // (Elements mode: core/elements_tool.inc)
     if (app.mode == Mode::Layers && id == ID_EDIT_DUPLICATE) return mapLayersCurrentDuplicate(), true;
     if (app.mode == Mode::Layers && id == ID_EDIT_RENAME) return mapLayersCurrentRename(), true;
     if (app.mode == Mode::Layers && id == ID_EDIT_SELECTALL) return mapLayersSelectAll(), true;
@@ -895,6 +896,7 @@ int mapMenuCheck(int id) {
 // The items that the state grays now (their keys do nothing then): Undo and Redo with no step, Paste with nothing copied
 // (Triggers, Briefing, Data and Map data paste their own copies), and the drag back of units when units go anywhere.
 bool trigCanUndo(bool redo);  // core/views_triggers_pane.inc
+bool elementsCanUndo(bool redo);  // (core/elements_tool.inc)
 bool effectsShown();  // (the Elements workspace: core/triggers_model.inc)
 bool dataCanUndo(bool redo);  // core/data_model.inc
 bool mediaCanUndo(bool redo);  // core/media_model.inc
@@ -908,6 +910,7 @@ bool mapMenuGrayed(int id) {
     if (id == ID_EDIT_UNDO || id == ID_EDIT_REDO) {  // a step to undo (or redo) in the workspace that shows
         const bool redo = id == ID_EDIT_REDO;
         if (gWorkspace == Workspace::Triggers || effectsShown()) return !trigCanUndo(redo);
+        if (elementsSteps()) return !elementsCanUndo(redo);
         if (gWorkspace == Workspace::Data) return !dataCanUndo(redo);
         if (gWorkspace == Workspace::AiScripts) return !aiScriptsCanUndo(redo);
         if (modPageShows()) return !modPageCanUndo(redo);
@@ -925,6 +928,7 @@ bool mapMenuGrayed(int id) {
             gWorkspace == Workspace::AiScripts || gWorkspace == Workspace::Screens)
             return false;
         const bool open = app.ed && app.ed->isOpen();
+        if (gWorkspace == Workspace::Map && app.mode == Mode::Elements) return !open || elementsPasteGray();
         if (gWorkspace == Workspace::Map && app.mode == Mode::Notes) return !open || gNotesClip.empty();
         // Every kind of copy (a gray item also stops Ctrl+V): units, terrain, tiles, locations, doodads, sprites (#83).
         // (Terrain: custom terrain as text on the clipboard too, stampsPasteText: not read for each menu; else a message)

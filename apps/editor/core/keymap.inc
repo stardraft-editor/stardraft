@@ -25,7 +25,7 @@ constexpr ProgramKey kFixedKeys[] = {
     {"A", ID_CT_ADD_ACTION, false, L"Classic triggers"},
     {"T", ID_MODE_TERRAIN, false, L"Modes"}, {"U", ID_MODE_UNITS, false, L"Modes"}, {"D", ID_MODE_DOODADS, false, L"Modes"},
     {"S", ID_MODE_SPRITES, false, L"Modes"}, {"L", ID_MODE_LOCATIONS, false, L"Modes"}, {"Y", ID_MODE_LAYERS, false, L"Modes"},
-    {"Shift+D", ID_MODE_NOTES, false, L"Modes"},
+    {"Shift+D", ID_MODE_NOTES, false, L"Modes"}, {"Shift+E", ID_MODE_ELEMENTS, false, L"Modes"},
     {"V", ID_TOOL_KEY, false, L"Tools"}, {"B", ID_TOOL_KEY + 1, false, L"Tools"}, {"A", ID_TOOL_KEY + 2, false, L"Tools"},
     {"F", ID_TOOL_KEY + 3, false, L"Tools"},
     {"I", ID_SHAPE_KEY, false, L"Tools"}, {"O", ID_SHAPE_KEY + 1, false, L"Tools"}, {"P", ID_SHAPE_KEY + 2, false, L"Tools"},

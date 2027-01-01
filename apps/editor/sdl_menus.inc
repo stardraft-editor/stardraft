@@ -291,7 +291,7 @@ bool simBarShown();  // (sdl_simulation.inc)
 bool simCommandEnabled(int id);  // (sdl_simulation.inc)
 bool simLocksCommand(int id) {
     return (id >= ID_EDIT_UNDO && id <= ID_EDIT_DUPLICATE) || id == ID_CREATE_MIRRORED || id == ID_EDIT_HISTORY || id == ID_MAP_HISTORY || id == ID_EDIT_SNAPGRID || (id >= ID_EDIT_ARRANGE && id < ID_EDIT_ARRANGE + 12) || id == ID_EDIT_TERRAINUNITS || id == ID_EDIT_TERRAINDOODADS || id == ID_EDIT_MOVENULL || id == ID_EDIT_SELNEAREST ||
-           (id >= ID_MODE_TERRAIN && id <= ID_MODE_NOTES) || (id >= ID_PLAYER_1 && id < ID_PLAYER_1 + 12) || id == ID_QUICKPICK ||
+           (id >= ID_MODE_TERRAIN && id <= ID_MODE_ELEMENTS) || (id >= ID_PLAYER_1 && id < ID_PLAYER_1 + 12) || id == ID_QUICKPICK ||
            (id >= ID_TOOL_KEY && id < ID_TOOL_KEY + 4) || (id >= ID_SHAPE_KEY && id < ID_SHAPE_KEY + 19) || id == ID_TERRAIN_KIND_NEXT || (id >= ID_TERRAIN_KIND && id < ID_TERRAIN_KIND + kTerrainKinds) || (id >= ID_MIRROR_KEY && id < ID_MIRROR_KEY + 7) || id == ID_REVEAL_PLACE || id == ID_REVEAL_REMOVE || id == ID_SCEN_PLAYERS ||
            (id >= ID_MEASURE_AREA && id <= ID_MEASURE_AREA_CLEAR) || id == ID_SCEN_PROPS || id == ID_SCEN_CLASSIC || id == ID_SCEN_CLASSICTRIG || id == ID_PROJ_FROMMAP;
 }
@@ -318,6 +318,7 @@ bool sdlEnabled(int id) {
     if (sdlCollabRuns(id)) return sdlCollabEnabled(id);
     if (sdlCollabLocks(id)) return false;
     if ((id == ID_MODE_LAYERS || (id >= ID_LAYER_CMD && id < ID_LAYER_CMD + 10) || id == ID_VIEW_FLOATPAL + int(Mode::Layers)) && !mapLayersShown()) return false;
+    if ((id == ID_MODE_ELEMENTS || id == ID_VIEW_FLOATPAL + int(Mode::Elements)) && !elementsModeShown()) return false;
     if (id == ID_LAYER_UNITWARNINGS && !gUnitWarningsOption) return false;  // (off for every map in Program options)
     if ((id == ID_CMBW_REPAIRISOM || id == ID_CMBW_CHECKCOMMENTS) && !modTab()) return false;  // (a Cosmonarchy map's tab only)
     if ((id == ID_CMBW_TERRAINMAPPER || id == ID_CMBW_PASSAGES || id == ID_CMBW_NEW) && !cmbwInstalled()) return false;  // (the mod installed)

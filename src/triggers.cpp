@@ -1489,8 +1489,10 @@ void writeNode(std::ostringstream& o, const TriggerNode& n, const std::string& p
             }
         }
         o << ", \"initial\": " << quote(n.variable.initial);
+        if (n.variable.place.on) o << ", \"mapX\": " << n.variable.place.x << ", \"mapY\": " << n.variable.place.y;
         if (n.isDrawing()) {
             if (!n.variable.slot.empty()) o << ", \"slot\": " << quote(n.variable.slot);
+            if (n.variable.place.on && !n.variable.place.atStart) o << ", \"mapStart\": false";
             o << ",\n" << pad << " \"actions\": ";
             writeCalls(o, n.actions, pad + " ");
         }
@@ -1704,6 +1706,15 @@ EffectLayer readEffectLayer(const Json& j) {
 
 namespace {
 
+ElementPlace readPlace(const Json& j) {
+    ElementPlace p;
+    if (!j.get("mapX") || !j.get("mapY")) return p;
+    p.on = true;
+    p.x = std::clamp(j.integer("mapX", 0), 0, 8192), p.y = std::clamp(j.integer("mapY", 0), 0, 8192);
+    p.atStart = j.boolean("mapStart", true), p.play = std::clamp(j.integer("play", 1), 1, 3);
+    return p;
+}
+
 TriggerNode readNode(const Json& j, bool blocks = true) {  // (blocks: with their conditions and actions)
     TriggerNode n;
     const std::string k = j.str("kind", "trigger");
@@ -1727,6 +1738,7 @@ TriggerNode readNode(const Json& j, bool blocks = true) {  // (blocks: with thei
         }
         n.variable.unitEachPlayer = n.variable.kind == TriggerVariable::Kind::Unit && j.str("per") == "player";
         if (n.variable.kind == TriggerVariable::Kind::Drawing) n.variable.slot = j.str("slot");
+        if (n.variable.kind == TriggerVariable::Kind::Drawing || n.variable.kind == TriggerVariable::Kind::Effect) n.variable.place = readPlace(j);
         if (n.variable.kind == TriggerVariable::Kind::Effect) {
             n.variable.effectRepeat = j.boolean("repeat", false);
             if (const Json* ls = j.get("layers"))
@@ -1775,7 +1787,7 @@ TriggerNode readNode(const Json& j, bool blocks = true) {  // (blocks: with thei
             if (const TriggerNode* b = n.buttonAt(place)) buttons.push_back(*b);
         n.children = std::move(buttons);
     }
-    n.extra = extraFields(j, {"kind", "id", "name", "enabled", "once", "comment", "sentence", "type", "size", "sizeFrom", "initial", "holds", "unit", "end", "start", "per", "values", "slot", "repeat", "layers", "sounds", "own", "params", "text", "conditions", "actions", "children"});
+    n.extra = extraFields(j, {"kind", "id", "name", "enabled", "once", "comment", "sentence", "type", "size", "sizeFrom", "initial", "holds", "unit", "end", "start", "per", "values", "slot", "mapX", "mapY", "mapStart", "repeat", "layers", "sounds", "own", "params", "text", "conditions", "actions", "children"});
     return n;
 }
 
@@ -1797,6 +1809,9 @@ bool TriggerSet::load(const fs::path& file, std::string& error) {
         return false;
     }
     fileVersion = root.integer("version", 1);
+    if (const Json* ps = root.get("pictures"))
+        for (const Json& x : ps->items)
+            if (const ElementPlace p = readPlace(x); p.on && !x.str("name").empty()) picturePlaces[x.str("name")] = p;
     for (const bool blocks : {false, true}) {  // (Definitions' own blocks first: a use of one is read by its parameters)
         if (const Json* cats = root.get("categories"))
             for (const Json& c : cats->items) {
@@ -2015,7 +2030,7 @@ std::map<std::string, const TriggerNode*> TriggerSet::variablesIn(const TriggerN
 
 int TriggerSet::formatVersion() const {
     bool timer = false, params = false, typed = false, units = false, items = false, menus = false, effects = false;
-    bool drawings = false, code = roots.size() > 3 && (!roots[3].children.empty() || !roots[3].extra.empty());
+    bool placed = !picturePlaces.empty(), drawings = false, code = roots.size() > 3 && (!roots[3].children.empty() || !roots[3].extra.empty());
     static const std::set<std::string> old = {"Number", "Player", "UnitType", "Location", "UnitRef"};
     const std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& n) {
         for (const auto& p : n.params) params |= !old.count(paramType(p));
@@ -2025,6 +2040,7 @@ int TriggerSet::formatVersion() const {
         units |= n.kind == TriggerNode::Kind::Variable && n.variable.unitEachPlayer;
         menus |= n.isMenu() || n.isCard();
         drawings |= n.isDrawing();
+        placed |= n.kind == TriggerNode::Kind::Variable && n.variable.place.on;
         items |= n.kind == TriggerNode::Kind::Variable && n.variable.kind == TriggerVariable::Kind::Array && !n.variable.playerValues.empty();
         typed |= n.kind == TriggerNode::Kind::Variable && !n.variable.holds.empty() &&
                  (n.variable.kind != TriggerVariable::Kind::PerPlayer || (n.variable.holds != "UnitType" && n.variable.holds != "Location"));
@@ -2037,11 +2053,12 @@ int TriggerSet::formatVersion() const {
             timer |= d && !d->own && d->param("timer") >= 0;
             effects |= d && !d->own && d->param("effect") >= 0;
             typed |= c.def == "act.newvar";
+            placed |= c.def == "act.drawshowhere";
             drawings |= c.def == "act.drawshow" || c.def == "act.drawshowat" || c.def == "act.drawhide" || c.def == "act.drawturn" || c.def == "act.drawsettext" || c.def == "cond.drawclick";
             menus |= c.def == "act.menushow" || c.def == "act.menuhide" || c.def == "cond.menuopen" || c.def.rfind("act.card", 0) == 0 || c.def == "cond.cardopen" || c.def == "act.loctarget" || c.def == "val.targetx" || c.def == "val.targety" || c.def == "act.textfx" || c.def == "act.textfxhide";
         });
     }
-    return drawings ? kFormatVersion : code ? 12 : effects ? 11 : menus ? 10 : items ? 9 : units ? 8 : typed ? 7 : params ? 6 : timer ? 5 : 4;
+    return placed ? kFormatVersion : drawings ? 13 : code ? 12 : effects ? 11 : menus ? 10 : items ? 9 : units ? 8 : typed ? 7 : params ? 6 : timer ? 5 : 4;
 }
 
 std::string TriggerSet::text() const {
@@ -2062,7 +2079,15 @@ std::string TriggerSet::text() const {
         if (i) o << ",\n";
         writeNode(o, roots[i], "", i < size_t(kCategories) ? kCategoryIds[i] : nullptr);
     }
-    o << "\n]}\n";
+    o << "\n]";
+    if (!picturePlaces.empty()) {
+        o << ",\n\"pictures\": [";
+        const char* comma = "";
+        for (const auto& [name, p] : picturePlaces)
+            o << std::exchange(comma, ",") << "\n  {\"name\": " << quote(name) << ", \"mapX\": " << p.x << ", \"mapY\": " << p.y << ", \"play\": " << p.play << "}";
+        o << "\n]";
+    }
+    o << "}\n";
     return o.str();
 }
 

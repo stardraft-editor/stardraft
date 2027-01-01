@@ -909,7 +909,7 @@ bool trigDrawn(const TriggerNode& drawing, TrigDrawn& out) {
 }
 // The drawing that a block shows.
 bool trigDrawingOf(const TriggerDef& d, const TriggerCall& call, TrigDrawn& out) {
-    if (d.id != "act.drawshow" && d.id != "act.drawshowat") return false;
+    if (d.id != "act.drawshow" && d.id != "act.drawshowat" && d.id != "act.drawshowhere") return false;
     const auto vars = gTE.set.variables();
     const auto v = vars.find(call.args.empty() ? std::string() : call.args[0]);
     return v != vars.end() && v->second->isDrawing() && trigDrawn(*v->second, out);

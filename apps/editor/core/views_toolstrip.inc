@@ -295,7 +295,7 @@ bool stripNumberSet(int which, const std::wstring& text) {
 // A tool of the strip: as its button does.
 void pickStripTool(const StripItem& it) {
     AppState& app = appState();
-    notesFinish();  // (what is under way with the Notes tool before)
+    notesFinish(), elementsCancel();  // (what is under way with the Notes tool before)
     if (it.select) enterSelection(), setMessage(std::wstring(tr(kModeNames[int(app.mode)])) + tr(L": select"));
     else {
         app.toolByMode[int(app.mode)] = it.tool;
@@ -307,7 +307,7 @@ void pickStripTool(const StripItem& it) {
         if (app.mode == Mode::Notes && notesStrokeTool(it.tool) && it.tool != NBrush) app.lastInGroup[kNotesGroup] = it.tool;
         app.terrainPasting = false;
         fillToolCombo(app);  // the strip's rows (size, density) follow the tool
-        if (app.mode == Mode::Notes) setMessage(it.tip);
+        if (app.mode == Mode::Notes || app.mode == Mode::Elements) setMessage(it.tip);
         else if (app.palette < 0 && app.mode != Mode::Terrain) setMessage(L"Select what to place in the list");
         if (app.mode == Mode::Terrain && isShapeTool(it.tool)) setMessage(it.tip);  // (Line, Contour, Polygon: how they work)
         if (app.mode == Mode::Terrain && isRemixTool(it.tool)) remixToolPicked();  // (the selection becomes the reference)

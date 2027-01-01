@@ -276,6 +276,10 @@ except that layers are flattened into the sections.
 - OBJ-75: A layer's opacity changes only the view; the map does not change. File > Export flattens the layers and
   leaves out the files that "keep in export" turned off.
 
+### Elements
+
+- The Elements mode of a map in an EUD project puts texts, buttons, icons, boxes and pictures on the map: TRG-346 to TRG-352 in `triggers.md`.
+
 ### Map notes
 
 - OBJ-127: Map notes are lines, shapes, texts and images that the user puts over the terrain to plan the map. The Notes mode
@@ -534,6 +538,8 @@ Other files of this area:
   `map-protect-undo`, `map-locmenu-find` (OBJ-100, OBJ-101, OBJ-102), `map-dialog-decorate`, `map-decorate-options`,
   `map-decorate-card`, `map-decorate-cancel` (OBJ-105, OBJ-106).
 
+- Elements mode: `tools/tests/trigger_test.cpp` (the places, the file and the generated code); snapshot cases `map-elements-menu`, `map-elements-edit`, `map-elements-picture`, `map-elements-rclick`,
+  `map-elements-no-project`.
 - Map notes: `tools/tests/map_notes_test.cpp`, `collab_test.cpp` (notes in a shared map); snapshot cases `map-notes-draw`, `map-notes-image` (and `-jpeg`, `-photo`, `-dialog`, `-refused`), `map-notes-text`,
   `map-notes-select`.
 

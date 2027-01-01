@@ -711,6 +711,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     std::string textStarts;  // the text variables' default texts, set at the start for every player
     std::set<std::string> seen;
     std::string codeImports, codeBody;  // the epScript code items: their import lines, and the rest
+    std::string placedStarts;  // what shows the elements on the map (ElementPlace), at map start
     std::function<void(const TriggerNode&)> declare = [&](const TriggerNode& n) {
         if (n.kind == TriggerNode::Kind::Variable) {
             if (!Gen::variableName(n.name)) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, "\"" + n.name + "\" cannot be a variable name: letters, digits and _ only"});
@@ -767,7 +768,8 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                 d.name = n.name, d.comment = g.nodeMark(n), d.repeat = n.variable.effectRepeat, d.layers = n.variable.layers;
                 std::istringstream lines(n.comment);
                 for (std::string line; std::getline(lines, line);) d.comment += "// " + line + "\n";
-                d.sounds = n.variable.effectSounds, d.turned = effectShowsInDirection(roots, n.name);
+                d.sounds = n.variable.effectSounds, d.turned = effectShowsInDirection(roots, n.name), d.placed = n.variable.place.on;
+                if (d.placed) placedStarts += "    sd_fxShowAt(" + triggerVariableCode(n.name) + ", " + std::to_string(n.variable.place.x) + ", " + std::to_string(n.variable.place.y) + ");\n";
                 effectIssues(n, map, options.turbo, issues), effectSoundIssues(n, map, issues);
                 effects.push_back(d), effectNodes.push_back(&n);
                 return;
@@ -904,7 +906,19 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         issues.push_back({TriggerIssue::Level::Warning, drawn, nullptr, -1,
                           "The texts, icons and menus need " + std::to_string(need) + " sprites, and they can have " + std::to_string(options.drawPixels) +
                               ". Some can lose their outlines and letters. Let elements that do not show at the same time share their sprites"});
-    g.pictures = picture.node != nullptr || drawn != nullptr;  // (sdpictures.eps makes the pixels of the drawings too)
+    for (size_t i = 0; i < g.drawings.drawings.size(); ++i)
+        if (const ElementPlace& p = g.drawings.drawings[i].node->variable.place; p.on && p.atStart)
+            placedStarts += "    sd_draw.sd_drawShow(255, " + std::to_string(i) + ", 3, " + std::to_string(p.x) + ", " + std::to_string(p.y) + ");\n";
+    bool placedPictures = false;
+    for (const auto& [name, p] : picturePlaces) {  // (one that is no longer in the project: nothing)
+        const auto it = std::find(map.pictures.begin(), map.pictures.end(), name);
+        if (it == map.pictures.end()) continue;
+        if (!options.turbo) issues.push_back({TriggerIssue::Level::Error, nullptr, nullptr, -1, name + " needs EUD Turbo. Turn it on in the project settings"});
+        placedStarts += "    sd_pictures.sd_pictureShowAt(" + std::to_string(it - map.pictures.begin()) + ", " + std::to_string(p.x) + ", " + std::to_string(p.y) + ", " + std::to_string(p.play) + ");\n";
+        placedPictures = true;
+    }
+    if (!placedStarts.empty()) placedStarts = "    // The elements on the map (the map's Elements mode)\n" + placedStarts;
+    g.pictures = placedPictures || picture.node != nullptr || drawn != nullptr;  // (sdpictures.eps makes the pixels of the drawings too)
     if (shown.node && !options.turbo) issues.push_back({TriggerIssue::Level::Error, shown.node, shown.call, -1, "Show a picture needs EUD Turbo. Turn it on in the project settings"});
     const TimerCode timer = timerCode(timers);
     const EffectCode effect = effectCode(effects, triggerEffectPlayer(map), effectTurnsOf(map));
@@ -1449,7 +1463,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     if (!picked.empty()) out += "    foreach (cu : EUDLoopCUnit()) {\n" + picked + "    }\n";
     if (!textStarts.empty())  // StringBuffer changes only the current player's copy: as each player, on their own computer
         out += "    const sd_cp = getcurpl();\n    setcurpl(getuserplayerid());\n" + textStarts + "    setcurpl(sd_cp);\n";
-    out += std::string(g.musicTracks ? "    sd_music.sd_musicLoad();\n" : "") + unitStarts + timer.starts + cardParts.start + calls[1] + "}\n\n";
+    out += std::string(g.musicTracks ? "    sd_music.sd_musicLoad();\n" : "") + unitStarts + timer.starts + cardParts.start + placedStarts + calls[1] + "}\n\n";
     const bool mouse = out.find("function msqc_measureMouse()") != std::string::npos;
     if (mouse || !calls[3].empty() || !g.drawings.empty())  // the mouse for MSQC, the drawings' view, then Before the map's triggers
         out += std::string("function beforeTriggerExec() {\n") + (mouse ? "    msqc_measureMouse();\n" : "") + (g.drawings.empty() ? "" : "    sd_draw.sd_drawView();\n") + calls[3] + "}\n\n";

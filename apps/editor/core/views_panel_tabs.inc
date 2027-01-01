@@ -8,14 +8,14 @@ void setMessage(const std::wstring& m);
 void setMode(Mode m);
 void shellRelayout();
 // The panel can be in a window of its own (each one but the Layer List without layers).
-inline bool panelWindows(int p) { return p != int(Mode::Layers) || mapLayersShown(); }
+inline bool panelWindows(int p) { return p >= kModeCount || modeShown(Mode(p)); }
 
 inline std::wstring panelName(int p) {
     if (p >= kPanelCopy) return panelCopyName(p);
     return tr(p < kModeCount ? kModeNames[p] : p == kPanelMinimap ? L"Minimap" : L"Inspector");
 }
 inline UiIcon panelIcon(int p) {
-    static const UiIcon icons[kPanelFixed] = {UiIcon::Terrain, UiIcon::Units, UiIcon::Doodads, UiIcon::Locations, UiIcon::DatSprites, UiIcon::Layers, UiIcon::Edit, UiIcon::Map, UiIcon::Info};
+    static const UiIcon icons[kPanelFixed] = {UiIcon::Terrain, UiIcon::Units, UiIcon::Doodads, UiIcon::Locations, UiIcon::DatSprites, UiIcon::Layers, UiIcon::Edit, UiIcon::Effect, UiIcon::Map, UiIcon::Info};
     return icons[p >= kPanelCopy ? int(panelCopyMode(p)) : p];
 }
 // The panel's tab shows in its group (a mode's panel: its mode too).

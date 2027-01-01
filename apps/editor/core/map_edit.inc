@@ -861,7 +861,7 @@ void shellMenusChanged();
 int gLayerShows = 0;  // +1 each time a layer shows again (View > Map content): the question asks again after it
 void modeLayerHiddenClick() {
     AppState& app = appState();
-    static int asked[kModeCount] = {-1, -1, -1, -1, -1, -1, -1};  // the gLayerShows of each mode's last question
+    static int asked[kModeCount] = {-1, -1, -1, -1, -1, -1, -1, -1};  // the gLayerShows of each mode's last question
     if (asked[int(app.mode)] == gLayerShows || gSelfTest) return modeLayerHiddenMessage();
     asked[int(app.mode)] = gLayerShows;
     const std::wstring name = kModeNames[int(app.mode)];
@@ -878,7 +878,7 @@ void modeLayerHiddenClick() {
     ++gLayerShows;
     shellMenusChanged();
     app.dirty = true;
-    static const wchar_t* const shown[kModeCount] = {L"Showed the terrain", L"Showed the units", L"Showed the doodads", L"Showed the locations", L"Showed the sprites", L"", L"Showed the notes"};
+    static const wchar_t* const shown[kModeCount] = {L"Showed the terrain", L"Showed the units", L"Showed the doodads", L"Showed the locations", L"Showed the sprites", L"", L"Showed the notes", L""};
     setMessage(tr(shown[int(app.mode)]));
 }
 

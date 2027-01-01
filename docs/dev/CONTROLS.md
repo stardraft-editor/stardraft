@@ -212,6 +212,9 @@ The Elements workspace (`core/views_elements.inc`, an EUD project) is a list at 
 sprites, New element as an add row over it with a menu, a right-click menu, a drag on another row to share sprites), a bar of the sprites over the page with
 the button Add triggers or Triggers (n), and the open element's page: the trigger pane with the parts, the effect's page (`core/views_effect.inc`), or the picture's page.
 
+The Elements panel of the map (`core/views_elements_panel.inc`, the Elements mode) has the sprites in use as a text and a bar, the list of the elements (`drawListRow`: an icon, the name, the sprites; a name
+that is not on the map is dim), the Preview dropdown, and the values of the selected element, a row each: a label at the left and a field, a dropdown or a check box. X and Y, and the width and the height, share a row.
+
 The picture's page (`core/views_pictures.inc`) has the file with its crop frame (handles at the corners and on the edges; a drag inside moves it), the result in HD
 and SD, and the settings (sliders) in a side panel. Painted or Pixelated is a segmented control at its top. Remove crop, Reset colors and the HD/SD balance show only when they
 apply.

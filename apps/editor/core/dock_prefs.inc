@@ -49,6 +49,9 @@ constexpr FloatPaletteNames kFloatPalNames[kPanelFixed] = {
     {"NotesPalette", "view.floatPalette.notes", L"&Notes panel", L"Notes",
      L"Put the notes panel back in the side bar", L"Moved the notes panel to its own window",
      L"The notes panel shows in its own window", L"Moved the notes panel back to the side bar"},
+    {"ElementsPalette", "view.floatPalette.elements", L"&Elements panel", L"Elements",
+     L"Put the elements panel back in the side bar", L"Moved the elements panel to its own window",
+     L"The elements panel shows in its own window", L"Moved the elements panel back to the side bar"},
     {"Minimap", "view.floatPalette.minimap", L"M&inimap", L"Minimap",
      L"Put the minimap back in the side bar", L"Moved the minimap to its own window",
      L"The minimap shows in its own window", L"Moved the minimap back to the side bar"},
@@ -62,7 +65,7 @@ constexpr FloatPaletteNames kFloatPalNames[kPanelFixed] = {
 // gFloatPal[m] keeps the place last used, where the next one opens. The location list's window is the program's one.)
 bool paletteFloats(Mode m);
 // The panel of `m` is a tab of a side bar: not in a window of its own, and shown at all (Map layers can be hidden).
-inline bool paletteDocked(Mode m) { return !paletteFloats(m) && (m != Mode::Layers || mapLayersShown()); }
+inline bool paletteDocked(Mode m) { return !paletteFloats(m) && modeShown(m); }
 bool panelCopyDocked(int p);  // (sdl_palette_panels.inc: the active tab has that palette panel, in a side bar)
 std::wstring panelCopyName(int p);
 Mode panelCopyMode(int p);
@@ -131,11 +134,11 @@ void loadDock() {
     get(L"LeftFolded", gDock.folded[0]), get(L"RightFolded", gDock.folded[1]);
     if (std::wstring text; prefs::text(L"Layout/Panels", text)) DockLayout::read(narrow(text), dockPanelNames(), gDock.panels);
     else {  // (the settings of 0.9.7 and before: a side for each mode's panel and the minimap)
-        static const wchar_t* const sides[] = {L"TerrainRight", L"UnitsRight", L"DoodadsRight", L"LocationsRight", L"SpritesRight", L"MapLayersRight", L"NotesRight", L"MinimapRight"};
+        static const wchar_t* const sides[] = {L"TerrainRight", L"UnitsRight", L"DoodadsRight", L"LocationsRight", L"SpritesRight", L"MapLayersRight", L"NotesRight", L"ElementsRight", L"MinimapRight"};
         for (int p = 0; p < int(std::size(sides)); ++p)
             if (bool right = gDock.panels.sideOf(p) == 1; prefs::flag(std::wstring(L"Layout/") + sides[p], right)) dockToSide(p, right);
     }
-    gDock.panels.normalize(kPanelCount, {-1, int(Mode::Terrain), int(Mode::Terrain), int(Mode::Terrain), int(Mode::Terrain), int(Mode::Terrain), int(Mode::Terrain), -1, -1}, kPanelFixed);
+    gDock.panels.normalize(kPanelCount, {-1, int(Mode::Terrain), int(Mode::Terrain), int(Mode::Terrain), int(Mode::Terrain), int(Mode::Terrain), int(Mode::Terrain), int(Mode::Terrain), -1, -1}, kPanelFixed);
     get(L"MinimapHidden", gDock.minimapHidden);
     get(L"SelectionBar", gDock.selectionBar);
     get(L"InspectorHidden", gDock.inspectorHidden);

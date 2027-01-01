@@ -1130,6 +1130,24 @@ In the code and the files, an element of these kinds is a "drawing". The program
 - TRG-344: Undo and Redo in Elements take the steps of the triggers while a drawing or an effect is open, and the steps of the lists (AST-70) while a picture is
   open. When a step changes only the elements or only the triggers, the workspace that has the change shows.
 
+### Elements mode of the map
+
+- TRG-346: An element can have a place on the map: a drawing its upper left corner, a picture and an effect their middle, in map pixels. `triggers.json` has it
+  as `mapX` and `mapY` of the variable, and for a picture in the list `pictures` (its name, `mapX`, `mapY` and `play`). A drawing has `mapStart: false` when it does not
+  show at map start. A file with a place, or with the block of TRG-347, is format version 14.
+- TRG-347: At map start, each element with a place shows there for all players, before the map's own triggers: a drawing with "Show at map start", and each picture
+  and effect. Triggers can hide it. Show an element at its place (`act.drawshowhere`) shows a drawing at its place for the selected players; a drawing with no place is an error.
+- TRG-348: A map of an EUD project has the mode Elements (Shift+E). It has the tools Select, Text, Button, Icon, Box and Picture. A click adds an element there
+  and a drag gives a button or a box its size. The new element is selected, with its name ready to type. Shift adds the part to the selected drawing. Picture asks for a file, and a picture file dropped on the
+  map goes there. The elements show on the map only in this mode, as the game draws them: one map pixel for each sprite.
+- TRG-349: Select picks elements by a click or a box. A drag or the arrow keys move them (Ctrl: to a grid of 8 pixels). A double-click selects a part of a drawing, which then moves alone.
+  The corners size a button and a box, set the font of a text, and size a picture. Cut, copy, paste, duplicate, delete, rename and Select all work. A picture cannot be copied: a map shows each one once.
+- TRG-350: The Elements panel has all elements of the project with their sprites (gray: not on the map), the sum and what is left for the game, and the values of the selected one: its name, its place,
+  Show at map start, how a picture plays, its parts and their look. A change shows at once. Of a slot (TRG-338), only one element shows at map start.
+- TRG-351: The preview has four states: all elements (those that do not show at map start are dim), at map start, with the buttons off, and with the mouse over the buttons. In the last three, nothing is
+  selected on the map and a button lights up under the mouse.
+- TRG-352: Undo and Redo in this mode take the steps of the triggers, and the steps that this mode made in the project's lists (a picture's file, name and size). A step that changes only other triggers shows the Triggers workspace.
+
 ### Text menus
 
 - TRG-270: A text menu is a kind of variable (`menu`) in Definitions with up to 11 lines, its children: the game's message lines, the first

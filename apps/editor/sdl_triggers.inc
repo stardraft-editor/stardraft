@@ -142,12 +142,21 @@ void elementsAddPictures(const std::vector<fs::path>& files) {
     const auto added = mediaAddPictures(files);
     if (added.empty()) return;
     gPicturesPane.reload();
+    if (elementsPlacePictures(added)) return;  // (Elements mode: they go on the map)
     if (gWorkspace != Workspace::Elements) setWorkspace(Workspace::Elements);
     gSdlElements.openPicture(added.front());
 }
 void picturesCommit() { gPicturesPane.commit(); }
 void effectCommitTyping() { gSdlEffectPage.commitTyping(); }
 void sdlElementsInit() {
+    gElementsHost.addPictureFiles = [] { gFilesHost.addPictures(); };
+    gElementsHost.open = [](const std::string& name, const std::string& file) {
+        setWorkspace(Workspace::Elements);
+        if (file.empty()) gSdlElements.open(name);
+        else gSdlElements.openPicture(file);
+    };
+    gElementsHost.pickIcon = [](std::vector<ListPickItem> items, const std::string& now, draw::Point at, std::string& out) { return sdlTrigPickAt(tr(L"Select an icon"), std::move(items), now, at, out); };
+    gElementsHost.showMenu = [](draw::View& from, draw::Point at, std::vector<kit::MenuItem> items) { sdlTrigPopup(from, at, items, L"the elements"); };
     gSdlElements.addPictureFiles = [] { gFilesHost.addPictures(); };
     gSdlElements.askName = [](std::wstring& name) { return prompt(L"Rename element", name); };
     gSdlElements.showMenu = [](draw::Point at, std::vector<kit::MenuItem> items) { sdlTrigPopup(gSdlElements, at, items, L"the elements"); };

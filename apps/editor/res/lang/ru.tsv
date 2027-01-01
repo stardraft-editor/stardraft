@@ -11730,3 +11730,75 @@ Add button trigger: 	Добавить триггер для кнопки:
 The project has no picture "<1>". Add it on the Elements tab	В проекте нет изображения «<1>». Добавьте его на вкладке «Элементы»
 The project has no pictures. Add them on the Elements tab.	В проекте нет изображений. Добавьте их на вкладке «Элементы».
 brackets	скобки
+Shows an element at the place where you put it on the map, in the Elements mode of the map. Only the selected players see it.	Показывает элемент там, где вы поместили его на карту в режиме «Элементы». Его видят только выбранные игроки.
+show shopMenu at its place for Player 1: the player opens the shop.	показать shopMenu на своём месте для Игрока 1: игрок открывает магазин.
+The fog of war hides elements. An element that shows at map start needs this block only after Hide an element.	Туман войны скрывает элементы. Элементу, который виден с начала карты, этот блок нужен только после «Скрыть элемент».
+show {drawing} at its place for {to}	показать {drawing} на своём месте для {to}
+Show an element at its place	Показать элемент на своём месте
+<1> has no place on the map. Put it on the map in the map's Elements mode	У <1> нет места на карте. Поместите его на карту в режиме «Элементы»
+Open element	Открыть элемент
+Put on map	Поместить на карту
+Remove from map	Убрать с карты
+&Elements	&Элементы
+&Elements panel	Панель &элементов
+the Elements panel	панель элементов
+Search elements	Поиск элементов
+Put the elements panel back in the side bar	Вернуть панель элементов на боковую панель
+Moved the elements panel to its own window	Панель элементов перемещена в отдельное окно
+The elements panel shows in its own window	Панель элементов показана в отдельном окне
+Moved the elements panel back to the side bar	Панель элементов возвращена на боковую панель
+1 element is selected	Выбран 1 элемент
+%1 elements are selected	Сейчас выбрано элементов: %1
+Selected 1 element	Выбрано элементов: 1
+Selected %1 elements	Выбрано элементов: %1
+Moved 1 element	Перемещено элементов: 1
+Moved %1 elements	Перемещено элементов: %1
+Cut 1 element	Вырезано элементов: 1
+Cut %1 elements	Вырезано элементов: %1
+Copied 1 element	Скопировано элементов: 1
+Copied %1 elements	Скопировано элементов: %1
+Pasted 1 element	Вставлено элементов: 1
+Pasted %1 elements	Вставлено элементов: %1
+Duplicated 1 element	Дублировано элементов: 1
+Duplicated %1 elements	Дублировано элементов: %1
+Deleted 1 element	Удалено элементов: 1
+Deleted %1 elements	Удалено элементов: %1
+Put 1 element on the map	Помещено на карту элементов: 1
+Put %1 elements on the map	Помещено на карту элементов: %1
+Removed 1 element from the map	Убрано с карты элементов: 1
+Removed %1 elements from the map	Убрано с карты элементов: %1
+Added the part to %s	Часть добавлена в %s
+Added the element %s	Добавлен элемент %s
+Deleted the part	Часть удалена
+Changed the size	Размер изменён
+Select the elements to copy first	Сначала выберите элементы для копирования
+A map can show each picture once. To show it again, add its file again.	Карта может показать каждую картинку один раз. Чтобы показать её ещё раз, добавьте файл снова.
+Elements need an EUD project. To make one from this map, use File > Project > Convert map to project.	Для элементов нужен проект EUD. Чтобы создать его из этой карты, используйте Файл > Проект > Преобразовать карту в проект.
+Edit: all elements	Правка: все элементы
+At map start	В начале карты
+Buttons off	Кнопки выключены
+Mouse over buttons	Мышь над кнопками
+Show at map start	Показывать в начале карты
+Plays	Воспроизведение
+In a loop	По кругу
+Once, then stays	Один раз, затем остаётся
+Once, then hides	Один раз, затем исчезает
+None. Select a tool, then click the map.	Нет. Выберите инструмент и щёлкните по карте.
+Not on the map	Не на карте
+Sprites: %1	Спрайтов: %1
+Frame color	Цвет рамки
+Outline	Контур
+Part	Часть
+Part name	Имя части
+Whole element	Весь элемент
+Pixels	Пиксели
+Style	Стиль
+Select an element to change its look	Выберите элемент, чтобы изменить его вид
+The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.	Элементы и юниты на карте используют эти спрайты. Выстрелам и взрывам нужны остальные. Если их не осталось, они не видны.
+Select elements: click or drag a box. Drag elements to move them. Double-click a part to select it.	Выбор элементов: щёлкните или растяните рамку. Перетащите элементы, чтобы переместить их. Дважды щёлкните часть, чтобы выбрать её.
+Text: click the map to add a text. Shift+click adds it to the selected element.	Текст: щёлкните по карте, чтобы добавить текст. Shift+щелчок добавляет его к выбранному элементу.
+Button: click the map, or drag its size. Shift+drag adds it to the selected element.	Кнопка: щёлкните по карте или растяните размер. Shift+перетаскивание добавляет её к выбранному элементу.
+Icon: click the map to add a command icon. Shift+click adds it to the selected element.	Значок: щёлкните по карте, чтобы добавить значок команды. Shift+щелчок добавляет его к выбранному элементу.
+Box: click the map, or drag its size. Shift+drag adds it to the selected element.	Прямоугольник: щёлкните по карте или растяните размер. Shift+перетаскивание добавляет его к выбранному элементу.
+Picture: click the map, then select a PNG or GIF file	Картинка: щёлкните по карте и выберите файл PNG или GIF
+Add to selected element	Добавить к выбранному элементу

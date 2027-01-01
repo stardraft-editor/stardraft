@@ -374,6 +374,7 @@ bool writePictureCode(const EudProject& pr, const Editor& ed, const ProjectMedia
         for (const TriggerNode& c : n.children) walk(c);
     };
     for (const TriggerNode& r : triggers.roots) walk(r);
+    for (const auto& [name, p] : triggers.picturePlaces) places[name].push_back({p.x, p.y});
     std::vector<EffectPictureUse> uses;
     size_t at = 0;
     for (size_t i = 0; i < dots.size(); ++i) {

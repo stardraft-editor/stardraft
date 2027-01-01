@@ -35,6 +35,12 @@ std::vector<KeyHint> mapKeyHints(const AppState& app) {
     }
     if (gShowFog && !(app.mode == Mode::Terrain && isFogTool(tool))) add(keymapMenuText(ID_FOG), L"Hide fog of war");  // (its key is easy to press by accident: Discord feedback #271)
     switch (app.mode) {
+    case Mode::Elements:  // (core/elements_tool.inc)
+        if (tool == ESelect) {
+            add(L"Shift+click", L"Add to selection", draw::kShift), add(L"Ctrl", L"Snap to grid", draw::kCtrl);
+            if (elementsSelectedAny()) add(L"Arrows", L"Move"), add(L"Shift+arrows", L"Move 8 pixels", draw::kShift);
+        } else if (tool != EPicture && elementsSelectedAny()) add(L"Shift", L"Add to selected element", draw::kShift);
+        break;
     case Mode::Notes:  // (core/notes_tool.inc)
         if (tool == NSelect) {
             add(L"Shift+click", L"Add to selection", draw::kShift), add(L"Double-click", L"Edit text");

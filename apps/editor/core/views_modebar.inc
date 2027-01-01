@@ -25,7 +25,7 @@ struct ModeBarView final : stardraft::draw::View {
     int held = -1;        // the segment (its place in kModeOrder) the mouse is down on
     bool inside = false;  // the mouse is still on that segment
     int over = -1;        // the segment under the mouse
-    static constexpr UiIcon kIcons[kModeCount] = {UiIcon::Terrain, UiIcon::Units, UiIcon::Doodads, UiIcon::Locations, UiIcon::DatSprites, UiIcon::Layers, UiIcon::Edit};
+    static constexpr UiIcon kIcons[kModeCount] = {UiIcon::Terrain, UiIcon::Units, UiIcon::Doodads, UiIcon::Locations, UiIcon::DatSprites, UiIcon::Layers, UiIcon::Edit, UiIcon::Effect};
     // The segments: one a mode, else one button (collapsed).
     // (Collapsed, the keys' place is the one button.)
     int segments() const {
@@ -47,7 +47,7 @@ struct ModeBarView final : stardraft::draw::View {
     void modesMenu() {
         MenuModel m;
         for (int k = 0; k < modesShown(); ++k) {
-            const int i = int(kModeOrder[k]);
+            const int i = int(modeAt(k));
             m.push_back(menuItem(1 + i, kModeNames[i], {}, collabModeLocked(i), i == int(appState().mode)));
         }
         shellMenuAt(*this, {0, height() + scale(2)}, m, L"the modes", [](int id) {
@@ -82,7 +82,7 @@ struct ModeBarView final : stardraft::draw::View {
         int widest = 0;  // all five with their names, or all five as icons only
         for (const wchar_t* n : kModeNames) widest = std::max<int>(widest, c.measure(n));
         for (int k = 0; k < modesShown(); ++k) {
-            const int i = int(kModeOrder[k]);
+            const int i = int(modeAt(k));
             const bool active = i == int(appState().mode);
             const bool down = held == k && inside;
             const RECT r = segmentRect(k);
@@ -127,7 +127,7 @@ struct ModeBarView final : stardraft::draw::View {
             invalidate();
             if (pick && segments() == 1) modesMenu();
             else if (pick) {
-                setMode(Mode(int(kModeOrder[k])));
+                setMode(Mode(int(modeAt(k))));
                 shellFocusView();
             }
             return true;
@@ -142,7 +142,7 @@ struct ModeBarView final : stardraft::draw::View {
     std::wstring tip(Point p) override {
         const int k = segmentAt(p);
         if (k >= 0 && segments() == 1) return std::wstring(L"Mode: ") + kModeNames[int(appState().mode)];
-        return k < 0 ? std::wstring() : std::wstring(tr(kModeNames[int(kModeOrder[k])]));
+        return k < 0 ? std::wstring() : std::wstring(tr(kModeNames[int(modeAt(k))]));
     }
     bool hoverTip() const override { return true; }
 
@@ -170,7 +170,7 @@ struct ModeBarView final : stardraft::draw::View {
         }
         if (pressKey(e)) {
             keys.keys = true;
-            pressFromKeys([k] { setMode(Mode(int(kModeOrder[k]))); });
+            pressFromKeys([k] { setMode(Mode(int(modeAt(k)))); });
             invalidate();
             return true;
         }
@@ -188,6 +188,6 @@ struct ModeBarView final : stardraft::draw::View {
     std::wstring focusedItem() const override {
         const int k = keys.index(segments());
         if (k >= 0 && segments() == 1) return std::wstring(L"Mode: ") + kModeNames[int(appState().mode)];
-        return k < 0 ? std::wstring() : std::wstring(tr(kModeNames[int(kModeOrder[k])]));
+        return k < 0 ? std::wstring() : std::wstring(tr(kModeNames[int(modeAt(k))]));
     }
 };

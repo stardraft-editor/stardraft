@@ -126,7 +126,10 @@ struct DrawPlan {
 };
 DrawPlan drawPlan(const std::vector<TriggerNode>& roots, const DrawArt* art, int budget, const std::map<std::string, const TriggerNode*>& vars);
 // A whole drawing as the game shows it, 4 bytes a pixel (straight alpha), and the pixels that it needs. Empty: nothing to show.
-std::vector<uint8_t> drawingRgba(const TriggerNode& drawing, const DrawArt* art, const std::map<std::string, const TriggerNode*>& vars, int& width, int& height, int& pixels);
+// `buttons`: how its buttons look; `over`: the action (of drawing.actions) that is under the mouse, -1 none.
+enum class DrawButtons { On, Off, Over };
+std::vector<uint8_t> drawingRgba(const TriggerNode& drawing, const DrawArt* art, const std::map<std::string, const TriggerNode*>& vars, int& width, int& height, int& pixels,
+                                 DrawButtons buttons = DrawButtons::On, int over = -1);
 // The pool, in the order that generated/sdpictures.eps makes it: the first is on top.
 std::vector<EffectPictureDot> drawPool(const DrawPlan& plan);
 // generated/sddraw.eps. `errors`: a drawing with too few pixels shows a message in the game.

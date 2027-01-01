@@ -11730,3 +11730,75 @@ Add button trigger: 	Ajouter un déclencheur pour le bouton :
 The project has no picture "<1>". Add it on the Elements tab	Le projet n’a pas l’image « <1> ». Ajoutez-la dans l’onglet Éléments
 The project has no pictures. Add them on the Elements tab.	Le projet n’a pas d’images. Ajoutez-les dans l’onglet Éléments.
 brackets	crochets
+Shows an element at the place where you put it on the map, in the Elements mode of the map. Only the selected players see it.	Affiche un élément à l'endroit où vous l'avez mis sur la carte, dans le mode Éléments de la carte. Seuls les joueurs sélectionnés le voient.
+show shopMenu at its place for Player 1: the player opens the shop.	afficher shopMenu à sa place pour le joueur 1 : le joueur ouvre la boutique.
+The fog of war hides elements. An element that shows at map start needs this block only after Hide an element.	Le brouillard de guerre cache les éléments. Un élément affiché au début de la carte n'a besoin de ce bloc qu'après Masquer un élément.
+show {drawing} at its place for {to}	afficher {drawing} à sa place pour {to}
+Show an element at its place	Afficher un élément à sa place
+<1> has no place on the map. Put it on the map in the map's Elements mode	<1> n'a pas de place sur la carte. Mettez-le sur la carte dans le mode Éléments
+Open element	Ouvrir l'élément
+Put on map	Mettre sur la carte
+Remove from map	Retirer de la carte
+&Elements	&Éléments
+&Elements panel	Panneau des &éléments
+the Elements panel	le panneau des éléments
+Search elements	Rechercher des éléments
+Put the elements panel back in the side bar	Remettre le panneau des éléments dans la barre latérale
+Moved the elements panel to its own window	Panneau des éléments déplacé dans sa propre fenêtre
+The elements panel shows in its own window	Le panneau des éléments s'affiche dans sa propre fenêtre
+Moved the elements panel back to the side bar	Panneau des éléments remis dans la barre latérale
+1 element is selected	1 élément est sélectionné
+%1 elements are selected	%1 éléments sont sélectionnés
+Selected 1 element	1 élément sélectionné
+Selected %1 elements	%1 éléments sélectionnés
+Moved 1 element	1 élément déplacé
+Moved %1 elements	%1 éléments déplacés
+Cut 1 element	1 élément coupé
+Cut %1 elements	%1 éléments coupés
+Copied 1 element	1 élément copié
+Copied %1 elements	%1 éléments copiés
+Pasted 1 element	1 élément collé
+Pasted %1 elements	%1 éléments collés
+Duplicated 1 element	1 élément dupliqué
+Duplicated %1 elements	%1 éléments dupliqués
+Deleted 1 element	1 élément supprimé
+Deleted %1 elements	%1 éléments supprimés
+Put 1 element on the map	1 élément mis sur la carte
+Put %1 elements on the map	%1 éléments mis sur la carte
+Removed 1 element from the map	1 élément retiré de la carte
+Removed %1 elements from the map	%1 éléments retirés de la carte
+Added the part to %s	Partie ajoutée à %s
+Added the element %s	Élément %s ajouté
+Deleted the part	Partie supprimée
+Changed the size	Taille modifiée
+Select the elements to copy first	Sélectionnez d'abord les éléments à copier
+A map can show each picture once. To show it again, add its file again.	Une carte peut afficher chaque image une fois. Pour l'afficher de nouveau, ajoutez encore son fichier.
+Elements need an EUD project. To make one from this map, use File > Project > Convert map to project.	Les éléments ont besoin d'un projet EUD. Pour en créer un à partir de cette carte, utilisez Fichier > Projet > Convertir la carte en projet.
+Edit: all elements	Modifier : tous les éléments
+At map start	Au début de la carte
+Buttons off	Boutons désactivés
+Mouse over buttons	Souris sur les boutons
+Show at map start	Afficher au début de la carte
+Plays	Lecture
+In a loop	En boucle
+Once, then stays	Une fois, puis reste
+Once, then hides	Une fois, puis disparaît
+None. Select a tool, then click the map.	Aucun. Sélectionnez un outil, puis cliquez sur la carte.
+Not on the map	Pas sur la carte
+Sprites: %1	Sprites : %1
+Frame color	Couleur du cadre
+Outline	Contour
+Part	Partie
+Part name	Nom de la partie
+Whole element	Élément entier
+Pixels	Pixels
+Style	Style
+Select an element to change its look	Sélectionnez un élément pour changer son aspect
+The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.	Les éléments et les unités de la carte utilisent ces sprites. Les tirs et les explosions ont besoin du reste. S'il n'en reste aucun, ils ne s'affichent pas.
+Select elements: click or drag a box. Drag elements to move them. Double-click a part to select it.	Sélectionner des éléments : cliquez ou tracez un cadre. Faites glisser les éléments pour les déplacer. Double-cliquez sur une partie pour la sélectionner.
+Text: click the map to add a text. Shift+click adds it to the selected element.	Texte : cliquez sur la carte pour ajouter un texte. Maj+clic l'ajoute à l'élément sélectionné.
+Button: click the map, or drag its size. Shift+drag adds it to the selected element.	Bouton : cliquez sur la carte ou tracez sa taille. Maj+glisser l'ajoute à l'élément sélectionné.
+Icon: click the map to add a command icon. Shift+click adds it to the selected element.	Icône : cliquez sur la carte pour ajouter une icône de commande. Maj+clic l'ajoute à l'élément sélectionné.
+Box: click the map, or drag its size. Shift+drag adds it to the selected element.	Rectangle : cliquez sur la carte ou tracez sa taille. Maj+glisser l'ajoute à l'élément sélectionné.
+Picture: click the map, then select a PNG or GIF file	Image : cliquez sur la carte, puis sélectionnez un fichier PNG ou GIF
+Add to selected element	Ajouter à l'élément sélectionné

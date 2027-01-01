@@ -87,6 +87,7 @@ inline stardraft::EffectFrame frameTo(const EffectLayer& l, int frame, int direc
     return stardraft::effectFrameTurned(frame, direction);
 }
 
+inline void drawLayers(Sprite& out, int k, const std::vector<EffectLayer>& layers, int time, int owner, int direction = 0);
 // The effect at `time` on the map's terrain, w x h game pixels (at most 512) round its place. Returns the picture's pixels
 // per game pixel, 0 with no map.
 inline int picture(const std::vector<EffectLayer>& layers, int time, int owner, int w, int h, Sprite& out, int direction = 0) {
@@ -100,6 +101,12 @@ inline int picture(const std::vector<EffectLayer>& layers, int time, int owner, 
         for (int y = 0; y < out.height; ++y)
             std::copy_n(&ground.rgba[(size_t(256 * k - out.originY + y) * size_t(ground.width) + size_t(256 * k - out.originX)) * 4], size_t(out.width) * 4,
                         &out.rgba[size_t(y) * size_t(out.width) * 4]);
+    drawLayers(out, k, layers, time, owner, direction);
+    return k;
+}
+
+// The layers at `time` onto `out` (k pixels per game pixel), which has the ground.
+inline void drawLayers(Sprite& out, int k, const std::vector<EffectLayer>& layers, int time, int owner, int direction) {
     for (const EffectLayer& l : layers) {
         if (!l.visible) continue;
         std::vector<std::array<int, 3>> shown;  // y, x, frame: the copies are at one height, and the game draws the lower one on top
@@ -116,7 +123,6 @@ inline int picture(const std::vector<EffectLayer>& layers, int time, int owner, 
             drawLook(out, k, l.image, f.frame, l.look, owner, x, y, f.mirrored);
         }
     }
-    return k;
 }
 
 // Small pictures of a frame, kept: `whole` has room for every frame of the image, at one size (the filmstrip).

@@ -51,6 +51,17 @@ bool sdlNotesDrop(const fs::path& f) {
     return true;
 }
 
+// A picture dropped on the map in Elements mode: a picture of the project, on the map (core/elements_tool.inc).
+bool sdlElementsDrop(const fs::path& f) {
+    if (gWorkspace != Workspace::Map || !elementsToolOn()) return false;
+    std::wstring ext = f.extension().wstring();
+    std::transform(ext.begin(), ext.end(), ext.begin(), ::towlower);
+    if (ext != L".png" && ext != L".gif" && ext != L".jpg" && ext != L".jpeg" && ext != L".bmp") return false;
+    elementsPictureAtMouse();
+    elementsAddPictures({f});
+    return true;
+}
+
 // --- The Dock (macOS) --------------------------------------------------------------------------------------------------
 
 // A dialog waits for an answer (runModal): what the Dock and Finder give (a recent map, a dropped file) does not open

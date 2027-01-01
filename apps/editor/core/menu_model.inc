@@ -293,6 +293,7 @@ MenuModel buildMenuModel() {
         MenuModel floating;
         menuCommands(floating, "View/Floating palettes");
         if (!mapLayersShown()) std::erase_if(floating, [](const MenuItem& it) { return it.id == ID_VIEW_FLOATPAL + int(Mode::Layers); });
+        if (!elementsModeShown()) std::erase_if(floating, [](const MenuItem& it) { return it.id == ID_VIEW_FLOATPAL + int(Mode::Elements); });
         panels.push_back(menuPopup(L"Floating palette&s", floating));
         menuCommand(panels, "view.resetPanels");
         view.push_back(menuPopup(L"&Panels", panels));
@@ -324,6 +325,7 @@ MenuModel buildMenuModel() {
     MenuModel mode, terrainTools;
     menuCommands(mode, "Mode");
     if (!mapLayersShown()) std::erase_if(mode, [](const MenuItem& it) { return it.id == ID_MODE_LAYERS; });
+    if (!elementsModeShown()) std::erase_if(mode, [](const MenuItem& it) { return it.id == ID_MODE_ELEMENTS; });
     menuCommands(terrainTools, "Mode/Terrain tools");
     MenuModel layerCommands;
     menuCommands(layerCommands, "Mode/Layer");

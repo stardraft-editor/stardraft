@@ -359,7 +359,7 @@ DrawPlan drawPlan(const std::vector<TriggerNode>& roots, const DrawArt* art, int
             if (c.enabled) for (const auto& in : c.argBlocks) list(in);
             const TriggerDef* d = c.enabled ? TriggerDef::find(c.def) : nullptr;
             if (!d) continue;
-            if (c.def == "act.drawshow" || c.def == "act.drawshowat") shows.insert(value(c, *d, "drawing"));
+            if (c.def == "act.drawshow" || c.def == "act.drawshowat" || c.def == "act.drawshowhere") shows.insert(value(c, *d, "drawing"));
             if (c.def == "act.drawturn" && value(c, *d, "state") == "off") plan.turned.insert(value(c, *d, "button"));
             if (c.def == "act.drawsettext") plan.says[value(c, *d, "label")].push_back(withWords(value(c, *d, "text")));
             for (const auto& l : c.lists) list(l);
@@ -377,7 +377,7 @@ DrawPlan drawPlan(const std::vector<TriggerNode>& roots, const DrawArt* art, int
         for (const TriggerNode& c : n.children) find(c);
         if (!n.isDrawing()) return;
         DrawPlan::Drawing g;
-        g.node = &n, g.first = plan.parts(), g.shown = shows.count(n.name) != 0;
+        g.node = &n, g.first = plan.parts(), g.shown = shows.count(n.name) != 0 || (n.variable.place.on && n.variable.place.atStart);
         const auto [at, fresh] = n.variable.slot.empty() ? std::pair{slots.end(), true} : slots.emplace(n.variable.slot, plan.slots);
         g.slot = fresh ? plan.slots++ : at->second;
         if (fresh) plan.slotNeed.push_back({}), over.push_back({});
@@ -439,7 +439,8 @@ DrawPlan drawPlan(const std::vector<TriggerNode>& roots, const DrawArt* art, int
     return plan;
 }
 
-std::vector<uint8_t> drawingRgba(const TriggerNode& drawing, const DrawArt* art, const std::map<std::string, const TriggerNode*>& vars, int& width, int& height, int& pixels) {
+std::vector<uint8_t> drawingRgba(const TriggerNode& drawing, const DrawArt* art, const std::map<std::string, const TriggerNode*>& vars, int& width, int& height, int& pixels, DrawButtons buttons,
+                                 int over) {
     struct Part {
         std::vector<uint8_t> px;
         int x, y, w, h;
@@ -450,10 +451,11 @@ std::vector<uint8_t> drawingRgba(const TriggerNode& drawing, const DrawArt* art,
         const TriggerDef* d = c.enabled && drawBlock(c.def) ? TriggerDef::find(c.def) : nullptr;
         if (!d) continue;
         const DrawUse u = drawUse(c, *d, art, vars);
-        if (u.picture.shape.level.empty()) continue;
+        const DrawPicture& picture = !u.button ? u.picture : buttons == DrawButtons::Off ? u.off : buttons == DrawButtons::Over || &c - drawing.actions.data() == over ? u.over : u.picture;
+        if (picture.shape.level.empty()) continue;
         Part p{{}, std::clamp(u.x, 0, 1000), std::clamp(u.y, 0, 600), 0, 0};
-        p.px = u.picture.rgba(p.w, p.h);
-        width = std::max(width, p.x + p.w), height = std::max(height, p.y + p.h), pixels += u.picture.pixels();
+        p.px = picture.rgba(p.w, p.h);
+        width = std::max(width, p.x + p.w), height = std::max(height, p.y + p.h), pixels += picture.pixels();
         parts.push_back(std::move(p));
     }
     std::vector<uint8_t> out(size_t(width) * size_t(height) * 4);

@@ -338,12 +338,15 @@ function sd_pcGo(p, step) {
         else if (sd_pcShown[d] == 1) { sd_pcAway(d, rest); }
     }
 }
-function sd_pictureShow(p, loc, mode) {
-    const l = EPD(0x58DC60) + 5 * (loc - 1);
-    sd_pcX[p] = (dwread_epd(l) + dwread_epd(l + 2)) / 2;
-    sd_pcY[p] = (dwread_epd(l + 1) + dwread_epd(l + 3)) / 2;
+function sd_pictureShowAt(p, x, y, mode) {  // (a point of the map: a picture that was put on the map)
+    sd_pcX[p] = x;
+    sd_pcY[p] = y;
     sd_pcWant[p] = mode;
     sd_pcNew[p] = 1;
+}
+function sd_pictureShow(p, loc, mode) {
+    const l = EPD(0x58DC60) + 5 * (loc - 1);
+    sd_pictureShowAt(p, (dwread_epd(l) + dwread_epd(l + 2)) / 2, (dwread_epd(l + 1) + dwread_epd(l + 3)) / 2, mode);
 }
 function sd_pictureHide(p) { sd_pcWant[p] = 0; sd_pcNew[p] = 0; }
 function sd_pictureCycle() {

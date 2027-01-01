@@ -224,6 +224,15 @@ const TriggerProperty* triggerCallProperty(const TriggerDef& d, const std::vecto
 // a sound path, "the unit" or "@<serial>" (a unit picked on the map), a property's code (hp), a .dat entry's
 // number (0; or an expression), a YesNo (1 / 0).
 
+// Where an element of the Elements tab is on the map, in pixels: a drawing's upper left corner, the middle of a picture or an effect.
+struct ElementPlace {
+    bool on = false;
+    int x = 0, y = 0;
+    bool atStart = true;  // (drawings) it shows from map start, else when a trigger shows it at its place
+    int play = 1;         // (pictures) PicturePlay: 1 in a loop, 2 once and it stays, 3 once and it hides
+    bool operator==(const ElementPlace&) const = default;
+};
+
 struct TriggerVariable {
     // (New kinds go at the end: the editor lists them in this order.)
     // Text: a text of the map's own (its value, kept as a string in the map; shown with {name:s}).
@@ -262,6 +271,7 @@ struct TriggerVariable {
     bool effectRepeat = false;  // it starts again when it ends, until a trigger hides it
     // Drawing: texts, icons and boxes that the game draws together (drawing.h). Its parts are the node's actions, a block each.
     std::string slot;  // drawings with the same slot share their pixels: a player sees one of them at a time ("": its own)
+    ElementPlace place;  // drawings and effects: its place on the map (the map's Elements layer)
     static const char* kindLabel(Kind k);
 };
 
@@ -389,7 +399,7 @@ struct TriggerCostFix {
 // The file (triggers.json) is the source of the triggers; its format is kept stable.
 class TriggerSet {
 public:
-    static constexpr int kFormatVersion = 13;  // 4: values can be value blocks; 5: timers; 6: more types of parameters; 7: typed and local variables; 8: a unit variable with one unit for each player; 9: a list whose items have their own default values; 10: text menus, texts with an effect; 11: effects (images in layers); 12: epScript code, Before the map's triggers; 13: drawings
+    static constexpr int kFormatVersion = 14;  // 4: values can be value blocks; 5: timers; 6: more types of parameters; 7: typed and local variables; 8: a unit variable with one unit for each player; 9: a list whose items have their own default values; 10: text menus, texts with an effect; 11: effects (images in layers); 12: epScript code, Before the map's triggers; 13: drawings; 14: elements on the map
     // The version that this set is saved as: 5 only with a timer in it, 6 only with a parameter that is not a number, a player,
     // a unit type, a location or a unit, 7 only with a typed or a local variable, 8 only with a unit for each player, 9 only with a list item's own default value, so that an older StarDraft still opens the
     // others.
@@ -398,6 +408,7 @@ public:
     // The categories: Definitions, On map start, On every trigger cycle, Before the map's triggers (every cycle, before the
     // map's own triggers: beforeTriggerExec; the file has it only when it holds something).
     std::vector<TriggerNode> roots;
+    std::map<std::string, ElementPlace> picturePlaces;  // the pictures of the project (media.json) that are on the map, by name
     static constexpr int kCategories = 4;
 
     static TriggerNode newTrigger(const std::string& name);  // condition Always, no actions

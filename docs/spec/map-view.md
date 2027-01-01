@@ -17,12 +17,12 @@ translates events and shows windows.
 
 ### Modes and tools
 
-- VIEW-1: There are seven modes, in this order in the mode bar: Terrain, Units, Doodads, Sprites, Locations, Notes (OBJ-127), Map layers.
+- VIEW-1: There are eight modes, in this order in the mode bar: Terrain, Units, Doodads, Sprites, Locations, Notes (OBJ-127), Elements (TRG-348, only in an EUD project), Map layers.
   Map layers shows only for some maps (OBJ-109).
   A click picks the mode on the release, while the mouse is still on the segment. The segment shows an icon and a
   name, or the icon alone when the names do not fit.
 - VIEW-2: Ctrl+T, Ctrl+U, Ctrl+G, Ctrl+R and Ctrl+L pick Terrain, Units, Doodads, Sprites and Locations mode, and Shift+D
-  picks Notes mode. They work in the Map workspace only.
+  picks Notes mode, Shift+E Elements mode. They work in the Map workspace only.
 - VIEW-3: Each mode has its own tools. Terrain: Brush, Spray, Fill (Replace is a tool in the code with no strip button;
   Fill with Shift does the same), Select, Line, Contour, Polygon, Jumble, Erase,
   Rectangle, Filled rectangle, Ellipse, Filled ellipse, Diamond, Filled diamond, Bridge, Ramp, Magic wand, Edges, Move, Lasso,

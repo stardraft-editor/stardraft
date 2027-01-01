@@ -152,6 +152,7 @@
 #include "views_command_card.inc"  // a command card of the triggers: its 9 buttons, and the units that show it
 #include "views_effect.inc"  // an effect of the triggers: its layers, its frames and its timeline, with the preview (EffectPageView)
 #include "views_elements.inc"  // the Elements workspace: the list of texts, icons, menus, pictures and effects, and the sprite bar (ElementsView)
+#include "elements_tool.inc"  // Elements mode of the map: the same elements, put on the map (the tools, the paint, ElementsPanelView)
 #include "triggers_values.inc"  // the Triggers pane's values: which pop-out each one opens, Tab, the value block's menu
 #include "units_list.inc"  // View > Panels > Unit list: the units of the map, in the left column of the Unit properties window (Discord feedback #126)
 #include "views_unit_props.inc"

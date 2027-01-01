@@ -11730,3 +11730,75 @@ Add button trigger: 	Adicionar um gatilho para o botão:
 The project has no picture "<1>". Add it on the Elements tab	O projeto não tem a imagem "<1>". Adicione-a na aba Elementos
 The project has no pictures. Add them on the Elements tab.	O projeto não tem imagens. Adicione-as na aba Elementos.
 brackets	colchetes
+Shows an element at the place where you put it on the map, in the Elements mode of the map. Only the selected players see it.	Mostra um elemento no lugar onde você o colocou no mapa, no modo Elementos do mapa. Só os jogadores selecionados o veem.
+show shopMenu at its place for Player 1: the player opens the shop.	mostrar shopMenu no seu lugar para o Jogador 1: o jogador abre a loja.
+The fog of war hides elements. An element that shows at map start needs this block only after Hide an element.	A névoa de guerra esconde os elementos. Um elemento que aparece no início do mapa só precisa deste bloco depois de Ocultar um elemento.
+show {drawing} at its place for {to}	mostrar {drawing} no seu lugar para {to}
+Show an element at its place	Mostrar um elemento no seu lugar
+<1> has no place on the map. Put it on the map in the map's Elements mode	<1> não tem lugar no mapa. Coloque-o no mapa no modo Elementos
+Open element	Abrir elemento
+Put on map	Colocar no mapa
+Remove from map	Tirar do mapa
+&Elements	&Elementos
+&Elements panel	Painel de &elementos
+the Elements panel	o painel de elementos
+Search elements	Pesquisar elementos
+Put the elements panel back in the side bar	Devolver o painel de elementos à barra lateral
+Moved the elements panel to its own window	Painel de elementos movido para uma janela própria
+The elements panel shows in its own window	O painel de elementos aparece em uma janela própria
+Moved the elements panel back to the side bar	Painel de elementos devolvido à barra lateral
+1 element is selected	1 elemento está selecionado
+%1 elements are selected	%1 elementos estão selecionados
+Selected 1 element	1 elemento selecionado
+Selected %1 elements	%1 elementos selecionados
+Moved 1 element	1 elemento movido
+Moved %1 elements	%1 elementos movidos
+Cut 1 element	1 elemento recortado
+Cut %1 elements	%1 elementos recortados
+Copied 1 element	1 elemento copiado
+Copied %1 elements	%1 elementos copiados
+Pasted 1 element	1 elemento colado
+Pasted %1 elements	%1 elementos colados
+Duplicated 1 element	1 elemento duplicado
+Duplicated %1 elements	%1 elementos duplicados
+Deleted 1 element	1 elemento excluído
+Deleted %1 elements	%1 elementos excluídos
+Put 1 element on the map	1 elemento colocado no mapa
+Put %1 elements on the map	%1 elementos colocados no mapa
+Removed 1 element from the map	1 elemento tirado do mapa
+Removed %1 elements from the map	%1 elementos tirados do mapa
+Added the part to %s	Parte adicionada a %s
+Added the element %s	Elemento %s adicionado
+Deleted the part	Parte excluída
+Changed the size	Tamanho alterado
+Select the elements to copy first	Selecione primeiro os elementos para copiar
+A map can show each picture once. To show it again, add its file again.	Um mapa pode mostrar cada imagem uma vez. Para mostrá-la de novo, adicione o arquivo outra vez.
+Elements need an EUD project. To make one from this map, use File > Project > Convert map to project.	Os elementos precisam de um projeto EUD. Para criar um a partir deste mapa, use Arquivo > Projeto > Converter o mapa em projeto.
+Edit: all elements	Editar: todos os elementos
+At map start	No início do mapa
+Buttons off	Botões desligados
+Mouse over buttons	Mouse sobre os botões
+Show at map start	Mostrar no início do mapa
+Plays	Reprodução
+In a loop	Em loop
+Once, then stays	Uma vez e fica
+Once, then hides	Uma vez e some
+None. Select a tool, then click the map.	Nenhum. Selecione uma ferramenta e clique no mapa.
+Not on the map	Fora do mapa
+Sprites: %1	Sprites: %1
+Frame color	Cor da moldura
+Outline	Contorno
+Part	Parte
+Part name	Nome da parte
+Whole element	Elemento inteiro
+Pixels	Pixels
+Style	Estilo
+Select an element to change its look	Selecione um elemento para mudar a aparência
+The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.	Os elementos e as unidades do mapa usam estes sprites. Os tiros e as explosões precisam do resto. Se não sobrar nenhum, eles não aparecem.
+Select elements: click or drag a box. Drag elements to move them. Double-click a part to select it.	Selecionar elementos: clique ou arraste uma caixa. Arraste os elementos para movê-los. Clique duas vezes em uma parte para selecioná-la.
+Text: click the map to add a text. Shift+click adds it to the selected element.	Texto: clique no mapa para adicionar um texto. Shift+clique o adiciona ao elemento selecionado.
+Button: click the map, or drag its size. Shift+drag adds it to the selected element.	Botão: clique no mapa ou arraste o tamanho. Shift+arrastar o adiciona ao elemento selecionado.
+Icon: click the map to add a command icon. Shift+click adds it to the selected element.	Ícone: clique no mapa para adicionar um ícone de comando. Shift+clique o adiciona ao elemento selecionado.
+Box: click the map, or drag its size. Shift+drag adds it to the selected element.	Caixa: clique no mapa ou arraste o tamanho. Shift+arrastar a adiciona ao elemento selecionado.
+Picture: click the map, then select a PNG or GIF file	Imagem: clique no mapa e selecione um arquivo PNG ou GIF
+Add to selected element	Adicionar ao elemento selecionado

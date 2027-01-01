@@ -353,6 +353,9 @@ function sd_fxTurnTo(e, angle) {
 )";
     if (!sounds.empty()) c += "    sd_fxHeard[e] = 0;\n";
     c += "}\n";
+    if (std::any_of(effects.begin(), effects.end(), [](const EffectDecl& d) { return d.placed; }))
+        c += "// At a point of the map: an element that was put on the map.\nfunction sd_fxShowAt(e, x, y) {\n" + std::string(turning ? "    sd_fxTurnTo(e, 0);\n" : "") +
+             "    sd_fxPlaceX[e] = x;\n    sd_fxPlaceY[e] = y;\n    sd_fxSince[e] = dwread_epd(EPD(0x57F23C));\n    sd_fxOn[e] = 1;\n" + (sounds.empty() ? "" : "    sd_fxHeard[e] = 0;\n") + "}\n";
     c += turning ? "function sd_fxShow(e, loc) { sd_fxTurnTo(e, 0); sd_fxBegin(e, loc); }\nfunction sd_fxShowTo(e, loc, angle) { sd_fxTurnTo(e, angle); sd_fxBegin(e, loc); }\n"
                  : "function sd_fxShow(e, loc) { sd_fxBegin(e, loc); }\n";
     c += R"(function sd_fxHide(e) { sd_fxOn[e] = 0; }

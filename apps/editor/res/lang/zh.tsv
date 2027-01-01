@@ -11730,3 +11730,75 @@ Add button trigger: 	添加按钮触发器:
 The project has no picture "<1>". Add it on the Elements tab	项目没有图片“<1>”。请在元素选项卡中添加
 The project has no pictures. Add them on the Elements tab.	项目中没有图片。请在元素选项卡中添加。
 brackets	方括号
+Shows an element at the place where you put it on the map, in the Elements mode of the map. Only the selected players see it.	在您用地图的“元素”模式放置元素的位置显示该元素。只有选定的玩家能看到。
+show shopMenu at its place for Player 1: the player opens the shop.	为玩家 1 在原位显示 shopMenu：玩家打开商店。
+The fog of war hides elements. An element that shows at map start needs this block only after Hide an element.	战争迷雾会遮住元素。在地图开始时显示的元素，只有在“隐藏元素”之后才需要此块。
+show {drawing} at its place for {to}	为 {to} 在原位显示 {drawing}
+Show an element at its place	在原位显示元素
+<1> has no place on the map. Put it on the map in the map's Elements mode	<1> 在地图上没有位置。请在地图的“元素”模式中将其放到地图上
+Open element	打开元素
+Put on map	放到地图上
+Remove from map	从地图上移除
+&Elements	元素(&E)
+&Elements panel	元素面板(&E)
+the Elements panel	元素面板
+Search elements	搜索元素
+Put the elements panel back in the side bar	将元素面板放回侧边栏
+Moved the elements panel to its own window	已将元素面板移到独立窗口
+The elements panel shows in its own window	元素面板显示在独立窗口中
+Moved the elements panel back to the side bar	已将元素面板移回侧边栏
+1 element is selected	已选中 1 个元素
+%1 elements are selected	已选中 %1 个元素
+Selected 1 element	已选择 1 个元素
+Selected %1 elements	已选择 %1 个元素
+Moved 1 element	已移动 1 个元素
+Moved %1 elements	已移动 %1 个元素
+Cut 1 element	已剪切 1 个元素
+Cut %1 elements	已剪切 %1 个元素
+Copied 1 element	已复制 1 个元素
+Copied %1 elements	已复制 %1 个元素
+Pasted 1 element	已粘贴 1 个元素
+Pasted %1 elements	已粘贴 %1 个元素
+Duplicated 1 element	已创建副本：1 个元素
+Duplicated %1 elements	已创建副本：%1 个元素
+Deleted 1 element	已删除 1 个元素
+Deleted %1 elements	已删除 %1 个元素
+Put 1 element on the map	已将 1 个元素放到地图上
+Put %1 elements on the map	已将 %1 个元素放到地图上
+Removed 1 element from the map	已从地图上移除 1 个元素
+Removed %1 elements from the map	已从地图上移除 %1 个元素
+Added the part to %s	已将部分添加到 %s
+Added the element %s	已添加元素 %s
+Deleted the part	已删除该部分
+Changed the size	已更改大小
+Select the elements to copy first	请先选择要复制的元素
+A map can show each picture once. To show it again, add its file again.	地图中每张图片只能显示一次。要再次显示，请再次添加其文件。
+Elements need an EUD project. To make one from this map, use File > Project > Convert map to project.	元素需要 EUD 项目。要用此地图创建项目，请使用“文件 > 项目 > 将地图转换为项目”。
+Edit: all elements	编辑：所有元素
+At map start	地图开始时
+Buttons off	按钮关闭
+Mouse over buttons	鼠标在按钮上
+Show at map start	在地图开始时显示
+Plays	播放
+In a loop	循环
+Once, then stays	一次，然后保留
+Once, then hides	一次，然后隐藏
+None. Select a tool, then click the map.	无。请选择工具，然后点击地图。
+Not on the map	不在地图上
+Sprites: %1	精灵：%1
+Frame color	边框颜色
+Outline	轮廓
+Part	部分
+Part name	部分名称
+Whole element	整个元素
+Pixels	像素
+Style	样式
+Select an element to change its look	选择一个元素以更改其外观
+The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.	地图上的元素和单位使用这些精灵。射击和爆炸需要剩余的精灵。如果没有剩余，它们就不会显示。
+Select elements: click or drag a box. Drag elements to move them. Double-click a part to select it.	选择元素：点击或拖出方框。拖动元素可移动它们。双击某个部分可选中它。
+Text: click the map to add a text. Shift+click adds it to the selected element.	文本：点击地图添加文本。Shift+点击将其添加到选中的元素。
+Button: click the map, or drag its size. Shift+drag adds it to the selected element.	按钮：点击地图，或拖出其大小。Shift+拖动将其添加到选中的元素。
+Icon: click the map to add a command icon. Shift+click adds it to the selected element.	图标：点击地图添加命令图标。Shift+点击将其添加到选中的元素。
+Box: click the map, or drag its size. Shift+drag adds it to the selected element.	方框：点击地图，或拖出其大小。Shift+拖动将其添加到选中的元素。
+Picture: click the map, then select a PNG or GIF file	图片：点击地图，然后选择 PNG 或 GIF 文件
+Add to selected element	添加到选中的元素

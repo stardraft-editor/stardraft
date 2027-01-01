@@ -1755,7 +1755,7 @@ struct Gen {
             if (id == "act.picturehide") return "sd_pictures.sd_pictureHide(" + arg(c, *d, "picture") + ");" + tag + "\n";
             return "sd_pictures.sd_pictureShow(" + arg(c, *d, "picture") + ", " + arg(c, *d, "where") + ", " + arg(c, *d, "play") + ");" + tag + "\n";
         }
-        if (id == "act.drawshow" || id == "act.drawshowat" || id == "act.drawhide") {  // (drawing.h)
+        if (id == "act.drawshow" || id == "act.drawshowat" || id == "act.drawshowhere" || id == "act.drawhide") {  // (drawing.h)
             const std::string name = raw(c, *d, "drawing");
             if (name.empty()) return issue(TriggerIssue::Level::Error, &c, d->param("drawing"), "Select an element"), "";
             const auto v = vars.find(name);
@@ -1764,6 +1764,11 @@ struct Gen {
             if (raw(c, *d, "to") == "current" && noCurrentPlayer()) issue(TriggerIssue::Level::Warning, &c, d->param("to"), "\"the current player\" has a value only in For each player");
             const std::string who = (all ? std::string("255, ") : "getcurpl(), ") + std::to_string(at);
             if (id == "act.drawhide") return "sd_draw.sd_drawHide(" + who + ");" + tag + "\n";
+            if (id == "act.drawshowhere") {
+                const ElementPlace& p = v->second->variable.place;
+                if (!p.on) return issue(TriggerIssue::Level::Error, &c, d->param("drawing"), name + " has no place on the map. Put it on the map in the map's Elements mode"), "";
+                return "sd_draw.sd_drawShow(" + who + ", 3, " + std::to_string(p.x) + ", " + std::to_string(p.y) + ");" + tag + "\n";
+            }
             return "sd_draw.sd_drawShow(" + who + (id == "act.drawshow" ? ", 2, " + arg(c, *d, "x") + ", " + arg(c, *d, "y") : ", 1, " + arg(c, *d, "where") + ", 0") + ");" + tag + "\n";
         }
         if (id == "act.drawturn" || id == "act.drawsettext") {

@@ -11730,3 +11730,75 @@ Add button trigger: 	Auslöser für Schaltfläche hinzufügen:
 The project has no picture "<1>". Add it on the Elements tab	Das Projekt hat kein Bild „<1>“. Fügen Sie es auf der Registerkarte Elemente hinzu
 The project has no pictures. Add them on the Elements tab.	Das Projekt hat keine Bilder. Fügen Sie sie auf der Registerkarte Elemente hinzu.
 brackets	Klammern
+Shows an element at the place where you put it on the map, in the Elements mode of the map. Only the selected players see it.	Zeigt ein Element an der Stelle, an die Sie es im Modus Elemente der Karte gesetzt haben. Nur die ausgewählten Spieler sehen es.
+show shopMenu at its place for Player 1: the player opens the shop.	shopMenu an seiner Stelle für Spieler 1 anzeigen: Der Spieler öffnet den Laden.
+The fog of war hides elements. An element that shows at map start needs this block only after Hide an element.	Der Nebel des Krieges verdeckt Elemente. Ein Element, das beim Kartenstart zu sehen ist, braucht diesen Block nur nach „Ein Element ausblenden“.
+show {drawing} at its place for {to}	{drawing} an seiner Stelle für {to} anzeigen
+Show an element at its place	Ein Element an seiner Stelle anzeigen
+<1> has no place on the map. Put it on the map in the map's Elements mode	<1> hat keine Stelle auf der Karte. Setzen Sie es im Modus Elemente auf die Karte
+Open element	Element öffnen
+Put on map	Auf die Karte setzen
+Remove from map	Von der Karte nehmen
+&Elements	&Elemente
+&Elements panel	&Elementebereich
+the Elements panel	der Elementebereich
+Search elements	Elemente suchen
+Put the elements panel back in the side bar	Elementebereich zurück in die Seitenleiste setzen
+Moved the elements panel to its own window	Elementebereich in ein eigenes Fenster verschoben
+The elements panel shows in its own window	Der Elementebereich wird in einem eigenen Fenster angezeigt
+Moved the elements panel back to the side bar	Elementebereich zurück in die Seitenleiste verschoben
+1 element is selected	1 Element ist ausgewählt
+%1 elements are selected	%1 Elemente sind ausgewählt
+Selected 1 element	1 Element ausgewählt
+Selected %1 elements	%1 Elemente ausgewählt
+Moved 1 element	1 Element verschoben
+Moved %1 elements	%1 Elemente verschoben
+Cut 1 element	1 Element ausgeschnitten
+Cut %1 elements	%1 Elemente ausgeschnitten
+Copied 1 element	1 Element kopiert
+Copied %1 elements	%1 Elemente kopiert
+Pasted 1 element	1 Element eingefügt
+Pasted %1 elements	%1 Elemente eingefügt
+Duplicated 1 element	1 Element dupliziert
+Duplicated %1 elements	%1 Elemente dupliziert
+Deleted 1 element	1 Element gelöscht
+Deleted %1 elements	%1 Elemente gelöscht
+Put 1 element on the map	1 Element auf die Karte gesetzt
+Put %1 elements on the map	%1 Elemente auf die Karte gesetzt
+Removed 1 element from the map	1 Element von der Karte genommen
+Removed %1 elements from the map	%1 Elemente von der Karte genommen
+Added the part to %s	Teil zu %s hinzugefügt
+Added the element %s	Element %s hinzugefügt
+Deleted the part	Teil gelöscht
+Changed the size	Größe geändert
+Select the elements to copy first	Zuerst die zu kopierenden Elemente auswählen
+A map can show each picture once. To show it again, add its file again.	Eine Karte kann jedes Bild einmal zeigen. Um es noch einmal zu zeigen, fügen Sie die Datei erneut hinzu.
+Elements need an EUD project. To make one from this map, use File > Project > Convert map to project.	Elemente brauchen ein EUD-Projekt. Um aus dieser Karte eines zu machen, verwenden Sie Datei > Projekt > Karte in ein Projekt umwandeln.
+Edit: all elements	Bearbeiten: alle Elemente
+At map start	Beim Kartenstart
+Buttons off	Schaltflächen aus
+Mouse over buttons	Maus über Schaltflächen
+Show at map start	Beim Kartenstart anzeigen
+Plays	Wiedergabe
+In a loop	In einer Schleife
+Once, then stays	Einmal, dann bleibt es
+Once, then hides	Einmal, dann verschwindet es
+None. Select a tool, then click the map.	Keine. Wählen Sie ein Werkzeug und klicken Sie dann auf die Karte.
+Not on the map	Nicht auf der Karte
+Sprites: %1	Sprites: %1
+Frame color	Rahmenfarbe
+Outline	Kontur
+Part	Teil
+Part name	Teilname
+Whole element	Ganzes Element
+Pixels	Pixel
+Style	Stil
+Select an element to change its look	Wählen Sie ein Element, um sein Aussehen zu ändern
+The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.	Die Elemente und die Einheiten auf der Karte verwenden diese Sprites. Schüsse und Explosionen brauchen den Rest. Ist keiner übrig, sind sie nicht zu sehen.
+Select elements: click or drag a box. Drag elements to move them. Double-click a part to select it.	Elemente auswählen: klicken oder einen Rahmen ziehen. Ziehen Sie Elemente, um sie zu verschieben. Doppelklicken Sie auf einen Teil, um ihn auszuwählen.
+Text: click the map to add a text. Shift+click adds it to the selected element.	Text: auf die Karte klicken, um einen Text hinzuzufügen. Umschalt+Klick fügt ihn dem ausgewählten Element hinzu.
+Button: click the map, or drag its size. Shift+drag adds it to the selected element.	Schaltfläche: auf die Karte klicken oder die Größe aufziehen. Umschalt+Ziehen fügt sie dem ausgewählten Element hinzu.
+Icon: click the map to add a command icon. Shift+click adds it to the selected element.	Symbol: auf die Karte klicken, um ein Befehlssymbol hinzuzufügen. Umschalt+Klick fügt es dem ausgewählten Element hinzu.
+Box: click the map, or drag its size. Shift+drag adds it to the selected element.	Kasten: auf die Karte klicken oder die Größe aufziehen. Umschalt+Ziehen fügt ihn dem ausgewählten Element hinzu.
+Picture: click the map, then select a PNG or GIF file	Bild: auf die Karte klicken, dann eine PNG- oder GIF-Datei auswählen
+Add to selected element	Zum ausgewählten Element hinzufügen

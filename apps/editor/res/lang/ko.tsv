@@ -11730,3 +11730,75 @@ Add button trigger: 	버튼 트리거 추가:
 The project has no picture "<1>". Add it on the Elements tab	프로젝트에 그림 "<1>"이(가) 없습니다. 요소 탭에서 추가하세요
 The project has no pictures. Add them on the Elements tab.	프로젝트에 그림이 없습니다. 요소 탭에서 추가하세요.
 brackets	대괄호
+Shows an element at the place where you put it on the map, in the Elements mode of the map. Only the selected players see it.	맵의 요소 모드에서 맵에 놓은 자리에 요소를 표시합니다. 선택한 플레이어만 볼 수 있습니다.
+show shopMenu at its place for Player 1: the player opens the shop.	플레이어 1에게 shopMenu를 제자리에 표시: 플레이어가 상점을 엽니다.
+The fog of war hides elements. An element that shows at map start needs this block only after Hide an element.	전장의 안개는 요소를 가립니다. 맵 시작 때 표시되는 요소는 요소 숨기기를 쓴 뒤에만 이 블록이 필요합니다.
+show {drawing} at its place for {to}	{to}에게 {drawing}을(를) 제자리에 표시
+Show an element at its place	요소를 제자리에 표시
+<1> has no place on the map. Put it on the map in the map's Elements mode	<1>은(는) 맵에 자리가 없습니다. 맵의 요소 모드에서 맵에 놓으세요
+Open element	요소 열기
+Put on map	맵에 놓기
+Remove from map	맵에서 빼기
+&Elements	요소(&E)
+&Elements panel	요소 패널(&E)
+the Elements panel	요소 패널
+Search elements	요소 검색
+Put the elements panel back in the side bar	요소 패널을 사이드바로 되돌리기
+Moved the elements panel to its own window	요소 패널을 별도 창으로 옮겼습니다
+The elements panel shows in its own window	요소 패널이 별도 창에 표시됩니다
+Moved the elements panel back to the side bar	요소 패널을 사이드바로 되돌렸습니다
+1 element is selected	요소 1개가 선택되어 있습니다
+%1 elements are selected	요소 %1개가 선택되어 있습니다
+Selected 1 element	요소 1개를 선택했습니다
+Selected %1 elements	요소 %1개를 선택했습니다
+Moved 1 element	요소 1개를 옮겼습니다
+Moved %1 elements	요소 %1개를 옮겼습니다
+Cut 1 element	요소 1개를 잘라냈습니다
+Cut %1 elements	요소 %1개를 잘라냈습니다
+Copied 1 element	요소 1개를 복사했습니다
+Copied %1 elements	요소 %1개를 복사했습니다
+Pasted 1 element	요소 1개를 붙여넣었습니다
+Pasted %1 elements	요소 %1개를 붙여넣었습니다
+Duplicated 1 element	요소 1개를 복제했습니다
+Duplicated %1 elements	요소 %1개를 복제했습니다
+Deleted 1 element	요소 1개를 삭제했습니다
+Deleted %1 elements	요소 %1개를 삭제했습니다
+Put 1 element on the map	요소 1개를 맵에 놓았습니다
+Put %1 elements on the map	요소 %1개를 맵에 놓았습니다
+Removed 1 element from the map	요소 1개를 맵에서 뺐습니다
+Removed %1 elements from the map	요소 %1개를 맵에서 뺐습니다
+Added the part to %s	%s에 부분을 추가했습니다
+Added the element %s	요소 %s을(를) 추가했습니다
+Deleted the part	부분을 삭제했습니다
+Changed the size	크기를 바꿨습니다
+Select the elements to copy first	복사할 요소를 먼저 선택하세요
+A map can show each picture once. To show it again, add its file again.	맵은 각 그림을 한 번만 표시할 수 있습니다. 다시 표시하려면 파일을 다시 추가하세요.
+Elements need an EUD project. To make one from this map, use File > Project > Convert map to project.	요소에는 EUD 프로젝트가 필요합니다. 이 맵으로 만들려면 파일 > 프로젝트 > 맵을 프로젝트로 변환을 사용하세요.
+Edit: all elements	편집: 모든 요소
+At map start	맵 시작 때
+Buttons off	버튼 꺼짐
+Mouse over buttons	버튼 위에 마우스
+Show at map start	맵 시작 때 표시
+Plays	재생
+In a loop	반복
+Once, then stays	한 번, 그대로 남음
+Once, then hides	한 번, 그 뒤 숨김
+None. Select a tool, then click the map.	없음. 도구를 선택한 다음 맵을 클릭하세요.
+Not on the map	맵에 없음
+Sprites: %1	스프라이트: %1
+Frame color	테두리 색
+Outline	외곽선
+Part	부분
+Part name	부분 이름
+Whole element	요소 전체
+Pixels	픽셀
+Style	스타일
+Select an element to change its look	모양을 바꿀 요소를 선택하세요
+The elements and the units on the map use these sprites. Shots and explosions need the rest. With none left, they do not show.	맵의 요소와 유닛이 이 스프라이트를 씁니다. 공격과 폭발에는 나머지가 필요합니다. 남은 것이 없으면 표시되지 않습니다.
+Select elements: click or drag a box. Drag elements to move them. Double-click a part to select it.	요소 선택: 클릭하거나 상자를 끌어 선택합니다. 요소를 끌면 옮겨집니다. 부분을 선택하려면 두 번 클릭하세요.
+Text: click the map to add a text. Shift+click adds it to the selected element.	글: 맵을 클릭해 글을 추가합니다. Shift+클릭하면 선택한 요소에 추가됩니다.
+Button: click the map, or drag its size. Shift+drag adds it to the selected element.	버튼: 맵을 클릭하거나 끌어서 크기를 정합니다. Shift+끌기는 선택한 요소에 추가합니다.
+Icon: click the map to add a command icon. Shift+click adds it to the selected element.	아이콘: 맵을 클릭해 명령 아이콘을 추가합니다. Shift+클릭하면 선택한 요소에 추가됩니다.
+Box: click the map, or drag its size. Shift+drag adds it to the selected element.	상자: 맵을 클릭하거나 끌어서 크기를 정합니다. Shift+끌기는 선택한 요소에 추가합니다.
+Picture: click the map, then select a PNG or GIF file	그림: 맵을 클릭한 다음 PNG 또는 GIF 파일을 선택합니다
+Add to selected element	선택한 요소에 추가

@@ -75,7 +75,7 @@ std::vector<ElementUse> elementUses(const std::string& name, bool picture, bool&
                                 : t->picker != TriggerPicker::Variable || (v != name && v.rfind(name + "/", 0) != 0)) continue;
                     uses = true;
                     if (c.def == "cond.drawclick" && v.size() > name.size()) clicks.insert(v.substr(name.size() + 1));
-                    if (c.def == "act.drawshow" || c.def == "act.drawshowat" || c.def == "act.pictureshow" || c.def == "act.effectshow" || c.def == "act.effectface") shown = true;
+                    if (c.def == "act.drawshow" || c.def == "act.drawshowat" || c.def == "act.drawshowhere" || c.def == "act.pictureshow" || c.def == "act.effectshow" || c.def == "act.effectface") shown = true;
                 }
             };
             for (const auto* list : {&n.line, &n.conditions, &n.actions}) elementEachCall(*list, look);
@@ -103,6 +103,8 @@ void elementAddTriggers(const std::string& name, bool picture, const std::string
     std::set<std::string> clicks;
     elementUses(name, picture, shown, clicks);
     const TriggerNode* n = picture ? nullptr : elementNamed(name).node;
+    const bool placed = n && n->isDrawing() && n->variable.place.on;
+    shown |= picture ? gTE.set.picturePlaces.count(name) != 0 : n && n->variable.place.on && n->variable.place.atStart;  // (from map start, with no trigger)
     int added = 0;
     const auto add = [&](size_t root, const std::string& title, std::vector<TriggerCall> conditions, std::vector<TriggerCall> actions) {
         TriggerNode t = TriggerSet::newTrigger(title);
@@ -112,6 +114,7 @@ void elementAddTriggers(const std::string& name, bool picture, const std::string
     };
     if (!shown && button.empty()) {
         TriggerCall show = picture           ? elementPart("act.pictureshow", {{"picture", name.c_str()}})
+                           : placed          ? elementPart("act.drawshowhere", {{"drawing", name.c_str()}, {"to", "all"}})
                            : n && n->isDrawing() ? elementPart("act.drawshow", {{"drawing", name.c_str()}, {"x", "16"}, {"y", "40"}, {"to", "all"}})
                                              : elementPart("act.effectshow", {{"effect", name.c_str()}});
         add(1, "Show " + name, {}, {std::move(show)});
@@ -144,12 +147,77 @@ struct ElementSprites {
     int used = 0;
 };
 
+UiIcon elementIcon(const TriggerNode& n) {
+    bool icon = false;
+    for (const TriggerCall& c : n.actions) {
+        if (c.def == "act.drawbutton") return UiIcon::DatButtons;
+        icon |= c.def == "act.drawicon";
+    }
+    return icon ? UiIcon::DatIcons : UiIcon::DatStrings;
+}
+
 class ElementsView final : public draw::View {
 public:
     // What the view asks of the program: a new name, a menu, and the picture files to add.
     std::function<bool(std::wstring& name)> askName;
     std::function<void(draw::Point at, std::vector<stardraft::kit::MenuItem>)> showMenu;
     std::function<void()> addPictureFiles;
+
+    struct Row {
+        draw::Rect r;
+        std::string name, file;  // (file: a picture's)
+        bool picture = false, drawing = false, inSlot = false;
+        int sprites = 0;
+    };
+    static int drawingSprites(const TriggerNode* n) {
+        const int i = gTrigDrawings.drawingOf(n);
+        return i < 0 ? 0 : gTrigDrawings.drawings[size_t(i)].pixels;
+    }
+    static int effectSpritesOf(const TriggerNode& n) {
+        return stardraft::effectPieces(n.variable.layers, stardraft::effectShowsInDirection(gTE.set.roots, n.name) ? stardraft::EffectTurns(effectpage::turnFrames) : stardraft::EffectTurns{});
+    }
+    static int pictureSprites(const stardraft::ProjectPicture& p) {
+        const auto* d = pictureDots(p);
+        return d ? int(d->dots.size()) : p.settings.dots;
+    }
+    // The elements in the order of the list: drawings (those of a slot together), pictures, effects.
+    static std::vector<Row> order() {
+        std::vector<Row> out;
+        const auto all = elementNodes(gTE.set);
+        std::set<const TriggerNode*> done;
+        for (const EffectAt& e : all) {
+            if (!e.node->isDrawing() || done.count(e.node)) continue;
+            for (const EffectAt& o : all)
+                if (o.node == e.node || (o.node->isDrawing() && !e.node->variable.slot.empty() && o.node->variable.slot == e.node->variable.slot))
+                    if (done.insert(o.node).second) out.push_back({{}, o.node->name, {}, false, true, !e.node->variable.slot.empty(), drawingSprites(o.node)});
+        }
+        for (const auto& p : projectMedia().pictures) out.push_back({{}, p.name, p.file, true, false, false, pictureSprites(p)});
+        for (const EffectAt& e : all)
+            if (isEffect(*e.node)) out.push_back({{}, e.node->name, {}, false, false, false, effectSpritesOf(*e.node)});
+        return out;
+    }
+    static ElementSprites sprites() {
+        ElementSprites s;
+        const auto add = [&](std::wstring name, std::string open, bool picture, int n) {
+            if (n > 0) s.parts.push_back({std::move(name), std::move(open), picture, n}), s.used += n;
+        };
+        const auto& plan = gTrigDrawings;
+        int slots = 0;
+        for (int k = 0; k < plan.slots; ++k) {
+            std::wstring names;
+            std::string first;
+            for (const auto& d : plan.drawings)
+                if (d.slot == k) names += (names.empty() ? L"" : L", ") + widen(d.name), first = first.empty() ? d.name : first;
+            const int n = std::accumulate(plan.slotNeed[size_t(k)].begin(), plan.slotNeed[size_t(k)].end(), 0);
+            add(names, first, false, n), slots += n;
+        }
+        add(tr(L"The button under the mouse"), {}, false, plan.needed() - slots);
+        for (const auto& p : projectMedia().pictures) add(widen(p.name), p.file, true, pictureSprites(p));
+        for (const EffectAt& e : effectNodes(gTE.set)) add(widen(e.node->name), e.node->name, false, effectSpritesOf(*e.node));
+        const AppState& app = appState();
+        add(tr(L"Units on the map"), {}, false, app.ed && app.ed->isOpen() ? int(app.ed->units().size()) : 0);
+        return s;
+    }
 
     // `drawing`: the frame that the trigger pane is in while this workspace shows.
     ElementsView(EffectPageView& effect, draw::View& drawing, PicturesPane& pictures) : effect_(effect), drawing_(drawing), pictures_(pictures) {
@@ -273,12 +341,6 @@ public:
     }
 
 private:
-    struct Row {
-        draw::Rect r;
-        std::string name, file;  // (file: a picture's)
-        bool picture = false, drawing = false, inSlot = false;
-        int sprites = 0;
-    };
     static int listW() { return scale(180); }
     static int titleH() { return scale(38); }
     const stardraft::ProjectPicture* pictureOpen() const {
@@ -298,56 +360,6 @@ private:
     }
     bool isOpen(const Row& r) const { return r.picture ? gElementMedia && r.file == pictures_.selected() : !gElementMedia && r.name == gEffectOpen; }
     void openRow(const Row& r) { r.picture ? openPicture(std::string(r.file)) : open(std::string(r.name)); }
-    static int drawingSprites(const TriggerNode* n) {
-        const int i = gTrigDrawings.drawingOf(n);
-        return i < 0 ? 0 : gTrigDrawings.drawings[size_t(i)].pixels;
-    }
-    static int effectSpritesOf(const TriggerNode& n) {
-        return stardraft::effectPieces(n.variable.layers, stardraft::effectShowsInDirection(gTE.set.roots, n.name) ? stardraft::EffectTurns(effectpage::turnFrames) : stardraft::EffectTurns{});
-    }
-    static int pictureSprites(const stardraft::ProjectPicture& p) {
-        const auto* d = pictureDots(p);
-        return d ? int(d->dots.size()) : p.settings.dots;
-    }
-    // The elements in the order of the list: drawings (those of a slot together), pictures, effects.
-    std::vector<Row> order() const {
-        std::vector<Row> out;
-        const auto all = elementNodes(gTE.set);
-        std::set<const TriggerNode*> done;
-        for (const EffectAt& e : all) {
-            if (!e.node->isDrawing() || done.count(e.node)) continue;
-            for (const EffectAt& o : all)
-                if (o.node == e.node || (o.node->isDrawing() && !e.node->variable.slot.empty() && o.node->variable.slot == e.node->variable.slot))
-                    if (done.insert(o.node).second) out.push_back({{}, o.node->name, {}, false, true, !e.node->variable.slot.empty(), drawingSprites(o.node)});
-        }
-        for (const auto& p : projectMedia().pictures) out.push_back({{}, p.name, p.file, true, false, false, pictureSprites(p)});
-        for (const EffectAt& e : all)
-            if (isEffect(*e.node)) out.push_back({{}, e.node->name, {}, false, false, false, effectSpritesOf(*e.node)});
-        return out;
-    }
-    ElementSprites sprites() const {
-        ElementSprites s;
-        const auto add = [&](std::wstring name, std::string open, bool picture, int n) {
-            if (n > 0) s.parts.push_back({std::move(name), std::move(open), picture, n}), s.used += n;
-        };
-        const auto& plan = gTrigDrawings;
-        int slots = 0;
-        for (int k = 0; k < plan.slots; ++k) {
-            std::wstring names;
-            std::string first;
-            for (const auto& d : plan.drawings)
-                if (d.slot == k) names += (names.empty() ? L"" : L", ") + widen(d.name), first = first.empty() ? d.name : first;
-            const int n = std::accumulate(plan.slotNeed[size_t(k)].begin(), plan.slotNeed[size_t(k)].end(), 0);
-            add(names, first, false, n), slots += n;
-        }
-        add(tr(L"The button under the mouse"), {}, false, plan.needed() - slots);
-        for (const auto& p : projectMedia().pictures) add(widen(p.name), p.file, true, pictureSprites(p));
-        for (const EffectAt& e : effectNodes(gTE.set)) add(widen(e.node->name), e.node->name, false, effectSpritesOf(*e.node));
-        const AppState& app = appState();
-        add(tr(L"Units on the map"), {}, false, app.ed && app.ed->isOpen() ? int(app.ed->units().size()) : 0);
-        return s;
-    }
-
     void paintList(draw::Canvas& c) {
         const int w = listW(), rh = scale(28), side = rh - scale(4), top = scale(46);
         all_ = order();
@@ -393,14 +405,8 @@ private:
         const TriggerNode *x = elementNamed(a.name).node, *y = elementNamed(b.name).node;
         return a.inSlot && b.inSlot && x && y && x->variable.slot == y->variable.slot;
     }
-    static UiIcon iconOf(const TriggerNode& n) {
-        bool icon = false;
-        for (const TriggerCall& c : n.actions) {
-            if (c.def == "act.drawbutton") return UiIcon::DatButtons;
-            icon |= c.def == "act.drawicon";
-        }
-        return icon ? UiIcon::DatIcons : UiIcon::DatStrings;
-    }
+    static UiIcon iconOf(const TriggerNode& n) { return elementIcon(n); }
+
 
     // Over the page: the sprites that are used, a bar with a part for each, what is left, and the element's triggers.
     void paintBar(draw::Canvas& c) {

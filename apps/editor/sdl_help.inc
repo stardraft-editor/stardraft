@@ -333,6 +333,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
         case Mode::Locations: return "map-objects#locations";
         case Mode::Layers: return "map-objects#map-layers";
         case Mode::Notes: return "map-objects#notes";
+        case Mode::Elements: return "map-objects#elements";
         }
         return "";
     };
@@ -418,6 +419,7 @@ std::string sdlHelpTopicAt(draw::View* from, draw::Point at, const std::wstring&
         case Mode::Locations: return done("map-objects#location-menu");
         case Mode::Layers: return done("map-objects#map-layers");
         case Mode::Notes: return done("map-objects#notes");
+        case Mode::Elements: return done("map-objects#elements");
         default: return done("map-objects#right-click-menu");
         }
     case Workspace::Data: return done(activeGameMod() ? "files#mod" : project ? "eud-projects#data-workspace" : modTab() ? "map-data#cosmonarchy-data" : "map-data");

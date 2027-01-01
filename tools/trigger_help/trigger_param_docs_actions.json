@@ -771,6 +771,10 @@
     "where": "The location. The middle of the element is in the middle of it, also when the location moves.",
     "to": "The players who see the element."
   },
+  "act.drawshowhere": {
+    "drawing": "The text, icon or menu, from the Elements tab. It needs a place on the map.",
+    "to": "The players who see the element."
+  },
   "act.drawhide": {
     "drawing": "The text, icon or menu, from the Elements tab.",
     "to": "The players for whom the element hides."

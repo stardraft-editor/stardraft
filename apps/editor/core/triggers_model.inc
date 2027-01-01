@@ -381,6 +381,7 @@ EffectsChange effectsChangeFrom(TriggerSet was) {
         std::vector<std::vector<int>> paths;
         for (const EffectAt& e : all) paths.push_back(e.path);
         if (!paths.empty()) set.removeAll(paths);
+        set.picturePlaces.clear();  // (a picture's place on the map is the element's)
         return std::pair{only.text(), set.text()};
     };
     if (was.roots.empty() || gTE.set.roots.empty()) return {false, true};
@@ -697,9 +698,17 @@ std::string effectAdd(TriggerNode node = TriggerSet::newVariable("effect", Trigg
 void effectNew() {
     if (!effectAdd().empty()) trigSave(), trigRefreshTree(gTE.sel);
 }
+// A copy is beside what it was made from, and of a slot only one element shows at map start.
+void elementCopyPlace(TriggerNode& copy, int dx = 16, int dy = 16) {
+    ElementPlace& p = copy.variable.place;
+    if (p.on) p.x = std::clamp(p.x + dx, 0, 8191), p.y = std::clamp(p.y + dy, 0, 8191), p.atStart = p.atStart && copy.variable.slot.empty();
+}
 void effectDuplicate(const std::string& name) {
     const EffectAt e = elementNamed(name);
-    if (e.node && !effectAdd(TriggerNode(*e.node)).empty()) trigSave(), trigRefreshTree(gTE.sel);
+    if (!e.node) return;
+    TriggerNode copy = *e.node;
+    elementCopyPlace(copy);
+    if (!effectAdd(std::move(copy)).empty()) trigSave(), trigRefreshTree(gTE.sel);
 }
 void effectDelete(const std::string& name) {
     const auto all = elementNodes(gTE.set);
@@ -1649,8 +1658,13 @@ void trigRenameMedia(const std::string& type, const std::string& from, const std
         list(n.conditions), list(n.actions);
         for (TriggerNode& k : n.children) node(k);
     };
+    const auto place = [&](TriggerSet& set) {  // (the picture's place on the map)
+        const auto at = type == "Picture" ? set.picturePlaces.extract(from) : decltype(set.picturePlaces.extract(from))();
+        if (!at.empty()) set.picturePlaces[to] = at.mapped(), ++changed;
+    };
     if (gTE.project == pr && !gTE.set.loadFailed) {
         for (TriggerNode& r : gTE.set.roots) node(r);
+        place(gTE.set);
         if (changed) trigSave();
         return;
     }
@@ -1658,5 +1672,6 @@ void trigRenameMedia(const std::string& type, const std::string& from, const std
     std::string err;
     if (!std::filesystem::exists(triggersFile(*pr)) || !set.load(triggersFile(*pr), err)) return;
     for (TriggerNode& r : set.roots) node(r);
+    place(set);
     if (changed && !set.save(triggersFile(*pr), err)) shellLogError(trMessage(err));
 }

@@ -242,6 +242,7 @@ void updateStatus(AppState& app) {
                   : app.mode == Mode::Terrain ? kTerrainTools[currentTool(app)] : app.mode == Mode::Units ? kUnitTools[currentTool(app)]
                   : app.mode == Mode::Layers ? kLayersTools[currentTool(app)]
                   : app.mode == Mode::Notes ? kNotesTools[currentTool(app)]
+                  : app.mode == Mode::Elements ? kElementsTools[currentTool(app)]
                   : app.mode == Mode::Doodads ? kDoodadTools[currentTool(app)]
                   : app.mode == Mode::Sprites ? (currentTool(app) == SErase ? L"Erase" : L"Spray")
                   : currentTool(app) == LErase ? L"Erase" : L"Select");  // (Locations: as their tools' tips name them)
@@ -371,6 +372,7 @@ std::wstring itemLabel(const AppState& app, int v) {
     case Mode::Sprites: break;
     case Mode::Layers: break;
     case Mode::Notes: break;
+    case Mode::Elements: break;
     }
     return L"";
 }
@@ -401,6 +403,7 @@ void rebuildList(AppState& app) {
         }
         case Mode::Layers: break;  // (its list is the layers: core/views_layers.inc)
         case Mode::Notes: break;   // (core/views_notes.inc)
+        case Mode::Elements: break;  // (core/elements_tool.inc)
         case Mode::Locations:
             for (int i = 0; i < ed.locationCount(); ++i)
                 if (ed.locationUsed(i)) all.push_back(i);
@@ -717,6 +720,13 @@ std::vector<StripItem> stripTools(Mode m) {
                                          {UiIcon::Diamond, L"Diamond: drag from corner to corner. Hold Shift for equal sides.", NDiamond, false},
                                          {UiIcon::DiamondFill, L"Filled diamond: drag from corner to corner. Hold Shift for equal sides.", NDiamondFill, false}}),
                 {UiIcon::DatStrings, L"Text: click the map to add a text. Click a text to edit it.", NText, false}};
+    case Mode::Elements:  // (core/elements_tool.inc)
+        return {{UiIcon::Select, L"Select elements: click or drag a box. Drag elements to move them. Double-click a part to select it.", ESelect, true},
+                {UiIcon::DatStrings, L"Text: click the map to add a text. Shift+click adds it to the selected element.", EText, false},
+                {UiIcon::DatButtons, L"Button: click the map, or drag its size. Shift+drag adds it to the selected element.", EButton, false},
+                {UiIcon::DatIcons, L"Icon: click the map to add a command icon. Shift+click adds it to the selected element.", EIcon, false},
+                {UiIcon::Rect, L"Box: click the map, or drag its size. Shift+drag adds it to the selected element.", EBox, false},
+                {UiIcon::FilePicture, L"Picture: click the map, then select a PNG or GIF file", EPicture, false}};
     case Mode::Locations:
         return {{UiIcon::Select, L"Select, move and resize locations. Drag on empty ground to make one.", LSelect, true},
                 {UiIcon::Erase, L"Erase: drag over locations to delete them", LErase, false}};
@@ -805,6 +815,7 @@ void setMode(Mode m) {
     inspectorFlush();
     if (mapPickActive()) return;  // (a trigger value's pick on the map: the mode stays until it ends, VIEW-77)
     if (m == Mode::Layers && !mapLayersShown()) return setMessage(L"Map layers are off. Turn them on in Options > Program options > Map.");
+    if (m == Mode::Elements && !elementsModeShown()) return setMessage(tr(L"Elements need an EUD project. To make one from this map, use File > Project > Convert map to project."));
     if (collabModeLocked(int(m))) return setMessage(tr(L"Collaborative editing (experimental): Map layers are not shared"));
     cancelMirroredCopy();
     activatePanel(panelHomeOf(m));

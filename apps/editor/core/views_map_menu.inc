@@ -497,6 +497,7 @@ MenuModel mapMenuModel(float wx, float wy) {
         notesMenuItems(m);
         return m;
     }
+    if (app.mode == Mode::Elements) return elementsMapMenu(wx, wy);  // (core/elements_tool.inc)
     if (app.mode == Mode::Layers) {  // The layers under the click, to select one (no layers in the map: no menu)
         mapLayersSync();
         const MapLayersState& s = gMapLayers;
@@ -723,6 +724,7 @@ MenuModel mapMenuModel(float wx, float wy) {
 void mapMenuPick(int pick) {
     AppState& app = appState();
     if (pick >= ID_NOTES_CMD && pick <= ID_NOTES_CMD + int(NotesDo::Last)) return notesDo(NotesDo(pick - ID_NOTES_CMD));
+    if (elementsMenuPick(pick)) return;  // (core/elements_tool.inc)
     if (pick == ID_MAPMENU_REMIXSEL) return remixSelection();
     if (pick == ID_MAPMENU_REMIXREF) {  // (the reference, and the Remix brush)
         if (!remixUseSelection()) return;

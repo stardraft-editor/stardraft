@@ -1226,6 +1226,33 @@ static void effectTests(const fs::path& dir) {
             TriggerSet back;
             check(back.load(dir / "slots.json", err) && back.roots[0].children[back.roots[0].children.size() - 2].variable.slot == "Menu", "and loads");
         }
+        {  // TRG-346, TRG-347: elements with a place on the map
+            TriggerSet t = with({{"Sign", {text("AA", "off")}}, {"Shop", {text("A", "off")}}}, {block("act.drawshowhere", {"Shop", "P1"})});
+            auto& c = t.roots[0].children;
+            check(t.formatVersion() == 14, "a block that shows an element at its place is format 14");
+            c[c.size() - 2].variable.place = {true, 320, 200}, c[c.size() - 1].variable.place = {true, 64, 96, false};
+            TriggerNode fx = TriggerSet::newVariable("boom", TriggerVariable::Kind::Effect);
+            fx.variable.layers = {EffectLayer{}}, fx.variable.place = {true, 500, 600};
+            c.push_back(fx);
+            t.picturePlaces = {{"Logo", {true, 700, 800, true, 2}}, {"Gone", {true, 1, 2}}};
+            map.pictures = {"Other", "Logo"};
+            is.clear();
+            const std::string made = t.generate(map, is);
+            check(!hasIssue(is, "") && !hasIssue(is, "No trigger shows", TriggerIssue::Level::Warning), "elements on the map have no problems" + (is.empty() ? std::string() : ": " + is[0].message));
+            const size_t start = made.find("function onPluginStart()"), sign = made.find("sd_draw.sd_drawShow(255, 0, 3, 320, 200);"), shop = made.find(", 1, 3, 64, 96);");
+            check(start != std::string::npos && sign != std::string::npos && start < sign && shop != std::string::npos, "an element shows at its place from map start, before the map's own triggers");
+            check(made.find(", 1, 3, 64, 96);", shop + 1) == std::string::npos, "one that does not show at map start waits for its block");
+            check(has(made, "sd_fxShowAt(v_boom, 500, 600);") && has(made, "function sd_fxShowAt(e, x, y)") && has(made, "sd_pictures.sd_pictureShowAt(1, 700, 800, 2);") && !has(made, "sd_pictureShowAt(0"), "effects and pictures too, and a picture that is gone does nothing");
+            std::string err;
+            TriggerSet back;
+            check(t.save(dir / "places.json", err) && back.load(dir / "places.json", err) && back.text() == t.text() && back.picturePlaces == t.picturePlaces, "the places are in the file");
+            const auto& b = back.roots[0].children;
+            check(b[b.size() - 3].variable.place == ElementPlace{true, 320, 200} && b[b.size() - 2].variable.place == ElementPlace{true, 64, 96, false} && b.back().variable.place == ElementPlace{true, 500, 600}, "each element keeps its place");
+            c[c.size() - 2].variable.place = {};
+            is.clear(), t.generate(map, is);
+            check(hasIssue(is, "Shop has no place on the map"), "show at its place without a place");
+            map.pictures.clear();
+        }
         // Two players with other colors: the pool has both. A drawing that no block shows needs none.
         const TriggerSet colors = with({{"W", {text("AA", "off")}}, {"G", {text("AA", "off", "green")}}, {"Never", {text("AAAA", "off")}}}, {show("W", "P1"), show("G", "P2")});
         const DrawPlan two = drawPlan(colors.roots, art.get(), 1200, {});

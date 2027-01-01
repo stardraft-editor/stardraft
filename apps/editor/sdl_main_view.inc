@@ -325,6 +325,7 @@ struct MapView final : draw::View {
             if (gTimelineVideo) return;  // (a video is being made: the last picture stays, with no names over it)
             notesPaint(c, all);          // (the map's notes: core/notes_tool.inc)
             notesFieldPlace(c);
+            elementsPaint(c, all);       // (Elements mode: core/elements_tool.inc)
             {
                 const stardraft::HistoryLook::On past(*gState.ed, timelineLook());  // (the timeline: the units of then)
                 mapTextPaint(c, all);      // (the locations' names: core/map_scene.inc)
@@ -737,6 +738,7 @@ struct MainView final : draw::View {
         add(gInspectorSdl, draw::Rect(0, 0, 0, 0));  // (core/views_inspector.inc)
         add(gToolStripView, draw::Rect(0, 0, 0, 0));  // the tool strip (core/views_toolstrip.inc)
         add(gLayersPanel, draw::Rect(0, 0, 0, 0));  // (core/views_layers.inc)
+        add(gElementsPanel, draw::Rect(0, 0, 0, 0));  // (core/elements_tool.inc)
         add(gNotesPanel, draw::Rect(0, 0, 0, 0));  // (core/views_notes.inc)
         add(modes, draw::Rect(0, 0, 0, 0));
         for (PanelTabsView& t : gPanelTabsSdl) add(t, draw::Rect(0, 0, 0, 0));
@@ -1470,7 +1472,7 @@ struct MainView final : draw::View {
         palettePanelsPlace();
         panelWindowsSync(mapWs);
         // (after the windows: a view that comes back from one is placed here)
-        for (auto [v, p] : {std::pair<draw::View*, int>{&minimap, kPanelMinimap}, {&gInspectorSdl, kPanelInspector}, {&gLayersPanel, int(Mode::Layers)}, {&gNotesPanel, int(Mode::Notes)}}) {
+        for (auto [v, p] : {std::pair<draw::View*, int>{&minimap, kPanelMinimap}, {&gInspectorSdl, kPanelInspector}, {&gLayersPanel, int(Mode::Layers)}, {&gNotesPanel, int(Mode::Notes)}, {&gElementsPanel, int(Mode::Elements)}}) {
             const GroupLayout* g = groupShowing(p);
             side(*v, !g ? PaneSlot{} : p < kModeCount ? g->list : slotOf(g->body), g != nullptr);
         }

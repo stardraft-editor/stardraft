@@ -131,4 +131,5 @@ Steps 1 to 5 and 8 are the smallest set for 1.0.
 - **"Slot", not "buffer" or "area"**: a buffer is a programmer's word, and an area sounds like a location.
 - **The size is computed, not typed**: a typed size is too small or wastes sprites.
 - **The place is in the trigger, not in the element**: the same element can be on the screen in one trigger and above a unit in another.
+- **An element can also have a place on the map** (added later, TRG-346 to TRG-352): a menu is easier to make where it shows. The map's Elements mode sets it. Such an element needs no trigger to show, and one block shows it at its place. The other blocks still take a place of their own.
 - **One number, sprites**: pixels, dots and frames of effects are the same thing to the game.
