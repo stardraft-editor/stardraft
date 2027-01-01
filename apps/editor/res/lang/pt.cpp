@@ -12067,6 +12067,19 @@ constexpr UiText kRows[] = {
     {L"Show one menu at a time", L"Mostrar um menu por vez"},
     {L"Each player sees one of the menus at a time, and the menus share their sprites", L"Cada jogador v\u00EA um menu por vez, e os menus compartilham seus sprites"},
     {L"S&witch HD and SD", L"Al&ternar entre HD e SD"},
+    {L"Find &EUD error\u2026", L"Localizar um erro &EUD\u2026"},
+    {L"Find EUD error", L"Localizar um erro EUD"},
+    {L"Code in StarCraft's message (EUD ERROR: 0x\u2026)", L"C\u00F3digo da mensagem do StarCraft (EUD ERROR: 0x\u2026)"},
+    {L"This is not an EUD error code. Type the code as StarCraft shows it, for example 0x6F033967.", L"Este n\u00E3o \u00E9 um c\u00F3digo de erro EUD. Digite o c\u00F3digo como o StarCraft o mostra, por exemplo 0x6F033967."},
+    {L"StarCraft refused address ", L"O StarCraft recusou o endere\u00E7o "},
+    {L"No block of this map calculates an address, a list item or a player. Look for the cause in your own scripts. If the error does not come back after a new build, it was a rare error of the game.", L"Nenhum bloco deste mapa calcula um endere\u00E7o, um item de lista ou um jogador. Procure a causa nos seus pr\u00F3prios scripts. Se o erro n\u00E3o voltar depois de uma nova compila\u00E7\u00E3o, foi um erro raro do jogo."},
+    {L", past the end of the map's data. Possible causes:", L", depois do fim dos dados do mapa. Causas poss\u00EDveis:"},
+    {L". Possible causes:", L". Causas poss\u00EDveis:"},
+    {L"Uses this address", L"Usa este endere\u00E7o"},
+    {L"Calculates an address", L"Calcula um endere\u00E7o"},
+    {L"Calculates the number of a list item", L"Calcula o n\u00FAmero de um item de lista"},
+    {L"Calculates a player, a type or an entry", L"Calcula um jogador, um tipo ou uma entrada"},
+    {L"StarCraft: Remastered does not permit address 0x<1>. The map stops there with an EUD error", L"StarCraft: Remastered n\u00E3o permite o endere\u00E7o 0x<1>. O mapa para ali com um erro EUD"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

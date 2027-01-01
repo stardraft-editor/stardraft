@@ -12067,6 +12067,19 @@ constexpr UiText kRows[] = {
     {L"Show one menu at a time", L"Ein Men\u00FC auf einmal zeigen"},
     {L"Each player sees one of the menus at a time, and the menus share their sprites", L"Jeder Spieler sieht ein Men\u00FC auf einmal, und die Men\u00FCs teilen ihre Sprites"},
     {L"S&witch HD and SD", L"&Zwischen HD und SD wechseln"},
+    {L"Find &EUD error\u2026", L"&EUD-Fehler suchen\u2026"},
+    {L"Find EUD error", L"EUD-Fehler suchen"},
+    {L"Code in StarCraft's message (EUD ERROR: 0x\u2026)", L"Code aus der Meldung von StarCraft (EUD ERROR: 0x\u2026)"},
+    {L"This is not an EUD error code. Type the code as StarCraft shows it, for example 0x6F033967.", L"Das ist kein EUD-Fehlercode. Gib den Code so ein, wie StarCraft ihn zeigt, zum Beispiel 0x6F033967."},
+    {L"StarCraft refused address ", L"StarCraft verweigerte die Adresse "},
+    {L"No block of this map calculates an address, a list item or a player. Look for the cause in your own scripts. If the error does not come back after a new build, it was a rare error of the game.", L"Kein Block dieser Karte berechnet eine Adresse, ein Listenelement oder einen Spieler. Suche die Ursache in deinen eigenen Skripten. Wenn der Fehler nach einem neuen Build nicht wiederkommt, war es ein seltener Fehler des Spiels."},
+    {L", past the end of the map's data. Possible causes:", L", hinter dem Ende der Kartendaten. M\u00F6gliche Ursachen:"},
+    {L". Possible causes:", L". M\u00F6gliche Ursachen:"},
+    {L"Uses this address", L"Verwendet diese Adresse"},
+    {L"Calculates an address", L"Berechnet eine Adresse"},
+    {L"Calculates the number of a list item", L"Berechnet die Nummer eines Listenelements"},
+    {L"Calculates a player, a type or an entry", L"Berechnet einen Spieler, eine Art oder einen Eintrag"},
+    {L"StarCraft: Remastered does not permit address 0x<1>. The map stops there with an EUD error", L"StarCraft: Remastered erlaubt die Adresse 0x<1> nicht. Die Karte stoppt dort mit einem EUD-Fehler"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

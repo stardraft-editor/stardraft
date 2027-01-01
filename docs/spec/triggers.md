@@ -362,6 +362,13 @@ Users:
 - TRG-63: Quick add (Q) and Find in triggers (Ctrl+Shift+F) use the quick picker. Quick add puts the block in after
   the selected one as the Add menu does. Find lists every trigger and block (also inside other blocks) with its
   trigger under it, and a pick selects it. Find does not change the tree.
+- TRG-380: Edit > Triggers > Find EUD error asks for the code in StarCraft: Remastered's message ("EUD ERROR:
+  0x6F033967"). 0xFFFFFFFF minus the code is the address that the game refused. The quick picker then lists the blocks
+  that can use it, and stays open after a pick. First are the blocks with that address typed in them. Then, for an address
+  in the map's own memory (0x19000000 to 0x1FFFFFFF), the blocks that calculate the number of a list item, an address,
+  an entry of a game table (a player, a unit type). For any other address: an address, an entry, a list item. These are
+  the places that a debug build checks (TRG-72). With no such block, a message says so. The checker warns about a typed
+  address outside the memory of the game and the map.
 
 ### Generated epScript
 
@@ -549,7 +556,7 @@ Users:
   a message once for each place and uses item 0. A constant index is checked in the editor and gets no check in the
   code. The same check is on a player (12), a unit type (228), another .dat entry, an upgrade and a technology that the
   game works out, where a block uses it as an entry of a table. An address or an EPD that the game works out goes
-  through `sd_adr` or `sd_adrEpd`: outside 0x500000 to 0x6DFFFF and 0x19000000 to 0x1FFFFFFF, and in the .dat fields
+  through `sd_adr` or `sd_adrEpd`: outside 0x400000 to 0x6DFFFF and 0x19000000 to 0x1FFFFFFF, and in the .dat fields
   that stop a map, it shows a message and uses empty memory. The message names the trigger and the block. An address in
   these ranges that StarCraft: Remastered does not permit still stops the map. A comparison gets no check.
 - TRG-73: Variables of the kind Text become a `StringBuffer`. Their default text is set in `onPluginStart` as each

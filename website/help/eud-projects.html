@@ -48,6 +48,8 @@
 </ul>
 <h3 id="new-graphics-for-preplaced-units">New graphics for preplaced units</h3>
 <p>The game makes the map's units before the .dat changes run, so these units keep the old graphics. With the option on, Build takes these units out of the map that euddraft gets, and code makes them again at the start with your graphics, on their places and with their values. Some units stay with the old graphics: a unit in a transport, linked units (an add-on, a Nydus Canal), a unit type above 227, a unit on the map's edge, or when the map has no free unit property. Build counts each case in the Log. The project's own map does not change.</p>
+<h3 id="eud-error">Find an EUD error</h3>
+<p>To find the cause of an EUD error, click Edit &gt; Triggers &gt; Find EUD error and type the code from StarCraft's message, for example 0x6F033967. The code holds the address that the game refused. StarDraft lists the blocks that can use that address, the most probable first. A click on a block shows it in the Triggers workspace.</p>
 <h3 id="debug-mode">Debug mode and epTrace</h3>
 <p>Debug mode, beside Build in the top bar, turns Debug build and Trace build on or off together. With Trace build, epTrace (Windows only, with administrator rights) reads the game while the map plays. When its window closes, the Log and the Project page show the script lines that took the most time. A click on a line goes to its trigger block or script.</p>
 <p>With Debug build, a message in the game names the trigger and the block that calculates a wrong address, player number or unit type. The block then does not use that value, so the game does not stop there. Each block shows its message one time.</p>

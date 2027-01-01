@@ -1232,11 +1232,50 @@ static void mergeCopyIssues(Gen& g) {
     g.issues = std::move(out);
 }
 
+std::optional<uint32_t> eudErrorAddress(const std::string& typed) {
+    // The last hexadecimal number of 5 to 8 digits: "EUD ERROR: 0x6F033967", "0x6F033967", "6F033967".
+    std::optional<uint32_t> code;
+    for (size_t i = 0; i < typed.size();) {
+        if (!std::isalnum(static_cast<unsigned char>(typed[i]))) {
+            ++i;
+            continue;
+        }
+        size_t e = i;
+        while (e < typed.size() && std::isalnum(static_cast<unsigned char>(typed[e]))) ++e;
+        std::string word = typed.substr(i, e - i);
+        i = e;
+        if (word.size() > 2 && word[0] == '0' && (word[1] == 'x' || word[1] == 'X')) word.erase(0, 2);
+        if (word.size() >= 5 && word.size() <= 8 && std::all_of(word.begin(), word.end(), [](unsigned char c) { return std::isxdigit(c); }))
+            code = uint32_t(std::strtoul(word.c_str(), nullptr, 16));
+    }
+    if (code) return 0xFFFFFFFFu - *code;
+    return std::nullopt;
+}
+bool eudMapMemory(uint32_t a) { return a >= 0x19000000 && a < 0x20000000; }
+bool eudRefusesAddress(uint32_t a) { return (a < 0x400000 || a >= 0x6E0000) && !eudMapMemory(a); }
+
+std::vector<EudErrorSuspect> TriggerSet::eudErrorSuspects(const TriggerMapInfo& map, uint32_t address, TriggerBuildOptions options) const {
+    std::vector<EudErrorSuspect> found, out;
+    std::vector<TriggerIssue> issues;
+    options.debug = true, options.suspects = &found, options.refused = address;
+    generate(map, issues, options);
+    // The most probable first. A list's item past the list's end is in the map's memory, after the triggers' data.
+    using Why = EudErrorSuspect::Why;
+    const std::vector<Why> order = eudMapMemory(address) ? std::vector<Why>{Why::SameAddress, Why::ListIndex, Why::Address, Why::TableEntry}
+                                                         : std::vector<Why>{Why::SameAddress, Why::Address, Why::TableEntry, Why::ListIndex};
+    std::set<const TriggerCall*> seen;
+    for (const Why why : order)
+        for (const auto& s : found)
+            if (s.why == why && seen.insert(s.call).second) out.push_back(s);
+    return out;
+}
+
 std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerIssue>& issues, const TriggerBuildOptions& options,
                                  std::vector<TriggerCodeLine>* lines) const {
     publishBlocks();
     Gen g{map, issues};
     g.vars = variables();
+    g.suspects = options.suspects, g.refused = options.refused;
     g.debug = options.debug, g.turbo = options.turbo, g.unlimiter = options.unlimiter;
     // Unit types the map has or the triggers make: their deaths are not free to use as numbers.
     for (const auto& u : map.units) g.realUnitTypes.insert(u.type);
@@ -2108,7 +2147,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             add();
             out += "// Debug build: an address that StarCraft does not permit shows a message one time, and empty memory is used in its place.\n"
                    "const sd_adrEmpty = Db(16);\n"
-                   "function sd_adrOk(a, site) {\n    if (a >= 0x500000 && a < 0x6E0000" + stops + ") return 1;\n"
+                   "function sd_adrOk(a, site) {\n    if (a >= 0x400000 && a < 0x6E0000" + stops + ") return 1;\n"
                    "    if (a >= 0x19000000 && a < 0x20000000) return 1;\n    if (sd_idxShown[site] == 0) {\n        sd_idxShown[site] = 1;\n"
                    "        printAll(\"Debug: {:s}: StarCraft does not permit address 0x{:x}\", sd_idxSites[site], a);\n    }\n    return 0;\n}\n"
                    "function sd_adr(a, site) {\n    if (sd_adrOk(a, site) == 1) return a;\n    return sd_adrEmpty;\n}\n"
@@ -2155,6 +2194,11 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             m.node = g.originNode(m.node);
             if (const auto it = g.originCalls.find(m.call); it != g.originCalls.end()) m.call = it->second;
         }
+        if (options.suspects)
+            for (auto& m : *options.suspects) {
+                m.node = g.originNode(m.node);
+                if (const auto it = g.originCalls.find(m.call); it != g.originCalls.end()) m.call = it->second;
+            }
     }
     std::string code = stripMarks(out, g.marks, lines);
     unwrapNameCalls(code);

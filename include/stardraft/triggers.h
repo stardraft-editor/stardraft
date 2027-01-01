@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -369,6 +370,26 @@ struct TriggerIssue {
     std::string message;
 };
 
+// The number in StarCraft: Remastered's message "EUD ERROR: 0x6F033967": 0xFFFFFFFF minus the address that it refused.
+// The address of a code as the user types or pastes it (the whole line too); none when there is no such number in it.
+std::optional<uint32_t> eudErrorAddress(const std::string& typed);
+// Whether StarCraft: Remastered refuses an address for sure: outside StarCraft's own memory (0x400000 to 0x6DFFFF) and the
+// map's (from 0x19000000). Inside them some addresses are refused too.
+bool eudRefusesAddress(uint32_t address);
+bool eudMapMemory(uint32_t address);  // in the map's own memory: its texts, and the variables and lists of the triggers
+
+// A block that can use an address that the game refuses (TriggerSet::eudErrorSuspects).
+struct EudErrorSuspect {
+    enum class Why {
+        SameAddress,  // the address is typed in the block
+        Address,      // the block calculates an address
+        TableEntry,   // the block calculates a player, a unit type or another entry of a table of the game
+        ListIndex,    // the block calculates the number of a list's item
+    } why = Why::Address;
+    const TriggerNode* node = nullptr;
+    const TriggerCall* call = nullptr;
+};
+
 // How Build makes the code.
 struct TriggerBuildOptions {
     // A debug build (the project's Debug build setting): every index that is calculated in the game is checked
@@ -382,6 +403,8 @@ struct TriggerBuildOptions {
     std::map<int, std::vector<int>> buttonOrder;
     int drawPixels = 2400;  // the most pixels of the drawings (drawing.h)
     bool unlimiter = false;   // the project has More units and sprites (eudplib's loops then pass over a unit with the order Die)
+    std::vector<EudErrorSuspect>* suspects = nullptr;  // (eudErrorSuspects: what the debug build would check, and `refused` typed)
+    uint32_t refused = 0;
 };
 
 // The trigger (or variable) and block that made a line of the generated code. call is nullptr for a line that
@@ -520,6 +543,8 @@ public:
     static std::string helperLibrary();
     std::string generate(const TriggerMapInfo& map, std::vector<TriggerIssue>& issues, const TriggerBuildOptions& options = {},
                          std::vector<TriggerCodeLine>* lines = nullptr) const;
+    // The blocks that can be the cause of the game's EUD error at `address`, the most probable first (each block one time).
+    std::vector<EudErrorSuspect> eudErrorSuspects(const TriggerMapInfo& map, uint32_t address, TriggerBuildOptions options = {}) const;
     // Rough triggers per run of a trigger (loops multiply what they hold; unit loops by `units`, a loop over one
     // player's units by an eighth of them; a type filter runs the loop's blocks for a sixteenth of the units; Every
     // so often runs its blocks once in the frames of its seconds: framesOfSeconds).

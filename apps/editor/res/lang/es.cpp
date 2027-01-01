@@ -12067,6 +12067,19 @@ constexpr UiText kRows[] = {
     {L"Show one menu at a time", L"Mostrar un men\u00FA a la vez"},
     {L"Each player sees one of the menus at a time, and the menus share their sprites", L"Cada jugador ve un men\u00FA a la vez, y los men\u00FAs comparten sus sprites"},
     {L"S&witch HD and SD", L"Ca&mbiar entre HD y SD"},
+    {L"Find &EUD error\u2026", L"Buscar un error &EUD\u2026"},
+    {L"Find EUD error", L"Buscar un error EUD"},
+    {L"Code in StarCraft's message (EUD ERROR: 0x\u2026)", L"C\u00F3digo del mensaje de StarCraft (EUD ERROR: 0x\u2026)"},
+    {L"This is not an EUD error code. Type the code as StarCraft shows it, for example 0x6F033967.", L"Esto no es un c\u00F3digo de error EUD. Escribe el c\u00F3digo como lo muestra StarCraft, por ejemplo 0x6F033967."},
+    {L"StarCraft refused address ", L"StarCraft rechaz\u00F3 la direcci\u00F3n "},
+    {L"No block of this map calculates an address, a list item or a player. Look for the cause in your own scripts. If the error does not come back after a new build, it was a rare error of the game.", L"Ning\u00FAn bloque de este mapa calcula una direcci\u00F3n, un elemento de lista o un jugador. Busca la causa en tus propios scripts. Si el error no vuelve despu\u00E9s de una nueva compilaci\u00F3n, fue un error poco frecuente del juego."},
+    {L", past the end of the map's data. Possible causes:", L", despu\u00E9s del final de los datos del mapa. Causas posibles:"},
+    {L". Possible causes:", L". Causas posibles:"},
+    {L"Uses this address", L"Usa esta direcci\u00F3n"},
+    {L"Calculates an address", L"Calcula una direcci\u00F3n"},
+    {L"Calculates the number of a list item", L"Calcula el n\u00FAmero de un elemento de lista"},
+    {L"Calculates a player, a type or an entry", L"Calcula un jugador, un tipo o una entrada"},
+    {L"StarCraft: Remastered does not permit address 0x<1>. The map stops there with an EUD error", L"StarCraft: Remastered no permite la direcci\u00F3n 0x<1>. El mapa se detiene ah\u00ED con un error EUD"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

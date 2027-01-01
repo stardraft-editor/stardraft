@@ -196,6 +196,7 @@ bool sdlRuns(int id) {
     case ID_COMMANDS: return true;
     case ID_PROJ_IMPORT: return true;
     case ID_FILE_SCMSCX: return true;  // (sdl_scmscx.inc)
+    case ID_TRIG_EUDERROR: return activeProject() != nullptr;
     case ID_TRIG_FIND: return gWorkspace == Workspace::Triggers || (gWorkspace == Workspace::ClassicTriggers && !sdlDynamicShown());
     case ID_CT_TEXT:
     case ID_CT_ADD_TRIGGER:

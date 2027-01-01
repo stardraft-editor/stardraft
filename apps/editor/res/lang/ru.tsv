@@ -12071,3 +12071,16 @@ On click	По щелчку
 Show one menu at a time	Показывать по одному меню
 Each player sees one of the menus at a time, and the menus share their sprites	Каждый игрок видит одно меню за раз, и меню делят свои спрайты
 S&witch HD and SD	&Переключить HD и SD
+Find &EUD error…	Найти ошибку &EUD…
+Find EUD error	Найти ошибку EUD
+Code in StarCraft's message (EUD ERROR: 0x…)	Код из сообщения StarCraft (EUD ERROR: 0x…)
+This is not an EUD error code. Type the code as StarCraft shows it, for example 0x6F033967.	Это не код ошибки EUD. Введите код так, как его показывает StarCraft, например 0x6F033967.
+StarCraft refused address 	StarCraft отклонил адрес 
+No block of this map calculates an address, a list item or a player. Look for the cause in your own scripts. If the error does not come back after a new build, it was a rare error of the game.	Ни один блок этой карты не вычисляет адрес, элемент списка или игрока. Ищите причину в своих скриптах. Если после новой сборки ошибка не повторяется, это была редкая ошибка игры.
+, past the end of the map's data. Possible causes:	, за концом данных карты. Возможные причины:
+. Possible causes:	. Возможные причины:
+Uses this address	Использует этот адрес
+Calculates an address	Вычисляет адрес
+Calculates the number of a list item	Вычисляет номер элемента списка
+Calculates a player, a type or an entry	Вычисляет игрока, тип или запись
+StarCraft: Remastered does not permit address 0x<1>. The map stops there with an EUD error	StarCraft: Remastered не разрешает адрес 0x<1>. Карта останавливается там с ошибкой EUD

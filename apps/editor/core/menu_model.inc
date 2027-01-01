@@ -174,7 +174,7 @@ MenuModel buildMenuModel() {
         for (MenuItem& it : arrangeMenuModel()) arrange.push_back(std::move(it));
         edit.push_back(menuPopup(L"Arran&ge", arrange));
     }
-    edit.push_back(menuPopup(L"T&riggers", {menuItem(ID_TRIG_FIND, L"&Find in triggers\x2026"), menuItem(ID_CT_TEXT, L"Edit triggers as te&xt")}));
+    edit.push_back(menuPopup(L"T&riggers", {menuItem(ID_TRIG_FIND, L"&Find in triggers\x2026"), menuItem(ID_TRIG_EUDERROR, L"Find &EUD error\x2026"), menuItem(ID_CT_TEXT, L"Edit triggers as te&xt")}));
     edit.push_back(menuItem(ID_EDIT_RENAME, activeGameMod() ? L"Re&name mission" : L"Re&name location"));
     menuCommand(edit, "edit.resizeMap");
     // The Tools menu: the checks of the map, doodads where they fit (roadmap R37), the map revealers and the simulation.

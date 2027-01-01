@@ -61,6 +61,7 @@ enum : int {
     ID_GAME_MODE = 670,  // + 0 no plugin, 1 Cosmonarchy BW: Program options > Plugins (core/cmbw.inc gameMode)
     ID_CT_ADD_TRIGGER = 666, ID_CT_ADD_CONDITION, ID_CT_ADD_ACTION,  // T, C, A on the Classic triggers page: as its Add links
     ID_CT_TEXT = 669,  // Edit > Triggers > Edit triggers as text: the Classic triggers page's text window (core/views_classic_text.inc)
+    ID_TRIG_EUDERROR = 663,  // Edit > Triggers > Find EUD error: the blocks behind the code in StarCraft's message (core/views_trigger_quick.inc)
     ID_TRIG_FIND = 662,  // Edit > Triggers > Find in triggers (Ctrl+Shift+F): the Triggers workspace and the Classic triggers page (roadmap R60)  // File > Quick open (Ctrl+Shift+O): an open tab, a recent project or map
     ID_GAMEMOD_NEW = 680, ID_GAMEMOD_OPEN, ID_GAMEMOD_EXPORT, ID_GAMEMOD_FOLDER, ID_GAMEMOD_START, ID_GAMEMOD_PACK, ID_GAMEMOD_LOADER,
     ID_GAMEMOD_NEWMAP, ID_FILE_REOPEN_MOD, ID_GAMEMOD_SHOW, ID_GAMEMOD_BUILD, ID_GAMEMOD_NEWUNIT,  // File > Mod: a StarCraft: Remastered mod's folder (stardraft/game_mod.h) and maps with it (core/mod_maps.inc)

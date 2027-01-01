@@ -3664,6 +3664,30 @@ int main(int argc, char** argv) {
         check(in("228 * sd_idx((v_where), 12, 2)") && in("bwrite(0x57F27C + 228 * 0 + ") && in("sd_techAddr(0, sd_idx(v_where, 44, 3))"), "a debug build checks a player and a technology that the game works out");
         check(in("Db(\"Bonus / Change memory\")") && in("function sd_adr(a, site) {") && in("StarCraft does not permit address 0x{:x}"), "its message names the trigger and the block");
         std::ofstream(dir / "debug_addresses.txt", std::ios::binary) << dc;
+        check(dc.find("a >= 0x400000") != std::string::npos, "StarCraft's own code can be read");
+
+        // The code in the game's message is the address that it refused, and the blocks that can use it are its suspects.
+        using Why = EudErrorSuspect::Why;
+        check(eudErrorAddress("EUD ERROR: 0x6F033967") == 0x90FCC698u && eudErrorAddress("E6649AEB") == 0x199B6514u && eudErrorAddress(" 0xe6649aeb ") == 0x199B6514u &&
+                  !eudErrorAddress("EUD ERROR") && !eudErrorAddress("hello 12"),
+              "the address in an EUD error code");
+        check(eudMapMemory(0x199B6514) && !eudRefusesAddress(0x199B6514) && eudRefusesAddress(0x90FCC698) && eudRefusesAddress(12) && !eudRefusesAddress(0x58A364), "which addresses the game refuses");
+        TriggerNode list = TriggerSet::newVariable("waves", TriggerVariable::Kind::Array);
+        as.roots[0].children.push_back(list);
+        as.roots[2].children[0].actions.push_back(block("act.listset", {"waves", "where", "SetTo", "1"}));
+        as.roots[2].children[0].actions.push_back(block("act.setmemory", {"SetTo", "1", "0x90FCC698"}));
+        const auto& acts = as.roots[2].children[0].actions;
+        auto suspects = as.eudErrorSuspects(map, 0x90FCC698);
+        check(suspects.size() == 6 && suspects[0].why == Why::SameAddress && suspects[0].call == &acts[7] && suspects[0].node == &as.roots[2].children[0] && suspects[1].call == &acts[0] &&
+                  suspects[1].why == Why::Address && suspects[2].call == &acts[1] && suspects[3].call == &acts[3] && suspects[3].why == Why::TableEntry && suspects[4].call == &acts[5] &&
+                  suspects[5].call == &acts[6] && suspects[5].why == Why::ListIndex,
+              "the suspects of an EUD error: the typed address first, then calculated addresses, entries and list items (" + std::to_string(suspects.size()) + ")");
+        suspects = as.eudErrorSuspects(map, 0x199B6514);
+        check(suspects.size() == 5 && suspects[0].why == Why::ListIndex && suspects[0].call == &acts[6], "an address after the map's data: the list items first");
+        const auto warned = as.check(map);
+        check(std::count_if(warned.begin(), warned.end(), [&](const TriggerIssue& i) { return i.message.find("does not permit address 0x90FCC698") != std::string::npos && i.call == &acts[7]; }) == 1 &&
+                  std::none_of(warned.begin(), warned.end(), [](const TriggerIssue& i) { return i.message.find("0x58A364") != std::string::npos; }),
+              "the checker warns about a typed address that the game refuses");
     }
 
     // T.11: the editor offers "the unit", counter and the current player inside a block by the block's effects (theunit,

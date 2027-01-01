@@ -12067,6 +12067,19 @@ constexpr UiText kRows[] = {
     {L"Show one menu at a time", L"\uBA54\uB274\uB97C \uD55C \uBC88\uC5D0 \uD558\uB098\uC529 \uD45C\uC2DC"},
     {L"Each player sees one of the menus at a time, and the menus share their sprites", L"\uAC01 \uD50C\uB808\uC774\uC5B4\uB294 \uD55C \uBC88\uC5D0 \uBA54\uB274 \uD558\uB098\uB9CC \uBCF4\uACE0, \uBA54\uB274\uB4E4\uC740 \uC2A4\uD504\uB77C\uC774\uD2B8\uB97C \uD568\uAED8 \uC501\uB2C8\uB2E4"},
     {L"S&witch HD and SD", L"HD\uC640 SD \uC804\uD658(&W)"},
+    {L"Find &EUD error\u2026", L"EUD \uC624\uB958 \uCC3E\uAE30(&E)\u2026"},
+    {L"Find EUD error", L"EUD \uC624\uB958 \uCC3E\uAE30"},
+    {L"Code in StarCraft's message (EUD ERROR: 0x\u2026)", L"\uC2A4\uD0C0\uD06C\uB798\uD504\uD2B8 \uBA54\uC2DC\uC9C0\uC758 \uCF54\uB4DC(EUD ERROR: 0x\u2026)"},
+    {L"This is not an EUD error code. Type the code as StarCraft shows it, for example 0x6F033967.", L"EUD \uC624\uB958 \uCF54\uB4DC\uAC00 \uC544\uB2D9\uB2C8\uB2E4. \uC2A4\uD0C0\uD06C\uB798\uD504\uD2B8\uC5D0 \uD45C\uC2DC\uB41C \uB300\uB85C \uC785\uB825\uD558\uC138\uC694. \uC608: 0x6F033967"},
+    {L"StarCraft refused address ", L"\uC2A4\uD0C0\uD06C\uB798\uD504\uD2B8\uAC00 \uAC70\uBD80\uD55C \uC8FC\uC18C: "},
+    {L"No block of this map calculates an address, a list item or a player. Look for the cause in your own scripts. If the error does not come back after a new build, it was a rare error of the game.", L"\uC774 \uB9F5\uC5D0\uB294 \uC8FC\uC18C, \uBAA9\uB85D \uD56D\uBAA9 \uB610\uB294 \uD50C\uB808\uC774\uC5B4\uB97C \uACC4\uC0B0\uD558\uB294 \uBE14\uB85D\uC774 \uC5C6\uC2B5\uB2C8\uB2E4. \uC9C1\uC811 \uB9CC\uB4E0 \uC2A4\uD06C\uB9BD\uD2B8\uC5D0\uC11C \uC6D0\uC778\uC744 \uCC3E\uC73C\uC138\uC694. \uC0C8\uB85C \uBE4C\uB4DC\uD55C \uB4A4 \uC624\uB958\uAC00 \uB2E4\uC2DC \uB098\uD0C0\uB098\uC9C0 \uC54A\uC73C\uBA74 \uAC8C\uC784\uC758 \uB4DC\uBB38 \uC624\uB958\uC600\uC2B5\uB2C8\uB2E4."},
+    {L", past the end of the map's data. Possible causes:", L", \uB9F5 \uB370\uC774\uD130\uC758 \uB05D\uC744 \uC9C0\uB09C \uC704\uCE58\uC785\uB2C8\uB2E4. \uAC00\uB2A5\uD55C \uC6D0\uC778:"},
+    {L". Possible causes:", L". \uAC00\uB2A5\uD55C \uC6D0\uC778:"},
+    {L"Uses this address", L"\uC774 \uC8FC\uC18C\uB97C \uC0AC\uC6A9\uD568"},
+    {L"Calculates an address", L"\uC8FC\uC18C\uB97C \uACC4\uC0B0\uD568"},
+    {L"Calculates the number of a list item", L"\uBAA9\uB85D \uD56D\uBAA9\uC758 \uBC88\uD638\uB97C \uACC4\uC0B0\uD568"},
+    {L"Calculates a player, a type or an entry", L"\uD50C\uB808\uC774\uC5B4, \uC885\uB958 \uB610\uB294 \uD56D\uBAA9\uC744 \uACC4\uC0B0\uD568"},
+    {L"StarCraft: Remastered does not permit address 0x<1>. The map stops there with an EUD error", L"\uC2A4\uD0C0\uD06C\uB798\uD504\uD2B8: \uB9AC\uB9C8\uC2A4\uD130\uB294 \uC8FC\uC18C 0x<1>\uC744(\uB97C) \uD5C8\uC6A9\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uB9F5\uC774 \uADF8\uACF3\uC5D0\uC11C EUD \uC624\uB958\uB85C \uBA48\uCDA5\uB2C8\uB2E4"},
 };
 }  // namespace
 std::span<const UiText> langTableKo() { return kRows; }

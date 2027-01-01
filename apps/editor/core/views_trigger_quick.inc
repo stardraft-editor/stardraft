@@ -242,6 +242,19 @@ inline std::vector<PaletteUnit> trigFindRows() {
     return out;
 }
 
+// A pick in the list: the editor shows the trigger and selects the block.
+inline void trigFindGoTo(int v) {
+    if (v < 0 || v >= int(gTrigFindTargets.size())) return;
+    const TrigFindTarget t = gTrigFindTargets[size_t(v)];
+    if (!gTE.set.at(t.path)) return;
+    trigGoTo(t.path);
+    gTP.sel = t.ref, gTP.focus = {}, gTP.focus.ref.index = -1;
+    gTE.scroll = 0;
+    if (t.ref.index >= 0) trigRevealBlock(t.ref);
+    trigPaneRepaint();
+    trigInfoRepaint();
+}
+
 // `only`: the uses of a location or a unit (TRG-139); none: a message, and no list.
 void trigFind(std::optional<TriggerObjectRef> only, const std::wstring& name) {
     gTrigFindObject = only;
@@ -251,17 +264,69 @@ void trigFind(std::optional<TriggerObjectRef> only, const std::wstring& name) {
     gQuickCustom.icon = UiIcon::Search;
     gQuickCustom.rows = trigFindRows;
     gQuickCustom.keep = only.has_value();  // (the uses: one after the other)
-    gQuickCustom.run = [](int v) {
-        if (v < 0 || v >= int(gTrigFindTargets.size())) return;
-        const TrigFindTarget t = gTrigFindTargets[size_t(v)];
-        if (!gTE.set.at(t.path)) return;
-        trigGoTo(t.path);
-        gTP.sel = t.ref, gTP.focus = {}, gTP.focus.ref.index = -1;
-        gTE.scroll = 0;
-        if (t.ref.index >= 0) trigRevealBlock(t.ref);
-        trigPaneRepaint();
-        trigInfoRepaint();
+    gQuickCustom.run = trigFindGoTo;
+    shellShowQuickPickerCustom();
+}
+
+// --- Find EUD error (Discord feedback #522) --------------------------------------------------------------------
+// StarCraft: Remastered stops a map at an address that it does not permit, and its message has only a code. The code is
+// the address (eudErrorAddress). The list shows the blocks that can use it, the most probable first.
+
+// What an address that the game refused is, for the user.
+inline std::wstring trigEudErrorPlace(uint32_t address) {
+    wchar_t hex[16];
+    std::swprintf(hex, 16, L"0x%08X", address);
+    return std::wstring(tr(L"StarCraft refused address ")) + hex;
+}
+// The blocks for a code, as the quick picker's rows.
+inline std::vector<PaletteUnit> trigEudErrorRows(uint32_t address) {
+    std::vector<PaletteUnit> out;
+    gTrigFindTargets.clear();
+    std::map<const TriggerNode*, std::vector<int>> paths;
+    std::function<void(const TriggerNode&, std::vector<int>)> walk = [&](const TriggerNode& n, std::vector<int> path) {
+        paths[&n] = path;
+        for (size_t i = 0; i < n.children.size(); ++i) {
+            auto p = path;
+            p.push_back(int(i));
+            walk(n.children[i], p);
+        }
     };
+    for (size_t i = 0; i < gTE.set.roots.size(); ++i) walk(gTE.set.roots[i], {int(i)});
+    for (const auto& s : gTE.set.eudErrorSuspects(trigMapInfo(), address, {.turbo = !gTE.project || gTE.project->turbo(), .unlimiter = gTE.project && gTE.project->unlimiter()})) {
+        const auto at = paths.find(s.node);
+        const TriggerDef* d = s.call ? TriggerDef::find(s.call->def) : nullptr;
+        if (at == paths.end() || !d) continue;
+        TrigBlockRef ref;
+        TrigListRef conds, acts;
+        conds.list = 0, acts.list = 1;
+        if (!trigFindCall(s.node->conditions, conds, s.call, ref) && !trigFindCall(s.node->actions, acts, s.call, ref)) ref = {acts, -1};
+        gTrigFindTargets.push_back({at->second, ref});
+        using Why = stardraft::EudErrorSuspect::Why;
+        const wchar_t* why = s.why == Why::SameAddress ? L"Uses this address" : s.why == Why::Address ? L"Calculates an address" : s.why == Why::ListIndex
+                                 ? L"Calculates the number of a list item" : L"Calculates a player, a type or an entry";
+        out.push_back(quickRow(int(gTrigFindTargets.size()) - 1, trigCallSentence(*d, *s.call), widen(s.node->shownName()) + L"  \x00B7  " + tr(why)));
+    }
+    return out;
+}
+void trigFindEudError() {
+    if (!activeProject()) return;
+    std::wstring text;
+    std::optional<uint32_t> address;
+    if (!shellPromptText(tr(L"Code in StarCraft's message (EUD ERROR: 0x\x2026)"), text) || text.empty()) return;
+    address = stardraft::eudErrorAddress(narrow(text));
+    if (!address) return shellWarningBox(tr(L"This is not an EUD error code. Type the code as StarCraft shows it, for example 0x6F033967."), tr(L"Find EUD error"));
+    trigLoadSet();
+    if (gWorkspace != Workspace::Triggers) setWorkspace(Workspace::Triggers);
+    if (trigEudErrorRows(*address).empty())
+        return shellInfoBox(trigEudErrorPlace(*address) + L".\n\n" +
+                                tr(L"No block of this map calculates an address, a list item or a player. Look for the cause in your own scripts. If the error does not come back after a new build, it was a rare error of the game."),
+                            tr(L"Find EUD error"));
+    gQuickCustom.cue = trigEudErrorPlace(*address) + tr(stardraft::eudMapMemory(*address) ? L", past the end of the map's data. Possible causes:" : L". Possible causes:");
+    gQuickCustom.exact = false;
+    gQuickCustom.icon = UiIcon::Search;
+    gQuickCustom.rows = [at = *address] { return trigEudErrorRows(at); };
+    gQuickCustom.keep = true;  // (one after the other)
+    gQuickCustom.run = trigFindGoTo;
     shellShowQuickPickerCustom();
 }
 

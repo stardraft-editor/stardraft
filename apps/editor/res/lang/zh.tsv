@@ -12071,3 +12071,16 @@ On click	点击时
 Show one menu at a time	一次显示一个菜单
 Each player sees one of the menus at a time, and the menus share their sprites	每个玩家一次只看到一个菜单，这些菜单共用精灵
 S&witch HD and SD	切换高清和标清(&W)
+Find &EUD error…	查找 EUD 错误(&E)…
+Find EUD error	查找 EUD 错误
+Code in StarCraft's message (EUD ERROR: 0x…)	StarCraft 消息中的代码（EUD ERROR: 0x…）
+This is not an EUD error code. Type the code as StarCraft shows it, for example 0x6F033967.	这不是 EUD 错误代码。请按 StarCraft 显示的样子输入代码，例如 0x6F033967。
+StarCraft refused address 	StarCraft 拒绝的地址：
+No block of this map calculates an address, a list item or a player. Look for the cause in your own scripts. If the error does not come back after a new build, it was a rare error of the game.	此地图中没有方块会计算地址、列表项或玩家。请在您自己的脚本中查找原因。如果重新构建后错误不再出现，则是游戏的罕见错误。
+, past the end of the map's data. Possible causes:	，位于地图数据末尾之后。可能的原因：
+. Possible causes:	。可能的原因：
+Uses this address	使用此地址
+Calculates an address	计算地址
+Calculates the number of a list item	计算列表项的编号
+Calculates a player, a type or an entry	计算玩家、类型或条目
+StarCraft: Remastered does not permit address 0x<1>. The map stops there with an EUD error	StarCraft: Remastered 不允许地址 0x<1>。地图会在那里因 EUD 错误而停止

@@ -276,6 +276,12 @@ struct Gen {
     std::string perCycle;              // code for afterTriggerExec, every cycle
     bool debug = false;                // a debug build: indexes worked out in the game are checked
     std::vector<std::string> sites;    // debug build: where each checked index is ("trigger / block")
+    std::vector<EudErrorSuspect>* suspects = nullptr;  // (TriggerSet::eudErrorSuspects)
+    uint32_t refused = 0;
+    const TriggerCall* curCall = nullptr;  // the block whose code is being made
+    void suspect(EudErrorSuspect::Why why) {
+        if (suspects && trigger && curCall) suspects->push_back({why, trigger, curCall});
+    }
     std::string curTitle;              // the title of the block whose code is being made
     std::vector<TriggerCodeLine> marks;  // the blocks and nodes the code's marks name
     std::vector<bool> unitLoopOnePlayer;  // For each unit loops around the code: true for one player's units
@@ -296,11 +302,12 @@ struct Gen {
     }
 
     // Debug build: an index worked out in the game, checked against the list's size.
-    std::string checkIndex(const std::string& code, int size) {
+    std::string checkIndex(const std::string& code, int size, EudErrorSuspect::Why why = EudErrorSuspect::Why::ListIndex) {
         if (!debug || code == "getcurpl()") return code;
-        return "sd_idx(" + code + ", " + std::to_string(size) + ", " + debugSite() + ")";
+        return "sd_idx(" + code + ", " + std::to_string(size) + ", " + debugSite(why) + ")";
     }
-    std::string debugSite() {  // the number of this block's place in the messages
+    std::string debugSite(EudErrorSuspect::Why why) {  // the number of this block's place in the messages
+        suspect(why);
         helpers.insert("index");
         sites.push_back((trigger ? trigger->name : std::string("?")) + " / " + curTitle);
         return std::to_string(sites.size() - 1);
@@ -316,12 +323,17 @@ struct Gen {
     }
     // Debug build: an entry of one of the game's tables (a player, a unit type) that the game works out. Past the table's
     // end is other memory, and StarCraft: Remastered stops the map at an address that it does not permit ("EUD ERROR").
-    std::string tableIndex(const std::string& code, int size) { return debug && workedOut(code) ? checkIndex(code, size) : code; }
+    std::string tableIndex(const std::string& code, int size) { return debug && workedOut(code) ? checkIndex(code, size, EudErrorSuspect::Why::TableEntry) : code; }
     // Debug build: an address (or an EPD) that the game works out.
     std::string checkAddress(const std::string& code, bool epd) {
-        if (!debug || !workedOut(code)) return code;
+        if (!debug) return code;
+        if (!workedOut(code)) {
+            const unsigned long long typed = std::strtoull(code.c_str(), nullptr, 0);
+            if (((epd ? 0x58A364u + 4 * uint32_t(typed) : uint32_t(typed)) & ~3u) == (refused & ~3u)) suspect(EudErrorSuspect::Why::SameAddress);
+            return code;
+        }
         helpers.insert("address");
-        return std::string(epd ? "sd_adrEpd(" : "sd_adr(") + code + ", " + debugSite() + ")";
+        return std::string(epd ? "sd_adrEpd(" : "sd_adr(") + code + ", " + debugSite(EudErrorSuspect::Why::Address) + ")";
     }
     // Debug build: a value that a block's own code (the table in data/trigger_blocks.inc) puts in a table or an address.
     std::string checkedValue(const TriggerCall& c, const TriggerDef& d, int i) {
@@ -1235,6 +1247,10 @@ struct Gen {
                     char m[200];
                     std::snprintf(m, sizeof m, "0x%06llX is %s. A read or a write there stops the map in StarCraft: Remastered", addr, what.c_str());
                     issue(TriggerIssue::Level::Warning, &c, d.param("addr"), m);
+                } else if (!a.empty() && eudRefusesAddress(uint32_t(addr))) {
+                    char m[200];
+                    std::snprintf(m, sizeof m, "StarCraft: Remastered does not permit address 0x%06llX. The map stops there with an EUD error", addr);
+                    issue(TriggerIssue::Level::Warning, &c, d.param("addr"), m);
                 }
         }
         if (d.has("differs") && !localDepth)
@@ -1270,6 +1286,7 @@ struct Gen {
     std::string condition(const TriggerCall& c) {
         const TriggerDef* d = TriggerDef::find(c.def);
         const std::string outer = curTitle;
+        const TriggerCall* const outerCall = std::exchange(curCall, &c);
         curTitle = d ? d->title : c.def;
         std::string body = conditionBody(c);
         if (d && d->param("who") >= 0) {  // as another player: a function sets the current player around it
@@ -1288,7 +1305,7 @@ struct Gen {
             }
         }
         std::string out = mark(c, body);
-        curTitle = outer;
+        curTitle = outer, curCall = outerCall;
         return out;
     }
     std::string conditionBody(const TriggerCall& c) {
@@ -1525,9 +1542,10 @@ struct Gen {
     std::string action(const TriggerCall& c) {
         const TriggerDef* d = TriggerDef::find(c.def);
         const std::string outer = curTitle;
+        const TriggerCall* const outerCall = std::exchange(curCall, &c);
         curTitle = d ? d->title : c.def;
         std::string out = mark(c, actionShown(c));
-        curTitle = outer;
+        curTitle = outer, curCall = outerCall;
         return out;
     }
     std::string actionShown(const TriggerCall& c) {

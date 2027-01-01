@@ -12067,6 +12067,19 @@ constexpr UiText kRows[] = {
     {L"Show one menu at a time", L"\u4E00\u6B21\u663E\u793A\u4E00\u4E2A\u83DC\u5355"},
     {L"Each player sees one of the menus at a time, and the menus share their sprites", L"\u6BCF\u4E2A\u73A9\u5BB6\u4E00\u6B21\u53EA\u770B\u5230\u4E00\u4E2A\u83DC\u5355\uFF0C\u8FD9\u4E9B\u83DC\u5355\u5171\u7528\u7CBE\u7075"},
     {L"S&witch HD and SD", L"\u5207\u6362\u9AD8\u6E05\u548C\u6807\u6E05(&W)"},
+    {L"Find &EUD error\u2026", L"\u67E5\u627E EUD \u9519\u8BEF(&E)\u2026"},
+    {L"Find EUD error", L"\u67E5\u627E EUD \u9519\u8BEF"},
+    {L"Code in StarCraft's message (EUD ERROR: 0x\u2026)", L"StarCraft \u6D88\u606F\u4E2D\u7684\u4EE3\u7801\uFF08EUD ERROR: 0x\u2026\uFF09"},
+    {L"This is not an EUD error code. Type the code as StarCraft shows it, for example 0x6F033967.", L"\u8FD9\u4E0D\u662F EUD \u9519\u8BEF\u4EE3\u7801\u3002\u8BF7\u6309 StarCraft \u663E\u793A\u7684\u6837\u5B50\u8F93\u5165\u4EE3\u7801\uFF0C\u4F8B\u5982 0x6F033967\u3002"},
+    {L"StarCraft refused address ", L"StarCraft \u62D2\u7EDD\u7684\u5730\u5740\uFF1A"},
+    {L"No block of this map calculates an address, a list item or a player. Look for the cause in your own scripts. If the error does not come back after a new build, it was a rare error of the game.", L"\u6B64\u5730\u56FE\u4E2D\u6CA1\u6709\u65B9\u5757\u4F1A\u8BA1\u7B97\u5730\u5740\u3001\u5217\u8868\u9879\u6216\u73A9\u5BB6\u3002\u8BF7\u5728\u60A8\u81EA\u5DF1\u7684\u811A\u672C\u4E2D\u67E5\u627E\u539F\u56E0\u3002\u5982\u679C\u91CD\u65B0\u6784\u5EFA\u540E\u9519\u8BEF\u4E0D\u518D\u51FA\u73B0\uFF0C\u5219\u662F\u6E38\u620F\u7684\u7F55\u89C1\u9519\u8BEF\u3002"},
+    {L", past the end of the map's data. Possible causes:", L"\uFF0C\u4F4D\u4E8E\u5730\u56FE\u6570\u636E\u672B\u5C3E\u4E4B\u540E\u3002\u53EF\u80FD\u7684\u539F\u56E0\uFF1A"},
+    {L". Possible causes:", L"\u3002\u53EF\u80FD\u7684\u539F\u56E0\uFF1A"},
+    {L"Uses this address", L"\u4F7F\u7528\u6B64\u5730\u5740"},
+    {L"Calculates an address", L"\u8BA1\u7B97\u5730\u5740"},
+    {L"Calculates the number of a list item", L"\u8BA1\u7B97\u5217\u8868\u9879\u7684\u7F16\u53F7"},
+    {L"Calculates a player, a type or an entry", L"\u8BA1\u7B97\u73A9\u5BB6\u3001\u7C7B\u578B\u6216\u6761\u76EE"},
+    {L"StarCraft: Remastered does not permit address 0x<1>. The map stops there with an EUD error", L"StarCraft: Remastered \u4E0D\u5141\u8BB8\u5730\u5740 0x<1>\u3002\u5730\u56FE\u4F1A\u5728\u90A3\u91CC\u56E0 EUD \u9519\u8BEF\u800C\u505C\u6B62"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

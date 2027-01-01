@@ -7038,6 +7038,9 @@ CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
           ("typed-item-players", TIMERS + ["--trig", "2:3", "--trigsel", "1", "--trigpop", "0", "{typed}"], "map"),
           ("typed-item-players-set", TIMERS + ["--trig", "2:3", "--trigsel", "2", "--trigpop", "0", "--listpick", "gold", "{typed}"], "map"),
           ("typed-item-players-text", TIMERS + ["--trig", "2:3", "--trigsel", "3", "--trigpop", "0", "--listpick", "item", "{typed}"], "map"),
+          # TRG-380: the blocks behind the code in the game's EUD error message, and a pick.
+          ("typed-euderror", TIMERS + ["--trig", "0:0", "--key", "Ctrl+P", "--type", "EUD error", "--key", "Enter", "--wait", "100", "--type", "EUD ERROR: 0x6F033967", "--key", "Enter", "--wait", "200", "{typed}"], "map"),
+          ("typed-euderror-pick", TIMERS + ["--trig", "0:0", "--key", "Ctrl+P", "--type", "EUD error", "--key", "Enter", "--wait", "100", "--type", "0xE6649AEB", "--key", "Enter", "--wait", "200", "--key", "Down", "--key", "Enter", "--wait", "200", "--check", "trigblocks", "{typed}"], "map"),
           ("typed-local-type", TIMERS + ["--trig", "2:0", "--trigsel", "2", "--trigpop", "0", "{typed}"], "map"),
           ("typed-text-item", TIMERS + ["--trig", "2:0", "--trigsel", "5", "--trigpop", "0", "{typed}"], "map"),
           ("typed-menu", TIMERS + ["--trig", "0:0", "--rclick", "200,110", "{typed}"], "map"),
@@ -10385,6 +10388,7 @@ CHECKS.update({
     **dict.fromkeys(["typed-item-list"], lambda o: None if re.search(r"value pop: Item of scores[^\n]*: Players \| current player \|[^\n]* waveType \|", o) else "Change a list item does not ask as Change a variable"),
     **{name: (lambda now: lambda o: None if f"list pop: Which player of gold: 10 items, now {now}: the current player | Player 1 |" in o else "the block does not ask which player as the others")(now)
        for name, now in [("typed-item-players", "1"), ("typed-item-players-set", "current player"), ("typed-item-players-text", "1")]},
+    "typed-euderror-pick": lambda o: None if "blocks: act.listset act.setmemory* act.tech" in o else "the second cause in the list is not the selected block",
     "typed-list-item-set": lambda o: None if re.search(r"value pop: Item of scores[^\n]*: Players \| current player \|[^\n]* waveType \|", o) else "the item's pop-out does not suggest the current player and the variables",
     "map-check-starts": lambda o: None if "StarCraft can start this map" in o else "Check map did not accept the StarCraft map",
     "cmbw-check-starts": lambda o: None if re.search(r"box text: Cosmonarchy can stop [^\n]*\r?\n\r?\nPlayer 9\r?\nPlayer 12\b", o) else "Check map did not warn about the start locations of Players 9 and 12",
@@ -10710,6 +10714,10 @@ def write_typed_project(folder, map_path, here="spawn"):
     items = {"kind": "trigger", "name": "Items", "conditions": [], "actions": [  # (an item of a list, and a player's value: TRG-355)
         block("act.listset", list="scores", index="1", mod="Add", value="1"), block("act.listset", list="gold", index="1", mod="Add", value="1"),
         block("act.setvar", var="gold", mod="Add", value="1"), block("act.showtext", text="Gold: {gold[1]}", where="line1", to="all")]}
+    # Blocks that can cause the game's EUD error: an item of a list, an address and a technology that the game calculates (TRG-380).
+    bonus = {"kind": "trigger", "name": "Bonus", "conditions": [], "actions": [
+        block("act.listset", list="scores", index="waveType + 1", mod="Add", value="1"), block("act.setmemory", mod="SetTo", n="1", addr="waveType * 4"),
+        block("act.tech", tech="waveType", state="1", player="P1")]}
     doc = {"format": "stardraft-triggers", "version": 9, "categories": [
         {"kind": "category", "id": "definitions", "name": "Definitions", "children": [
             variable("waveType", "number", "UnitType", "37"), variable("spawn", "number", "Location", "64"),
@@ -10718,7 +10726,7 @@ def write_typed_project(folder, map_path, here="spawn"):
             variable("wave_units", "array", "UnitType", "228", size=5, values=["40", "0", "3"]), variable("long_list", "array", "", "7", size=4096, values=["5", "", "20"]), variable("gold", "perplayer", "", "0")]},
         {"kind": "category", "id": "map_start", "name": "On map start", "children": []},
         {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [
-            trigger, {**noted, "comment": "The first line\nand the second"}, {"kind": "folder", "name": "Again", "children": [noted]}, items]}]}
+            trigger, {**noted, "comment": "The first line\nand the second"}, {"kind": "folder", "name": "Again", "children": [noted]}, items, bonus]}]}
     with open(os.path.join(folder, "triggers.json"), "w", encoding="utf-8") as f:
         json.dump(doc, f, indent=1)
 
