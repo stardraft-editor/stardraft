@@ -342,6 +342,7 @@ struct TriggerMapInfo {
     // For each tile, row by row, a bit: units can walk on it (false) or players can build on it (true). Empty: no game data.
     std::function<std::vector<uint32_t>(bool)> tileBits;
     bool known = false;                  // false: no map to check names against
+    bool classicUnitBoards = false;      // the classic triggers show a leaderboard of units owned
     std::function<std::shared_ptr<const DrawArt>()> drawArt;  // the icons and fonts of the drawings (drawing.h; empty: no game data)
     std::vector<std::string> aiScripts;  // the IDs of the project's AI scripts (aiscripts.json)
     // The AI scripts that need Run an AI script at a location (a town script, ...): the game's by name, the project's by ID.

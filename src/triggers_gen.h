@@ -1067,7 +1067,7 @@ struct Gen {
 
     // The game counts the units again for a leaderboard of units owned: on the computers that show another one, it does not.
     void boardsCheck(const TriggerCall& c) {
-        if (!boardOfOne || !boardOfUnits || std::exchange(boardsTold, true)) return;
+        if (!boardOfOne || !(boardOfUnits || map.classicUnitBoards) || std::exchange(boardsTold, true)) return;
         issue(TriggerIssue::Level::Warning, &c, -1, "The map has a leaderboard of units and a leaderboard for only some players. Together they can desync the game. Show all leaderboards to all players, or remove the leaderboards of units");
     }
 
@@ -2086,7 +2086,8 @@ struct Gen {
                 }
                 label = words.empty() ? "0" : quote(words);  // (string 0: no text)
             }
-            if (id.rfind("act.lb.control", 0) == 0 || id.rfind("act.lb.goalcontrol", 0) == 0) boardOfUnits = true, boardsCheck(c);
+            if (id.rfind("act.lb.control", 0) == 0 || id.rfind("act.lb.goalcontrol", 0) == 0) boardOfUnits = true, boardOfOne |= localDepth > 0, boardsCheck(c);
+            else if (localDepth) boardOfOne = true, boardsCheck(c);  // (Run local block: for some players only)
             if (d->param("to") >= 0 && !toAll(c, *d)) return boardFor(c, *d, label) + tag + "\n";
             std::string code = d->code;
             const size_t at = code.find("{label}");
@@ -2094,6 +2095,7 @@ struct Gen {
             code = fill(c, *d, code);
             return code.replace(code.find("{}"), 2, label) + ";" + tag + "\n";
         }
+        if (id == "act.lb.greed" && localDepth) boardOfOne = true, boardsCheck(c);
         if (id == "act.lb.greed" && !toAll(c, *d)) return boardFor(c, *d, "0") + tag + "\n";
         if (id == "act.text.clear") {
             const std::string v = textVar("var");

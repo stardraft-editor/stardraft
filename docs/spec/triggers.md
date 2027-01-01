@@ -472,8 +472,8 @@ Users:
   CRGB section out, as for Change player color (PRJ-130). This block and Change a unit's color also color a turret.
 - TRG-372: The leaderboards of kills, resources, score and greed can be for one player. `sd_board` then writes the board's settings
   (0x58D70C to 0x58D717) on that player's computer only, the type last; each computer makes the values, so a random goal is safe. The leaderboards of units owned are always for all
-  players: the game counts the units for them again, in the table that conditions read, and another board on one computer could desync. A warning when a
-  project has both kinds.
+  players: the game counts the units for them again, in the table that conditions read, and another board on one computer could desync. No difference was found in the
+  game (U32), so it is a warning when a map has both kinds: in the project's triggers, in its classic triggers, or with Run local block.
 - TRG-373: Set alliance for own units has the words of Set alliance, with the stances enemy and ally. Enemy writes 0 to the player's own place in the table of alliances (0x58D634 + 13 x player), in each cycle, because the alliance
   window writes it back. Ally writes 1 and runs Set alliance of the player to itself: it changes no alliance, and the units
   lose their targets. Only a human player (0x57EEE8): the units of a computer player would attack their own base.
@@ -620,7 +620,7 @@ Users:
   what this player sees or hears, and flow blocks that hold them.
 - TRG-95: Inside Run local block, a block with the effect `local`, a block in the safe list (comment, do nothing,
   break, stop, unit color, wireframe, image property, player name, button replace, unit buttons, set text, share) and
-  the leaderboard blocks (`act.lb.*`) are allowed.
+  the leaderboard blocks (`act.lb.*`) are allowed (with a leaderboard of units owned, see TRG-372).
 - TRG-318: Inside Run local block, a message in the middle of the screen is an error: the game desyncs (checked in the game, C16).
 - TRG-96: Inside Run local block, a blocking block is an error, and so is a random number, in an action or in a value
   block. Any other action that changes the game is an error.

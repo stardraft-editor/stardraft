@@ -92,6 +92,9 @@ Show text with an effect (`include/stardraft/trigger_text_fx.h`, TRG-290 to TRG-
 | X7 | Each gradient, the gradient and the rainbow that move, blink, and a text of 186 letters with a rainbow, with effects on all 11 lines at the same time | passed 2027-01-01 (SD) |
 | X8 | Each way to go: cursor (also centered), word by word, scramble and flash; the lines are empty after it | passed 2027-01-01 (SD) |
 | X9 | Hide (fade) on a centered text that goes with a cursor, and Hide (with a cursor) on one that has none: the first stays in its place, the second moves by half the cursor | passed 2027-01-01 (SD) |
+| X10 | Six effects at the same time with two players, two of them for one player only, and a random number | passed 2027-01-01 (SD): each computer shows its own lines, the random number and the units are the same |
+| X11 | Cursor, decode, word by word, gradient, moving gradient and flash in HD | passed 2027-01-01 |
+| X12 | A text with an effect and an image effect in one map | passed 2027-01-01 (SD and HD) |
 
 ## Pathing problems overlay
 
@@ -224,3 +227,9 @@ the game's memory.
 | U29 | Tile state on a map with water and cliffs, 232 places against where a Marine can walk away | passed: 229 are the same; at 3 walkable ones the Marine was held. The game's own table (0x6D1260) leads to zeros |
 | U30 | All of these at the same time with two players, 20 seconds | passed on local UDP: position, hit points, order and owner of all units are the same on both computers at 3 times; the leaderboards are different |
 | U31 | Text in extended player colors, with EUD colors and with RGB colors (CRGB) | does not work: the text color codes 0x01 to 0x1F keep their colors, and `{:c}` prints the code nearest to the player's color. The table of the text colors (game\tfontgam.pcx) was not found in memory: a read of an unsupported address ends the game |
+| U32 | A leaderboard for one player while the other one sees units owned, two players, units in production: with the leaderboard of units owned for all, and in Run local block only | no desync found: the random number, all units and the two tables of unit counts (0x582324, 0x584DE4) are the same on both computers, 101 samples in 500 cycles. It stays a warning |
+| U33 | Leaderboard for one player with a random goal, two players | passed: the random number and the units are the same on both computers |
+| U34 | Move this unit, keeping orders: an SCV and a Marine to a place full of Supply Depots | passed: they stay, and keep their orders |
+| U35 | Push this unit on an SCV that gathers minerals | passed: it does nothing, and the SCV brings 8 minerals back |
+| U36 | Move this unit, keeping orders, two times in one cycle on a Wraith, with another Wraith on its place | passed: it is at the second place, and goes on to its point |
+| U37 | U25 and U30 again after the merge of 2027-01-01 | passed |

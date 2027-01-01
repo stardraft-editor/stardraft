@@ -496,6 +496,8 @@ TriggerMapInfo triggerMapInfo(const Editor& ed) {
         if (of != data->generation()) dat.clear(), data->readFile("arr\\images.dat", dat, error), of = data->generation();
         return image >= 0 && image < 999 && size_t(3996 + image) < dat.size() && dat[size_t(3996 + image)] != 0;
     };
+    for (const ClassicTrigger& t : ed.classicTriggers().triggers)  // (Leader Board: control and control at location, and their goals)
+        for (const ClassicAction& a : t.actions) m.classicUnitBoards |= a.type == 17 || a.type == 18 || a.type == 33 || a.type == 34;
     m.tileBits = [&ed](bool build) {  // (walkable as the game's regions have it: more than 12 of the tile's 16 parts)
         const TerrainLayer terrain = readTerrain(ed.chk());
         const Tileset& set = ed.tileset();

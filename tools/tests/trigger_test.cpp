@@ -2941,6 +2941,23 @@ int main(int argc, char** argv) {
     }
     {  // Selection circle color (TRG-365): this computer's own data
         std::vector<TriggerIssue> found;
+        {  // a leaderboard of units owned with a leaderboard on some computers only (TRG-372): in Run local block, and from the classic triggers
+            const TriggerCall units = block("act.lb.control", {"Most", "229"}), ore = block("act.lb.resources", {"Ore", "Ore", "all"}), mine = block("act.lb.resources", {"Ore", "Ore", "P1"});
+            const auto warns = [&](std::vector<TriggerCall> list, bool classic) {
+                TriggerSet set;
+                TriggerNode t = TriggerSet::newTrigger("T");
+                t.actions = std::move(list), set.roots[2].children = {t};
+                std::vector<TriggerIssue> is;
+                TriggerMapInfo info;
+                info.classicUnitBoards = classic;
+                set.generate(info, is);
+                return std::count_if(is.begin(), is.end(), [](const TriggerIssue& i) { return i.message.rfind("The map has a leaderboard of units and", 0) == 0; }) == 1;
+            };
+            TriggerCall localUnits = make("act.local"), localOre = make("act.local");
+            localUnits.lists[0] = {units}, localOre.lists[0] = {ore};
+            check(warns({units, mine}, false) && warns({localUnits}, false) && warns({units, localOre}, false) && warns({mine}, true), "a leaderboard of units and one for some players");
+            check(!warns({units, ore}, false) && !warns({mine}, false) && !warns({ore}, true) && !warns({localOre}, false), "leaderboards that go together");
+        }
         {  // a value from the game for "who sees it": not all players (the text of the value is still "all")
             TriggerCall circle = block("act.circlecolor", {"P8", "1", "all"}), board = block("act.lb.greed", {"5000", "all"}), ore = block("act.lb.resources", {"Ore", "Ore", "all"});
             for (TriggerCall* c : {&circle, &board, &ore}) c->argBlocks.resize(c->args.size()), c->argBlocks[size_t(TriggerDef::find(c->def)->param("to"))] = {block("val.random", {"0", "1"})};
