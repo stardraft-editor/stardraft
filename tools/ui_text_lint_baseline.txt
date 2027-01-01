@@ -162,7 +162,7 @@ not-translated | apps/editor/core/views_data_table.inc | 'Ctrl+V' | from before 
 not-translated | apps/editor/core/views_data_table.inc | 'Ctrl+D' | from before the check (2026-12-31)
 name-budget | apps/editor/core/views_decorate.inc | 'Same seed each time' | from before the check (2026-12-31)
 not-translated | apps/editor/core/views_effect.inc | 'Del' | from before the check (2026-12-31)
-not-translated | apps/editor/core/views_effects.inc | 'Del' | from before the check (2026-12-31)
+not-translated | apps/editor/core/views_elements.inc | 'Del' | from before the check (2026-12-31)
 semicolon | apps/editor/core/views_files.inc | 'Any files. They go into the map with their names; a file of that name is replaced.' | from before the check (2026-12-31)
 not-translated | apps/editor/core/views_help.inc | 'Help page:' | from before the check (2026-12-31)
 not-translated | apps/editor/core/views_import_project.inc | '*.e3s;*.e2s;*.e2p;*.eds;*.edd' | from before the check (2026-12-31)

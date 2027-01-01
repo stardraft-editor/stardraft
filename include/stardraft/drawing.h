@@ -1,5 +1,5 @@
-// Icons and texts that the map draws with sprites of one map pixel, on the map or at a place of the screen (a drawing of
-// Definitions: texts, icons and boxes, which the blocks Show a drawing show).
+// Icons and texts that the map draws with sprites of one map pixel, on the map or at a place of the screen (a drawing: a text, an
+// icon or a menu of the Elements workspace, which the blocks Show an element show).
 //
 // The map makes a number of pixels of each color one time at its start (the pool: generated/sdpictures.eps makes and moves them
 // with the pictures' dots). A drawing takes its pixels from the pool and gives them back when it hides. Every computer has the
@@ -28,7 +28,8 @@ struct EffectPictureDot;
 // The colors that a pixel can have on each terrain.
 enum class DrawLook : int8_t { None = -1, White, Gray, Green, Blue, Shadow };
 inline constexpr int kDrawLooks = 5;
-inline constexpr int kDrawPixels = 1200, kDrawPixelsMin = 100, kDrawPixelsMax = 2400;  // "Pixels for drawings" of a project
+inline constexpr int kDrawSaid = 96;  // the bytes of a text that a trigger gives a label
+inline constexpr int kDrawPixels = 2400;  // the most pixels that the drawings of a map have
 
 struct DrawShape {
     int width = 0, height = 0;
@@ -81,7 +82,7 @@ struct DrawUse {
     bool button = false;
     int frame = 0;
     char key = 0;            // 'A' to 'Z', 27 for Esc, 0: none
-    DrawPicture over, off;  // under the mouse; when its conditions are not true (no shape: it has none)
+    DrawPicture over, off;  // under the mouse; when a trigger turned it off
 };
 DrawUse drawUse(const TriggerCall& c, const TriggerDef& d, const DrawArt* art, const std::map<std::string, const TriggerNode*>& vars);
 
@@ -92,6 +93,9 @@ struct DrawPlan {
         int first = 0, parts = 0;  // its parts' numbers in the map (the blocks that are off have none)
         int width = 0, height = 0;
         bool shown = false;        // a block shows it
+        int slot = 0;
+        int pixels = 0;            // what it needs by itself
+        std::string name;
     };
     struct Bitmap {  // an icon, or a box
         int icon = -1, width = 0, height = 0;
@@ -104,6 +108,12 @@ struct DrawPlan {
     std::map<int, std::set<char>> fonts;  // the letters of each font
     int cells = 0;                        // the largest drawing's box
     bool buttons = false;                 // a drawing has a button
+    std::map<std::string, int> partOf;     // "drawing/part": the number of each part that has a name
+    std::map<std::string, std::vector<std::string>> says;  // the texts that triggers give a label (drawing/part)
+    std::set<std::string> turned;         // the buttons that triggers turn off
+    int slots = 0;
+    std::vector<std::array<int, kDrawLooks>> slotNeed;  // of each color, the most that one drawing of the slot needs
+    int saidOf(const std::string& part) const { const auto it = says.find(part); return it == says.end() ? -1 : int(std::distance(says.begin(), it)); }
     std::set<char> keys;                  // the buttons' hotkeys
     std::array<int, kDrawLooks> need{}, pool{};
     bool empty() const { return drawings.empty(); }
@@ -111,7 +121,7 @@ struct DrawPlan {
     int parts() const { return drawings.empty() ? 0 : drawings.back().first + drawings.back().parts; }
     int iconOf(const DrawUse& u) const;
     int fontOf(int size) const;
-    int needed() const;  // of each color, the pixels of the player who has the most of it
+    int needed() const;  // the pixels of all slots
     int pixels() const;  // the pool
 };
 DrawPlan drawPlan(const std::vector<TriggerNode>& roots, const DrawArt* art, int budget, const std::map<std::string, const TriggerNode*>& vars);

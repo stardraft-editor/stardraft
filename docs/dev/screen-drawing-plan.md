@@ -231,6 +231,6 @@ pixels. Spare dots hide. The label says how many places the number can have (1 t
 | A screen drawing while the player scrolls with the mouse at the edge, and after a click on the minimap | open (the test moved the view with triggers) |
 | The pool and the unpacking: time in each frame with 2,000 dots | open |
 | Hover, clicks and hotkeys on a menu with a submenu, two players | passed 2027-01-01 in Remastered: 10 minutes (13,900 frames), 11 rounds of clicks and keys, each counted once on both computers, 60 frames a second |
-| Fog over a screen drawing | open |
+| Fog over a screen drawing | seen 2027-01-01 in Remastered: the pixels over tiles that the player has not explored are missing, and those near them are dark. To find: a way to keep a screen drawing above the fog |
 | Show drawing errors: a message that only one player gets | passed 2027-01-01 in the game test tool (300 frames, equal); open in Remastered |
 | Blue letters on dark terrain | hard to read (2027-01-01, Jungle dirt, thin outline): other blues to try |

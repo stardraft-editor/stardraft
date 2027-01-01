@@ -1159,7 +1159,8 @@ int main(int argc, char** argv) {
         if (trigCodeArg) gDock.triggerCode = true;
         registerMapCommands();  // the Map workspace's command table (core/map_commands.inc): the menus and keys read it
         registerWorkspaceView(Workspace::Files, gFilesFrame);  // the Assets / Files workspace (sdl_files.inc), with its scroll bar
-        sdlEffectsInit();  // its Effects tab (sdl_triggers.inc)
+        sdlElementsInit();
+        registerWorkspaceView(Workspace::Elements, gSdlElements);  // the Elements workspace (sdl_triggers.inc)
         registerMapPages();  // the map pages' workspaces (sdl_map_pages.inc)
         registerWorkspaceView(Workspace::Briefing, gSdlBriefing);  // the Briefing workspace (sdl_briefing.inc)
         registerWorkspaceView(Workspace::Data, gSdlData);  // the Data workspace (sdl_data.inc)

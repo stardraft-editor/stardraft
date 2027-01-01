@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cstring>
 #include <functional>
+#include <numeric>
 #include <mutex>
 #include <span>
 
@@ -283,8 +284,7 @@ DrawUse drawUse(const TriggerCall& c, const TriggerDef& d, const DrawArt* art, c
         const DrawLook line = lookOf(value(c, d, "framecolor"));
         u.picture.looks = {look, other(look), line}, u.picture.shape = buttonShape(u.boxWidth, u.boxHeight, u.frame, u.sample, font, letter);
         u.over = u.picture, u.over.looks[2] = other(line), u.over.shape = buttonShape(u.boxWidth, u.boxHeight, std::max(1, u.frame), u.sample, font, letter);
-        if (!c.lists.empty() && std::any_of(c.lists[0].begin(), c.lists[0].end(), [](const TriggerCall& k) { return k.enabled; }))
-            u.off = u.picture, u.off.looks = {DrawLook::Blue, DrawLook::Blue, DrawLook::Blue}, u.off.shape = buttonShape(u.boxWidth, u.boxHeight, 0, u.sample, font, 0);
+        u.off = u.picture, u.off.looks = {DrawLook::Blue, DrawLook::Blue, DrawLook::Blue}, u.off.shape = buttonShape(u.boxWidth, u.boxHeight, 0, u.sample, font, 0);
         return u;
     }
     u.picture.looks = {look, look, look};
@@ -319,142 +319,82 @@ int DrawPlan::pixels() const {
 DrawPlan drawPlan(const std::vector<TriggerNode>& roots, const DrawArt* art, int budget, const std::map<std::string, const TriggerNode*>& vars) {
     DrawPlan plan;
     using Counts = std::array<int, kDrawLooks>;
-    std::vector<Counts> counts, values, overs;  // of each drawing; of its texts with values (a value can need more than its sample); more for the button under the mouse
     const auto add = [](Counts& a, const Counts& b) { for (size_t i = 0; i < a.size(); ++i) a[i] += b[i]; };
+    const auto most = [](Counts& a, const Counts& b) { for (size_t i = 0; i < a.size(); ++i) a[i] = std::max(a[i], b[i]); };
+    std::vector<Counts> over;  // of each slot: what the button under the mouse needs more
+    std::set<std::string> shows;
+    const std::function<void(const std::vector<TriggerCall>&)> list = [&](const std::vector<TriggerCall>& calls) {
+        for (const TriggerCall& c : calls) {
+            const TriggerDef* d = c.enabled ? TriggerDef::find(c.def) : nullptr;
+            if (!d) continue;
+            if (c.def == "act.drawshow" || c.def == "act.drawshowat") shows.insert(value(c, *d, "drawing"));
+            if (c.def == "act.drawturn" && value(c, *d, "state") == "off") plan.turned.insert(value(c, *d, "button"));
+            if (c.def == "act.drawsettext") plan.says[value(c, *d, "label")].push_back(value(c, *d, "text"));
+            for (const auto& l : c.lists) list(l);
+        }
+    };
+    const std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& n) {
+        if (!n.enabled) return;
+        if (!n.isDrawing()) list(n.actions);
+        for (const TriggerNode& c : n.children) walk(c);
+    };
+    for (const TriggerNode& r : roots) walk(r);
+    std::map<std::string, int> slots;
     const std::function<void(const TriggerNode&)> find = [&](const TriggerNode& n) {
         for (const TriggerNode& c : n.children) find(c);
         if (!n.isDrawing()) return;
         DrawPlan::Drawing g;
-        g.node = &n, g.first = plan.parts();
-        Counts all{}, open{}, over{};
+        g.node = &n, g.first = plan.parts(), g.shown = shows.count(n.name) != 0;
+        const auto [at, fresh] = n.variable.slot.empty() ? std::pair{slots.end(), true} : slots.emplace(n.variable.slot, plan.slots);
+        g.slot = fresh ? plan.slots++ : at->second;
+        if (fresh) plan.slotNeed.push_back({}), over.push_back({});
+        Counts all{}, hover{};
         for (const TriggerCall& c : n.actions) {
             const TriggerDef* d = c.enabled && drawBlock(c.def) ? TriggerDef::find(c.def) : nullptr;
             if (!d) continue;
+            const std::string name = d->param("name") < 0 ? std::string() : value(c, *d, "name"), part = n.name + "/" + name;
+            if (!name.empty()) plan.partOf.emplace(part, g.first + g.parts);
             ++g.parts;
-            const DrawUse u = drawUse(c, *d, art, vars);
-            plan.buttons |= u.button;
-            if (u.key) plan.keys.insert(u.key);
-            if (!u.font) {
-                if (std::find(plan.icons.begin(), plan.icons.end(), bitmapOf(u)) == plan.icons.end()) plan.icons.push_back(bitmapOf(u));
-            } else {
-                std::set<char>& letters = plan.fonts[u.font];
-                for (const char ch : u.sample) letters.insert(ch);
-                if (u.values) for (const char ch : std::string("0123456789-")) letters.insert(ch);
-                if (u.allLetters) for (char ch = 33; ch < 127; ++ch) letters.insert(ch);
-            }
-            plan.cells = std::max(plan.cells, (u.width + 2) * (u.picture.shape.height + 2));
-            g.width = std::max(g.width, u.x + u.picture.shape.width + 2), g.height = std::max(g.height, u.y + u.picture.shape.height + 2);  // (with room for the outline)
-            add(all, u.picture.count());
-            if (u.button) {  // (one button at a time is under the mouse; a button that cannot be clicked is dim: dark blue, with no frame)
-                const Counts was = u.picture.count(), is = u.over.count();
-                for (size_t i = 0; i < over.size(); ++i) over[i] = std::max(over[i], is[i] - was[i]);
-                if (!u.off.shape.level.empty()) {
-                    const Counts off = u.off.count();
-                    const size_t blue = size_t(DrawLook::Blue);
-                    add(all, Counts{0, 0, 0, std::max(0, off[blue] - was[blue]), 0});
+            // The part as it is, and with each text that a trigger gives it: the most of each color.
+            std::vector<DrawUse> uses{drawUse(c, *d, art, vars)};
+            if (const auto s = name.empty() ? plan.says.end() : plan.says.find(part); s != plan.says.end())
+                for (const std::string& text : s->second) {
+                    TriggerCall other = c;
+                    other.args[size_t(d->param("text"))] = text;
+                    uses.push_back(drawUse(other, *d, art, vars));
+                }
+            Counts need{};
+            for (const DrawUse& u : uses) {
+                plan.buttons |= u.button;
+                if (u.key) plan.keys.insert(u.key);
+                if (!u.font) {
+                    if (std::find(plan.icons.begin(), plan.icons.end(), bitmapOf(u)) == plan.icons.end()) plan.icons.push_back(bitmapOf(u));
+                } else {
+                    std::set<char>& letters = plan.fonts[u.font];
+                    for (const char ch : u.sample) letters.insert(ch);
+                    if (u.values) for (const char ch : std::string("0123456789-")) letters.insert(ch);
+                    if (u.allLetters) for (char ch = 33; ch < 127; ++ch) letters.insert(ch);
+                }
+                plan.cells = std::max(plan.cells, (u.width + 2) * (u.picture.shape.height + 2));
+                g.width = std::max(g.width, u.x + u.picture.shape.width + 2), g.height = std::max(g.height, u.y + u.picture.shape.height + 2);  // (with room for the outline)
+                const Counts as = u.picture.count();
+                most(need, as);
+                if (u.button) {  // (one button at a time is under the mouse; a button that is off is dark blue, with no frame)
+                    const Counts is = u.over.count();
+                    for (size_t i = 0; i < hover.size(); ++i) hover[i] = std::max(hover[i], is[i] - as[i]);
+                    if (plan.turned.count(part)) most(need, u.off.count());
                 }
             }
-            if (u.values) add(open, u.picture.count());
+            add(all, need);
         }
-        plan.drawings.push_back(g), counts.push_back(all), values.push_back(open), overs.push_back(over);
+        g.pixels = std::accumulate(all.begin(), all.end(), 0), g.name = n.name;
+        most(plan.slotNeed[size_t(g.slot)], all), most(over[size_t(g.slot)], hover);
+        plan.drawings.push_back(g);
     };
     for (const TriggerNode& r : roots) find(r);
-    // Who sees which drawing: the blocks that show it. Drawings that a player sees at some time count together.
-    std::array<std::set<size_t>, 8> shown;
-    // Drawings that replace each other (a menu and its submenus: an action list hides one and shows the other) share their
-    // pixels, when no player can see two of them: each show hides the one that the player has open.
-    std::vector<size_t> group(plan.drawings.size());
-    for (size_t i = 0; i < group.size(); ++i) group[i] = i;
-    struct Show {
-        size_t drawing;
-        std::set<size_t> gone;  // those that its list hides for the same players
-        size_t button;          // the drawing of the button that runs it for its own player (none: the number of drawings)
-        bool start;             // in On map start: nothing shows before it
-    };
-    std::vector<Show> shows;
-    std::vector<std::pair<size_t, size_t>> both;  // drawings that one list can show together
-    size_t owner = plan.drawings.size();
-    bool start = false;
-    const auto named = [&](const std::string& name) {
-        for (size_t i = 0; i < plan.drawings.size(); ++i)
-            if (plan.drawings[i].node->name == name) return i;
-        return plan.drawings.size();
-    };
-    const std::function<std::set<size_t>(const std::vector<TriggerCall>&)> list = [&](const std::vector<TriggerCall>& calls) {
-        std::set<size_t> all;
-        std::map<std::string, std::set<size_t>> hidden;  // for the same players
-        for (const TriggerCall& c : calls)
-            if (const TriggerDef* d = c.enabled && c.def == "act.drawhide" ? TriggerDef::find(c.def) : nullptr)
-                if (const size_t i = named(value(c, *d, "drawing")); i < plan.drawings.size()) hidden[value(c, *d, "to")].insert(i);
-        for (const TriggerCall& c : calls) {
-            if (!c.enabled) continue;
-            std::set<size_t> mine;  // (the lists of one block, as If and Else: one of them runs)
-            for (const auto& l : c.lists) mine.merge(list(l));
-            const TriggerDef* d = c.def == "act.drawshow" || c.def == "act.drawshowat" ? TriggerDef::find(c.def) : nullptr;
-            if (d)
-                if (const size_t i = named(value(c, *d, "drawing")); i < plan.drawings.size()) mine.insert(i);
-            for (const size_t a : all)
-                for (const size_t b : mine)
-                    if (a != b) both.push_back({a, b});
-            all.insert(mine.begin(), mine.end());
-            if (!d) continue;
-            const std::string name = value(c, *d, "drawing"), to = value(c, *d, "to");
-            const bool one = to.size() == 2 && to[0] == 'P' && to[1] >= '1' && to[1] <= '8';
-            for (size_t i = 0; i < plan.drawings.size(); ++i) {
-                if (plan.drawings[i].node->name != name) continue;
-                plan.drawings[i].shown = true;
-                shows.push_back({i, hidden.count(to) ? hidden[to] : std::set<size_t>{}, to == "current" ? owner : plan.drawings.size(), start});
-                for (int p = 0; p < 8; ++p)
-                    if (!one || to[1] - '1' == p) shown[size_t(p)].insert(i);
-            }
-        }
-        return all;
-    };
-    const std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& n) {
-        if (!n.enabled) return;
-        owner = plan.drawings.size();
-        if (const int d = plan.drawingOf(&n); d >= 0) {
-            for (const TriggerCall& c : n.actions)  // (each button on its own)
-                if (c.enabled) owner = size_t(d), list({c});
-        } else {
-            list(n.actions);
-        }
-        for (const TriggerNode& c : n.children) walk(c);
-    };
-    for (size_t r = 0; r < roots.size(); ++r) start = r == 1, walk(roots[r]);
-    for (const Show& s : shows)
-        for (const size_t k : s.gone)
-            if (k != s.drawing) {
-                const size_t from = group[k], to = group[s.drawing];
-                for (size_t& g : group) g = g == from ? to : g;
-            }
-    std::set<size_t> apart;  // the groups with two drawings that a player can see together
-    std::map<size_t, size_t> first;
-    for (const auto& [a, b] : both)
-        if (group[a] == group[b]) apart.insert(group[a]);
-    for (const Show& s : shows) {
-        const size_t g = group[s.drawing];
-        bool all = true;
-        for (size_t k = 0; k < group.size(); ++k) all = all && (k == s.drawing || group[k] != g || s.gone.count(k));
-        // (a player who clicks a button has its drawing open, and no other one of the group)
-        const bool click = s.button < group.size() && group[s.button] == g && (s.button == s.drawing || s.gone.count(s.button));
-        if (all || click) continue;
-        if (!s.start || first.emplace(g, s.drawing).first->second != s.drawing) apart.insert(g);
-    }
-    Counts more{};
-    for (const auto& player : shown) {  // (a pixel keeps its color: of each color, those of the player who has the most)
-        Counts sum{}, open{}, over{};
-        std::map<size_t, std::pair<Counts, Counts>> together;  // of the drawings that replace each other, the most
-        const auto most = [](Counts& a, const Counts& b) { for (size_t k = 0; k < a.size(); ++k) a[k] = std::max(a[k], b[k]); };
-        for (const size_t i : player) {
-            most(over, overs[i]);
-            if (apart.count(group[i])) add(sum, counts[i]), add(open, values[i]);
-            else most(together[group[i]].first, counts[i]), most(together[group[i]].second, values[i]);
-        }
-        for (const auto& [g, n] : together) add(sum, n.first), add(open, n.second);
-        add(sum, over);
-        for (size_t i = 0; i < sum.size(); ++i) plan.need[i] = std::max(plan.need[i], sum[i]), more[i] = std::max(more[i], open[i]);
-    }
+    Counts hover{};
+    for (size_t i = 0; i < plan.slotNeed.size(); ++i) add(plan.need, plan.slotNeed[i]), most(hover, over[i]);
+    add(plan.need, hover);  // (the mouse is on one button of the screen)
     plan.pool = plan.need;
     const size_t shadow = size_t(DrawLook::Shadow);
     const int letters = plan.pixels() - plan.pool[shadow];
@@ -462,11 +402,6 @@ DrawPlan drawPlan(const std::vector<TriggerNode>& roots, const DrawArt* art, int
         plan.pool[shadow] = std::max(0, budget - letters);
         if (letters > budget)
             for (size_t i = 0; i < shadow; ++i) plan.pool[i] = plan.pool[i] * budget / letters;
-    } else {  // what is left is for values that are longer than the samples
-        int all = 0;
-        for (const int n : more) all += n;
-        const int room = std::min(all, budget - plan.pixels());
-        for (size_t i = 0; all && i < more.size(); ++i) plan.pool[i] += int(int64_t(more[i]) * room / all);
     }
     return plan;
 }
@@ -560,10 +495,10 @@ std::string drawCode(const DrawPlan& plan, const DrawArt& art, bool errors) {
     std::string error, room;
     if (errors) {
         error = "    if (sd_dwGot < sd_dwNeed) {\n        const cp = getcurpl();\n        setcurpl(getuserplayerid());\n"
-                "        sd_dwSay.printAt(9, \"\\x06Drawing \", ptr2s(sd_dwNames[s]), \": \", sd_dwNeed, \" pixels needed, \", sd_dwGot, \" free\");\n        setcurpl(cp);\n    }\n";
-        room = "if (sd_pictures.sd_pcAgain >= 500) { const cp = getcurpl(); setcurpl(getuserplayerid()); sd_dwSay.printAt(9, \"\\x06Drawings: the game has no room for all pixels\"); setcurpl(cp); }";
+                "        sd_dwSay.printAt(9, \"\\x06Element \", ptr2s(sd_dwNames[s]), \": \", sd_dwNeed, \" sprites needed, \", sd_dwGot, \" free\");\n        setcurpl(cp);\n    }\n";
+        room = "if (sd_pictures.sd_pcAgain >= 500) { const cp = getcurpl(); setcurpl(getuserplayerid()); sd_dwSay.printAt(9, \"\\x06Elements: the game has no room for all pixels\"); setcurpl(cp); }";
     }
-    std::string c = "// Generated by StarDraft from the drawings of Definitions. Do not edit: it is rewritten on every build.\n"
+    std::string c = "// Generated by StarDraft from the drawings of the Elements tab. Do not edit: it is rewritten on every build.\n"
                     "// The pixels are the first dots of sdpictures.eps. Each computer uses them for the drawings of its own player.\n"
                     "import .sdpictures as sd_pictures;\n"
                     "// The icons (width, height, then runs of a level) and the letters (width, height, place, then a bit for each pixel)\n"
@@ -582,10 +517,20 @@ std::string drawCode(const DrawPlan& plan, const DrawArt& art, bool errors) {
     }
     const std::vector<uint32_t> keys(plan.keys.begin(), plan.keys.end());
     c += "const sd_dwKeys = " + array(keys) + "; const sd_dwKeyCount = " + std::to_string(keys.size()) + ";  // the hotkeys of the buttons\n";
-    std::vector<uint32_t> first;
-    for (const DrawPlan::Drawing& g : plan.drawings) first.push_back(uint32_t(g.first));
+    std::vector<uint32_t> first, slot, owner;
+    for (size_t i = 0; i < plan.drawings.size(); ++i) {
+        const DrawPlan::Drawing& g = plan.drawings[i];
+        first.push_back(uint32_t(g.first)), slot.push_back(uint32_t(g.slot));
+        owner.insert(owner.end(), size_t(g.parts), uint32_t(i));
+    }
     first.push_back(uint32_t(plan.parts()));
-    c += "const sd_dwFirst = " + array(first) + ";  // each drawing's first part\n";
+    if (owner.empty()) owner.push_back(0);
+    c += "const sd_dwFirst = " + array(first) + ";  // each drawing's first part\n"
+         "const sd_dwSlot = " + array(slot) + "; const sd_dwDrawings = " + std::to_string(slot.size()) + ";  // a player sees one drawing of a slot at a time\n"
+         "const sd_dwOwner = " + array(owner) + ";  // the drawing of each part\n"
+         "const sd_dwOff = EUDArray(8 * " + K + ");  // for each player and part: 1 for a button that a trigger turned off\n"
+         "const sd_dwClick = EUDArray(8);  // the button that each player clicked, in this trigger cycle (from 1; the same on all computers)\n"
+         "const sd_dwIsSaid = EUDArray(8 * " + std::to_string(std::max<size_t>(1, plan.says.size())) + "); const sd_dwSaid = Db(" + std::to_string(8 * kDrawSaid * std::max<size_t>(1, plan.says.size())) + ");  // the texts that triggers gave the labels\n";
     c += "const sd_dwOpen = EUDArray(8 * " + D + ");  // for each player and drawing: 0 hidden, 1 at a location, 2 on the screen (the same on all computers)\n"
          "const sd_dwOpenX = EUDArray(8 * " + D + "); const sd_dwOpenY = EUDArray(8 * " + D + ");\n"
          "var sd_dwHere = 0; var sd_dwMode = 0; var sd_dwBx = 0; var sd_dwBy = 0;  // of the drawing that sd_drawOpen found: whether this computer shows it, and its place\n";
@@ -849,7 +794,37 @@ function sd_drawMouse() {
     }
 }
 function sd_drawPicked() { return sd_dwPicked; }
-function sd_drawSees(p, d) { const place = sd_dwOpen[d * 8 + p]; if (place == 0) return 0; return 1; }
+// A click that came to all computers: it counts when the player sees the button and it is on.
+function sd_drawClick(p, n) {
+    sd_dwClick[p] = 0;
+    if (n == 0 || n > )SD" + K + R"SD() return;
+    const d = sd_dwOwner[n - 1];
+    if (sd_dwOpen[d * 8 + p] != 0 && sd_dwOff[(n - 1) * 8 + p] == 0) sd_dwClick[p] = n;
+}
+function sd_drawClicked(p, n) {
+    var who = p; if (who == 13) who = getcurpl();
+    if (who > 7) return 0;
+    if (sd_dwClick[who] == n) return 1;
+    return 0;
+}
+function sd_drawTurn(p, s, off) {
+    var i = p; var end = p + 1;
+    if (p == 255) { i = 0; end = 8; }
+    if (i > 7) return;
+    while (i < end) { sd_dwOff[s * 8 + i] = off; i += 1; }
+}
+function sd_drawSay(p, t, text) {
+    if (p > 7) return;
+    const to = sd_dwSaid + (t * 8 + p) * )SD" + std::to_string(kDrawSaid) + R"SD(; var n = 0;
+    while (n < )SD" + std::to_string(kDrawSaid - 1) + R"SD() { const b = bread(text + n); if (b == 0) break; bwrite(to + n, b); n += 1; }
+    bwrite(to + n, 0);
+    sd_dwIsSaid[t * 8 + p] = 1;
+}
+function sd_drawSaid(t, text) {  // what a label says to the current player
+    const k = t * 8 + getcurpl();
+    if (sd_dwIsSaid[k] == 0) return text;
+    return sd_dwSaid + k * )SD" + std::to_string(kDrawSaid) + R"SD(;
+}
 function sd_dwHide(s) { if (sd_dwPlace[s] != 0) { sd_dwClear(s); sd_dwPlace[s] = 0; sd_dwGive += 1; } }
 // Before the triggers of a frame: how far the player's scrolling moved the view since the last one. It moves that far again
 // before the frame shows. (A trigger that moves the view does it at once.)
@@ -911,7 +886,7 @@ function sd_drawCycle() {
     sd_pictures.sd_pcGiveBack();
 }
 // The blocks: player p (255: all players) sees drawing d from now on, or no longer. Every computer knows who sees what.
-function sd_drawShow(p, d, place, x, y) {
+function sd_dwSet(p, d, place, x, y) {
     var i = p; var end = p + 1;
     if (p == 255) { i = 0; end = 8; }
     if (i > 7) return;
@@ -922,11 +897,16 @@ function sd_drawShow(p, d, place, x, y) {
     }
 }
 function sd_drawHide(p, d) {
-    sd_drawShow(p, d, 0, 0, 0);
+    sd_dwSet(p, d, 0, 0, 0);
     if (p == 255 || p == getuserplayerid()) {
         const end = sd_dwFirst[d + 1];
         for (var s = sd_dwFirst[d]; s < end; s++) sd_dwHide(s);
     }
+}
+function sd_drawShow(p, d, place, x, y) {  // (it takes the place of the other drawings of its slot)
+    const slot = sd_dwSlot[d];
+    for (var o = 0; o < sd_dwDrawings; o++) { if (o != d && sd_dwSlot[o] == slot) sd_drawHide(p, o); }
+    sd_dwSet(p, d, place, x, y);
 }
 // In each frame: whether player p sees drawing d, and where. `w`, `h`: its size when it has more than one part, else 0.
 function sd_drawOpen(p, d, w, h) {
@@ -955,11 +935,12 @@ function sd_drawText(s, text, font, look, x, y, outline) {
     if (sd_dwMode != 1) { px += x; py += y; }
     sd_dwText(s, text, font, look, sd_dwMode, px, py, outline);
 }
-function sd_drawButton(s, n, text, font, looks, over, style, key, w, h, can, x, y, outline) {
+function sd_drawButton(s, text, font, looks, over, style, key, w, h, x, y, outline) {
     if (sd_dwHere == 0) return;
     var px = sd_dwBx; var py = sd_dwBy;
     if (sd_dwMode != 1) { px += x; py += y; }
-    sd_dwButton(s, n, text, font, looks, over, style, key, w, h, can, sd_dwMode, px, py, outline);
+    var can = 1; if (sd_dwOff[s * 8 + getcurpl()] != 0) can = 0;
+    sd_dwButton(s, s + 1, text, font, looks, over, style, key, w, h, can, sd_dwMode, px, py, outline);
 }
 )SD";
     return c;

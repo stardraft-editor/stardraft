@@ -124,7 +124,7 @@ inline std::vector<ListPickItem> trigVariableKindItems(bool groups) {
     }
     kind(K::Array, L"More values"), kind(K::PerPlayer, L"More values");
     if (groups) kind(K::UnitGroup, L"More values");
-    kind(K::Menu, L"On screen"), kind(K::Card, L"On screen"), kind(K::Drawing, L"On screen");
+    kind(K::Menu, L"On screen"), kind(K::Card, L"On screen");
     return items;
 }
 // The item of trigVariableKindItems that a variable has.
@@ -309,6 +309,20 @@ void trigNameLocal(TriggerNode& t, TriggerCall& c) {
     walk(t.actions);
     const std::string base = c.args[at];
     for (int k = 2; names.count(c.args[at]); ++k) c.args[at] = base + std::to_string(k);
+}
+
+// A new part of a drawing: a name that no other part has (the triggers use it).
+void trigNamePart(const TriggerNode& t, TriggerCall& c) {
+    const TriggerDef* d = t.isDrawing() ? TriggerDef::find(c.def) : nullptr;
+    const int at = d ? d->param("name") : -1;
+    if (at < 0 || size_t(at) >= c.args.size()) return;
+    std::set<std::string> names;
+    for (const TriggerCall& x : t.actions)
+        if (const TriggerDef* o = TriggerDef::find(x.def); o && o->param("name") >= 0 && size_t(o->param("name")) < x.args.size()) names.insert(x.args[size_t(o->param("name"))]);
+    std::string base = c.args[size_t(at)];
+    if (names.count(base))
+        while (base.size() > 1 && std::isdigit(static_cast<unsigned char>(base.back()))) base.pop_back();
+    for (int k = 2; names.count(c.args[size_t(at)]); ++k) c.args[size_t(at)] = base + std::to_string(k);
 }
 
 struct TrigLine {
@@ -591,6 +605,11 @@ std::wstring trigUnitVariableText(const std::string& v) {
 
 std::vector<std::pair<std::string, std::string>> aiProjectScripts();  // (core/views_ai_scripts.inc: name, ID)
 // How a value reads in a sentence (type: the value's type, which may follow a property).
+// A part of a drawing in a block ("Shop/Buy"): "Shop: Buy".
+inline std::wstring trigPartText(const std::string& v) {
+    const size_t at = v.find('/');
+    return at == std::string::npos ? widen(v) : widen(v.substr(0, at)) + L": " + widen(v.substr(at + 1));
+}
 std::wstring trigValueText(const std::string& type, const std::string& v);
 // A typed variable's value: also no unit type and no location.
 std::wstring trigHeldText(const std::string& holds, const std::string& v) {
@@ -649,7 +668,7 @@ std::wstring trigValueText(const std::string& type, const std::string& v) {
     case TriggerPicker::UnitRef: return v.empty() ? tr(L"(a unit)") : !v.empty() && v[0] == '@' ? trigPickedUnitName(v) : trigUnitVariableText(v);
     case TriggerPicker::Variable:
         if (type == "UnitTarget" && !v.empty()) return trigUnitVariableText(v);
-        return v.empty() ? (type == "TimerTarget" ? tr(L"(a timer)") : type == "MenuTarget" ? tr(L"(a text menu)") : type == "CardTarget" ? tr(L"(a command card)") : type == "DrawingTarget" ? tr(L"(a drawing)") : type == "EffectTarget" ? tr(L"(an effect)") : tr(L"(a variable)")) : widen(v);
+        return v.empty() ? (type == "TimerTarget" ? tr(L"(a timer)") : type == "MenuTarget" ? tr(L"(a text menu)") : type == "CardTarget" ? tr(L"(a command card)") : type == "DrawingTarget" ? tr(L"(an element)") : type == "DrawButtonTarget" ? tr(L"(a button)") : type == "DrawLabelTarget" ? tr(L"(a label)") : type == "EffectTarget" ? tr(L"(an effect)") : tr(L"(a variable)")) : type == "DrawButtonTarget" || type == "DrawLabelTarget" ? trigPartText(v) : widen(v);
     case TriggerPicker::Sound: return v.empty() ? tr(L"(a sound)") : widen(fs::path(v).filename().string());
     case TriggerPicker::MusicTrack: return v.empty() ? tr(L"(a music track)") : L"\"" + widen(v) + L"\"";
     case TriggerPicker::DotImage: return v.empty() ? tr(L"(a dot image)") : L"\"" + widen(v) + L"\"";
@@ -823,7 +842,7 @@ bool trigDropTarget(int y) {
     int idx = -1;
     for (const auto& l : gTP.lines) {
         if (trigListIsCondition(*t, l.ref.list) != cond || trigWithin(l.ref.list, gTP.drag)) continue;
-        if (trigHasParts(t, l.ref.list) != trigHasParts(t, gTP.drag.list)) continue;  // (a drawing's parts, and the actions of its buttons)
+        if (trigHasParts(t, l.ref.list) != trigHasParts(t, gTP.drag.list)) continue;
         if (trigIsMarked(gTP.drag) && std::any_of(gTP.marks.begin(), gTP.marks.end(), [&](int k) { return trigWithin(l.ref.list, {gTP.drag.list, k}); })) continue;
         if (y < l.r.top - scale(4) || y > l.r.bottom + scale(4)) continue;
         list = l.ref.list;
@@ -1287,7 +1306,10 @@ private:
         const TriggerDef* def = id.empty() ? nullptr : TriggerDef::find(id);
         if (!now || !def) return;
         if (TriggerCall* c = trigBlock(*now, ref)) {
-            *c = trigNewCall(*def);
+            *c = {};  // (its name is free)
+            TriggerCall other = trigNewCall(*def);
+            trigNamePart(*now, other);
+            *c = std::move(other);
             trigNameLocal(*now, *c);
             gTP.sel = ref;
             host_.changed();
@@ -1390,7 +1412,8 @@ private:
         int topDepth = 0;                               // the depth whose values are the block's own (a value in a text: 1)
         auto put = [&](const std::wstring& word, COLORREF col, bool link, int param, const std::vector<int>& inner, bool bracket) {
             const bool pencil = word == L"\x270E ";  // (the Edit icon, not a font's character)
-            const int cx = pencil ? scale(16) + c.measure(L" ") : c.measure(word);
+            const unsigned own = putToken != -1 && word != L"(text)" ? draw::kAsIs : 0;  // (a part of the user's text)
+            const int cx = pencil ? scale(16) + c.measure(L" ") : own ? c.measureBox(word, 0, own).x : c.measure(word);
             const bool chip = link && !bracket;
             const draw::Image icon = chip ? chipIcon : draw::Image{};
             chipIcon = {};
@@ -1433,7 +1456,7 @@ private:
                         const int ry = r.top + scale(2) + int(k) * scale(18);
                         text(c, {tr.left, ry, tr.right, ry + scale(18)}, rows[k], col, draw::kMiddle | draw::kEllipsis);
                     }
-                else text(c, tr, word, col, draw::kMiddle | (chip ? draw::kEllipsis : 0));
+                else text(c, tr, word, col, draw::kMiddle | (chip ? draw::kEllipsis : 0) | own);
                 if (link && bracket && trigSameHit(gTP.hover, TrigParamHit{curRef, param, r, inner, bracket, putToken}))  // a value block under the mouse: underlined
                     c.line(tr.left, r.bottom - scale(4), tr.left + cx, r.bottom - scale(4), col);
             }
@@ -1742,10 +1765,6 @@ private:
                 c.fill({box.left + (x + 4) * n, box.top + (y + 4) * n, box.left + (e + 4) * n, box.top + (y + 5) * n}, draw::rgb(mix(a[0], 0x5A), mix(a[1], 0x4A), mix(a[2], 0x36)));
             }
         c.popClip();
-        const int budget = gTE.project ? gTE.project->drawPixels() : stardraft::kDrawPixels, need = gTrigDrawings.needed();
-        const draw::Rect note{box.right + scale(10), r.top, r.right, r.bottom};
-        c.text(note, numbersIn(L"%1 pixels (all drawings: %2 of %3)", {p.pixels, need, budget}), need > budget ? kWarn : kDim,
-               draw::kMiddle | draw::kEllipsis);
     }
     // A drawing of Definitions: how it looks (a drag moves a part), then its parts, a block each.
     void drawDrawing(draw::Canvas& c, TriggerNode& node, int x0, int w, int& y) {
@@ -1814,10 +1833,11 @@ private:
     // The name at the top of the pane: large (1.5 times the UI font); a click renames it.
     void drawTitle(draw::Canvas& c, const std::wstring& name, int x0, int w, int& y, bool editable = true) {
         const draw::Font of = c.setFont(c.font({draw::Face::Ui, -(uiLf_ * 3 / 2)}));
-        const int tw = c.measure(name);
+        const unsigned own = editable ? draw::kAsIs : 0;
+        const int tw = c.measureBox(name, 0, own).x;
         RECT t{x0, y, std::min(x0 + w, x0 + tw), y + scale(34)};
         const bool over = editable && hot(t);
-        text(c, t, name, over ? kTrigBlue : kText, draw::kMiddle | draw::kEllipsis);
+        text(c, t, name, over ? kTrigBlue : kText, draw::kMiddle | draw::kEllipsis | own);
         c.setFont(of);
         if (!editable) {
             y += scale(44);
@@ -2123,7 +2143,7 @@ private:
         gTP.lines.clear(), gTP.params.clear(), gTP.folds.clear(), gTP.adds.clear(), gTP.varHits.clear(), gTP.paramRows.clear(), gTP.rowButtons.clear(), gTP.sounds.clear(), gTP.tips.clear(), gTP.drawParts.clear();
         gTP.title = {}, gTP.comment = {}, gTP.once = {}, gTP.addButtons.clear(), gTP.issueHelp.clear();
         gTrigFixLinks.clear();
-        const bool code = gTE.project && !(trigSelectedNode() && (trigSelectedNode()->isMenu() || trigSelectedNode()->isCard() || trigSelectedNode()->isLine()));  // (a text menu's or a command card's page has the buttons)
+        const bool code = gTE.project && !(trigSelectedNode() && trigSelectedNode()->isDrawing()) && !(trigSelectedNode() && (trigSelectedNode()->isMenu() || trigSelectedNode()->isCard() || trigSelectedNode()->isLine()));  // (a text menu's or a command card's page has the buttons)
         gTP.codeToggle = gTP.codeMenu = {};
         if (code) gTP.codeToggle = {rc.right - scale(64), scale(10), rc.right - scale(34), scale(40)}, gTP.codeMenu = {rc.right - scale(34), scale(10), rc.right - scale(14), scale(40)};  // </>: the code pane
         const int x0 = scale(20), w = std::max(scale(100), int(rc.right) - 2 * x0);

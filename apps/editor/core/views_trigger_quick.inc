@@ -203,7 +203,7 @@ inline std::vector<PaletteUnit> trigFindRows() {
                 }
                 gTrigFindTargets.push_back({path, b});
                 out.push_back(quickRow(int(gTrigFindTargets.size()) - 1, trigCallSentence(*d, c),
-                                       name + L"  \x00B7  " + tr(stardraft::drawBlock(c.def) ? L"Drawing" : d->condition ? L"Condition" : L"Action") + L"  \x00B7  " + tr(widen(d->title)),
+                                       name + L"  \x00B7  " + tr(stardraft::drawBlock(c.def) ? L"Element" : d->condition ? L"Condition" : L"Action") + L"  \x00B7  " + tr(widen(d->title)),
                                        trigCallUnitNames(*d, c)));
                 for (size_t k = 0; k < c.lists.size(); ++k) calls(c.lists[k], trigInside(b, int(k)));
             }

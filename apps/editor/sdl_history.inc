@@ -106,7 +106,7 @@ void sdlUndoSteps(bool redo, size_t steps) {
         // The effects have the same steps: what the step changed shows (TRG-268).
         const EffectsChange now = effectsChangeFrom(was);
         if (effectsShown() ? !now.effects && now.others : now.effects && !now.others) effectsShown() ? setWorkspace(Workspace::Triggers) : effectsShow();
-        gSdlEffects.refresh();
+        gSdlElements.refresh();
         setMessage(historyMessage(redo, std::min(steps, can), name));
         return;
     }
@@ -132,11 +132,17 @@ void sdlUndoSteps(bool redo, size_t steps) {
         if (modRowsUndo(redo, steps)) setMessage(historyMessage(redo, steps, name));
         return;
     }
-    if (gWorkspace == Workspace::Files) gFilesPage.commitPictures();  // (a control that just moved is a step)
+    if (gWorkspace == Workspace::Elements) {  // (a picture is open: the steps of the project's lists only)
+        gPicturesPane.commit();  // (a control that just moved is a step)
+        for (size_t k = 0; k < steps && mediaCanUndo(redo); ++k) mediaUndo(redo);
+        picturesCheck();
+        gFilesPage.invalidate(), gSdlElements.refresh();
+        return;
+    }
     if (gWorkspace == Workspace::Files && mediaUndoFirst(redo)) {  // the music tracks', dot images' and pictures' steps (core/media_model.inc)
         for (size_t k = 0; k < steps && mediaUndoFirst(redo); ++k) mediaUndo(redo);
         picturesCheck();
-        gFilesPage.invalidate();
+        gFilesPage.invalidate(), gSdlElements.refresh();
         return;
     }
     if (!gState.ed || !gState.ed->isOpen()) return;

@@ -261,6 +261,7 @@ struct TriggerVariable {
     std::vector<EffectSound> effectSounds;
     bool effectRepeat = false;  // it starts again when it ends, until a trigger hides it
     // Drawing: texts, icons and boxes that the game draws together (drawing.h). Its parts are the node's actions, a block each.
+    std::string slot;  // drawings with the same slot share their pixels: a player sees one of them at a time ("": its own)
     static const char* kindLabel(Kind k);
 };
 
@@ -363,7 +364,7 @@ struct TriggerBuildOptions {
     bool turbo = true;
     // The button sets whose buttons Build puts in another order (ButtonSets::gameOrder), for Replace a button.
     std::map<int, std::vector<int>> buttonOrder;
-    int drawPixels = 1200;  // the project's Pixels for drawings (drawing.h)
+    int drawPixels = 2400;  // the most pixels of the drawings (drawing.h)
 };
 
 // The trigger (or variable) and block that made a line of the generated code. call is nullptr for a line that
@@ -438,6 +439,7 @@ public:
     // Renames a variable and every use of it in values and expressions. Returns uses changed.
     int renameVariable(const std::string& from, const std::string& to);
     // Renames a trigger in Definitions and the Run a trigger blocks that run it; returns how many blocks changed.
+    int renamePart(const std::string& drawing, const std::string& from, const std::string& to);  // a part of a drawing, in the blocks that use it
     int renameTrigger(const std::string& from, const std::string& to);
     // The own blocks (Definitions' triggers) become findable (TriggerDef::find); true when one of them is new, gone or
     // different. Then each use of a block that came back gets its values (fitCalls).

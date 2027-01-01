@@ -17,9 +17,9 @@ void sdlFlushAssetDrops() {
     std::vector<fs::path> files;
     files.swap(gAssetDrops);
     if (gFilesPage.allFiles()) return addMapFilesSdl(files, gState.ed.get());  // (any files: the All files tab)
-    std::vector<fs::path> pictures;  // (an EUD project's: the Pictures tab)
+    std::vector<fs::path> pictures;  // (an EUD project's: the Elements workspace)
     std::erase_if(files, [&](const fs::path& f) { return pictureFileName(f) && (pictures.push_back(f), true); });
-    if (!pictures.empty()) gFilesPage.addPictures(pictures);
+    if (!pictures.empty()) elementsAddPictures(pictures);
     if (files.empty()) return;
     importSoundFilesSdl(files, gState.ed.get());  // (sdl_files.inc: the status bar says what came in)
 }

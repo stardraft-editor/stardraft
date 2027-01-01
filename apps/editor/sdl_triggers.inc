@@ -119,28 +119,38 @@ bool sdlTrigPickAt(const std::wstring& title, std::vector<ListPickItem> items, c
                    std::function<draw::Bitmap*(const ListPickItem&, int)> pictures = {});
 void sdlTrigPopup(draw::View& from, draw::Point at, const std::vector<kit::MenuItem>& items, const std::wstring& pane);
 
-// --- The effects: the Assets workspace's Effects tab (core/views_effects.inc) ------------------------------------------
+// --- The Elements workspace (core/views_elements.inc) ------------------------------------------------------------------
 
 EffectPageView gSdlEffectPage;
-EffectsView gSdlEffects(gSdlEffectPage);
-bool effectsShown() { return gWorkspace == Workspace::Files && !activeGameMod() && gFilesPage.effects(); }
+SdlBarFrame gSdlPaneFrame(gSdlTrigPane);  // the pane with its scroll bar: in the Triggers workspace, or in Elements for a drawing
+ElementsView gSdlElements(gSdlEffectPage, gSdlPaneFrame, gPicturesPane);
+bool effectsShown() { return gWorkspace == Workspace::Elements && !gElementMedia; }
 void effectsShow() {
-    gFilesPage.showEffects();
-    if (gWorkspace != Workspace::Files) setWorkspace(Workspace::Files);
-    gSdlEffects.refresh();
+    gElementMedia = false;
+    if (gWorkspace != Workspace::Elements) setWorkspace(Workspace::Elements);
+    gSdlElements.refresh();
 }
-// The tab comes up, or the workspace with it: the project's effects, read when they are not the ones loaded.
-void sdlEffectsShown() {
-    if (!effectsShown()) return;
+// The workspace comes up: the project's elements, read when they are not the ones loaded.
+void sdlElementsShown() {
     if (trigLoadSet()) trigRefreshTree({1});
-    gSdlEffects.refresh();
+    if (const TriggerNode* n = gTE.set.at(gTE.sel); n && !isElement(*n)) gTrigBack = {gTE.sel, n->name};
+    if (gElementMedia && projectMedia().pictures.empty()) gElementMedia = false;
+    gSdlElements.takePane();
+    gSdlElements.refresh();
 }
+void elementsAddPictures(const std::vector<fs::path>& files) {
+    const auto added = mediaAddPictures(files);
+    if (added.empty()) return;
+    gPicturesPane.reload();
+    if (gWorkspace != Workspace::Elements) setWorkspace(Workspace::Elements);
+    gSdlElements.openPicture(added.front());
+}
+void picturesCommit() { gPicturesPane.commit(); }
 void effectCommitTyping() { gSdlEffectPage.commitTyping(); }
-void sdlEffectsInit() {
-    gFilesPage.setEffectsView(gSdlEffects);
-    gFilesPage.onEffects = sdlEffectsShown;
-    gSdlEffects.askName = [](std::wstring& name) { return prompt(L"Rename effect", name); };
-    gSdlEffects.showMenu = [](draw::Point at, std::vector<kit::MenuItem> items) { sdlTrigPopup(gSdlEffects, at, items, L"the effects"); };
+void sdlElementsInit() {
+    gSdlElements.addPictureFiles = [] { gFilesHost.addPictures(); };
+    gSdlElements.askName = [](std::wstring& name) { return prompt(L"Rename element", name); };
+    gSdlElements.showMenu = [](draw::Point at, std::vector<kit::MenuItem> items) { sdlTrigPopup(gSdlElements, at, items, L"the elements"); };
     gSdlEffectPage.pickImage = [](std::vector<ListPickItem> items, const std::string& current, draw::Point at, std::string& out) {
         const draw::Point o = gSdlEffectPage.origin();
         return sdlTrigPickAt(L"Search images", std::move(items), current, {o.x + at.x, o.y + at.y}, out, effectpage::imagePicture);
@@ -170,9 +180,9 @@ void sdlTrigPopup(draw::View& from, draw::Point at, const std::vector<kit::MenuI
 
 class SdlTriggersWorkspace final : public draw::View {
 public:
-    SdlTriggersWorkspace() : paneFrame_(gSdlTrigPane) {
+    SdlTriggersWorkspace() {
         add(gTrigTree, {0, 0, 0, 0});
-        add(paneFrame_, {0, 0, 0, 0});
+        add(gSdlPaneFrame, {0, 0, 0, 0});
         add(gSdlTrigInfo, {0, 0, 0, 0});
         add(gSdlTrigCode, {0, 0, 0, 0});
         gSdlTrigCode.setVisible(false);
@@ -205,7 +215,12 @@ public:
     // the pane, the info strip under the pane while a block is selected, and the code pane at the right when it is
     // shown (2/5 of the width, at least 420 px, at most half).
     // A shared map's triggers are read-only (sdl_collab.inc): a line at the top says so.
+    void takePane() {
+        add(gSdlPaneFrame, {0, 0, 0, 0}), gSdlPaneFrame.setVisible(true);
+        for (draw::View* v : std::initializer_list<draw::View*>{&gSdlTrigInfo, &gSdlTrigCode, &gSdlTextMenu, &gSdlCard}) toFront(*v);
+    }
     void place() {
+        if (gSdlPaneFrame.parent() != this) return;
         notice_ = collabTriggersNotice();
         const int top = notice_.empty() ? 0 : scale(28);
         const int tw = treeW(), gap = scale(5), ih = trigInfoHeight(), w = width(), h = height();
@@ -219,7 +234,7 @@ public:
         if (card) gSdlCard.setFrame({tw + gap, top, pr, top + mh});
         gSdlTextMenu.setVisible(menu);
         if (menu) gSdlTextMenu.setRoom(h - top), gSdlTextMenu.setFrame({tw + gap, top, pr, top + mh});
-        paneFrame_.setFrame({tw + gap, top + mh, pr, std::max(top + mh + 1, pb - ih)});
+        gSdlPaneFrame.setFrame({tw + gap, top + mh, pr, std::max(top + mh + 1, pb - ih)});
         gSdlTrigInfo.setFrame({tw + gap, std::max(top, pb - ih), pr, pb});
         gSdlTrigInfo.setVisible(ih > 0);
         if (below) gSdlTrigCode.setFrame({tw + gap, pb + gap, std::max(tw + gap + 1, w), std::max(pb + gap + 1, h)});  // (a 5 px gap: its splitter)
@@ -235,7 +250,7 @@ public:
         if (gSdlTrigCode.visible() && gDock.triggerCodeBelow)
             c.fill({gSdlTrigCode.frame().left, gSdlTrigCode.frame().top - scale(3), width(), gSdlTrigCode.frame().top - scale(2)}, kBorder);
         else if (gSdlTrigCode.visible())
-            c.fill({paneFrame_.frame().right + scale(2), top, paneFrame_.frame().right + scale(3), height()}, kBorder);
+            c.fill({gSdlPaneFrame.frame().right + scale(2), top, gSdlPaneFrame.frame().right + scale(3), height()}, kBorder);
         if (top) {
             c.icon({scale(12), 0, scale(28), top}, int(UiIcon::Lock), kDim, scale(16));
             c.text({scale(36), 0, width() - scale(12), top}, notice_, kDim, draw::kMiddle | draw::kEllipsis);
@@ -260,7 +275,7 @@ public:
     }
     bool onCodeEdge(draw::Point pt) const {
         if (!gSdlTrigCode.visible()) return false;
-        return gDock.triggerCodeBelow ? pt.x >= gSdlTrigCode.frame().left && pt.y >= gSdlTrigCode.frame().top - scale(5) : pt.x >= paneFrame_.frame().right;
+        return gDock.triggerCodeBelow ? pt.x >= gSdlTrigCode.frame().left && pt.y >= gSdlTrigCode.frame().top - scale(5) : pt.x >= gSdlPaneFrame.frame().right;
     }
     bool mouse(const draw::MouseEvent& e) override {
         switch (e.kind) {
@@ -302,7 +317,6 @@ public:
 private:
     static int treeW() { return scale(gDock.dataListW); }
     std::wstring notice_;  // (collabTriggersNotice as place() read it)
-    SdlBarFrame paneFrame_;
     int grab_ = -1;
     bool codeEdge_ = false;  // the drag is the code pane's edge
 };
@@ -314,7 +328,7 @@ void sdlTriggersLockChanged() { gSdlTriggers.lockChanged(); }
 
 // --- What the core asks of this program (core/triggers_model.inc) ------------------------------------------------------
 
-void trigPaneRepaint() { gSdlTrigPane.invalidate(), gSdlTriggers.menuChanged(), gSdlEffects.refresh(), sdlClassicLayoutChanged(); }  // (also core/dock_prefs.inc: trigZoomReset)
+void trigPaneRepaint() { gSdlTrigPane.invalidate(), gSdlTriggers.menuChanged(), gSdlElements.refresh(), sdlClassicLayoutChanged(); }  // (also core/dock_prefs.inc: trigZoomReset)
 void trigInfoRepaint() {
     gSdlTrigInfo.invalidate();
 }
@@ -559,14 +573,16 @@ void SdlTrigPaneHost::menu(draw::Point pt) {
 // loaded, and the tree made again with the selection kept (as the Windows program's setWorkspace).
 void sdlTriggersShown() {
     trigLoadSet();
-    trigRefreshTree(gTE.sel.empty() ? std::vector<int>{1} : gTE.sel);
+    gSdlTriggers.takePane();
+    const TriggerNode* n = gTE.set.at(gTE.sel);
+    trigRefreshTree(gTE.sel.empty() || !n || isElement(*n) ? trigBackPath() : gTE.sel);
     gSdlTriggers.place();
 }
 
 // --trig <root>:<index>[:<child>...]: that node selected; --trigsel <action>: then that action of the trigger selected
 // with its first value focused and the mouse on its row (the Windows datashots trig: and trigsel:), for a snapshot.
 void sdlTrigSelect(const std::string& node, const std::string& action) {
-    if (gWorkspace != Workspace::Triggers) return;  // (an effect: the Assets workspace shows it then)
+    if (gWorkspace != Workspace::Triggers) return;  // (an element: the Elements workspace shows it then)
     if (!node.empty()) {
         std::vector<int> path;
         for (size_t at = 0; at <= node.size();) {

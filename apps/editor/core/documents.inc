@@ -77,6 +77,7 @@ bool projectOnlyCommand(int id) {
     case ID_PROJ_SETTINGS:
     case ID_WS_DATA:
     case ID_WS_TRIGGERS:
+    case ID_WS_ELEMENTS:
     case ID_WS_PROJECT:
     case ID_WS_AISCRIPTS:
     case ID_DATA_TABLE:

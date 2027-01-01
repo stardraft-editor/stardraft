@@ -18,7 +18,7 @@ void typingFlush() {
     gSdlBriefing.commitTyping();
     sdlDataCommitEdit();  // (the Data workspace's box and cell: into the tab they were typed in)
     effectCommitTyping();  // (sdl_triggers.inc: a number of an effect)
-    gFilesPage.commitPictures();  // (a picture's control that just moved)
+    gPicturesPane.commit();  // (a picture's control that just moved)
     trigWrite();          // (the triggers' edits: into triggers.json)
 }
 // The Data workspace's Strings text and number entry (sdl_data.inc).

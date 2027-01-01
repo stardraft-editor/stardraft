@@ -208,13 +208,13 @@ Play music track and Draw dot image select from them.
   click plays a track or renames a dot image. Each edit is one undo step of the lists: in the Assets workspace, Undo
   takes the newest step, the lists' or the map's.
 
-The Effects tab (`core/views_effects.inc`, an EUD project) is a list at the left (`drawListRow` with a small picture, New
-effect as an add row over it, a right-click menu) and the open effect's page at the right (`core/views_effect.inc`).
+The Elements workspace (`core/views_elements.inc`, an EUD project) is a list at the left (`drawListRow` with a small picture or an icon and the number of
+sprites, New element as an add row over it with a menu, a right-click menu, a drag on another row to share sprites), a bar of the sprites over the page with
+the button Add triggers or Triggers (n), and the open element's page: the trigger pane with the parts, the effect's page (`core/views_effect.inc`), or the picture's page.
 
-The Pictures tab (`core/views_pictures.inc`, an EUD project) is a list at the left (Add pictures..., table rows with a small
-picture and the remove cross), the file with its crop frame (handles at the corners and on the edges; a drag inside moves it), the result in HD
+The picture's page (`core/views_pictures.inc`) has the file with its crop frame (handles at the corners and on the edges; a drag inside moves it), the result in HD
 and SD, and the settings (sliders) in a side panel. Painted or Pixelated is a segmented control at its top. Remove crop, Reset colors and the HD/SD balance show only when they
-apply. F2 renames, Del removes, Up and Down select. With no picture, the page is a drop hint and the button.
+apply.
 
 ## The Project page's scripts
 

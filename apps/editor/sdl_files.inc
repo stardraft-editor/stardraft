@@ -216,6 +216,7 @@ void mediaFilesPicked(void* userdata, const char* const* list, int, bool tracks)
         if (!added.empty()) gFilesPage.setSelected((tracks ? "music:" : "dots:") + added.front());
     });
 }
+void elementsAddPictures(const std::vector<fs::path>& files);  // (sdl_triggers.inc)
 void pictureFilesPicked(void* userdata, const char* const* list, int) {
     std::vector<fs::path> files;
     for (int i = 0; list && list[i]; ++i) files.push_back(fs::path(widen(list[i])));  // (UTF-8)
@@ -223,7 +224,7 @@ void pictureFilesPicked(void* userdata, const char* const* list, int) {
     const EudProject* target = static_cast<const EudProject*>(userdata);
     shellPost([files, target] {
         if (activeProject() != target) return setMessage(L"The project changed while you selected the files: nothing was added");
-        gFilesPage.addPictures(files);
+        elementsAddPictures(files);
     });
 }
 void musicFilesPicked(void* userdata, const char* const* list, int filter) { mediaFilesPicked(userdata, list, filter, true); }
@@ -388,6 +389,8 @@ public:
 
 SdlFilesHost gFilesHost;
 FilesPage gFilesPage(gFilesHost);  // (declared extern in core/views_files.inc)
+PicturesPane gPicturesPane{gFilesHost};  // a picture of the Elements workspace (sdl_triggers.inc)
+void picturesPageRepaint() { gPicturesPane.invalidate(); }
 SdlBarFrame gFilesFrame{gFilesPage};  // the page with its scroll bar (the workspace's view)
 
 void SdlFilesHost::soundsChanged() {

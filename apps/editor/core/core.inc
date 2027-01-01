@@ -151,7 +151,7 @@
 #include "views_text_menu.inc"  // a text menu of the triggers on the game's screen, its lines typed in place
 #include "views_command_card.inc"  // a command card of the triggers: its 9 buttons, and the units that show it
 #include "views_effect.inc"  // an effect of the triggers: its layers, its frames and its timeline, with the preview (EffectPageView)
-#include "views_effects.inc"  // the Assets workspace's Effects tab: the list of the effects, and the open one's page (EffectsView)
+#include "views_elements.inc"  // the Elements workspace: the list of texts, icons, menus, pictures and effects, and the sprite bar (ElementsView)
 #include "triggers_values.inc"  // the Triggers pane's values: which pop-out each one opens, Tab, the value block's menu
 #include "units_list.inc"  // View > Panels > Unit list: the units of the map, in the left column of the Unit properties window (Discord feedback #126)
 #include "views_unit_props.inc"

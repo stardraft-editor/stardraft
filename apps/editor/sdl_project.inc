@@ -459,10 +459,10 @@ bool sdlProjectCommand(int id) {
     case ID_PROJ_ADDDOTS:
     case ID_PROJ_ADDPICTURES:
         if (!activeProject()) return true;
-        setWorkspace(Workspace::Files);
+        setWorkspace(id == ID_PROJ_ADDPICTURES ? Workspace::Elements : Workspace::Files);
         if (id == ID_PROJ_ADDMUSIC) gFilesHost.addMusic();
         else if (id == ID_PROJ_ADDDOTS) gFilesHost.addDotImages();
-        else gFilesPage.showPictures(), gFilesHost.addPictures();
+        else gFilesHost.addPictures();
         return true;
     case ID_PROJ_FOLDER:
         if (EudProject* pr = activeProject()) shellOpenFolder(pr->folder());

@@ -81,6 +81,13 @@ bool trigPickListItem(TriggerNode& t, const TrigListRef& ref, const std::string&
 // The variables a value of this type can use, as list items.
 std::vector<ListPickItem> trigVariableItems(const std::string& type) {
     std::vector<ListPickItem> items;
+    if (type == "DrawButtonTarget" || type == "DrawLabelTarget") {  // the parts of the drawings
+        for (const EffectAt& e : elementNodes(gTE.set))
+            for (const TriggerCall& c : e.node->actions)
+                if (const TriggerDef* d = TriggerDef::find(c.def); d && d->param("name") >= 0 && !c.args[size_t(d->param("name"))].empty() && (type == "DrawLabelTarget" || c.def == "act.drawbutton"))
+                    items.push_back({widen(c.args[size_t(d->param("name"))]), widen(e.node->name), e.node->name + "/" + c.args[size_t(d->param("name"))]});
+        return items;
+    }
     for (const auto& [name, node] : trigVariables()) {
         const auto k = node->variable.kind;
         const std::string& holds = node->variable.holds;
@@ -242,6 +249,21 @@ void trigEditParam(TrigParamHit h) {
         if (typeName != "Switch") items.push_back({L"Type number or expression\x2026", L"Other", "\x01type"});
         items.push_back({L"A value from the game\x2026", L"Other", "\x01game"});
     };
+    if (p.type == "DrawName") {  // a part of a drawing: the blocks that use it follow
+        ValuePopSpec spec;
+        spec.type = "Text", spec.title = tr(L"Name   the triggers use it"), spec.initial = value;
+        if (!trigPopValue(spec, at, picked) || picked == value) return;
+        if (picked.empty() || picked.find('/') != std::string::npos) return setMessage(tr(L"Type a name without the character /"));
+        for (const TriggerCall& c : t->actions)
+            if (const TriggerDef* o = TriggerDef::find(c.def); o && o->param("name") >= 0 && c.args[size_t(o->param("name"))] == picked)
+                return setMessage(tr(L"Another part has this name: ") + widen(picked));
+        TriggerCall* c = trigBlock(*t, h.ref);
+        if (!c || hp >= int(c->args.size())) return;
+        c->args[size_t(hp)] = picked;
+        gTE.set.renamePart(t->name, value, picked);
+        trigChanged();
+        return;
+    }
     if (p.type == "VarName") {  // a local variable's name: its uses follow
         ValuePopSpec spec;
         spec.type = "Text", spec.title = tr(L"Name   letters, digits and _"), spec.initial = value;
@@ -469,7 +491,7 @@ void trigEditParam(TrigParamHit h) {
         std::vector<ListPickItem> items;
         for (const auto& m : projectMedia().pictures) items.push_back({widen(m.name), L"", m.name});
         if (items.empty()) {
-            setMessage(L"The project has no pictures. Add them in the Assets workspace.");
+            setMessage(L"The project has no pictures. Add them on the Elements tab.");
             return;
         }
         got = trigPopList(L"Search pictures", items, value, at, picked);
@@ -492,7 +514,7 @@ void trigEditParam(TrigParamHit h) {
     }
     case TriggerPicker::Variable: {
         auto items = trigVariableItems(typeName);
-        if (typeName == "EffectTarget") {  // the effects of the Assets workspace, or a new one
+        if (typeName == "EffectTarget") {  // the effects of the Elements workspace, or a new one
             for (auto& it : items) it.label = widen(it.value), it.section = tr(L"Effects");
             items.push_back({tr(L"New effect"), L"", "\x01new"});
             got = trigPopList(L"Search effects", items, value, at, picked);
@@ -504,7 +526,7 @@ void trigEditParam(TrigParamHit h) {
             return;
         }
         if (items.empty()) {
-            setMessage(typeName == "TimerTarget" ? L"There is no timer. Add one in Definitions." : typeName == "MenuTarget" ? L"There is no text menu. Add one in Definitions." : typeName == "CardTarget" ? L"There is no command card. Add one in Definitions." : typeName == "DrawingTarget" ? L"There is no drawing. Add one in Definitions." : L"There is no variable of this kind. Right-click Definitions, then New variable.");
+            setMessage(typeName == "DrawingTarget" ? L"There is no element. Add one on the Elements tab." : typeName == "DrawButtonTarget" ? L"There is no button. Add one on the Elements tab." : typeName == "DrawLabelTarget" ? L"There is no label. Add one on the Elements tab." : typeName == "TimerTarget" ? L"There is no timer. Add one in Definitions." : typeName == "MenuTarget" ? L"There is no text menu. Add one in Definitions." : typeName == "CardTarget" ? L"There is no command card. Add one in Definitions." : L"There is no variable of this kind. Right-click Definitions, then New variable.");
             return;
         }
         got = trigPopList(L"Search variables", items, value, at, picked);

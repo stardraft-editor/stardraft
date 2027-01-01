@@ -560,12 +560,11 @@ std::string sdlShotState() {
     case Workspace::ClassicSettings: return map ? shotMapDataState() : "";
     case Workspace::Files:
         if (activeGameMod()) return gSdlModFiles.state();
-        if (effectsShown()) return gSdlEffects.state();
-        if (gFilesPage.picturesShown()) return "pictures: " + gFilesPage.picturesState();
         return "files: search \"" + narrow(gFilesPage.searchText()) + "\", " + std::to_string(gFilesPage.gameSoundsShown()) + " game sounds; selected \"" +
                gFilesPage.selected() + "\"; " + std::to_string(gSoundAsks) + " plays, last \"" + gSoundAsked + "\"";
     case Workspace::Briefing: return activeGameMod() ? gSdlModCampaign.state() : map ? shotBriefingState() : "";
     case Workspace::AiScripts: return gSdlAiScripts.state();
+    case Workspace::Elements: return gElementMedia ? "pictures: " + gPicturesPane.state() : gSdlElements.state();
     case Workspace::Screens: return gSdlModScreens.state();
     case Workspace::Project: return activeGameMod() ? gSdlModPage.state() + gSdlModHome.state() : map ? shotMapState() : "";
     default: return map ? shotMapState() : "";

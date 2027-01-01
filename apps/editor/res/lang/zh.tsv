@@ -11384,15 +11384,12 @@ Rename the picture (F2). The blocks that show it also use the new name.	重命�
 Renamed the picture to %s	图片已重命名为 %s
 Reset colors	重置颜色
 Search pictures	搜索图片
-The project has no pictures. Add them in the Assets workspace.	项目中没有图片。请在 Assets 工作区添加。
 Select a picture	请选择图片
 Add p&ictures…	添加图片(&I)…
 pictures need the game files of StarCraft: Remastered	图片需要《星际争霸：重制版》的游戏文件
 Painted	绘画
 Pixelated	像素
 The map has 8 players, so Player 8 owns the invisible Scourge that moves the effects and pictures. It counts as a unit in Command and Bring	地图有 8 名玩家，因此移动效果和图片的隐形 Scourge 属于玩家 8。它在 Command 和 Bring 中算作一个单位
-The effects, pictures and drawings take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers, dots or pixels	效果、图片和绘图占用游戏 <2> 个精灵中的 <1> 个，地图有 <3> 个单位。请减少帧、图层、点或像素
-The effects, pictures and drawings take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	效果、图片和绘图占用游戏 <2> 个精灵中的 <1> 个，地图有 <3> 个单位。单位、射击和爆炸也需要精灵
 Hide &border variants	隐藏边界变体(&B)
 Select a command card first	请先选择一个指令卡
 A command card has at most 9 buttons	指令卡最多有 9 个按钮
@@ -11497,51 +11494,29 @@ reset the command card of Terran Marine for all players: the event is over.	为�
 A button of a command card. The page of the command card makes it.	指令卡的一个按钮。由指令卡页面创建。
 Show a picture	显示图片
 show the picture {picture} at {where}, {play}	在 {where} 显示图片 {picture}，{play}
-Shows a picture or an animation of the project (Assets > Pictures) in the middle of a location. The game draws it with its own effects, over the ground and the units. It shows until Hide a picture. If it already shows at another location, it moves and starts again.	在位置的中心显示项目的图片或动画（素材 > 图片）。游戏用自己的特效绘制它，位于地面和单位之上。它会一直显示，直到“隐藏图片”。如果它已在另一个位置显示，则会移动并重新开始。
 At map start, the pictures need up to 5 seconds before they can show. All pictures of a map together have at most 2400 dots. A dot is one of the game's 2500 sprites, which units and effects need too.	地图开始时，图片最多需要 5 秒才能显示。一张地图的所有图片合计最多 2400 个点。一个点就是游戏 2500 个精灵中的一个，单位和特效也需要精灵。
 show the picture "Fox" at Title, in a loop: an animation at the start of the map.	在 Title 显示图片 "Fox"，循环播放：地图开始时的动画。
 Hide a picture	隐藏图片
 hide the picture {picture}	隐藏图片 {picture}
 Hides a picture that Show a picture showed.	隐藏“显示图片”所显示的图片。
 hide the picture "Fox": the introduction ends.	隐藏图片 "Fox"：开场结束。
-Show a drawing on the screen	在屏幕上显示绘图
 show {drawing} at {x}, {y} on the screen of {to}	在 {to} 的屏幕 {x}, {y} 处显示 {drawing}
-Shows a drawing from Definitions at a place of the player's screen. It stays there when the player scrolls, and its values stay up to date.	在玩家屏幕的某处显示定义中的绘图。玩家滚动画面时，它留在原处，其中的值保持最新。
 show status at 8, 40 on the screen of all players: each player sees their own score.	在所有玩家的屏幕 8, 40 处显示 status：每个玩家看到自己的分数。
-Show a drawing on the map	在地图上显示绘图
 show {drawing} at {where} for {to}	为 {to} 在 {where} 显示 {drawing}
-Shows a drawing from Definitions in the middle of a location. It moves with the location, and only the selected players see it.	在位置的中心显示定义中的绘图。它随位置移动，只有所选玩家能看到它。
-The fog of war hides drawings. To let the drawing follow a unit, move the location to the unit.	战争迷雾会遮住绘图。要让绘图跟随单位，请将位置移动到该单位。
 show warning at Silo for Player 2: only Player 2 sees where the bomb falls.	为玩家 2 在 Silo 显示 warning：只有玩家 2 看到炸弹落在哪里。
 hide {drawing} of {to}	为 {to} 隐藏 {drawing}
-Hides a drawing. Other drawings can then use its pixels.	隐藏绘图。之后其他绘图可以使用它的像素。
 hide warning of all players: the bomb fell.	为所有玩家隐藏 warning：炸弹已落下。
 text {text} at {x}, {y}: size {font} in {color} with {outline}	在 {x}, {y} 处的文本 {text}：大小 {font}，{color}，{outline}
-A text in a drawing. X and Y are its place in the drawing. The text can have values, and each player sees their own.	绘图中的文本。X 和 Y 是它在绘图中的位置。文本可以包含值，每个玩家看到自己的值。
 text "Score: {score}" at 40, 4.	在 40, 4 处的文本 "Score: {score}"。
 icon {icon} at {x}, {y}: {pixels} in {color} with {outline}	在 {x}, {y} 处的图标 {icon}：{pixels}，{color}，{outline}
-A command icon of the game in a drawing. X and Y are its place in the drawing.	绘图中的游戏指令图标。X 和 Y 是它在绘图中的位置。
 icon Use Stimpack at 0, 0.	在 0, 0 处的图标 Use Stimpack。
 Box	方框
 {fill} at {x}, {y}, {w} by {h} pixels, in {color} with {outline}	在 {x}, {y} 处的{fill}，{w} x {h} 像素，{color}，{outline}
-A frame or a filled box in a drawing. X and Y are its place in the drawing.	绘图中的边框或实心方框。X 和 Y 是它在绘图中的位置。
 a frame at 0, 0, 72 by 22 pixels: the border of a button.	在 0, 0 处的边框，72 x 22 像素：按钮的边缘。
-X and Y are the distance in pixels from the upper left corner of the game view. The fog of war hides drawings. At the upper edge of the map, a drawing in the first 28 pixels does not show.	X 和 Y 是到游戏视图左上角的距离，以像素为单位。战争迷雾会遮住绘图。在地图上边缘，前 28 个像素内的绘图不显示。
-Hide a drawing	隐藏绘图
-All drawings together need <1> pixels, and the project has <2> for drawings. Drawings that show at the same time can lose their outlines and letters	所有绘图合计需要 <1> 个像素，而项目用于绘图的像素有 <2> 个。同时显示的绘图可能会缺少轮廓和字母
 Select an icon	请选择图标
 Type a text	请输入文本
 Drawn text is one line of English letters, digits and signs. The other characters do not show	绘制的文本是一行英文字母、数字和符号。其他字符不显示
-%1 pixels (all drawings: %2 of %3)	%1 个像素（所有绘图：%2 / %3）
-Debug mode always shows drawing errors.	调试模式始终显示绘图错误。
-Show drawing errors	显示绘图错误
-Show a message in the game when a drawing has too few pixels. Turn it off for a release.	当绘图的像素不足时在游戏中显示消息。发布时请关闭。
-Turned on Show drawing errors	显示绘图错误已开启
-Turned off Show drawing errors	显示绘图错误已关闭
-Pixels for drawings	绘图像素
-Set pixels for drawings to %1	绘图像素已设为 %1
 %1 at most, %2 needed	最多 %1，需要 %2
-The game has 2500 sprites for units, effects and drawings. A pixel of a drawing takes one on every player's computer.	游戏有 2500 个精灵供单位、效果和绘图使用。绘图的一个像素在每个玩家的电脑上都占用一个精灵。
 (white)	(白色)
 (green)	(绿色)
 (blue)	(蓝色)
@@ -11555,41 +11530,26 @@ The game has 2500 sprites for units, effects and drawings. A pixel of a drawing 
 (all pixels)	(所有像素)
 Drawing	绘图
 drawing	绘图
-(a drawing)	(绘图)
 Add part	添加部分
 &Add part	添加部分(&A)
 There is no drawing. Add one in Definitions.	没有绘图。请在定义中添加一个。
-A drawing can only have texts, icons, boxes and buttons	绘图只能包含文本、图标、方框和按钮
 The button has no actions. A click does nothing	按钮没有动作。点击不起作用
 The text is wider than the button. Make the button wider, or select a smaller font	文本比按钮宽。请加宽按钮，或选择更小的字体
 A button is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot set its size	按钮的宽度为 1 到 200 像素，高度为 1 到 100 像素，变量不能设置其大小
 button {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}	在 {x}, {y} 处的按钮 {text}，{w} x {h} 像素：大小 {font}，{color}，{frame}，{framecolor}，{outline}，快捷键 {key}
-A button in a drawing. A click on it, or its hotkey, runs its actions for the player who clicked. Under the mouse, its frame has another color.	绘图中的按钮。点击它或按下它的快捷键，会为点击的玩家执行它的动作。鼠标在它上面时，边框会变色。
 The button is dark blue, with no frame, while its conditions are not true. The click also goes to the game: a unit behind the button can become selected. A button at the bottom of the screen, next to the game's console, cannot be clicked.	条件不成立时，按钮为深蓝色且没有边框。点击也会传给游戏：按钮后面的单位可能会被选中。位于屏幕底部、游戏控制台旁边的按钮无法点击。
 button "Buy" at 0, 0, when clicked: Create units for the current player.	在 0, 0 处的按钮 "购买"，点击时：为当前玩家创建单位。
 Can be clicked when	可点击的条件
 When clicked	点击时
 Brackets need the fewest pixels.	方括号需要的像素最少。
-The key clicks the button while the drawing shows. Its letter in the text has another color.	绘图显示时，按此键会点击按钮。文本中对应的字母颜色不同。
-The parts of a drawing can only be in a drawing	绘图的部分只能放在绘图中
-This block can only be in a drawing (Definitions)	此积木只能放在绘图中（定义）
 No trigger shows <1>	没有触发器显示 <1>
 A box is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot set its size	方框的宽度为 1 到 200 像素，高度为 1 到 100 像素，变量不能设置其大小
 <1> has no parts	<1> 没有部分
-<1> is a drawing, not a number	<1> 是绘图，不是数字
-Select a drawing	请选择绘图
-There is no drawing named <1>	没有名为 <1> 的绘图
-Could not read the icons and fonts of the game for the drawings	无法读取绘图所需的游戏图标和字体
-The pictures and the drawings have <1> pixels together. A map has room for <2>. Give the pictures fewer dots, or set fewer pixels for drawings on the Project page	图片和绘图共有 <1> 个像素。地图最多可容纳 <2> 个。请减少图片的点数，或在项目页面上减少绘图像素
 (box)	(方框)
 (a frame)	(边框)
 (a filled box)	(实心方框)
 A filled box needs many pixels.	实心方框需要很多像素。
-A drawing (made in Definitions).	绘图（在定义中创建）。
-The colors that a drawing can have on each terrain.	绘图在每种地形上都可以使用的颜色。
 The fonts of the game. A larger one needs more pixels.	游戏的字体。字体越大，需要的像素越多。
-A dark line around the drawing. A strong one needs two times the pixels of a thin one.	绘图周围的深色线条。粗线条需要的像素是细线条的两倍。
-The dark pixels of an icon need more of the pixels for drawings.	图标的暗像素需要占用更多的绘图像素。
 Move a location to the target	将位置移至目标处
 move {where} to {player}'s target	将 {where} 移至 {player} 的目标处
 Centers the location on the target that the player selected last with a command card button. The location keeps its size.	将位置的中心移到玩家上次用指令卡按钮选择的目标上。位置的大小不变。
@@ -11641,7 +11601,6 @@ the 2 bytes at memory {addr}	内存 {addr} 处的 2 个字节
 The 2 bytes at an address, as a number (0 to 65535).	某地址处的 2 个字节，以数字表示（0 到 65535）。
 Set value to the 2 bytes at memory 0x58A364: read a game value of 2 bytes.	将 value 设为内存 0x58A364 处的 2 个字节：读取一个 2 字节的游戏值。
 Makes the game draw the command card again, so a button change shows immediately. It creates a Kakaru for Player 8 at Anywhere for a moment.	让游戏重新绘制指令卡，使按钮的更改立即显示。它会在 Anywhere 为玩家 8 短暂创建一个 Kakaru。
-The project has no picture "<1>". Add it in the Assets workspace	项目没有图片“<1>”。请在素材工作区中添加
 No trigger shows <1>. Add the action Show a text menu	没有触发器显示 <1>。请添加动作“显示文本菜单”
 No unit type and no trigger shows <1>. Select a unit type, or add the action Show a command card	没有单位类型或触发器显示 <1>。请选择一个单位类型，或添加动作“显示指令卡”
 <1> cannot show a command card. Use another unit type	<1> 无法显示指令卡。请使用其他单位类型
@@ -11664,3 +11623,105 @@ No trigger uses this block	没有触发器使用此积木
 This block uses itself. It never ends	此积木使用了自身，永远不会结束
 command card	指令卡
 text menu	文本菜单
+the Elements workspace	元素工作区
+Turned off Show element errors	显示元素错误已关闭
+Turned on Show element errors	显示元素错误已开启
+This element can only have labels, icons, boxes and buttons	此元素只能包含标签、图标、方框和按钮
+The parts of an element can only be on the Elements tab	元素的部分只能放在“元素”选项卡中
+Name   the triggers use it	名称   触发器会使用它
+Type a name without the character /	请输入不含字符 / 的名称
+There is no element. Add one on the Elements tab.	没有元素。请在“元素”选项卡中添加一个。
+There is no button. Add one on the Elements tab.	没有按钮。请在“元素”选项卡中添加一个。
+There is no label. Add one on the Elements tab.	没有标签。请在“元素”选项卡中添加一个。
+Added %1 triggers	已添加 %1 个触发器
+Texts, icons, menus, pictures and effects that triggers show	触发器显示的文本、图标、菜单、图片和特效
+The button under the mouse	鼠标下的按钮
+Units on the map	地图上的单位
+Shares its sprites: a player sees one element of the group at a time	共用精灵：玩家每次只能看到该组中的一个元素
+New element	新建元素
+Add triggers	添加触发器
+Add a trigger that shows it, and one for each button	添加一个显示它的触发器，并为每个按钮各添加一个
+%1 of %2 sprites	%1 / %2 个精灵
+%1 too many	超出 %1 个
+%1 left for the game	留给游戏 %1 个
+Units, shots and explosions use these sprites. With none left, they do not show.	单位、射击和爆炸使用这些精灵。如果没有剩余，它们就不会显示。
+Picture…	图片…
+Add show trigger	添加显示触发器
+Share sprites with	共用精灵
+Stop sharing sprites	停止共用精灵
+Show element errors	显示元素错误
+Debug mode always shows element errors.	调试模式始终显示元素错误。
+Show a message in the game when an element has too few sprites. Turn it off for a release.	当元素的精灵不足时在游戏中显示消息。发布时请关闭。
+Elements	元素
+the Elements workspace: texts, icons, menus, pictures and effects	元素工作区：文本、图标、菜单、图片和特效
+Element	元素
+(an element)	(元素)
+Rename element	重命名元素
+the elements	元素列表
+The name of a part cannot have the character /	部分的名称不能包含字符 /
+Select a button	请选择按钮
+Select a label	请选择标签
+Select an element	请选择元素
+This block can only be in an element (the Elements tab)	此积木只能放在元素中（“元素”选项卡）
+Shows a picture or an animation of the project (the Elements tab) in the middle of a location. The game draws it with its own effects, over the ground and the units. It shows until Hide a picture. If it already shows at another location, it moves and starts again.	在位置的中心显示项目的图片或动画（“元素”选项卡）。游戏用自己的特效绘制它，位于地面和单位之上。它会一直显示，直到“隐藏图片”。如果它已在另一个位置显示，则会移动并重新开始。
+Show an element on the screen	在屏幕上显示元素
+Shows an element at a place of the player's screen. It stays there when the player scrolls, and its values stay up to date.	在玩家屏幕的某处显示元素。玩家滚动画面时，它留在原处，其中的值保持最新。
+X and Y are the distance in pixels from the upper left corner of the game view. The fog of war hides elements. At the upper edge of the map, an element in the first 28 pixels does not show.	X 和 Y 是到游戏视图左上角的距离，以像素为单位。战争迷雾会遮住元素。在地图上边缘，前 28 个像素内的元素不显示。
+Show an element on the map	在地图上显示元素
+Shows an element in the middle of a location. It moves with the location, and only the selected players see it.	在位置的中心显示元素。它随位置移动，只有所选玩家能看到它。
+The fog of war hides elements. To let the element follow a unit, move the location to the unit.	战争迷雾会遮住元素。要让元素跟随单位，请将位置移动到该单位。
+Hide an element	隐藏元素
+Hides an element.	隐藏一个元素。
+Turn a button on or off	开启或关闭按钮
+turn {state} {button} for {to}	为 {to} 将 {button} 设为 {state}
+A button that is off is dark blue, with no frame, and a player cannot click it. All buttons are on when the map starts.	关闭的按钮为深蓝色且没有边框，玩家无法点击它。地图开始时，所有按钮都是开启的。
+turn off Shop: Buy for the current player: the player has too little gold.	为当前玩家关闭 Shop: Buy：玩家的金币不足。
+Set the text of a label	设置标签的文本
+set the text of {label} to {text} for {to}	为 {to} 将 {label} 的文本设为 {text}
+Changes the text of a label or a button. The values in it are those of this moment, each player's own. The text stays until a trigger sets another one.	更改标签或按钮的文本。其中的值是此刻的值，每个玩家各有自己的值。文本会保留，直到触发器设置另一个文本。
+set the text of Status: Label to "Wave {wave}" for all players.	为所有玩家将 Status: Label 的文本设为 "Wave {wave}"。
+label {name}: {text} at {x}, {y}: size {font} in {color} with {outline}	在 {x}, {y} 处的标签 {name}：{text}：大小 {font}，{color}，{outline}
+A text in an element. X and Y are its place in the element. The text can have values, and each player sees their own. Set the text of a label changes it in the game.	元素中的文本。X 和 Y 是它在元素中的位置。文本可以包含值，每个玩家看到自己的值。“设置标签的文本”可在游戏中更改它。
+label Score: "Score: {score}" at 40, 4.	在 40, 4 处的标签 Score："Score: {score}"。
+A command icon of the game in an element. X and Y are its place in the element.	元素中的游戏指令图标。X 和 Y 是它在元素中的位置。
+A frame or a filled box in an element. X and Y are its place in the element.	元素中的边框或实心方框。X 和 Y 是它在元素中的位置。
+button {name}: {text} at {x}, {y}, {w} by {h} pixels: size {font} in {color}, {frame} in {framecolor}, with {outline}, hotkey {key}	在 {x}, {y} 处的按钮 {name}：{text}，{w} x {h} 像素：大小 {font}，{color}，{frame}，{framecolor}，{outline}，快捷键 {key}
+A button in an element. The condition Button clicked is true when a player clicks it or presses its hotkey. Under the mouse, its frame has another color.	元素中的按钮。玩家点击它或按下它的快捷键时，条件“按钮被点击”为真。鼠标在它上面时，边框会变色。
+The click also goes to the game: a unit behind the button can become selected. A button at the bottom of the screen, next to the game's console, cannot be clicked.	点击也会传给游戏：按钮后面的单位可能会被选中。位于屏幕底部、游戏控制台旁边的按钮无法点击。
+button Buy: "Buy a medic" with the hotkey B.	按钮 Buy："Buy a medic"，快捷键 B。
+Button clicked	按钮被点击
+{player} clicks {button}	{player} 点击 {button}
+True in one trigger cycle after the player clicks a button of an element, or presses its hotkey. More than one trigger can use the same click. It is never true for a button that is off or that the player does not see.	玩家点击元素的按钮或按下它的快捷键后，在一个触发器周期内为真。多个触发器可以使用同一次点击。对于已关闭或玩家看不到的按钮，它永远不为真。
+What a player does reaches the triggers one trigger cycle later. Use it in For each player, or select a player.	玩家的操作会在一个触发器周期后到达触发器。请在“对每个玩家”中使用它，或选择一个玩家。
+the current player clicks Shop: Buy: subtract 75 gold and create a medic.	当前玩家点击 Shop: Buy：减去 75 金币并创建一个医护兵。
+<1> has two parts named <2>	<1> 有两个名为 <2> 的部分
+No trigger uses the button <1>. A click does nothing	没有触发器使用按钮 <1>。点击它没有作用
+<1> is an element, not a number	<1> 是元素，不是数字
+There is no button <1>	没有按钮 <1>
+There is no label <1>	没有标签 <1>
+There is no element named <1>	没有名为 <1> 的元素
+The text of a label has at most <1> letters	标签的文本最多 <1> 个字母
+The elements take <1> of the game's <2> sprites, and the map has <3> units. Use fewer frames, layers, dots or pixels	元素占用游戏 <2> 个精灵中的 <1> 个，地图有 <3> 个单位。请减少帧、图层、点或像素
+The elements take <1> of the game's <2> sprites, and the map has <3> units. Units, shots and explosions need sprites too	元素占用游戏 <2> 个精灵中的 <1> 个，地图有 <3> 个单位。单位、射击和爆炸也需要精灵
+The texts, icons and menus need <1> sprites, and they can have <2>. Some can lose their outlines and letters. Let elements that do not show at the same time share their sprites	文本、图标和菜单需要 <1> 个精灵，最多可有 <2> 个。有些可能会缺少轮廓和字母。请让不同时显示的元素共用精灵
+The elements need <1> sprites. They can have <2>. Give the pictures fewer dots, or let menus share their sprites on the Elements tab	元素需要 <1> 个精灵，最多可有 <2> 个。请减少图片的点数，或在元素选项卡中让菜单共用精灵
+The pictures have <1> dots together. A map has room for <2>. Give them fewer dots on the Elements tab	图片共有 <1> 个点。一张地图最多 <2> 个。请在元素选项卡中减少点数
+The picture "<1>" is not ready. Open it on the Elements tab	图片“<1>”尚未就绪。请在元素选项卡中打开它
+The picture "<1>" needs a player color, and the map uses all players. Open it on the Elements tab	图片“<1>”需要一种玩家颜色，而地图使用了所有玩家。请在元素选项卡中打开它
+Could not read the icons and fonts of the game for the elements	无法读取元素所需的游戏图标和字体
+A text, an icon or a menu of the Elements tab.	元素选项卡中的文本、图标或菜单。
+A button of an element.	元素的按钮。
+A label or a button of an element.	元素的标签或按钮。
+With its dark pixels, an icon needs more sprites.	包含暗色像素时，图标需要更多精灵。
+A dark line around it. A strong one needs two times the sprites of a thin one.	周围的深色线条。粗线需要的精灵是细线的两倍。
+The colors that work on each terrain.	适用于所有地形的颜色。
+The key clicks the button while it shows. Its letter in the text has another color.	按钮显示时，此键会点击它。文本中对应的字母颜色不同。
+A picture of the project (the Elements tab).	项目中的图片（元素选项卡）。
+Renamed the element and 	已重命名元素，并更新了 
+Another part has this name: 	已有其他部分使用此名称: 
+ shares the sprites of 	 共用精灵的对象: 
+ has its own sprites	 使用自己的精灵
+Add button trigger: 	添加按钮触发器: 
+The project has no picture "<1>". Add it on the Elements tab	项目没有图片“<1>”。请在元素选项卡中添加
+The project has no pictures. Add them on the Elements tab.	项目中没有图片。请在元素选项卡中添加。
+brackets	方括号

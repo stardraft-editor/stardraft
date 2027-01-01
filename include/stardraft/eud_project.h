@@ -120,10 +120,8 @@ public:
     // traceReport() when it closes (eptrace.h). Call save() to keep a change.
     bool traceBuild() const;
     void setTraceBuild(bool on);
-    // The drawings (drawing.h; "drawpixels: 800" and "drawerrors: 1" in [project], not written to the .eds): how many pixels the
-    // map makes for them, and whether one with too few shows a message in the game. Call save() to keep a change.
-    int drawPixels() const;
-    void setDrawPixels(int pixels);
+    // The drawings (drawing.h; "drawerrors: 1" in [project], not written to the .eds): whether one with too few pixels shows a
+    // message in the game. Call save() to keep a change.
     bool debugMode() const { return debugBuild() || traceBuild(); }  // the bug button beside Build is on
     bool drawErrors() const;
     void setDrawErrors(bool on);

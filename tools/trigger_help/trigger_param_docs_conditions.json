@@ -603,5 +603,9 @@
   },
   "val.playerkind": {
     "player": "The player whose kind to read."
+  },
+  "cond.drawclick": {
+    "player": "The player who clicks.",
+    "button": "The button, from a menu of the Elements tab."
   }
 }

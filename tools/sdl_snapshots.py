@@ -2220,15 +2220,19 @@ CASES += [
     # images bring in, the same in the light theme and at 200 %; then Edit > Undo takes the dot image out again (the lists'
     # own undo step), and Edit > Redo puts it back.
     ("assets-media-empty", ["--newproject", "{newdir}", "--workspace", "files"], "data"),
-    # The Pictures tab: with no picture (Assets, then its tab), and with {dotpng} from its Add pictures button: the dots are
+    # The Elements workspace with no element, its New element menu, and with {dotpng} from it: the dots are
     # made in the background (with the art of StarCraft: Remastered; without it, the page says why not). Undo takes the
     # picture out again.
-    ("assets-pictures-empty", ["--newproject", "{newdir}", "--workspace", "files", "--click", "284,115"], "data"),
-    ("assets-pictures", ["--newproject", "{newdir}", "--workspace", "files", "--click", "284,115", "--pick", "{dotpng}", "--click", "825,526"] +
+    ("elements-empty", ["--newproject", "{newdir}", "--workspace", "elements"], "data"),
+    ("elements-new-list", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121"], "data"),
+    ("elements-new-text", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick0", "--click", "1530,115"], "data"),
+    ("elements-new-icon", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick1"], "data"),
+    ("elements-new-menu", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick2", "--click", "1530,115"], "data"),
+    ("assets-pictures", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick4", "--pick", "{dotpng}"] +
                         ["--wait", "2000"] * 10, "data"),
-    ("assets-pictures-pixels", ["--newproject", "{newdir}", "--workspace", "files", "--click", "284,115", "--pick", "{dotpng}", "--click", "825,526", "--click", "1510,160"] +
+    ("assets-pictures-pixels", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick4", "--pick", "{dotpng}", "--click", "1510,160"] +
                                ["--wait", "2000"] * 5, "data"),
-    ("assets-pictures-undo", ["--newproject", "{newdir}", "--workspace", "files", "--click", "284,115", "--pick", "{dotpng}", "--click", "825,526",
+    ("assets-pictures-undo", ["--newproject", "{newdir}", "--workspace", "elements", "--click", "150,121:Pick4", "--pick", "{dotpng}",
                               "--wait", "1500", "--key", "Ctrl+Z", "--wait", "500"], "data"),
     ("assets-media-lists", ["--newproject", "{newdir}", "--command", "project.addmusic", "--pick", "{musicwav}", "--command", "project.adddots",
                             "--pick", "{dotpng}"], "data"),
@@ -6285,10 +6289,18 @@ def check_effect_field(output):
 
 
 def check_effect_list(*want):
-    """The effects of the Effects tab after each of the last inputs."""
+    """The effects of the Elements list after each of the last inputs."""
     def check(output):
         lists = re.findall(r"state(?: after)?: effects: ([^;\n]*);", output)[-len(want):]
         return None if lists == list(want) else f"the effects: {lists}"
+    return check
+
+
+def check_elements_open(*want):
+    """The element that is open after each of the last inputs."""
+    def check(output):
+        names = re.findall(r"state(?: after)?: effects:.*?; open ([^;\n]*);", output)[-len(want):]
+        return None if names == list(want) else f"open: {names}"
     return check
 
 
@@ -6746,8 +6758,8 @@ CASES += [("data-triggers-compact", MULTI + ["--command", "view.triggers.compact
 TIMERS = ["--size", "1280x720", "--workspace", "triggers"]
 # The effect page: the handle, a bar of the timeline and its end, the frames, a color, the eye, the order, and a drag that the
 # window's focus ends (check_effect_edit).
-EFFECT_STEPS = [["--drag", "612,270-662,270"], ["--drag", "700,633-640,633"], ["--drag", "899,633-849,633"], ["--drag", "383,555-633,555"],
-                ["--click", "1205,313"], ["--click", "1240,215"], ["--drag", "988,246-988,204"], ["--lostdrag", "612,270-662,270"]]
+EFFECT_STEPS = [["--drag", "612,270-662,270"], ["--drag", "700,633-640,633"], ["--drag", "909,633-859,633"], ["--drag", "383,555-633,555"],
+                ["--click", "1205,313"], ["--click", "1240,215"], ["--drag", "998,246-998,204"], ["--lostdrag", "612,270-662,270"]]
 CASES += [("timers-form", TIMERS + ["--trig", "0:0", "--move", "560,230", "{timers}"], "map"),
           ("timers-form-length", TIMERS + ["--trig", "0:0", "--trigpop", "var:2", "{timers}"], "map"),
           ("timers-form-ends", TIMERS + ["--trig", "0:0", "--trigpop", "var:20", "{timers}"], "map"),
@@ -6766,6 +6778,16 @@ CASES += [("menus-page", MENUS + ["--trig", "0:1", "{menus}"], "map"),
           ("drawing-page-light", MENUS + ["--theme", "light", "--trig", "0:4", "{menus}"], "map"),
           ("drawing-drag", MENUS + ["--trig", "0:4", "--drag", "435,273-555,293", "{menus}"], "map"),
           ("drawing-show", MENUS + ["--trig", "1:1", "--trigsel", "0", "{menus}"], "map"),
+          # Elements (TRG-340 to TRG-344): the list with a shared slot, the sprite bar, and the element's triggers.
+          ("drawing-click", MENUS + ["--trig", "2:1", "--trigsel", "1", "{menus}"], "map"),
+          ("element-menu", MENUS + ["--trig", "0:4", "--rclick", "150,162", "{menus}"], "map"),
+          ("element-triggers", MENUS + ["--trig", "0:5", "--click", "1530,115", "{menus}"], "map"),
+          ("element-add-triggers", MENUS + ["--trig", "0:5", "--click", "1530,115:Pick3", "--key", "Ctrl+Z", "{menus}"], "map"),
+          ("element-german", MENUS + ["--size", "1100x700", "--lang", "de", "--trig", "0:5", "{menus}"], "map"),
+          ("element-edit", MENUS + ["--trig", "0:5", "--click", "150,214", "--key", "Ctrl+D", "--key", "Ctrl+X", "--key", "Ctrl+V", "--click", "150,121:Pick2", "--click", "150,121:Pick5", "--key", "Ctrl+X",
+                                    "--key", "Del", "{menus}"], "map"),
+          ("element-back", MENUS + ["--trig", "2:1", "--click", "31,424", "--click", "150,158", "--key", "Del", "--click", "31,250", "{menus}"], "map"),
+          ("element-share", MENUS + ["--trig", "0:5", "--drag", "150,218-150,162", "--key", "Ctrl+Z", "{menus}"], "map"),
           ("drawing-options", ["--size", "1600x1000", "--workspace", "project", "{menus}"], "map"),
           ("textfx-play-light", MENUS + ["--theme", "light", "--trig", "1:0", "--trigsel", "0", "--wait", "1300", "{menus}"], "map"),
           ("textfx-play-small", MENUS + ["--size", "900x600", "--trig", "1:0", "--trigsel", "0", "--wait", "1300", "{menus}"], "map"),
@@ -6885,23 +6907,23 @@ CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
           ("effect-pattern-menu", TIMERS + ["--trig", "0:0", "--rclick", "1100,215", "{effects}"], "map"),
           ("effect-pattern-pictures", TIMERS + ["--trig", "0:0", "--rclick", "1100,215:2", "{effects}"], "map"),
           # TRG-265: the Fan tile, 9 of the dots, the delay's handle; the mouse on a color changes only the stage; the dial.
-          ("effect-pattern-tiles", TIMERS + ["--trig", "0:0", "--click", "1100,215", "--key", "1", "--click", "1139,384", "--click", "1052,413", "--drag", "913,633-957,633", "{effects}"], "map"),
+          ("effect-pattern-tiles", TIMERS + ["--trig", "0:0", "--click", "1100,215", "--key", "1", "--click", "1139,384", "--click", "1062,413", "--drag", "923,633-967,633", "{effects}"], "map"),
           ("effect-try", TIMERS + ["--trig", "0:0", "--click", "1100,215", "--key", "1", "--move", "1100,313", "--move", "1230,384", "{effects}"], "map"),
-          ("effect-dial", TIMERS + ["--trig", "0:0", "--click", "1100,215", "--key", ".", "--key", ".", "--drag", "950,212-928,236", "{effects}"], "map"),
+          ("effect-dial", TIMERS + ["--trig", "0:0", "--click", "1100,215", "--key", ".", "--key", ".", "--drag", "960,212-938,236", "{effects}"], "map"),
           # TRG-266, TRG-267: a preview turned to the right with a drag, its menu, and an effect with sounds.
           ("effect-direction", TIMERS + ["--trig", "0:0", "--click", "1100,215", "--key", ".", "--key", ".", "--drag", "612,320-652,320", "{effects}"], "map"),
           ("effect-sounds", TIMERS + ["--trig", "0:2", "--drag", "491,655-551,655", "{effects}"], "map"),
           ("effect-sounds-menu", TIMERS + ["--trig", "0:2", "--rclick", "491,655", "{effects}"], "map"),
-          # TRG-268: the list of the Effects tab: a new one and its undo, a click and Del, the menu and its items, a name that a
+          # TRG-340: the list of the Elements workspace: a new one and its undo, a click and Del, the menu and its items, a name that a
           # trigger uses, an undo of a trigger's step (Triggers shows), and a block that takes a new effect or shows its own.
-          ("effect-list-new", TIMERS + ["--trig", "0:0", "--click", "154,155", "--key", "Ctrl+Z", "--key", "Ctrl+Y", "{effects}"], "map"),
-          ("effect-list-delete", TIMERS + ["--trig", "0:0", "--click", "130,221", "--key", "Del", "--key", "Down", "--key", "Ctrl+Z", "{effects}"], "map"),
-          ("effect-list-menu", TIMERS + ["--trig", "0:0", "--rclick", "130,193", "{effects}"], "map"),
-          ("effect-list-duplicate", TIMERS + ["--trig", "0:0", "--rclick", "130,193:1", "--check", "ui", "{effects}"], "map"),
-          ("effect-list-rename", TIMERS + ["--trig", "0:0", "--click", "130,193", "--key", "F2", "--key", "Ctrl+A", "--type", "lavaPortal", "--key", "Enter", "--click", "31,250", "--click", "200,231", "{effects}"], "map"),
-          ("effect-undo-triggers", TIMERS + ["--trig", "2:0", "--click", "700,377", "--key", "Del", "--click", "31,424", "--click", "197,115", "--key", "Ctrl+Z", "{effects}"], "map"),
-          ("effect-undo-delete", TIMERS + ["--trig", "0:4", "--click", "31,424", "--click", "197,115", "--click", "130,193", "--key", "Del", "--key", "Ctrl+Z", "--click", "31,250", "{effects}"], "map"),
-          ("effect-list-focus", TIMERS + ["--trig", "0:0", "--click", "130,221", "--key", "Shift+Tab", "--key", "Tab", "--click", "130,193", "--click", "1100,500", "--key", "Enter", "{effects}"], "map"),
+          ("effect-list-new", TIMERS + ["--trig", "0:0", "--click", "154,120:Pick5", "--key", "Ctrl+Z", "--key", "Ctrl+Y", "{effects}"], "map"),
+          ("effect-list-delete", TIMERS + ["--trig", "0:0", "--click", "130,185", "--key", "Del", "--key", "Down", "--key", "Ctrl+Z", "{effects}"], "map"),
+          ("effect-list-menu", TIMERS + ["--trig", "0:0", "--rclick", "130,157", "{effects}"], "map"),
+          ("effect-list-duplicate", TIMERS + ["--trig", "0:0", "--rclick", "130,157:1", "--check", "ui", "{effects}"], "map"),
+          ("effect-list-rename", TIMERS + ["--trig", "0:0", "--click", "130,157", "--key", "F2", "--key", "Ctrl+A", "--type", "lavaPortal", "--key", "Enter", "--click", "31,250", "--click", "200,231", "{effects}"], "map"),
+          ("effect-undo-triggers", TIMERS + ["--trig", "2:0", "--click", "700,377", "--key", "Del", "--click", "31,424", "--key", "Ctrl+Z", "{effects}"], "map"),
+          ("effect-undo-delete", TIMERS + ["--trig", "0:4", "--click", "31,424", "--click", "130,157", "--key", "Del", "--key", "Ctrl+Z", "--click", "31,250", "{effects}"], "map"),
+          ("effect-list-focus", TIMERS + ["--trig", "0:0", "--click", "130,185", "--key", "Shift+Tab", "--key", "Tab", "--click", "130,157", "--click", "1100,500", "--key", "Enter", "{effects}"], "map"),
           ("effect-block-list", TIMERS + ["--trig", "2:0", "--trigsel", "4", "--trigpop", "0", "{effects}"], "map"),
           ("effect-tree", TIMERS + ["--trig", "0", "--drag", "130,158-130,125", "--click", "130,110", "{effects}"], "map"),
           ("effect-ready-made", TIMERS + ["--trig", "0:1", "--click", "370,235", "--key", "Del", "{effects}"], "map"),
@@ -8721,11 +8743,13 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "effect-try": lambda output: None if re.search(r" original .* ring of 8 ", re.findall(r"image 218 .*", output)[-1]) else f"the layer: {re.findall(r'image 218 .*', output)[-1]}",
           "effect-dial": lambda output: None if "direction 16" in output else "the dial did not turn the preview down",
           "effect-sounds": lambda output: None if [int(x) for x in re.findall(r"sound sound.*Buzz.wav at (\d+)", output)[-1:]] > [6] else "the sound did not move",
+          "element-edit": check_elements_open("Buy", "Buy2", "Sign", "Buy2", "Menu", "effect", "effect", "Menu"),
+          "element-back": lambda output: None if 'triggers: "Buy a medic"' in re.findall(r"state: .*", output)[-1] else "Triggers did not select its trigger again",
           "effect-list-new": check_effect_list("firePortal newEffect slash effect", "firePortal newEffect slash", "firePortal newEffect slash effect"),
           "effect-list-delete": check_effect_list("firePortal newEffect slash", "firePortal slash", "firePortal slash", "firePortal newEffect slash"),
           "effect-list-duplicate": check_effect_list("firePortal newEffect slash firePortal2"),
           "effect-list-rename": check_effect_rename,
-          "effect-undo-triggers": lambda output: None if re.findall(r" ws=(\w+)", output)[-2:] == ["files", "triggers"] and "5 actions" in re.findall(r"state: .*", output)[-1] else "Undo in Assets did not show the trigger that it changed",
+          "effect-undo-triggers": lambda output: None if re.findall(r" ws=(\w+)", output)[-2:] == ["elements", "triggers"] and "5 actions" in re.findall(r"state: .*", output)[-1] else "Undo in Elements did not show the trigger that it changed",
           "effect-undo-delete": lambda output: None if 'triggers: "waves"' in re.findall(r"state: .*", output)[-1] else "the tree does not have waves selected after the undo",
           "effect-list-focus": lambda output: None if "; effect firePortal" in re.findall(r"state: .*", output)[-1] else "Enter on the page pressed a row of the list",
           "effect-tree": lambda output: None if "5 in it: firePortal newEffect slash waves kills" in output else "waves is not before kills, after the effects that the tree does not show",
@@ -8889,7 +8913,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-pinch": check_zoom_at("pinch 700,500,1.5", 1.5), "map-brush-pinch": check_brush_pinch, "start-menubar": check_menubar, "map-locations-paste": check_locations_paste,
           "check-window": check_window(False), "check-window-system": check_window(True), "start": check_start,
           "start-trackpad-scroll": check_trackpad_scroll, "map-smartzoom": check_smartzoom, "map-swipe": check_swipe,
-          "assets-pictures": check_pictures("ready"), "assets-pictures-pixels": check_pictures("ready"), "assets-pictures-empty": check_pictures("no picture"), "assets-pictures-undo": check_pictures("no picture", "Undo: Add picture"),
+          "assets-pictures": check_pictures("ready"), "assets-pictures-pixels": check_pictures("ready"), "assets-pictures-undo": lambda o: None if "state: pictures: no picture" in o and "Undo: Add picture" in o else "the undo left the picture",
           "assets-media-lists": check_media(["Added the dot image Logo"], ["music:music/Theme.wav", "dots:dots/Logo.png"]),
           "assets-media-korean": check_media(["Added the dot image \ub85c\uace0"], []),
           "assets-media-undo": check_media(["Undo: Add dot image"], []), "assets-media-redo": check_media(["Redo: Add dot image"], []),
@@ -10674,7 +10698,7 @@ def write_menu_project(folder, map_path):
         return {"kind": "variable", "name": name, "type": "menu", "size": 8, "initial": "", "children": lines}
 
     def draw_button(text, y, key, frame="brackets", color="green"):
-        return block("act.drawbutton", text=text, x="0", y=y, w="96", h="20", font="10", color="green", frame=frame, framecolor=color, outline="off", key=key)
+        return block("act.drawbutton", name=text, text=text, x="0", y=y, w="96", h="20", font="10", color="green", frame=frame, framecolor=color, outline="off", key=key)
 
     hide = block("act.menuhide", to="current")
     medic = line("Medic: 75 gold  \x05{stock} left", *buy(75, 34))  # (a stock that all players share)
@@ -10687,17 +10711,15 @@ def write_menu_project(folder, map_path):
                           line("More", (), [block("act.menushow", menu="help", to="current")]), line("Close", (), [hide])]),
             menu("help", [line("\x13\x03Help"), line("\x13Back to the shop", (), [block("act.menushow", menu="shop", to="current")]), line("\x12Close", (), [hide])]),
             {"kind": "variable", "name": "stock", "type": "number", "size": 8, "initial": "3"},
-            {"kind": "variable", "name": "Power", "type": "drawing", "initial": "", "comment": "The player's power and medics", "actions": [
+            {"kind": "variable", "name": "Power", "type": "drawing", "initial": "", "slot": "slot1", "comment": "The player's power and medics", "actions": [
                 block("act.drawbox", fill="frame", x="0", y="0", w="130", h="42", color="green", outline="thin"),
                 block("act.drawicon", icon="237", x="4", y="4", pixels="bright", color="white", outline="strong"),
-                block("act.drawtext", text="Medics: {stock}", x="46", y="14", font="10", color="green", outline="thin")]},
+                block("act.drawtext", name="Count", text="Medics: {stock}", x="46", y="14", font="10", color="green", outline="thin")]},
             {"kind": "variable", "name": "Buy", "type": "drawing", "initial": "", "actions": [
-                block("act.drawtext", text="Medics: {stock}", x="0", y="0", font="10", color="white", outline="off"),
-                dict(draw_button("Buy a medic", "20", "b"), lists={
-                    "can_be_clicked_when": [block("cond.compare", a="stock", cmp=">=", b="1")], "when_clicked": [block("act.setvar", mod="Subtract", value="1", var="stock")]}),
-                dict(draw_button("Close", "44", "esc", "frame", "blue"), lists={"can_be_clicked_when": [], "when_clicked": [block("act.drawhide", drawing="Buy", to="current")]})]},
-            {"kind": "variable", "name": "Sign", "type": "drawing", "initial": "", "actions": [
-                block("act.drawtext", text="Shop", x="0", y="0", font="16", color="white", outline="thin")]}]},
+                block("act.drawtext", name="Count", text="Medics: {stock}", x="0", y="0", font="10", color="white", outline="off"),
+                draw_button("Buy a medic", "20", "b"), draw_button("Close", "44", "esc", "frame", "blue")]},
+            {"kind": "variable", "name": "Sign", "type": "drawing", "initial": "", "slot": "slot1", "actions": [
+                block("act.drawtext", name="Label", text="Shop", x="0", y="0", font="16", color="white", outline="thin")]}]},
         {"kind": "category", "id": "map_start", "name": "On map start", "children": [
             {"kind": "trigger", "name": "Title", "conditions": [block("cond.always")], "actions": [
                 block("act.textfx", **{"text": "\x13\x03Shop wars: \x04{stock} medics left", "where": "line3", "to": "all", "in": "sweep", "ms": "800", "colors": "fire",
@@ -10710,7 +10732,10 @@ def write_menu_project(folder, map_path):
                 block("act.drawshow", drawing="Buy", x="8", y="90", to="P2")]}]},
         {"kind": "category", "id": "trigger_cycle", "name": "On every trigger cycle", "children": [
             {"kind": "trigger", "name": "Open the shop with B", "conditions": [block("cond.keydown", player="P1", key="B"), block("cond.menuopen", menu="shop", player="P1")],
-             "actions": [block("act.menushow", menu="shop", to="P1")]}]}]}
+             "actions": [block("act.menushow", menu="shop", to="P1")]},
+            {"kind": "trigger", "name": "Buy a medic", "conditions": [block("cond.drawclick", player="P2", button="Buy/Buy a medic")], "actions": [
+                block("act.setvar", mod="Subtract", value="1", var="stock"), block("act.drawsettext", label="Power/Count", text="Medics: {stock} left", to="all"),
+                block("act.drawturn", state="off", button="Buy/Buy a medic", to="P2")]}]}]}
     with open(os.path.join(folder, "triggers.json"), "w", encoding="utf-8") as f:
         json.dump(doc, f, indent=1)
 

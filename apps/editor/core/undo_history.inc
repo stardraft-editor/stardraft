@@ -209,6 +209,13 @@ UndoHistory workspaceHistory() {
         for (size_t i = gTrigHist.at + 1; i < st.size() && h.redo.size() < kHistoryShown; ++i) h.redo.push_back(trigStepName(st[i - 1].first, st[i].first));
         return h;
     }
+    if (gWorkspace == Workspace::Elements) {  // (a picture: the steps of the project's lists)
+        const MediaModel& m = mediaModel();
+        for (size_t i = m.undo.size(); i > 0 && h.done.size() < kHistoryShown; --i) h.done.push_back(m.undo[i - 1].name);
+        h.more = m.undo.size() > h.done.size();
+        for (size_t i = m.redo.size(); i > 0 && h.redo.size() < kHistoryShown; --i) h.redo.push_back(m.redo[i - 1].name);
+        return h;
+    }
     const AppState& app = shellState();
     const bool map = app.ed && app.ed->isOpen();
     if (gWorkspace == Workspace::Data) {
@@ -257,6 +264,7 @@ std::wstring workspaceNextStep(bool redo) {
         const size_t at = gTrigHist.at;
         return redo ? trigStepName(st[at].first, st[at + 1].first) : trigStepName(st[at - 1].first, st[at].first);
     }
+    if (gWorkspace == Workspace::Elements) return !mediaCanUndo(redo) ? std::wstring() : (redo ? mediaModel().redo : mediaModel().undo).back().name;
     const AppState& app = shellState();
     const bool map = app.ed && app.ed->isOpen();
     if (gWorkspace == Workspace::Data) {

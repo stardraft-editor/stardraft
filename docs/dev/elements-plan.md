@@ -1,6 +1,6 @@
 # Plan: Elements
 
-Status, 2027-01-01: a plan, nothing is built. It replaces the way to define drawings, pictures and effects before they go to users in 1.0.
+Status, 2027-01-01: agreed, in work. An element has only its look: what it does is in the triggers (section 5). It replaces the way to define drawings, pictures and effects before they go to users in 1.0.
 
 ## 1. The idea
 
@@ -11,6 +11,7 @@ their own tab, **Elements**, and sees there what each one costs. Triggers only s
 |---|---|
 | What does it look like, and how many sprites does it reserve? | Elements |
 | Where is it, who sees it, and when? | the triggers |
+| What does a click do, can a button be clicked, what does a label say now? | the triggers |
 
 ## 2. Why: today there are three separate systems
 
@@ -56,7 +57,7 @@ The page does not offer a shared slot to pictures and effects until E1 passes.
   elements under it. Only the slot's number counts.
 - **Top: the sprite bar**, the same for all elements. One segment for each slot, and one for what is on the map (units, sprites). At its right is
   what is left for the game. The color of that text is amber from half of the 2,500 on, and red when nothing is left. A click on a segment selects it.
-- **Middle: the stage**, with the map's own terrain. Parts are selected and dragged there. Below it are the parts, with the conditions and actions of a button.
+- **Middle: the stage**, with the map's own terrain. Parts are selected and dragged there. Below it are the parts. There are no conditions and actions on this tab.
 - **Right**: the pixels of each color, the slot, and the triggers that show the element.
 - Pictures and effects keep the pages that they have now, inside this tab.
 
@@ -74,8 +75,18 @@ The warning is here and in the build's problems, and no longer on each drawing.
 | Hide {element} for {players} | Hide a drawing, Hide a picture, Hide an effect |
 | Move {element} to {location} | Move an effect |
 
+| {button} is clicked (condition) | the list "When clicked" of a button |
+| Turn {button} on or off for {players} | the list "Can be clicked when" of a button |
+| Set the text of {label} to {text} for {players} | nothing: before, only a variable in the text could do it |
+
+- **A click is a condition**, as a key is: "{button} is clicked" is true for one trigger cycle, for the player who clicked, as the current player. Its
+  trigger can have more conditions, and two triggers can use the same button.
+- A button has a name, which the triggers use. Its page has "New trigger" for a button that no trigger uses, and a list of those that do.
+- A button that is off is dark blue. It is on when the map starts.
+- "Set the text" needs no variable. A label that a trigger sets, or that has a text variable, has a longest text, so that its slot is large enough.
 - The block has only the values that its element can use: an animated picture has "in a loop" or "once", an effect has a direction.
 - A picture and an effect have no player value, and the screen block does not list them, until E2 passes.
+- **Add triggers** on the element's page makes the triggers to start with: one that shows it at map start, and one for each button, ready for the actions. Then the button lists the triggers that use the element.
 - "Hide {element}" on any element of a slot frees it. A block for the slot itself is not needed.
 
 ## 6. What goes where
@@ -95,15 +106,16 @@ gets one new field, its slot. Old drafts need no migration.
 
 Each step is a change that works on its own.
 
-1. **The tab**: the list with drawings, pictures and effects, and the sprite bar. Their pages move as they are.
-2. **Slots**: the field, drag in the list, the exact size, one element at a time in the game. The guess and the project setting go away.
-3. **The blocks** of section 5.
-4. **The page of a drawing**: the large stage on the map's terrain, New element with its five kinds.
-5. **Copies**: one element at several places, such as a name above each player's hero. The slot reserves its size times the copies.
-6. **Text menus and command cards** move to the tab.
-7. Help, the 7 languages, a tutorial project, and the long tests in Remastered.
+1. **The behavior in triggers**: the condition and the two actions above. The lists of a button go away.
+2. **The tab**: the list with drawings, pictures and effects, and the sprite bar. Their pages move as they are.
+3. **Slots**: the field, drag in the list, the exact size, one element at a time in the game. The guess and the project setting go away.
+4. **The other blocks** of section 5.
+5. **The page of a drawing**: the large stage on the map's terrain, New element with its five kinds.
+6. **Copies**: one element at several places, such as a name above each player's hero. The slot reserves its size times the copies.
+7. **Text menus and command cards** move to the tab.
+8. Help, the 7 languages, a tutorial project, and the long tests in Remastered.
 
-Steps 1 to 4 and 7 are the smallest set for 1.0.
+Steps 1 to 5 and 8 are the smallest set for 1.0.
 
 ## 8. To check in the game
 
@@ -111,7 +123,7 @@ Steps 1 to 4 and 7 are the smallest set for 1.0.
 |---|---|
 | E1: a sprite gets another image and frame while the game runs, in SD and HD | pictures and effects can share a slot |
 | E2: a picture with its colors at different places for two players, 10 minutes, no desync | pictures for one player and on the screen |
-| E3: a slot changes its element on one computer only, 10 minutes, no desync | step 2 |
+| E3: a slot changes its element on one computer only, 10 minutes, no desync | step 3 |
 | E4: how many sprites a large battle needs | where the bar turns amber |
 
 ## 9. Decided, and why

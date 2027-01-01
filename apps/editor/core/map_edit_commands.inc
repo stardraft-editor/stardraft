@@ -895,7 +895,7 @@ int mapMenuCheck(int id) {
 // The items that the state grays now (their keys do nothing then): Undo and Redo with no step, Paste with nothing copied
 // (Triggers, Briefing, Data and Map data paste their own copies), and the drag back of units when units go anywhere.
 bool trigCanUndo(bool redo);  // core/views_triggers_pane.inc
-bool effectsShown();  // (the Assets workspace's Effects tab: core/triggers_model.inc)
+bool effectsShown();  // (the Elements workspace: core/triggers_model.inc)
 bool dataCanUndo(bool redo);  // core/data_model.inc
 bool mediaCanUndo(bool redo);  // core/media_model.inc
 bool aiScriptsCanUndo(bool redo);  // (sdl_ai_scripts.inc)
@@ -913,12 +913,14 @@ bool mapMenuGrayed(int id) {
         if (modPageShows()) return !modPageCanUndo(redo);
         if (gWorkspace == Workspace::Screens) return !modScreensCanUndo(redo);
         if (gWorkspace == Workspace::Briefing && activeGameMod()) return !modRowsCanUndo(redo);
+        if (gWorkspace == Workspace::Elements) return !mediaCanUndo(redo);  // (a picture)
         if (gWorkspace == Workspace::Files && mediaCanUndo(redo)) return false;  // (the music tracks' and dot images' steps)
         if (!redo && gWorkspace == Workspace::Map && areaMeasureCanUndo()) return false;  // (Measure area's selection steps)
         return !(app.ed && app.ed->isOpen() && (redo ? app.ed->canRedo() : app.ed->canUndo()));
     }
     if (id == ID_EDIT_HISTORY) return mapMenuGrayed(ID_EDIT_UNDO) && mapMenuGrayed(ID_EDIT_REDO);  // (no step either way)
     if (id == ID_EDIT_PASTE) {
+        if (gWorkspace == Workspace::Elements) return !editInWorkspace(id);
         if (gWorkspace == Workspace::Triggers || gWorkspace == Workspace::Briefing || gWorkspace == Workspace::Data || gWorkspace == Workspace::ClassicSettings ||
             gWorkspace == Workspace::AiScripts || gWorkspace == Workspace::Screens)
             return false;

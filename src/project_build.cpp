@@ -89,7 +89,7 @@ bool writeTriggerCode(EudProject& pr, const Editor& ed, const ProjectMedia& medi
     if (!openButtons && !buttons.loadEdits(extrasFileOf(pr, "buttons.json"), err)) return false;
     TriggerMapInfo info = projectTriggerMapInfo(ed, pr, media);
     applyProjectUnitFlags(info, ed.gameData(), pr.datFile("units"));
-    const std::string code = set.generate(info, issues, TriggerBuildOptions{pr.debugBuild(), pr.turbo(), (openButtons ? *openButtons : buttons).gameOrder(), pr.drawPixels()}, &lines);
+    const std::string code = set.generate(info, issues, TriggerBuildOptions{pr.debugBuild(), pr.turbo(), (openButtons ? *openButtons : buttons).gameOrder(), kDrawPixels}, &lines);
     report.codeGenerated = true;
     report.triggerLines = lines;  // (the caller keeps the code map: a euddraft error in a line selects its block)
     int errors = 0;
@@ -325,8 +325,8 @@ bool writePictureCode(const EudProject& pr, const Editor& ed, const ProjectMedia
     const std::filesystem::path gen = pr.folder() / "generated", code = gen / "sdpictures.eps", colorCode = gen / "sd_piccolors.py";
     std::error_code ec;
     const std::shared_ptr<const DrawArt> art = drawArt(ed.gameData());
-    const DrawPlan drawings = drawPlan(triggers.roots, art.get(), pr.drawPixels(), triggers.variables());
-    if (!drawings.empty() && (art->icons.empty() || art->fonts.empty())) return error = "Could not read the icons and fonts of the game for the drawings", false;
+    const DrawPlan drawings = drawPlan(triggers.roots, art.get(), kDrawPixels, triggers.variables());
+    if (!drawings.empty() && (art->icons.empty() || art->fonts.empty())) return error = "Could not read the icons and fonts of the game for the elements", false;
     if (drawings.empty()) std::filesystem::remove(gen / "sddraw.eps", ec);
     if (media.pictures.empty() && drawings.empty()) return std::filesystem::remove(code, ec), std::filesystem::remove(colorCode, ec), true;
     std::function<bool(const TriggerNode&)> effect = [&](const TriggerNode& n) {
@@ -340,20 +340,20 @@ bool writePictureCode(const EudProject& pr, const Editor& ed, const ProjectMedia
         const ProjectPicture& p = media.pictures[i];
         std::string why;
         if (!mediaFileSafe(p.file, "pictures")) return error = "Could not use the picture \"" + p.name + "\": its file is not in the folder pictures", false;
-        if (!readPictureDots(pr.folder(), p, dots[i], why)) return error = "The picture \"" + p.name + "\" is not ready. Open it in the Assets workspace, on the Pictures page", false;
+        if (!readPictureDots(pr.folder(), p, dots[i], why)) return error = "The picture \"" + p.name + "\" is not ready. Open it on the Elements tab", false;
         count += dots[i].dots.size();
         if (!dots[i].colors.empty() && players.empty())
-            return error = "The picture \"" + p.name + "\" needs a player color, and the map uses all players. Open it in the Assets workspace, on the Pictures page", false;
+            return error = "The picture \"" + p.name + "\" needs a player color, and the map uses all players. Open it on the Elements tab", false;
         all.insert(all.end(), dots[i].colors.begin(), dots[i].colors.end());
     }
     if (count + size_t(drawings.pixels()) > size_t(kEffectPictureDots) && !drawings.empty())
-        return error = "The pictures and the drawings have " + std::to_string(count + size_t(drawings.pixels())) + " pixels together. A map has room for " + std::to_string(kEffectPictureDots) +
-                       ". Give the pictures fewer dots, or set fewer pixels for drawings on the Project page", false;
+        return error = "The elements need " + std::to_string(count + size_t(drawings.pixels())) + " sprites. They can have " + std::to_string(kEffectPictureDots) +
+                       ". Give the pictures fewer dots, or let menus share their sprites on the Elements tab", false;
     if (count > size_t(kEffectPictureDots))
-        return error = "The pictures have " + std::to_string(count) + " dots together. A map has room for " + std::to_string(kEffectPictureDots) + ". Give them fewer dots in the Assets workspace", false;
+        return error = "The pictures have " + std::to_string(count) + " dots together. A map has room for " + std::to_string(kEffectPictureDots) + ". Give them fewer dots on the Elements tab", false;
     if (count + ed.units().size() > size_t(kEffectSprites))
         return error = "The pictures have " + std::to_string(count) + " dots together and the map has " + std::to_string(ed.units().size()) + " units. The game has " + std::to_string(kEffectSprites) +
-                       " sprites for all of them. Give the pictures fewer dots in the Assets workspace", false;
+                       " sprites for all of them. Give the pictures fewer dots on the Elements tab", false;
     const std::vector<int> slots = effectPictureColorSlots(all, players, given);
     std::map<std::string, std::vector<std::array<int, 2>>> places;  // where the triggers show each picture
     const std::function<void(const std::vector<TriggerCall>&)> shows = [&](const std::vector<TriggerCall>& list) {

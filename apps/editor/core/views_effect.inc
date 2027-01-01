@@ -1,4 +1,4 @@
-// The effect page (docs/spec/triggers.md, TRG-256 on): a variable of the kind Effect, on the Assets workspace's Effects tab. The
+// The effect page (docs/spec/triggers.md, TRG-256 on): a variable of the kind Effect, in the Elements workspace. The
 // stage shows the effect on the map's terrain as it plays: a layer is dragged to its place, and its arrow says where it
 // moves. Under it the frames of the selected layer's image (one: a still picture, several: an animation) and the
 // timeline; at the right the layers (the top one first), the color and the place. An effect with no layer shows the

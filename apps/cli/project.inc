@@ -26,7 +26,6 @@ static Json projectJson(const EudProject& pr) {
         .add("turbo", pr.turbo())
         .add("freeze", pr.freeze())
         .add("debug", pr.debugBuild())
-        .add("draw_pixels", pr.drawPixels())
         .add("trace", pr.traceBuild())
         .add("remake_units", pr.remakeUnits());
 }
@@ -260,7 +259,7 @@ static Json cmdCheck(Session& s) {
         if (!media.load(stardraft::mediaFileOf(pr), mediaErr)) problems.items.push_back(Obj().add("kind", "media").add("problem", mediaErr));  // (Build stops there)
         stardraft::TriggerMapInfo info = stardraft::projectTriggerMapInfo(ed, pr, media);
         stardraft::applyProjectUnitFlags(info, s.data, pr.datFile("units"));
-        for (const TriggerIssue& i : set.check(info, {.turbo = pr.turbo(), .drawPixels = pr.drawPixels()})) {
+        for (const TriggerIssue& i : set.check(info, {.turbo = pr.turbo()})) {
             if (i.level == TriggerIssue::Level::Info) continue;
             const Json item = Obj().add("kind", "triggers").add("trigger", i.node ? set.nameOf(i.node) : std::string()).add("problem", i.message);
             (i.level == TriggerIssue::Level::Error ? problems : warnings).items.push_back(item);

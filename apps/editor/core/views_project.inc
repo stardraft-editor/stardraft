@@ -137,14 +137,11 @@ public:
     enum class BuildOption { EudTurbo, MoreUnits, NoAirCollision, RemakeUnits, DebugBuild, TraceBuild, Freeze };
     virtual bool buildOption(BuildOption o) = 0;
     virtual void toggleBuildOption(BuildOption o, bool set) = 0;
-    // The drawings of the triggers (drawing.h): how many pixels they need together, and how many the map makes at most.
+    // The drawings of the triggers (drawing.h): whether there are any, and whether the game shows their errors.
     struct Drawings {
         bool used = false, errors = false, debug = false;  // (debug mode: the errors always show)
-        int need = 0, pixels = 0;
     };
     virtual Drawings drawings() = 0;
-    virtual void pickDrawPixels(draw::View& from, draw::Rect box) = 0;  // a menu under `box`
-    virtual void stepDrawPixels(int by) = 0;
     virtual void toggleDrawErrors(bool set) = 0;
     // The background music: its plugin on, and the file's name and length in seconds (hasFile: a file is chosen).
     struct Music {
@@ -431,14 +428,8 @@ int ProjectPageView::paintBuild(draw::Canvas& c, int y, int x0, int labelW, int 
         }
     }
     if (const ProjectHost::Drawings dr = host_.drawings(); dr.used) {  // (only when the triggers draw)
-        paintCheck(c, {x0 + labelW, y, colRight, y + rowH}, L"Show drawing errors", dr.errors || dr.debug,
-                   dr.debug ? L"Debug mode always shows drawing errors." : L"Show a message in the game when a drawing has too few pixels. Turn it off for a release.", [this, set = dr.errors] { host_.toggleDrawErrors(set); }, !dr.debug);
-        y += rowH;
-        c.text({x0, y, x0 + labelW, y + rowH}, L"Pixels for drawings", dr.pixels != stardraft::kDrawPixels ? kGood : kDim, draw::kMiddle | draw::kEllipsis);
-        const draw::Rect box{x0 + labelW, y + scale(2), std::min(x0 + labelW + scale(260), colRight), y + rowH - scale(2)};
-        kitpaint::drawPickFace(c, box, numbersIn(L"%1 at most, %2 needed", {dr.pixels, dr.need}), false, hot(box));
-        hits_.push_back({box, [this, box] { host_.pickDrawPixels(*this, box); },
-                         L"The game has 2500 sprites for units, effects and drawings. A pixel of a drawing takes one on every player's computer.", draw::Cursor::Hand, -1, [this](int by) { host_.stepDrawPixels(by); }});
+        paintCheck(c, {x0 + labelW, y, colRight, y + rowH}, L"Show element errors", dr.errors || dr.debug,
+                   dr.debug ? L"Debug mode always shows element errors." : L"Show a message in the game when an element has too few sprites. Turn it off for a release.", [this, set = dr.errors] { host_.toggleDrawErrors(set); }, !dr.debug);
         y += rowH;
     }
     y += scale(6);

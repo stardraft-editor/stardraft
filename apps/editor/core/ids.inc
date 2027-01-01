@@ -70,6 +70,7 @@ enum : int {
     ID_WS_MAP = 720, ID_WS_DATA, ID_WS_TRIGGERS, ID_WS_ASSETS, ID_WS_PROJECT, ID_WS_BRIEFING, ID_WS_FILES, ID_WS_HELP,
     ID_WS_AISCRIPTS,  // the AI scripts workspace (EUD projects: core/views_ai_scripts.inc); follows the Workspace order
     ID_WS_SCREENS,    // a game mod's Screens page (core/views_mod_screens.inc)
+    ID_WS_ELEMENTS,   // the Elements workspace (EUD projects: core/views_elements.inc)
     ID_DOCK_MINI_LEFT = 740, ID_DOCK_MINI_RIGHT, ID_DOCK_TOOLS_LEFT, ID_DOCK_TOOLS_RIGHT,
     ID_SCEN_PLAYERS = 760, ID_SCEN_CHECK, ID_OPT_INSTALL, ID_VIEW_LOG, ID_VIEW_TRIGCODE, ID_VIEW_KIT, ID_SCEN_REPLAY,
     ID_RECENT_MAP = 1200,      // + index, up to kRecentMax
@@ -298,7 +299,7 @@ RECT gDockRects[2] = {};  // the left and right columns, for right-clicks on the
 RECT gSplitters[2] = {};  // the strips between the columns and the map: drag to resize
 int gSplitDrag = -1, gSplitGrab = 0;  // which strip is being dragged (0 left, 1 right), and where it was grabbed
 
-enum class Workspace { Map, Data, Triggers, Assets, Project, Briefing, Files, Help, AiScripts, Screens, Properties, Players, ClassicTriggers, ClassicSettings };
+enum class Workspace { Map, Data, Triggers, Assets, Project, Briefing, Files, Help, AiScripts, Screens, Elements, Properties, Players, ClassicTriggers, ClassicSettings };
 // The recent maps and the recent projects: kRecentMax of each are kept (the start page and the quick pick show them
 // all); a menu shows the newest kRecentMenu.
 constexpr int kRecentMax = 50, kRecentMenu = 15;

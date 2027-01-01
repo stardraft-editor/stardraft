@@ -776,7 +776,7 @@ struct Gen {
             if (v.empty()) issue(TriggerIssue::Level::Error, &c, i, track ? "Select a music track" : picture ? "Select a picture" : "Select a dot image");
             else if (it == names.end())
                 issue(TriggerIssue::Level::Error, &c, i,
-                      std::string(track ? "The project has no music track \"" : picture ? "The project has no picture \"" : "The project has no dot image \"") + v + "\". Add it in the Assets workspace");
+                      std::string(track ? "The project has no music track \"" : picture ? "The project has no picture \"" : "The project has no dot image \"") + v + (picture ? "\". Add it on the Elements tab" : "\". Add it in the Assets workspace"));
             else return std::to_string(it - names.begin());
             return "0";
         }
@@ -1005,12 +1005,13 @@ struct Gen {
         const TriggerVariable& var = it->second->variable;
         const std::string code = triggerVariableCode(name);
         auto wrong = [&](const char* want) {
-            issue(TriggerIssue::Level::Error, &c, i, name + " is a " + TriggerVariable::kindLabel(var.kind) + ". Use a " + std::string(want) + " here");
+            issue(TriggerIssue::Level::Error, &c, i, name + (var.kind == TriggerVariable::Kind::Drawing ? std::string(" is an element") : std::string(" is a ") + TriggerVariable::kindLabel(var.kind)) +
+                                                               (std::string_view(want) == "element" ? ". Use an " : ". Use a ") + want + " here");
             return code;
         };
         if (type == "Flag" || type == "FlagTarget") return var.kind == TriggerVariable::Kind::Flag ? code : wrong("flag");
         if (type == "MenuTarget") return var.kind == TriggerVariable::Kind::Menu ? code : wrong("text menu");
-        if (type == "DrawingTarget") return var.kind == TriggerVariable::Kind::Drawing ? code : wrong("drawing");
+        if (type == "DrawingTarget") return var.kind == TriggerVariable::Kind::Drawing ? code : wrong("element");
         if (type == "CardTarget") return var.kind == TriggerVariable::Kind::Card ? code : wrong("command card");
         if (type == "TimerTarget") return var.kind == TriggerVariable::Kind::Timer ? code : wrong("timer");
         if (type == "EffectTarget") return var.kind == TriggerVariable::Kind::Effect ? code : wrong("effect");
@@ -1064,8 +1065,33 @@ struct Gen {
         return pi >= 0 && pi < int(c.args.size()) ? c.args[size_t(pi)] : std::string();
     }
 
+    // The part of a drawing that a block names (drawing/part): its number, -1 with an error.
+    int drawnPart(const TriggerCall& c, const TriggerDef& d, const char* param, bool button) {
+        const std::string ref = raw(c, d, param);
+        const int i = d.param(param);
+        if (ref.empty()) return issue(TriggerIssue::Level::Error, &c, i, button ? "Select a button" : "Select a label"), -1;
+        const auto it = drawings.partOf.find(ref);
+        const TriggerCall* part = it == drawings.partOf.end() ? nullptr : drawnBlock(ref);
+        std::string shown = ref;
+        if (const size_t at = shown.find('/'); at != std::string::npos) shown.replace(at, 1, ": ");
+        if (!part || (button && part->def != "act.drawbutton")) return issue(TriggerIssue::Level::Error, &c, i, std::string(button ? "There is no button " : "There is no label ") + shown), -1;
+        return it->second;
+    }
+    const TriggerCall* drawnBlock(const std::string& ref) const {
+        for (const DrawPlan::Drawing& g : drawings.drawings)
+            for (const TriggerCall& c : g.node->actions)
+                if (const TriggerDef* d = c.enabled && drawBlock(c.def) ? TriggerDef::find(c.def) : nullptr; d && d->param("name") >= 0 && g.node->name + "/" + raw(c, *d, "name") == ref) return &c;
+        return nullptr;
+    }
+    const DrawFont* drawnFont(const std::string& ref) const {
+        const TriggerCall* c = drawnBlock(ref);
+        const int size = c ? std::atoi(raw(*c, *TriggerDef::find(c->def), "font").c_str()) : 0;
+        return art && art->fonts.count(size) ? &art->fonts.at(size) : nullptr;
+    }
+    int saidLoops = 0;  // (each has its own variables)
+
     // A part of a drawing, in the drawing's function (every computer makes the text; the player's own computer draws it).
-    std::string drawPart(const TriggerCall& c, const TriggerDef& d, int number, const std::string& can = "1") {  // `can`: whether a button can be clicked now
+    std::string drawPart(const TriggerCall& c, const TriggerDef& d, int number, const std::string& ref) {  // `ref`: drawing/part
         const DrawUse u = drawUse(c, d, art, vars);
         const std::string at = std::to_string(number) + ", ",
                           end = arg(c, d, "x") + ", " + arg(c, d, "y") + ", " + std::to_string(u.picture.outline) + ");\n";
@@ -1096,15 +1122,17 @@ struct Gen {
         std::string fmt, values, before, make;
         formatText(c, d, fmt, values, before, &ready);
         if (u.values) fxRoom = std::max(fxRoom, textRoom(text)), make = before + "sprintf(sd_drawNew, " + quote(fmt) + values + ");\n";
+        std::string shows = u.values ? "sd_drawNew" : "Db(" + quote(plain) + ")";
+        if (const int said = drawings.saidOf(ref); said >= 0) shows = "sd_draw.sd_drawSaid(" + std::to_string(said) + ", " + shows + ")";
         if (u.button) {
             size("A button is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot set its size");
             if (font && !u.values && drawTextShape(u.sample, *font).width > u.boxWidth - (u.frame ? 4 : 0))
                 issue(TriggerIssue::Level::Warning, &c, d.param("w"), "The text is wider than the button. Make the button wider, or select a smaller font");
             const auto looks = [](const DrawPicture& p) { return std::to_string(int(p.looks[0]) << 4 | int(p.looks[1]) << 8 | int(p.looks[2]) << 12); };
-            return make + "sd_draw.sd_drawButton(" + at + std::to_string(number + 1) + ", " + (u.values ? "sd_drawNew" : "Db(" + quote(plain) + ")") + ", " + std::to_string(drawings.fontOf(u.font)) + ", " +
-                   looks(u.picture) + ", " + looks(u.over) + ", " + std::to_string(u.frame) + ", " + std::to_string(int(u.key)) + ", " + std::to_string(u.boxWidth) + ", " + std::to_string(u.boxHeight) + ", " + can + ", " + end;
+            return make + "sd_draw.sd_drawButton(" + at + shows + ", " + std::to_string(drawings.fontOf(u.font)) + ", " +
+                   looks(u.picture) + ", " + looks(u.over) + ", " + std::to_string(u.frame) + ", " + std::to_string(int(u.key)) + ", " + std::to_string(u.boxWidth) + ", " + std::to_string(u.boxHeight) + ", " + end;
         }
-        return make + "sd_draw.sd_drawText(" + at + (u.values ? "sd_drawNew" : "Db(" + quote(plain) + ")") + ", " + std::to_string(drawings.fontOf(u.font)) + ", " + std::to_string(int(u.picture.looks[0])) + ", " + end;
+        return make + "sd_draw.sd_drawText(" + at + shows + ", " + std::to_string(drawings.fontOf(u.font)) + ", " + std::to_string(int(u.picture.looks[0])) + ", " + end;
     }
 
     void blockChecks(const TriggerCall& c, const TriggerDef& d) {
@@ -1198,6 +1226,10 @@ struct Gen {
             menuBlocks = true;
             const std::string player = playerNumber(c, d->param("player"), raw(c, *d, "player"));
             return n ? "(sd_menuOpen[" + player + "] == " + std::to_string(n) + ")" : "Never()";
+        }
+        if (d->id == "cond.drawclick") {
+            const int part = drawnPart(c, *d, "button", true);
+            return part < 0 ? std::string("Never()") : "(sd_draw.sd_drawClicked(" + playerNumber(c, d->param("player"), raw(c, *d, "player")) + ", " + std::to_string(part + 1) + ") == 1)";
         }
         if (d->id == "cond.cardopen") {
             const int n = cardNumber(c, *d);
@@ -1725,16 +1757,41 @@ struct Gen {
         }
         if (id == "act.drawshow" || id == "act.drawshowat" || id == "act.drawhide") {  // (drawing.h)
             const std::string name = raw(c, *d, "drawing");
-            if (name.empty()) return issue(TriggerIssue::Level::Error, &c, d->param("drawing"), "Select a drawing"), "";
+            if (name.empty()) return issue(TriggerIssue::Level::Error, &c, d->param("drawing"), "Select an element"), "";
             const auto v = vars.find(name);
             const int at = v == vars.end() ? -1 : drawings.drawingOf(v->second);
-            if (at < 0) return issue(TriggerIssue::Level::Error, &c, d->param("drawing"), "There is no drawing named " + name), "";
+            if (at < 0) return issue(TriggerIssue::Level::Error, &c, d->param("drawing"), "There is no element named " + name), "";
             if (raw(c, *d, "to") == "current" && noCurrentPlayer()) issue(TriggerIssue::Level::Warning, &c, d->param("to"), "\"the current player\" has a value only in For each player");
             const std::string who = (all ? std::string("255, ") : "getcurpl(), ") + std::to_string(at);
             if (id == "act.drawhide") return "sd_draw.sd_drawHide(" + who + ");" + tag + "\n";
             return "sd_draw.sd_drawShow(" + who + (id == "act.drawshow" ? ", 2, " + arg(c, *d, "x") + ", " + arg(c, *d, "y") : ", 1, " + arg(c, *d, "where") + ", 0") + ");" + tag + "\n";
         }
-        if (drawBlock(id)) return issue(TriggerIssue::Level::Error, &c, -1, "This block can only be in a drawing (Definitions)"), "";
+        if (id == "act.drawturn" || id == "act.drawsettext") {
+            const bool says = id == "act.drawsettext";
+            const int part = drawnPart(c, *d, says ? "label" : "button", !says);
+            if (part < 0) return "";
+            if (raw(c, *d, "to") == "current" && noCurrentPlayer()) issue(TriggerIssue::Level::Warning, &c, d->param("to"), "\"the current player\" has a value only in For each player");
+            if (!says) return "sd_draw.sd_drawTurn(" + std::string(all ? "255, " : "getcurpl(), ") + std::to_string(part) + (raw(c, *d, "state") == "off" ? ", 1);" : ", 0);") + tag + "\n";
+            // (each player's own values: the current player is the one who sees the text)
+            const std::string text = raw(c, *d, "text");
+            auto words = triggerTextParts(text);
+            size_t letters = 0;
+            for (auto& p : words)
+                if (p.kind == TriggerTextPart::Kind::Words) p.text = drawLetters(p.text, drawnFont(raw(c, *d, "label"))), letters += p.text.size();
+            if (letters >= size_t(kDrawSaid)) issue(TriggerIssue::Level::Error, &c, d->param("text"), "The text of a label has at most " + std::to_string(kDrawSaid - 1) + " letters");
+            const std::string ready = triggerTextJoin(words);
+            std::string fmt, values, before;
+            playerLoops += all;
+            formatText(c, *d, fmt, values, before, &ready);
+            playerLoops -= all;
+            fxRoom = std::max(fxRoom, textRoom(text));
+            const std::string say = before + "sprintf(sd_drawNew, " + quote(fmt) + values + ");\nsd_draw.sd_drawSay(getcurpl(), " + std::to_string(drawings.saidOf(raw(c, *d, "label"))) + ", sd_drawNew);" + tag + "\n";
+            if (!all) return say;
+            const std::string n = std::to_string(++saidLoops);
+            return "const sd_sayCp" + n + " = getcurpl();\nfor (var sd_say" + n + " = 0; sd_say" + n + " < 8; sd_say" + n + "++) {\n    if (playerexist(sd_say" + n + ") == 0) continue;\n    setcurpl(sd_say" + n + ");\n" +
+                   indentLines(say, "    ") + "}\nsetcurpl(sd_sayCp" + n + ");\n";
+        }
+        if (drawBlock(id)) return issue(TriggerIssue::Level::Error, &c, -1, "This block can only be in an element (the Elements tab)"), "";
         if (id == "act.scrolllock") {  // the scroll speeds of this computer (each computer keeps its own copy)
             helpers.insert("scroll");
             const std::string m = raw(c, *d, "mode"), mode = m == "Disable" ? "0" : m == "Toggle" ? "2" : "1";
