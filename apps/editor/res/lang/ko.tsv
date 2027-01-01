@@ -7463,7 +7463,6 @@ set the next map to {text}	다음 맵을 {text}(으)로 설정
 show {unit} with {to}'s wireframe	{unit}을(를) {to}의 와이어프레임으로 표시
 set {player}'s name to {text}	{player}의 이름을 {text}(으)로 설정
 color {unit} as {player}'s	{unit}을(를) {player}의 색으로 칠하기
-move {where} to x {x}, y {y}	{where}을(를) x {x}, y {y}(으)로 옮기기
 move {where} to {player}'s mouse	{where}을(를) {player}의 마우스로 옮기기
 shift {where} by x {x}, y {y}	{where}을(를) x {x}, y {y}만큼 이동
 {mod} {n} levels of {upgrade} for {player}	{player}의 {upgrade} 레벨: {mod} {n}
@@ -8098,7 +8097,6 @@ Sets the map that loads after this map ends, as in a campaign.	캠페인처럼 �
 Sets the unit wireframe that a unit type shows. The wireframe is the picture in the selection panel.	유닛 종류가 표시할 와이어프레임을 설정합니다. 와이어프레임은 선택 패널의 그림입니다.
 Sets the name that shows for a player in chat and on the leaderboard.	채팅과 순위표에 표시되는 플레이어의 이름을 설정합니다.
 Shows one unit in the color of a different player. The owner of the unit does not change.	유닛 하나를 다른 플레이어의 색으로 표시합니다. 유닛의 소유자는 바뀌지 않습니다.
-Puts a location at a point on the map, in pixels. One tile is 32 pixels.	로케이션을 맵의 한 지점(픽셀)에 놓습니다. 타일 하나는 32픽셀입니다.
 Centers the location on the player's mouse, and keeps its size. It uses the MSQC plugin, as Mouse X does.	로케이션의 중심을 플레이어의 마우스에 맞춥니다. 로케이션의 크기는 그대로입니다. 마우스 X처럼 MSQC 플러그인을 씁니다.
 The place reaches the triggers one trigger cycle after the mouse moves. Before the player moves the mouse, the place is 0, 0.	위치는 마우스가 움직인 뒤 한 트리거 주기 후에 트리거에 도달합니다. 플레이어가 마우스를 움직이기 전에는 0, 0입니다.
 Moves a location by a number of pixels. A negative value moves it left or up.	로케이션을 픽셀 수만큼 옮깁니다. 음수는 왼쪽이나 위로 옮깁니다.
@@ -8425,7 +8423,6 @@ Set start to frames since the game started: keep the time when the race starts. 
 add 1 kills of Zerg Zergling for Player 1: give the player a kill for a unit that a trigger killed.	플레이어 1의 Zerg Zergling 킬에 1 추가: 트리거가 죽인 유닛의 킬을 플레이어에게 줍니다.
 show Terran Marine with Jim Raynor (Marine)'s wireframe: the marines show the hero picture in the selection panel.	Terran Marine을 Jim Raynor (Marine)의 와이어프레임으로 표시: 선택 패널에서 마린이 영웅 그림을 보여 줍니다.
 color the unit as Player 2's: inside For each unit, show the units of a traitor in the enemy color.	유닛의 색을 플레이어 2의 색으로: 각 유닛마다 안에서 배신자의 유닛을 적의 색으로 보여 줍니다.
-move Target to x 1024, y 512: put the location at a point that a trigger calculates.	Target을 x 1024, y 512로 이동: 트리거가 계산한 지점에 로케이션을 놓습니다.
 move Cursor to the current player's mouse: create a unit where the player points the mouse.	Cursor를 현재 플레이어의 마우스로 이동: 플레이어가 마우스로 가리키는 곳에 유닛을 생성합니다.
 shift Bullet by x 32, y 0: move the location one tile to the right in each trigger cycle.	Bullet을 x 32, y 0만큼 이동: 트리거 주기마다 로케이션을 한 타일 오른쪽으로 옮깁니다.
 turn Satellite around Hero by 4: in each trigger cycle, move the location on a circle around the hero.	Satellite를 Hero 주위로 4만큼 돌리기: 트리거 주기마다 로케이션을 영웅 주위의 원을 따라 옮깁니다.
@@ -11551,6 +11548,13 @@ A box is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot se
 (a filled box)	(채워진 상자)
 A filled box needs many pixels.	채워진 상자에는 픽셀이 많이 필요합니다.
 The fonts of the game. A larger one needs more pixels.	게임의 글꼴입니다. 글꼴이 클수록 픽셀이 더 많이 필요합니다.
+move {where} to x {x}, y {y} and {size}	{where}을(를) x {x}, y {y}(으)로 옮기고 {size}
+Centers a location on a point of the map, in pixels. One tile is 32 pixels. The location keeps its size, or becomes a single point.	로케이션의 중심을 맵의 한 지점(픽셀)에 맞춥니다. 타일 하나는 32픽셀입니다. 로케이션은 크기를 유지하거나 한 점이 됩니다.
+Near an edge of the map, a part of a location that keeps its size can be outside the map.	맵 가장자리 근처에서는 크기를 유지하는 로케이션의 일부가 맵 밖에 있을 수 있습니다.
+move Target to x 1024, y 512 and keep its size: put the location at a point that a trigger calculates.	Target을 x 1024, y 512로 옮기고 크기 유지: 트리거가 계산한 지점에 로케이션을 놓습니다.
+(location size)	(로케이션 크기)
+(keep its size)	(크기 유지)
+(shrink it to a point)	(한 점으로 축소)
 Move a location to the target	로케이션을 대상으로 이동
 move {where} to {player}'s target	{where}을(를) {player}의 대상으로 이동
 Centers the location on the target that the player selected last with a command card button. The location keeps its size.	플레이어가 명령 카드 버튼으로 마지막에 선택한 대상에 로케이션의 중심을 맞춥니다. 로케이션의 크기는 그대로입니다.

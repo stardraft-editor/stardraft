@@ -10373,8 +10373,8 @@ CHECKS.update({
     "data-unitmenu-findtype": check_unitmenu_find("triggers", True),
     "data-unitmenu-find": check_unitmenu_find("triggers", False),
     "map-menu-copypos": lambda o: None if re.search(r'^clipboard: "\d+, \d+"', o, re.M) else "no position on the clipboard",
-    "data-trig-pickloc": lambda o: check_trig_pick(o, r"act\.setloc\(2,0,0\)"),
-    "data-trig-pickpoint": lambda o: check_trig_pick(o, r"act\.setloc\(1,[1-9]\d*,[1-9]\d*\)", "act.setloc(1,0,0)"),
+    "data-trig-pickloc": lambda o: check_trig_pick(o, r"act\.setloc\(2,0,0,keep\)"),
+    "data-trig-pickpoint": lambda o: check_trig_pick(o, r"act\.setloc\(1,[1-9]\d*,[1-9]\d*,keep\)", "act.setloc(1,0,0,keep)"),
     "data-trig-pickunit-hidden": check_pickunit_hidden,
     "map-dyntrig-pickloc": lambda o: None if "Selected testend" in o and "dynamic: tab 1; blocks 1" in o and (ui_lines(o) or [("", {})])[-1][1].get("ws") == "classictriggers"
     else "the location was not set on the Dynamic triggers page",

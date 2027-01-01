@@ -1797,6 +1797,10 @@ struct Gen {
             const std::string m = raw(c, *d, "mode"), mode = m == "Disable" ? "0" : m == "Toggle" ? "2" : "1";
             return all ? "sd_scrollLock(" + mode + ");" + tag + "\n" : "if (IsUserCP()) { sd_scrollLock(" + mode + "); }" + tag + "\n";
         }
+        if (id == "act.setloc" && raw(c, *d, "size") == "keep") {  // (else the block's code: setloc puts all four sides at the point)
+            helpers.insert("locto");
+            return "sd_locTo(" + arg(c, *d, "where") + ", " + arg(c, *d, "x") + ", " + arg(c, *d, "y") + ");" + tag + "\n";
+        }
         if (id == "act.polarloc") {  // eudplib's lengthdir_256 (0 is up), as A point at a direction (val.dirx, val.diry)
             helpers.insert("polarloc");
             return "sd_polarLoc(" + arg(c, *d, "where") + ", " + arg(c, *d, "d") + ", " + arg(c, *d, "a") + ");" + tag + "\n";

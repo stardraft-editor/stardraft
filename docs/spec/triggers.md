@@ -896,6 +896,10 @@ Users:
   the minimap as a player, Tile at a point). A pick sets both, in pixels (Alt+click: the middle of the location
   there). "x, y" typed or pasted into x or y sets both (one undo step). Shift a location and Grow a location have no
   point (their x and y are distances).
+- TRG-345: Move a location to a point has a size (the value type `LocationSize`). Keep its size, the default of a new
+  action (`sd_locTo`), moves the four sides by the same distance: the center goes to the point, and the size stays to the
+  pixel, also when a part is outside the map. Shrink it to a point is eudplib's `setloc` with two coordinates: the four
+  sides go to the point. An action saved without a size, and an imported `setloc`, shrink it to a point, as before.
 - TRG-138: A Cosmonarchy BW area or position takes only a location with a name that the mod reads; it gives the name
   (quoted when it has a space). A position takes a point too: "(x y)" (Alt+click: the location there).
 - TRG-139: Find in triggers can show only the triggers that use one location, one unit type or one placed unit (from the

@@ -536,8 +536,9 @@
   },
   "act.setloc": {
     "where": "The location to move.",
-    "x": "The horizontal position of the location, in pixels. One tile is 32 pixels.",
-    "y": "The vertical position of the location, in pixels. One tile is 32 pixels."
+    "x": "The horizontal position of the location's center, in pixels. One tile is 32 pixels.",
+    "y": "The vertical position of the location's center, in pixels. One tile is 32 pixels.",
+    "size": "The size of the location after the move. Triggers from before this choice shrink it to a point."
   },
   "act.locmouse": {
     "where": "The location to move. It keeps its size.",

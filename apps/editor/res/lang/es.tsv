@@ -7451,7 +7451,6 @@ set the next map to {text}	fijar el siguiente mapa en {text}
 show {unit} with {to}'s wireframe	mostrar {unit} con el wireframe de {to}
 set {player}'s name to {text}	fijar el nombre de {player} en {text}
 color {unit} as {player}'s	colorear {unit} como de {player}
-move {where} to x {x}, y {y}	mover {where} a x {x}, y {y}
 move {where} to {player}'s mouse	mover {where} al ratón de {player}
 shift {where} by x {x}, y {y}	desplazar {where} en x {x}, y {y}
 {mod} {n} levels of {upgrade} for {player}	{mod} {n} niveles de {upgrade} para {player}
@@ -8098,7 +8097,6 @@ Sets the map that loads after this map ends, as in a campaign.	Fija el mapa que 
 Sets the unit wireframe that a unit type shows. The wireframe is the picture in the selection panel.	Fija el wireframe que muestra un tipo de unidad. El wireframe es la imagen del panel de selección.
 Sets the name that shows for a player in chat and on the leaderboard.	Fija el nombre que se muestra de un jugador en el chat y en la clasificación.
 Shows one unit in the color of a different player. The owner of the unit does not change.	Muestra una unidad con el color de otro jugador. El dueño de la unidad no cambia.
-Puts a location at a point on the map, in pixels. One tile is 32 pixels.	Pone una ubicación en un punto del mapa, en píxeles. Un tile son 32 píxeles.
 Centers the location on the player's mouse, and keeps its size. It uses the MSQC plugin, as Mouse X does.	Centra la ubicación en el ratón del jugador; la ubicación conserva su tamaño. Usa el plugin MSQC, como Ratón X.
 The place reaches the triggers one trigger cycle after the mouse moves. Before the player moves the mouse, the place is 0, 0.	El lugar llega a los disparadores un ciclo de disparadores después de que se mueve el ratón. Antes de que el jugador mueva el ratón, es 0, 0.
 Moves a location by a number of pixels. A negative value moves it left or up.	Mueve una ubicación un número de píxeles. Un valor negativo la mueve a la izquierda o hacia arriba.
@@ -8425,7 +8423,6 @@ Set start to frames since the game started: keep the time when the race starts. 
 add 1 kills of Zerg Zergling for Player 1: give the player a kill for a unit that a trigger killed.	sumar 1 a las bajas de Zerg Zergling del Jugador 1: da al jugador una baja por una unidad que mató un disparador.
 show Terran Marine with Jim Raynor (Marine)'s wireframe: the marines show the hero picture in the selection panel.	mostrar Terran Marine con el wireframe de Jim Raynor (Marine): los marines muestran la imagen del héroe en el panel de selección.
 color the unit as Player 2's: inside For each unit, show the units of a traitor in the enemy color.	dar a la unidad el color del Jugador 2: dentro de Para cada unidad, muestra las unidades de un traidor con el color enemigo.
-move Target to x 1024, y 512: put the location at a point that a trigger calculates.	mover Target a x 1024, y 512: coloca la ubicación en un punto que calcula un disparador.
 move Cursor to the current player's mouse: create a unit where the player points the mouse.	mover Cursor al ratón del jugador actual: crea una unidad donde el jugador apunta con el ratón.
 shift Bullet by x 32, y 0: move the location one tile to the right in each trigger cycle.	desplazar Bullet en x 32, y 0: mueve la ubicación un tile a la derecha en cada ciclo de disparadores.
 turn Satellite around Hero by 4: in each trigger cycle, move the location on a circle around the hero.	girar Satellite alrededor de Hero en 4: en cada ciclo de disparadores, mueve la ubicación en círculo alrededor del héroe.
@@ -11551,6 +11548,13 @@ A box is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot se
 (a filled box)	(un recuadro relleno)
 A filled box needs many pixels.	Un recuadro relleno necesita muchos píxeles.
 The fonts of the game. A larger one needs more pixels.	Las fuentes del juego. Una más grande necesita más píxeles.
+move {where} to x {x}, y {y} and {size}	mover {where} a x {x}, y {y} y {size}
+Centers a location on a point of the map, in pixels. One tile is 32 pixels. The location keeps its size, or becomes a single point.	Centra una ubicación en un punto del mapa, en píxeles. Un tile son 32 píxeles. La ubicación conserva su tamaño o se convierte en un solo punto.
+Near an edge of the map, a part of a location that keeps its size can be outside the map.	Cerca de un borde del mapa, una parte de una ubicación que conserva su tamaño puede quedar fuera del mapa.
+move Target to x 1024, y 512 and keep its size: put the location at a point that a trigger calculates.	mover Target a x 1024, y 512 y conservar su tamaño: coloca la ubicación en un punto que calcula un disparador.
+(location size)	(tamaño de la ubicación)
+(keep its size)	(conservar su tamaño)
+(shrink it to a point)	(reducirla a un punto)
 Move a location to the target	Mover una ubicación al objetivo
 move {where} to {player}'s target	mover {where} al objetivo de {player}
 Centers the location on the target that the player selected last with a command card button. The location keeps its size.	Centra la ubicación en el último objetivo que el jugador seleccionó con un botón de tarjeta de comandos. La ubicación conserva su tamaño.

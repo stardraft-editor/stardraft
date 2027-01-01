@@ -220,6 +220,11 @@ std::string TriggerSet::helperLibrary() {
     out += "function sd_max(a, b) {\n    if (a > b) return a;\n    return b;\n}\n";
     out += "function sd_ldirX(d, a) {  // the x of a point d pixels away in direction a (0-255, 0 is up)\n    const x, y = lengthdir_256(d, a);\n    return x;\n}\n"
                "function sd_ldirY(d, a) {\n    const x, y = lengthdir_256(d, a);\n    return y;\n}\n";
+    // All four sides move by the same distance, so the size stays to the pixel. The middle is halved with 65536 added: a
+    // division has no sign, and a location can be outside the map's left or top edge.
+    out += "function sd_locTo(loc, x, y) {  // centers a location on a point; it keeps its size\n    const a = sd_locAddr(loc);  // the location: left (+0), top (+4), right (+8), bottom (+12)\n"
+           "    const mx = (dwread(a) + dwread(a + 8) + 65536) / 2 - 32768;\n    const my = (dwread(a + 4) + dwread(a + 12) + 65536) / 2 - 32768;\n"
+           "    addloc(loc, x - mx, y - my);\n}\n";
     out += "function sd_polarLoc(loc, d, a) {  // shift a location d pixels in direction a (one direction for x and y)\n"
                "    const x, y = lengthdir_256(d, a);\n    addloc(loc, x, y);\n}\n";
     out += "const sd_selection = EUDArray(1);\nfunction sd_select(ptr) {  // one unit, as if the player clicked it\n    sd_selection[0] = ptr;\n"
@@ -1303,6 +1308,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             {"max", "sd_max"},
             {"ldir", "sd_ldirX sd_ldirY"},
             {"polarloc", "sd_polarLoc"},
+            {"locto", "sd_locTo"},
             {"select", "sd_select"},
             {"groups", "sd_groupAdd"},
             {"buttons", "sd_setButton sd_buttonMemory"},

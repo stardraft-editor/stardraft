@@ -7451,7 +7451,6 @@ set the next map to {text}	задать следующую карту: {text}
 show {unit} with {to}'s wireframe	показать {unit} с вайрфреймом {to}
 set {player}'s name to {text}	задать имя {player}: {text}
 color {unit} as {player}'s	окрасить {unit} в цвет {player}
-move {where} to x {x}, y {y}	переместить {where} в x {x}, y {y}
 move {where} to {player}'s mouse	переместить {where} к мыши {player}
 shift {where} by x {x}, y {y}	сдвинуть {where} на x {x}, y {y}
 {mod} {n} levels of {upgrade} for {player}	{mod} {n} уровней {upgrade} для {player}
@@ -8098,7 +8097,6 @@ Sets the map that loads after this map ends, as in a campaign.	Задаёт ка
 Sets the unit wireframe that a unit type shows. The wireframe is the picture in the selection panel.	Задаёт вайрфрейм, который показывает тип юнита. Вайрфрейм — это картинка на панели выбора.
 Sets the name that shows for a player in chat and on the leaderboard.	Задаёт имя игрока, которое видно в чате и таблице лидеров.
 Shows one unit in the color of a different player. The owner of the unit does not change.	Показывает юнита в цвете другого игрока. Владелец юнита не меняется.
-Puts a location at a point on the map, in pixels. One tile is 32 pixels.	Ставит локацию в точку карты, в пикселях. Один тайл — 32 пикселя.
 Centers the location on the player's mouse, and keeps its size. It uses the MSQC plugin, as Mouse X does.	Центрирует локацию на мыши игрока; размер локации не меняется. Использует плагин MSQC, как «Мышь X».
 The place reaches the triggers one trigger cycle after the mouse moves. Before the player moves the mouse, the place is 0, 0.	Место доходит до триггеров через один цикл триггеров после движения мыши. Пока игрок не двигал мышь, это 0, 0.
 Moves a location by a number of pixels. A negative value moves it left or up.	Сдвигает локацию на число пикселей. Отрицательное значение сдвигает влево или вверх.
@@ -8425,7 +8423,6 @@ Set start to frames since the game started: keep the time when the race starts. 
 add 1 kills of Zerg Zergling for Player 1: give the player a kill for a unit that a trigger killed.	прибавить 1 к убийствам Zerg Zergling игрока 1: засчитайте игроку юнита, которого убил триггер.
 show Terran Marine with Jim Raynor (Marine)'s wireframe: the marines show the hero picture in the selection panel.	показать Terran Marine с вайрфреймом Jim Raynor (Marine): в панели выбора у морпехов картинка героя.
 color the unit as Player 2's: inside For each unit, show the units of a traitor in the enemy color.	окрасить юнита в цвет игрока 2: внутри «Для каждого юнита» показывает юнитов предателя цветом врага.
-move Target to x 1024, y 512: put the location at a point that a trigger calculates.	переместить Target в x 1024, y 512: поместите локацию в точку, которую вычислил триггер.
 move Cursor to the current player's mouse: create a unit where the player points the mouse.	переместить Cursor к мыши текущего игрока: создайте юнита там, куда указывает мышь игрока.
 shift Bullet by x 32, y 0: move the location one tile to the right in each trigger cycle.	сдвинуть Bullet на x 32, y 0: в каждом цикле триггеров сдвигайте локацию на один тайл вправо.
 turn Satellite around Hero by 4: in each trigger cycle, move the location on a circle around the hero.	повернуть Satellite вокруг Hero на 4: в каждом цикле триггеров двигайте локацию по кругу вокруг героя.
@@ -11551,6 +11548,13 @@ A box is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot se
 (a filled box)	(закрашенный прямоугольник)
 A filled box needs many pixels.	Закрашенному прямоугольнику нужно много пикселей.
 The fonts of the game. A larger one needs more pixels.	Шрифты игры. Более крупному нужно больше пикселей.
+move {where} to x {x}, y {y} and {size}	переместить {where} в x {x}, y {y} и {size}
+Centers a location on a point of the map, in pixels. One tile is 32 pixels. The location keeps its size, or becomes a single point.	Центрирует локацию на точке карты, в пикселях. Один тайл — 32 пикселя. Локация сохраняет размер или становится одной точкой.
+Near an edge of the map, a part of a location that keeps its size can be outside the map.	У края карты часть локации, которая сохраняет размер, может оказаться за пределами карты.
+move Target to x 1024, y 512 and keep its size: put the location at a point that a trigger calculates.	переместить Target в x 1024, y 512 и сохранить размер: поместите локацию в точку, которую вычислил триггер.
+(location size)	(размер локации)
+(keep its size)	(сохранить размер)
+(shrink it to a point)	(сжать до точки)
 Move a location to the target	Переместить локацию к цели
 move {where} to {player}'s target	переместить {where} к цели игрока: {player}
 Centers the location on the target that the player selected last with a command card button. The location keeps its size.	Центрирует локацию на цели, которую игрок последней выбрал кнопкой панели команд. Размер локации не меняется.

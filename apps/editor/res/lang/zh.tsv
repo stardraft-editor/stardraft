@@ -7451,7 +7451,6 @@ set the next map to {text}	将下一张地图设为 {text}
 show {unit} with {to}'s wireframe	用 {to} 的线框显示 {unit}
 set {player}'s name to {text}	将 {player} 的名称设为 {text}
 color {unit} as {player}'s	将 {unit} 染成 {player} 的颜色
-move {where} to x {x}, y {y}	将 {where} 移到 x {x}, y {y}
 move {where} to {player}'s mouse	将 {where} 移到 {player} 的鼠标处
 shift {where} by x {x}, y {y}	将 {where} 偏移 x {x}, y {y}
 {mod} {n} levels of {upgrade} for {player}	{player} 的 {upgrade} 等级：{mod} {n}
@@ -8098,7 +8097,6 @@ Sets the map that loads after this map ends, as in a campaign.	设置此地图�
 Sets the unit wireframe that a unit type shows. The wireframe is the picture in the selection panel.	设置某单位类型显示的线框。线框是选择面板中的图片。
 Sets the name that shows for a player in chat and on the leaderboard.	设置玩家在聊天和排行榜中显示的名称。
 Shows one unit in the color of a different player. The owner of the unit does not change.	以其他玩家的颜色显示一个单位。单位的所有者不变。
-Puts a location at a point on the map, in pixels. One tile is 32 pixels.	将位置放到地图的某点，以像素计。一个图块为 32 像素。
 Centers the location on the player's mouse, and keeps its size. It uses the MSQC plugin, as Mouse X does.	将位置居中到玩家的鼠标处；位置的大小不变。它与“鼠标 X”一样使用 MSQC 插件。
 The place reaches the triggers one trigger cycle after the mouse moves. Before the player moves the mouse, the place is 0, 0.	鼠标移动后，坐标在一个触发器周期后到达触发器。玩家移动鼠标之前，坐标为 0, 0。
 Moves a location by a number of pixels. A negative value moves it left or up.	将位置移动若干像素。负值向左或向上移动。
@@ -8425,7 +8423,6 @@ Set start to frames since the game started: keep the time when the race starts. 
 add 1 kills of Zerg Zergling for Player 1: give the player a kill for a unit that a trigger killed.	给玩家 1 的 Zerg Zergling 击杀数加 1：将触发器击杀的单位计入玩家的击杀。
 show Terran Marine with Jim Raynor (Marine)'s wireframe: the marines show the hero picture in the selection panel.	用 Jim Raynor (Marine) 的线框显示 Terran Marine：陆战队员在选择面板中显示英雄的图片。
 color the unit as Player 2's: inside For each unit, show the units of a traitor in the enemy color.	将单位的颜色设为玩家 2 的颜色：在“对每个单位”中以敌方颜色显示叛徒的单位。
-move Target to x 1024, y 512: put the location at a point that a trigger calculates.	将 Target 移动到 x 1024、y 512：把位置放在触发器计算出的点上。
 move Cursor to the current player's mouse: create a unit where the player points the mouse.	将 Cursor 移动到当前玩家的鼠标：在玩家鼠标所指处创建单位。
 shift Bullet by x 32, y 0: move the location one tile to the right in each trigger cycle.	将 Bullet 偏移 x 32、y 0：每个触发器周期将位置向右移动一个图块。
 turn Satellite around Hero by 4: in each trigger cycle, move the location on a circle around the hero.	使 Satellite 绕 Hero 旋转 4：每个触发器周期让位置沿圆圈绕英雄移动。
@@ -11551,6 +11548,13 @@ A box is 1 to 200 pixels wide and 1 to 100 pixels high, and a variable cannot se
 (a filled box)	(实心方框)
 A filled box needs many pixels.	实心方框需要很多像素。
 The fonts of the game. A larger one needs more pixels.	游戏的字体。字体越大，需要的像素越多。
+move {where} to x {x}, y {y} and {size}	将 {where} 移到 x {x}, y {y} 并{size}
+Centers a location on a point of the map, in pixels. One tile is 32 pixels. The location keeps its size, or becomes a single point.	将位置的中心移到地图的某点，以像素计。一个图块为 32 像素。位置保持大小，或变成一个点。
+Near an edge of the map, a part of a location that keeps its size can be outside the map.	在地图边缘附近，保持大小的位置可能有一部分在地图之外。
+move Target to x 1024, y 512 and keep its size: put the location at a point that a trigger calculates.	将 Target 移到 x 1024、y 512 并保持大小：把位置放在触发器计算出的点上。
+(location size)	(位置大小)
+(keep its size)	(保持大小)
+(shrink it to a point)	(缩为一个点)
 Move a location to the target	将位置移至目标处
 move {where} to {player}'s target	将 {where} 移至 {player} 的目标处
 Centers the location on the target that the player selected last with a command card button. The location keeps its size.	将位置的中心移到玩家上次用指令卡按钮选择的目标上。位置的大小不变。

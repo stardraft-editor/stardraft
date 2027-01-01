@@ -1282,15 +1282,17 @@
 </ul>
 <p><strong>Example:</strong> center Follow on a Terran Ghost owned by Player 1 in Anywhere: the location follows the player's ghost.</p>
 <h3 id="act-setloc">Move a location to a point</h3>
-<p><em>Move <em>[where]</em> to x <em>[x]</em>, y <em>[y]</em></em></p>
-<p>Puts a location at a point on the map, in pixels. One tile is 32 pixels.</p>
+<p><em>Move <em>[where]</em> to x <em>[x]</em>, y <em>[y]</em> and <em>[size]</em></em></p>
+<p>Centers a location on a point of the map, in pixels. One tile is 32 pixels. The location keeps its size, or becomes a single point.</p>
 <p><strong>Values</strong></p>
 <ul>
 <li><strong>[where]</strong> (location): The location to move.</li>
-<li><strong>[x]</strong> (number, default: 0): The horizontal position of the location, in pixels. One tile is 32 pixels.</li>
-<li><strong>[y]</strong> (number, default: 0): The vertical position of the location, in pixels. One tile is 32 pixels.</li>
+<li><strong>[x]</strong> (number, default: 0): The horizontal position of the location's center, in pixels. One tile is 32 pixels.</li>
+<li><strong>[y]</strong> (number, default: 0): The vertical position of the location's center, in pixels. One tile is 32 pixels.</li>
+<li><strong>[size]</strong> (location size, default: keep its size): The size of the location after the move. Triggers from before this choice shrink it to a point.</li>
 </ul>
-<p><strong>Example:</strong> move Target to x 1024, y 512: put the location at a point that a trigger calculates.</p>
+<p><strong>Example:</strong> move Target to x 1024, y 512 and keep its size: put the location at a point that a trigger calculates.</p>
+<p><strong>Watch out:</strong> Near an edge of the map, a part of a location that keeps its size can be outside the map.</p>
 <h3 id="act-addloc">Shift a location</h3>
 <p><em>Shift <em>[where]</em> by x <em>[x]</em>, y <em>[y]</em></em></p>
 <p>Moves a location by a number of pixels. A negative value moves it left or up.</p>

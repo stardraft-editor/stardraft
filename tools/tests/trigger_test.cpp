@@ -1691,7 +1691,7 @@ int main(int argc, char** argv) {
         setX.argBlocks[1] = {dx};
         TriggerCall computers = block("act.foreachplayerof", {"5", "1", "0"});
         computers.lists[0] = {block("act.donothing", {})};
-        t.actions = {local, ifChat, newUnits, group, humans, computers, trains, block("act.dilateloc", {"1", "16", "16"}), block("act.polarloc", {"1", "16", "64"}),
+        t.actions = {local, ifChat, newUnits, group, humans, computers, trains, block("act.dilateloc", {"1", "16", "16"}), block("act.polarloc", {"1", "16", "64"}), block("act.setloc", {"1", "1024", "512", "keep"}), block("act.setloc", {"1", "1024", "513", "point"}),
                      block("act.srand", {"42"}), setX,
                      block("act.victory", {"P2"}), block("act.defeat", {"AllPlayers"}), make("act.ifthen")};
         t.actions.back().lists[1] = {block("act.srand", {"7"})};  // If (no Else): if (...) { ... }
@@ -1977,7 +1977,7 @@ int main(int argc, char** argv) {
     killsV.argBlocks[3] = {valueOf("val.kills", {"37", "P2"})};
     more.actions.push_back(killsV);
     TriggerCall centerX = make("act.setloc");
-    centerX.args = {"1", "", ""};
+    centerX.args = {"1", "", "", "point"};
     centerX.argBlocks[1] = {valueOf("val.locx", {"64"})};
     centerX.argBlocks[2] = {valueOf("val.locy", {"64"})};
     more.actions.push_back(centerX);
@@ -2675,6 +2675,31 @@ int main(int argc, char** argv) {
           "scroll lock, the game speed and the camera on a unit");
     check(code.find("sd_polarLoc(1, 16, 64);") != std::string::npos && code.find("import .sdlib.f_sd_polarLoc;") != std::string::npos,
           "shift a location in a direction (lengthdir_256)");
+    check(code.find("sd_locTo(1, 1024, 512);") != std::string::npos && code.find("import .sdlib.f_sd_locTo;") != std::string::npos &&
+              code.find("setloc(1, 1024, 513);") != std::string::npos && TriggerSet::helperLibrary().find("addloc(loc, x - mx, y - my);") != std::string::npos,
+          "move a location to a point: it keeps its size (all its sides move by the same distance), or becomes a point");
+    {  // TRG-345: a new one keeps the size; one saved before it had a size makes the location a point, as it did
+        check(TriggerCall::make(*TriggerDef::find("act.setloc")).args.back() == "keep", "a new Move a location to a point keeps the size");
+        TriggerSet was;
+        TriggerNode move = TriggerSet::newTrigger("move");
+        move.actions = {block("act.setloc", {"1", "10", "20", "keep"}), block("act.setloc", {"2", "30", "40", "point"})};
+        was.roots[1].children.push_back(move);
+        const std::string now = was.text();
+        std::string old = now;
+        for (const char* size : {", \"size\": \"keep\"", ", \"size\": \"point\""})
+            if (const size_t at = old.find(size); at != std::string::npos) old.erase(at, std::string(size).size());
+        check(old.find("\"size\"") == std::string::npos && old != now, "the saved actions have a size");
+        auto sizes = [&](const std::string& json) {
+            TriggerSet s;
+            std::string why;
+            std::ofstream(dir / "setloc.json", std::ios::binary) << json;
+            if (!s.load(dir / "setloc.json", why)) return why;
+            const auto& a = s.roots[1].children.back().actions;
+            return a[0].args.back() + " " + a[1].args.back();
+        };
+        check(sizes(now) == "keep point", "the size is saved: " + sizes(now));
+        check(sizes(old) == "point point", "an action from before the size shrinks the location to a point: " + sizes(old));
+    }
     {  // EUD Editor 3's TETools
         const std::string lib = TriggerSet::helperLibrary();
         check(code.find("sd_unitBuild(cu1, $U(\"Terran Supply Depot\"), 64);") != std::string::npos &&

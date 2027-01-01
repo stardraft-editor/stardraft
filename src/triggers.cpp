@@ -180,6 +180,8 @@ std::map<std::string, TriggerType> makeTypes() {
         "The units that count: all of them, or only the finished ones.");
     add("CameraMove", "camera movement", TriggerPicker::Choice, {{"now", "immediately"}, {"smooth", "smoothly"}, {"soft", "very smoothly"}},
         "How the camera goes to its place: immediately, or gliding after it.");
+    add("LocationSize", "location size", TriggerPicker::Choice, {{"keep", "keep its size"}, {"point", "shrink it to a point"}},
+        "The size of the location after the move.");
     add("Invincible", "invincibility", TriggerPicker::Choice, {{"set_invincible()", "invincible"}, {"clear_invincible()", "not invincible"}});
     std::vector<TriggerChoice> ai;
     for (const char* n : kAIScripts) ai.push_back({n, n});
@@ -1669,6 +1671,9 @@ TriggerCall readCall(const Json& j) {
         }
         c.extra = extraFields(j, {"type", "enabled", "folded", "args", "lists", "if", "then", "else"});
         c.argBlocks.resize(c.args.size());
+        // Move a location to a point saved before it had a size: it made the location a point, and maps use that (TRG-345).
+        if (c.def == "act.setloc" && !(args && args->type == Json::Type::Object && args->get("size")))
+            if (const int s = d ? d->param("size") : -1; s >= 0) c.args[size_t(s)] = "point";
         return migrateText(std::move(c));
     }
 }
