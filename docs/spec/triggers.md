@@ -585,6 +585,10 @@ Users:
   state when it is not the one that arrived last, until it arrives, and each player's last state is kept. A player who
   left the game has no open chat. Chat open on this computer reads 0x68C144 directly, and is marked as different on
   each computer (TRG-98).
+- TRG-385: Key held and Mouse button held are kept as in TRG-384: they stay true in the cycles in which no command arrives, and
+  become false when the release arrives or the player leaves the game. A computer sends what its player holds when it changes, up
+  to 16 keys and buttons in one value. A press that ends before it has arrived is still sent, so each press is true for a
+  cycle or more.
 - TRG-174: A `[MSQC]` section has `QCDebug : false`, unless it has a `QCDebug` or `QCSafety` line written by hand. The
   plugin's default is on: it then shows "[QCDebug] Respawning QC Units..." to the players as the game starts. Off also
   means that the plugin does not make its hidden units again if they are lost. Remove unit for all players does not

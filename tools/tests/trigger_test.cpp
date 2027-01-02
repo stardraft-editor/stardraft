@@ -4209,13 +4209,13 @@ int main(int argc, char** argv) {
         std::vector<TriggerIssue> is;
         const std::string code = set.generate({}, is);
         check(code.find("msqc_KeyDown_Q[msqc_player(CurrentPlayer)] >= 1") != std::string::npos && code.find("const msqc_KeyDown_Q = EUDArray(8);") != std::string::npos &&
-                  code.find("EUDRegisterObjectToNamespace(\"msqc_MousePress_L\", msqc_MousePress_L)") != std::string::npos,
+                  code.find("EUDRegisterObjectToNamespace(\"msqc_MouseDown_R\", msqc_MouseDown_R)") != std::string::npos,
               "keys and mouse buttons: per-player variables the plugin knows by name");
         const auto lines = msqcLinesFor(code);
-        check(lines == std::vector<std::string>{"KeyDown(Q); NotTyping : msqc_KeyDown_Q, 1", "KeyPress(F1); NotTyping : msqc_KeyPress_F1, 1",
-                                                "KeyUp(SPACE); NotTyping : msqc_KeyUp_SPACE, 1", "MouseDown(R) : msqc_MouseDown_R, 1",
-                                                "MousePress(L) : msqc_MousePress_L, 1", "MouseUp(M) : msqc_MouseUp_M, 1",
+        check(lines == std::vector<std::string>{"KeyDown(Q); NotTyping : msqc_KeyDown_Q, 1", "KeyUp(SPACE); NotTyping : msqc_KeyUp_SPACE, 1", "MouseDown(R) : msqc_MouseDown_R, 1",
+                                                "MouseUp(M) : msqc_MouseUp_M, 1",
                                                 "msqc_moved.Exactly(1); xy, msqc_localMouseX, msqc_localMouseY : msqc_MouseX, msqc_MouseY",
+                                                "msqc_heldSend1.Exactly(1); val, msqc_heldLocal1 : msqc_heldRecv1",
                                                 "msqc_chatOpenSend.Exactly(1); val, msqc_chatOpenLocal : msqc_chatOpenRecv",
                                                 "msqc_chatSent1.Exactly(1) : msqc_Chat1, 1",
                                                 "msqc_chatSent2.Exactly(1) : msqc_Chat2, 1",
@@ -4253,6 +4253,16 @@ int main(int argc, char** argv) {
         check(code.find("    msqc_measureMouse();\n    msqc_measureChat();\n") != std::string::npos && code.find("    msqc_keepMouse();\n    msqc_keepChat();\n") != std::string::npos &&
                   code.find("if (msqc_ChatOpenNow[p] != msqc_chatOpenLocal) msqc_chatOpenSend = 1;") != std::string::npos,
               "chat open: measured before MSQC sends, sent until it has arrived, kept per player");
+        check(code.find("    msqc_measureHeld();\n") != std::string::npos && code.find("    msqc_keepHeld();\n") != std::string::npos &&
+                  code.find("if (MemoryX(0x596A88, Exactly, 0x1, 0x1) && Memory(0x68C144, Exactly, 0)) down1 += 1;") != std::string::npos &&
+                  code.find("if (MemoryX(0x6CDDC0, Exactly, 2, 2)) down1 += 2;") != std::string::npos && code.find("if (state & 2) { msqc_MousePress_L[p] = 1; }") != std::string::npos,
+              "keys and buttons that are held: measured before MSQC sends, kept per player (F1 and the left button)");
+        {  // more than 16: two values
+            std::string many;
+            for (char c = 'A'; c <= 'Q'; ++c) many += std::string("msqc_KeyPress_") + c + "[0] ";
+            const auto l = msqcLinesFor(many + msqcDeclarations(many));
+            check(l.size() == 2 && l[1] == "msqc_heldSend2.Exactly(1); val, msqc_heldLocal2 : msqc_heldRecv2", "17 held keys: two values");
+        }
         check(code.find("Memory(0x68C144, Exactly, 0) && Memory(0x68C144, AtLeast, 1)") != std::string::npos, "chat open on this computer: read where it is");
         check(msqcLinesFor("Memory(0x68C144, AtLeast, 1)").empty() && msqcDeclarations("Memory(0x68C144, AtLeast, 1)").empty(), "chat open on this computer: nothing over the network");
         {  // one beforeTriggerExec: the mouse first, then Before the map's triggers

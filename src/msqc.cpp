@@ -117,6 +117,30 @@ int msqcVirtualKey(const std::string& name) {
     return -1;
 }
 
+namespace {
+// The game's key states (a byte per virtual key at 0x596A18, not while the player types in the chat: 0x68C144) and mouse
+// buttons (0x6CDDC0: left 2, right 8, middle 32) on this computer, as a condition; empty: no such key or button.
+std::string downHere(bool key, const std::string& token) {
+    char cond[160] = "";
+    if (key) {
+        std::string name = token;
+        for (const auto& k : msqcKeyList())
+            if (k.token == token) name = k.name;
+        const int vk = msqcVirtualKey(name);
+        if (vk < 0) return {};
+        std::snprintf(cond, sizeof cond, "MemoryX(0x%06X, Exactly, 0x%X, 0x%X) && Memory(0x68C144, Exactly, 0)", 0x596A18 + (vk & ~3), 1u << (8 * (vk & 3)),
+                      1u << (8 * (vk & 3)));
+    } else {
+        const int bit = token == "L" ? 2 : token == "R" ? 8 : token == "M" ? 32 : 0;
+        if (!bit) return {};
+        std::snprintf(cond, sizeof cond, "MemoryX(0x6CDDC0, Exactly, %d, %d)", bit, bit);
+    }
+    return cond;
+}
+bool isHeld(const UsedInput& u) { return u.kind == "KeyPress" || u.kind == "MousePress"; }
+constexpr size_t kHeldBits = 16;  // held inputs in one value (MSQC sends 20 bits on a 64 x 64 map)
+}  // namespace
+
 // What the plugin fills is an EUDArray(8), not a PVariable: the plugin knows a PVariable by the type of Player 1's own
 // list, which is no list when Player 1 is not a human ("name 'msqc_...' is not defined": the build stops).
 std::string msqcDeclarations(const std::string& code) {
@@ -126,22 +150,8 @@ std::string msqcDeclarations(const std::string& code) {
     if (used.empty() && !mouse && !chatOpen && here.empty()) return {};
     std::string o;
     for (const auto& u : here) {
-        // The game's key states (a byte per virtual key at 0x596A18, not while the player types in the chat: 0x68C144)
-        // and mouse buttons (0x6CDDC0: left 2, right 8, middle 32) on this computer.
-        char cond[160] = "";
-        if (u.kind == "Here") {
-            std::string name = u.token;
-            for (const auto& k : msqcKeyList())
-                if (k.token == u.token) name = k.name;
-            const int vk = msqcVirtualKey(name);
-            if (vk < 0) continue;
-            std::snprintf(cond, sizeof cond, "MemoryX(0x%06X, Exactly, 0x%X, 0x%X) && Memory(0x68C144, Exactly, 0)", 0x596A18 + (vk & ~3), 1u << (8 * (vk & 3)),
-                          1u << (8 * (vk & 3)));
-        } else {
-            const int bit = u.token == "L" ? 2 : u.token == "R" ? 8 : u.token == "M" ? 32 : 0;
-            if (!bit) continue;
-            std::snprintf(cond, sizeof cond, "MemoryX(0x6CDDC0, Exactly, %d, %d)", bit, bit);
-        }
+        const std::string cond = downHere(u.kind == "Here", u.token);
+        if (cond.empty()) continue;
         o += "function msqc_" + u.kind + "_" + u.token + "() {  // this computer only\n    if (" + cond + ") return 1;\n    return 0;\n}\n";
     }
     if (mouse) {
@@ -180,7 +190,39 @@ std::string msqcDeclarations(const std::string& code) {
              "        } else {\n            msqc_ChatOpenNow[p] = 0;  // the player left\n        }\n"
              "    }\n}\n";
     }
+    // Keys and buttons that are held: kept per player and sent when they change, as the chat state is, 16 in one value. A
+    // short press is sent until it has arrived, also when it is over (msqc_heldTap): each press is true for a cycle or more.
+    std::vector<UsedInput> held;
+    for (const auto& u : used)
+        if (isHeld(u)) held.push_back(u);
+    std::string measure, keep, clear;
+    for (size_t at = 0; at < held.size(); at += kHeldBits) {
+        const std::string n = std::to_string(at / kHeldBits + 1);
+        o += "var msqc_heldLocal" + n + " = 0;\nvar msqc_heldSend" + n + " = 0;\nvar msqc_heldTap" + n + " = 0;\nconst msqc_heldRecv" + n +
+             " = EUDArray(8);\nconst msqc_heldNow" + n + " = EUDArray(8);\n";
+        for (const char* part : {"Local", "Send", "Recv"})
+            o += std::string("const _ns_msqc_held") + part + n + " = EUDRegisterObjectToNamespace(\"msqc_held" + part + n + "\", msqc_held" + part + n + ");\n";
+        std::string down, set;
+        for (size_t i = at; i < std::min(held.size(), at + kHeldBits); ++i) {
+            const std::string v = "msqc_" + held[i].kind + "_" + held[i].token, bit = std::to_string(1u << (i - at));
+            const std::string cond = downHere(held[i].kind == "KeyPress", held[i].token);
+            o += "const " + v + " = EUDArray(8);\n";
+            if (!cond.empty()) down += "    if (" + cond + ") down" + n + " += " + bit + ";\n";
+            set += "    if (state & " + bit + ") { " + v + "[p] = 1; } else { " + v + "[p] = 0; }\n";
+        }
+        o += "function msqc_setHeld" + n + "(p, state) {\n    msqc_heldNow" + n + "[p] = state;\n" + set + "}\n";
+        measure += "    var down" + n + " = 0;\n" + down + "    msqc_heldSend" + n + " = 0;\n    if (p < 8) {  // (not an observer)\n        const now" + n + " = msqc_heldNow" + n +
+                   "[p];\n        msqc_heldTap" + n + " = (msqc_heldTap" + n + " | down" + n + ") & ~now" + n + ";\n        msqc_heldLocal" + n + " = down" + n + " | msqc_heldTap" + n +
+                   ";\n        if (msqc_heldLocal" + n + " != now" + n + ") msqc_heldSend" + n + " = 1;\n    }\n";
+        keep += "            if (msqc_heldRecv" + n + "[p] != -1 && msqc_heldRecv" + n + "[p] != msqc_heldNow" + n + "[p]) msqc_setHeld" + n + "(p, msqc_heldRecv" + n + "[p]);\n";
+        clear += "            if (msqc_heldNow" + n + "[p] != 0) msqc_setHeld" + n + "(p, 0);\n";
+    }
+    if (!held.empty())
+        o += "function msqc_measureHeld() {  // before MSQC sends: what this player holds down\n    const p = getuserplayerid();\n" + measure +
+             "}\nfunction msqc_keepHeld() {  // what MSQC received this cycle (-1: nothing): what each player holds down\n    for (var p = 0; p < 8; p++) {\n"
+             "        if (playerexist(p)) {\n" + keep + "        } else {  // the player left\n" + clear + "        }\n    }\n}\n";
     for (const auto& u : used) {
+        if (isHeld(u)) continue;
         const std::string v = "msqc_" + u.kind + "_" + u.token;
         o += "const " + v + " = EUDArray(8);\nconst _ns_" + v + " = EUDRegisterObjectToNamespace(\"" + v + "\", " + v + ");\n";
     }
@@ -191,6 +233,7 @@ std::string msqcDeclarations(const std::string& code) {
 std::vector<std::string> msqcLinesFor(const std::string& code) {
     std::vector<std::string> out;
     for (const auto& u : usedInputs(code)) {
+        if (isHeld(u)) continue;
         std::string name = u.token;
         for (const auto& k : msqcKeyList())
             if (k.token == u.token) name = k.name;
@@ -198,6 +241,10 @@ std::vector<std::string> msqcLinesFor(const std::string& code) {
         out.push_back(u.kind + "(" + name + ")" + (key ? "; NotTyping" : "") + " : msqc_" + u.kind + "_" + u.token + ", 1");
     }
     if (usesMouse(code)) out.push_back("msqc_moved.Exactly(1); xy, msqc_localMouseX, msqc_localMouseY : msqc_MouseX, msqc_MouseY");
+    for (int k = 1; code.find("var msqc_heldLocal" + std::to_string(k) + " ") != std::string::npos; ++k) {  // keys and buttons that are held
+        const std::string n = std::to_string(k);
+        out.push_back("msqc_heldSend" + n + ".Exactly(1); val, msqc_heldLocal" + n + " : msqc_heldRecv" + n);
+    }
     if (usesChatOpen(code)) out.push_back("msqc_chatOpenSend.Exactly(1); val, msqc_chatOpenLocal : msqc_chatOpenRecv");
     // The chat blocks: which texts the line that this computer's player typed in the last cycle fits, and the numbers after
     // a text (a cycle with nothing new gives -1), to each player's place.

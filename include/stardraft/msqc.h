@@ -29,6 +29,7 @@ std::vector<std::string> msqcLinesFor(const std::string& code);
 // (beforeTriggerExec), msqc_keepMouse() keep it, and the lines send it when it moves.
 // Whether a player's chat is open: msqc_ChatOpenNow (per player) in the code does the same with msqc_measureChat() and
 // msqc_keepChat(). Each computer sends its state when it changes, until it has arrived.
+// A key or button that is held (KeyPress, MousePress) is kept the same way: msqc_measureHeld(), msqc_keepHeld().
 // Whether an [MSQC] line is one StarDraft writes (it fills an msqc_ variable).
 bool msqcGeneratedLine(const std::string& line);
 // The [MSQC] section of a build (TRG-174): the lines of `had` that StarDraft did not write, then those the code needs.
