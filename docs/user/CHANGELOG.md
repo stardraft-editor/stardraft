@@ -102,7 +102,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Players and forces: a line says that StarCraft uses the force settings only in Use Map Settings games. Melee games ignore them.
 - Data, Buttons: a drag on the command card moves the button that you press. Before, it moved the selected button.
 - Map: beacons, traps and bunkers are under the other ground units, as in the game. Before, a beacon could cover a unit that stands on it.
-- Map: a disabled door or trap stays disabled when you copy and paste it, as a sprite or as a doodad, and when you resize the map. Before, an open door became a closed one.
+- Map: a disabled door or trap stays disabled when you copy and paste it, as a sprite or as a doodad, and when you resize the map. The copy at the mouse shows the door open or closed too. Before, an open door became a closed one.
 - Cosmonarchy maps: every save and export is a map that the mod can open. If the texts are too long for the mod, the export stops and says so. Before, it made a file that the mod refused.
 - Windows: after a crash in the graphics driver, StarDraft starts with another driver. Before, it did this only when the crash came while it was drawing.
 - Windows: at the start, StarDraft no longer opens Direct3D 12 on older video cards (for example the GeForce GTX 750 Ti), because this can stop the whole computer.
