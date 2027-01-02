@@ -681,7 +681,7 @@ void sdlButtonFromSet(draw::Rect under) {
 }
 
 // The command card: 3 x 3 cells, each with its button's icon (its number when it has none). Click selects
-// (again: the next button in that place); drag to another cell moves the selected button; an empty cell adds a button
+// (again: the next button in that place); drag to another cell moves the button that it shows; an empty cell adds a button
 // there. Returns its height.
 int sdlPaintCommandCard(draw::Canvas& c, int set, int x, int y, int cell) {
     DataExtrasModel& xs = dataExtras();
@@ -720,7 +720,9 @@ int sdlPaintCommandCard(draw::Canvas& c, int set, int x, int y, int cell) {
             tip = L"Add button here";
         }
         sdlFormDrag(cr,
-                    [set, x, y, cell, gap](draw::Point pt) {  // drag: the selected button to the cell under the mouse
+                    [set, x, y, cell, gap, grab = here.empty() ? -1 : sel ? xs.button : here[0]](draw::Point pt) {  // drag: the pressed cell's button to the cell under the mouse
+                        if (grab < 0) return;
+                        dataExtras().button = grab;
                         const uint16_t np = buttonPlaceAt((pt.x - x - gap) / (cell + gap), (pt.y - y - gap) / (cell + gap));
                         if (!np) return;
                         auto bs2 = dataExtras().buttons.set(set);

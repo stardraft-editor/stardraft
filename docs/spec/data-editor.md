@@ -261,8 +261,8 @@ at its start.
   show a button that is in the list after one of a later place (tried in Remastered), so in a mod each change of a set
   puts its buttons in the order of their places (`ButtonSets::arrange`). A set that nobody changes stays as it is. The sets of a project keep their
   order, because Replace a button (DAT-75) names a button by its number in the list, and Build writes them in the order of the places (DAT-97).
-- DAT-72: A click on a place selects its button (again: the next button in that place). A drag moves the selected
-  button to another place. A click on an empty place adds a button there. A drag in the list, Move up and Move down
+- DAT-72: A click on a place selects its button (again: the next button in that place). A drag moves the button that
+  the place shows to another place, also when another button is selected. A click on an empty place adds a button there. A drag in the list, Move up and Move down
   change the order, in a mod only of the buttons in one place. Duplicate and Remove are also row actions. The right button on a row or a place also has Cut, Copy and Paste. The keys are
   Ctrl+D, Ctrl+X, Ctrl+C, Ctrl+V, Alt+Up, Alt+Down and Del.
 - DAT-73: A new button takes the first free place (the ninth when all are taken), and the game's default condition and

@@ -96,6 +96,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### Fixes
 
+- Data, Buttons: a drag on the command card moves the button that you press. Before, it moved the selected button.
 - Map: beacons, traps and bunkers are under the other ground units, as in the game. Before, a beacon could cover a unit that stands on it.
 - Cosmonarchy maps: every save and export is a map that the mod can open. If the texts are too long for the mod, the export stops and says so. Before, it made a file that the mod refused.
 - Windows: after a crash in the graphics driver, StarDraft starts with another driver. Before, it did this only when the crash came while it was drawing.

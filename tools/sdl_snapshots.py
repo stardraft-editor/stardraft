@@ -1884,6 +1884,7 @@ CASES += [
     ("mod-buttons-keys", ["--gamemod", "{newdir}", "--data", "buttons:4", "--box", "0", "--click", "560,573", "--key", "Ctrl+D", "--key", "Ctrl+C", "--key", "Ctrl+V", "--key", "Alt+Up",
                           "--key", "Del"], "data"),
     ("mod-buttons-drag", ["--gamemod", "{newdir}", "--data", "buttons:38", "--size", "1600x1000", "--box", "0", "--click", "423,304", "--drag", "423,304-491,372"], "data"),  # (the button goes to its place in the list)
+    ("mod-buttons-drag-other", ["--gamemod", "{newdir}", "--data", "buttons:38", "--size", "1600x1000", "--box", "0", "--drag", "423,304-491,372"], "data"),  # (the same button, with another one selected)
     ("mod-buttons-menu", ["--gamemod", "{newdir}", "--data", "buttons:4", "--box", "0", "--click", "560,521:Menu0"], "data"),
     ("mod-buttons-set", ["--gamemod", "{newdir}", "--data", "buttons:4", "--box", "0", "--click", "548,599", "--type", "Terran Vulture", "--key", "Enter", "--type", "Mine", "--key", "Enter"], "data"),
     ("data-strings-hotkey", ["--newproject", "{newdir}", "--workspace", "data", "--data", "strings:664", "--size", "1300x900", "--wheel", "700,317,0,-1"], "data"),
@@ -8694,6 +8695,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "mod-buttons-wheel": check_last_state("| 5,255,4358864,4338544,0,0,668,0; 2 undo steps"),
           "mod-buttons-keys": check_last_state("button 5 of 6 |", "| 5,255,4358864,4338544,0,0,668,0 | 6,255,4358864,4338544,0,0,668,0; 3 undo steps"),
           "mod-buttons-drag": check_last_state("button 6 of 11 |", "| 6,286,4363552,4342944,0,0,672,0 | 8,34,4361824,4338864,34,34,1290,1294 | 9,", "; 1 undo steps"),
+          "mod-buttons-drag-other": check_last_state("button 6 of 11 |", "| 6,286,4363552,4342944,0,0,672,0 | 8,34,4361824,4338864,34,34,1290,1294 | 9,", "; 1 undo steps"),
           "mod-buttons-menu": check_last_state("button 5 of 6 |", "| 5,255,4358864,4338544,0,0,668,0 | 6,230,4362032,4342656,0,0,666,0;"),
           "mod-buttons-set": check_last_state("button 5 of 6 |", "| 7,243,4363376,4341616,3,3,336,348; 1 undo steps"),
           "mod-icon-new": check_last_state("| 9,390,4359392,"),
