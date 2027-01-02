@@ -339,15 +339,22 @@ public:
             if (n > 0) s.parts.push_back({std::move(name), std::move(open), picture, n}), s.used += n;
         };
         const auto& plan = gTrigDrawings;
-        int slots = 0;
+        // The elements that stay on the map count with what one screen can show of them.
+        const auto total = [](const auto& need) { return std::accumulate(need.begin(), need.end(), 0); };
+        int slots = 0, onMap = 0;
+        for (int k = 0; k < plan.slots; ++k)
+            if (plan.slotOnMap[size_t(k)]) onMap += total(plan.slotNeed[size_t(k)]);
+        const bool some = total(plan.mapNeed) < onMap;
         for (int k = 0; k < plan.slots; ++k) {
+            if (some && plan.slotOnMap[size_t(k)]) continue;
             std::wstring names;
             std::string first;
             for (const auto& d : plan.drawings)
                 if (d.slot == k) names += (names.empty() ? L"" : L", ") + widen(d.name), first = first.empty() ? d.name : first;
-            const int n = std::accumulate(plan.slotNeed[size_t(k)].begin(), plan.slotNeed[size_t(k)].end(), 0);
+            const int n = total(plan.slotNeed[size_t(k)]);
             add(names, first, false, n), slots += n;
         }
+        if (some) add(tr(L"On the map, at most on one screen"), {}, false, total(plan.mapNeed)), slots += total(plan.mapNeed);
         add(tr(L"The button under the mouse"), {}, false, plan.needed() - slots);
         for (const auto& p : projectMedia().pictures) add(widen(p.name), p.file, true, pictureSprites(p));
         for (const EffectAt& e : effectNodes(gTE.set)) add(widen(e.node->name), e.node->name, false, effectSpritesOf(*e.node));

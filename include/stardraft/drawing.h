@@ -29,6 +29,9 @@ struct EffectPictureDot;
 enum class DrawLook : int8_t { None = -1, White, Gray, Green, Blue, Shadow };
 inline constexpr int kDrawLooks = 5;
 inline constexpr int kDrawSaid = 96;  // the bytes of a text that a trigger gives a label
+// A part of a drawing that is this far outside the player's view has no pixels (sd_dwAway), so parts on the map count together
+// only when one view can show them. The view is 853 map pixels wide on a wide screen with HD graphics.
+inline constexpr int kDrawViewWidth = 853, kDrawViewHeight = 480, kDrawViewEdge = 48;
 inline constexpr int kDrawPixels = 2400;  // the most pixels that the drawings of a map have
 
 struct DrawShape {
@@ -115,6 +118,8 @@ struct DrawPlan {
     std::set<std::string> turned;         // the buttons that triggers turn off
     int slots = 0;
     std::vector<std::array<int, kDrawLooks>> slotNeed;  // of each color, the most that one drawing of the slot needs
+    std::vector<bool> slotOnMap;            // all its drawings stay at their places on the map
+    std::array<int, kDrawLooks> mapNeed{};  // of each color, the most that those slots need in one view
     int saidOf(const std::string& part) const { const auto it = says.find(part); return it == says.end() ? -1 : int(std::distance(says.begin(), it)); }
     std::set<char> keys;                  // the buttons' hotkeys
     std::array<int, kDrawLooks> need{}, pool{};
@@ -124,7 +129,7 @@ struct DrawPlan {
     int iconOf(const DrawUse& u) const;
     int badgeOf(const DrawUse& u) const;  // the icon of a button, from 1 (0: none)
     int fontOf(int size) const;
-    int needed() const;  // the pixels of all slots
+    int needed() const;  // the pixels that can show at the same time
     int pixels() const;  // the pool
 };
 DrawPlan drawPlan(const std::vector<TriggerNode>& roots, const DrawArt* art, int budget, const std::map<std::string, const TriggerNode*>& vars);

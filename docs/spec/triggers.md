@@ -1181,7 +1181,9 @@ In the code and the files, an element of these kinds is a "drawing". The program
   player's drawings. So of each color, the map makes the pixels of the player who has the most, not of all players together. Which pixels are
   in use, and where, can differ between the computers. These things keep the game the same on all of them: the unit that moves the
   pixels has no sight and a negative size while it moves, its path flag (0x40000) is cleared after the moves, and the pixels' sprite type is 0.
-- TRG-333: The map makes exactly the pixels that its slots need (TRG-338), and at most 2400. When they need more, it is a warning.
+- TRG-333: The map makes exactly the pixels that its slots need at the same time (TRG-338), and at most 2400. When they need more, it is a warning.
+  A part on the map that is more than 48 map pixels outside the view of this computer's player has no pixels, and gets them again when the view comes near. So slots whose
+  drawings all stay at their places on the map count with the most that one view (853 x 480, and the 48 on each side) can show. A drawing that a trigger shows on the screen or at a location counts in full, also one that has a part with a variable as its X or Y.
   Of each color, a slot needs what its largest drawing needs. A number in a text counts with the digits of its sample, each as the digit with the most pixels. A drawing that
   gets too few pixels loses its outline first, then its last pixels. When others give pixels back, the game draws it again in full.
 - TRG-334: "Show element errors" (`drawerrors: 1`) shows a message in the game for a part of a drawing with too few pixels: the drawing's name, the
@@ -1220,6 +1222,7 @@ In the code and the files, an element of these kinds is a "drawing". The program
   A right click gives Rename (F2), Duplicate (not for a picture) and Delete (Del). Rename also changes the blocks that name it. Up and Down go through the list. An
   element with an error has an icon in place of its number. The tree of the Triggers workspace shows no elements.
 - TRG-341: Over the page, a bar shows the game's 2500 sprites: a part for each slot, picture and effect, for the largest extra of a button under the mouse,
+  one for all drawings that stay on the map when one screen cannot show them all (TRG-333; a click on it does nothing),
   and for the units on the map. A click on a part opens its element. The text at its right says how many are left for the game. It is amber when half are used, and red when none are left.
 - TRG-342: A drag of a text, icon or menu on another one in the list gives both the same slot (TRG-338), and a drag to the empty part of the list gives it its own again. The
   right-click menu has the same: Share sprites with, Stop sharing sprites. Rows of one slot are together, with a line at their left. A slot with one element left is removed. Pictures

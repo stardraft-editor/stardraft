@@ -1327,6 +1327,36 @@ static void effectTests(const fs::path& dir) {
             TriggerSet back;
             check(back.load(dir / "slots.json", err) && back.roots[0].children[back.roots[0].children.size() - 2].variable.slot == "Menu", "and loads");
         }
+        {  // the elements that stay on the map: only those that one view can show count together (TRG-333)
+            const auto at = [&](std::vector<std::pair<int, int>> places, const char* slot, std::vector<TriggerCall> blocks) {
+                static const char* const names[] = {"E0", "E1", "E2"};
+                std::vector<std::pair<const char*, std::vector<TriggerCall>>> all;
+                for (size_t i = 0; i < places.size(); ++i) all.push_back({names[i], {box("frame", "72", "22")}});
+                TriggerSet t = with(all, blocks);
+                size_t i = 0;
+                for (TriggerNode& n : t.roots[0].children)
+                    if (n.isDrawing()) n.variable.place.on = true, n.variable.place.x = places[i].first, n.variable.place.y = places[i].second, n.variable.slot = slot, ++i;
+                return t;
+            };
+            const auto need = [&](const TriggerSet& t) { return drawPlan(t.roots, art.get(), 1200, {}).needed(); };
+            const int one = need(at({{100, 100}}, "", {}));
+            check(one > 0 && need(at({{100, 100}, {3000, 100}, {100, 3000}}, "", {})) == one, "far from each other: as one");
+            check(need(at({{100, 100}, {900, 100}, {3000, 100}}, "", {})) == 2 * one, "two that one view can show");
+            check(need(at({{0, 0}, {74 + 853 + 96 - 2, 0}}, "", {})) == 2 * one && need(at({{0, 0}, {74 + 853 + 96 - 1, 0}}, "", {})) == one, "the last place where both can show");
+            check(need(at({{0, 0}, {0, 24 + 480 + 96 - 2}}, "", {})) == 2 * one && need(at({{0, 0}, {0, 24 + 480 + 96 - 1}}, "", {})) == one, "also down");
+            check(need(at({{100, 100}, {200, 100}}, "S", {})) == one, "of a slot, one shows");
+            check(need(at({{100, 100}, {3000, 100}}, "", {show("E1", "all")})) == 2 * one, "one that a trigger shows on the screen counts everywhere");
+            TriggerSet loose = at({{100, 100}, {3000, 100}}, "", {});
+            for (TriggerNode& n : loose.roots[0].children)
+                if (n.isDrawing() && n.name == "E1") n.actions[0].args[size_t(TriggerDef::find("act.drawbox")->param("x"))] = "score";
+            check(need(loose) == 2 * one, "a part with a variable as its X can be anywhere");
+            TriggerSet fixed = at({{100, 100}, {300, 100}}, "", {});
+            for (TriggerNode& n : fixed.roots[0].children) if (n.isDrawing()) n.variable.place.screen = true;
+            check(need(fixed) == 2 * one, "fixed to the screen: all count");
+            const DrawPlan plan = drawPlan(at({{100, 100}, {3000, 100}}, "", {}).roots, art.get(), 1200, {});
+            check(plan.slotOnMap == std::vector<bool>({true, true}) && plan.pixels() == one && drawPool(plan).size() == size_t(one), "the map makes only those");
+            check(drawCode(plan, *art, false).find("bx >= vx + 901 ") != std::string::npos, "the map leaves out what is outside the view");
+        }
         {  // TRG-346, TRG-347: elements with a place on the map
             TriggerSet t = with({{"Sign", {text("AA", "off")}}, {"Shop", {text("A", "off")}}}, {block("act.drawshowhere", {"Shop", "P1"})});
             auto& c = t.roots[0].children;

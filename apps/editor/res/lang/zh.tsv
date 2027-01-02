@@ -11639,6 +11639,7 @@ There is no element. Add one on the Elements tab.	没有元素。请在“元素
 There is no button. Add one on the Elements tab.	没有按钮。请在“元素”选项卡中添加一个。
 There is no label. Add one on the Elements tab.	没有标签。请在“元素”选项卡中添加一个。
 Added %1 triggers	已添加 %1 个触发器
+On the map, at most on one screen	地图上，单个屏幕的最大值
 The button under the mouse	鼠标下的按钮
 Units on the map	地图上的单位
 Shares its sprites: a player sees one element of the group at a time	共用精灵：玩家每次只能看到该组中的一个元素

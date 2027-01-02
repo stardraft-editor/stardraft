@@ -11635,6 +11635,7 @@ constexpr UiText kRows[] = {
     {L"There is no button. Add one on the Elements tab.", L"Es gibt keine Schaltfl\u00E4che. Auf der Registerkarte Elemente eine hinzuf\u00FCgen."},
     {L"There is no label. Add one on the Elements tab.", L"Es gibt kein Label. Auf der Registerkarte Elemente eines hinzuf\u00FCgen."},
     {L"Added %1 triggers", L"%1 Ausl\u00F6ser hinzugef\u00FCgt"},
+    {L"On the map, at most on one screen", L"Auf der Karte, h\u00F6chstens auf einem Bildschirm"},
     {L"The button under the mouse", L"Die Schaltfl\u00E4che unter der Maus"},
     {L"Units on the map", L"Einheiten auf der Karte"},
     {L"Shares its sprites: a player sees one element of the group at a time", L"Teilt seine Sprites: Ein Spieler sieht immer nur ein Element der Gruppe"},

@@ -11635,6 +11635,7 @@ constexpr UiText kRows[] = {
     {L"There is no button. Add one on the Elements tab.", L"\u6CA1\u6709\u6309\u94AE\u3002\u8BF7\u5728\u201C\u5143\u7D20\u201D\u9009\u9879\u5361\u4E2D\u6DFB\u52A0\u4E00\u4E2A\u3002"},
     {L"There is no label. Add one on the Elements tab.", L"\u6CA1\u6709\u6807\u7B7E\u3002\u8BF7\u5728\u201C\u5143\u7D20\u201D\u9009\u9879\u5361\u4E2D\u6DFB\u52A0\u4E00\u4E2A\u3002"},
     {L"Added %1 triggers", L"\u5DF2\u6DFB\u52A0 %1 \u4E2A\u89E6\u53D1\u5668"},
+    {L"On the map, at most on one screen", L"\u5730\u56FE\u4E0A\uFF0C\u5355\u4E2A\u5C4F\u5E55\u7684\u6700\u5927\u503C"},
     {L"The button under the mouse", L"\u9F20\u6807\u4E0B\u7684\u6309\u94AE"},
     {L"Units on the map", L"\u5730\u56FE\u4E0A\u7684\u5355\u4F4D"},
     {L"Shares its sprites: a player sees one element of the group at a time", L"\u5171\u7528\u7CBE\u7075\uFF1A\u73A9\u5BB6\u6BCF\u6B21\u53EA\u80FD\u770B\u5230\u8BE5\u7EC4\u4E2D\u7684\u4E00\u4E2A\u5143\u7D20"},

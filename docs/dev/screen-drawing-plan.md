@@ -72,6 +72,13 @@ the game, and StarDraft cannot know it before.
   when the pool is made, the player who should see the drawing gets a red line (built with `printAt`: `eprintf` on one computer loses the other player, C16):
   `Drawing "Score": 312 pixels needed, 120 free`. Without the option nothing shows.
 - Hide gives the dots back at once. Two drawings that never show together use the same dots.
+- Parts on the map outside the player's view give their dots back too (built, TRG-333). Only this computer's use of the dots changes, so the game stays
+  the same on all computers: 36 signs on one map, 2,400 frames in the game test tool.
+- Tried, 2027-01-02: shapes of more than one pixel in place of some dots. In SD, a text needs 43 % fewer and the Heal icon 37 in place of 300, but
+  no shape that could be compared looks the same in HD.
+- Found, 2027-01-02: when the game has no free sprite left, players can lose each other: 2,338 dots and a few more units are enough. The sprite
+  and image lists of euddraft's `unlimiter`, given to the game after the dots are made, prevent it in Remastered (2,231 dots and 720 marines).
+  From the map start the plugin stops a map with drawings. Units made after it have no sprite that a map can read. Not built.
 
 Pictures from files (Assets > Pictures) keep today's way. They take dots from the same limit.
 
