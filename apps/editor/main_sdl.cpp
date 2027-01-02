@@ -1200,6 +1200,7 @@ int main(int argc, char** argv) {
             runPosted();  // the posted work runs outside the frame hook (a dialog it opens pumps frames)
             sdlDockWatchBuild();  // (macOS: Build's bar and badge on the Dock icon)
             sdlXdgFrame();  // (Linux: the recently used files, Build's notification and progress: sdl_xdg.inc)
+            sdlUpdateAskFrame();  // (the question about a newer release, at the start and after a time away: sdl_updates.inc)
             sdlWinTestPump();  // (--frames, --wintest: sdl_window_test.inc)
             gpustart::shown(gHost ? gHost->presentedFrames() : 0);  // (the driver showed the window)
             sdlFloatPaletteFrame();  // (the floating palette's place as the user moves it: sdl_palette_float.inc)

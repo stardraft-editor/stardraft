@@ -822,8 +822,8 @@ names from your map, such as location or unit names. The report becomes a public
 also has a memory dump (<code>crash.dmp</code>) for debugging; StarDraft 2 does not send it.</p>
 
 <h2>Updates and euddraft</h2>
-<p>When "Look for updates on start" is on (File &gt; Options; it is on by default), StarDraft 2 asks GitHub for the newest release at each start. You
-can also check from Help &gt; Check for updates. An update is downloaded from GitHub only when you choose Install. The
+<p>When "Check for updates" is on (File &gt; Program options; it is on by default), StarDraft 2 asks GitHub for the newest release at each start and each hour. You
+can also check from Help &gt; Check for updates. An update is downloaded from GitHub only when you choose Update or Install. The
 first time you build a project, StarDraft 2 downloads <a href="{EUDDRAFT}">euddraft</a> from GitHub. None of these
 send your maps or anything you wrote.</p>
 

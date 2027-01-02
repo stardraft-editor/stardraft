@@ -2427,6 +2427,8 @@ CASES += [
     # never offered an older release); a token that GitHub refuses (expired) gets the release without it.
     ("update-release-older", ["--check", "release:{releaseold}"], ""),
     ("update-release-token", ["--check", "release-token:{release}"], ""),
+    # GitHub lists the drafts (the symbols of each release) first: a page of drafts only does not end the search.
+    ("update-release-drafts", ["--check", "release-drafts:{release}"], ""),
     # The HTML view (core/html_view.h) on a page on disk ({htmlpage}: HTML_PAGE and its image): headings, lists, a
     # table, code, an image and links, laid out in a scroll view (the laid-out height, the image, each link's box).
     ("html-view", ["--dialog", "html:{htmlpage}", "--size", "640x520"], ""),
@@ -2443,6 +2445,10 @@ CASES += [
     # The links: the hand on each; the pull request opens in the browser, the release before opens in the window.
     ("changelog-links", ["--release", "{release}", "--dialog", "changelog:links"], ""),
     ("update-topbar", ["--release", "{release}"], ""),
+    # StarDraft asks to update by itself (SVC-129): when it asks (at the start, after a time away, then not for a day), and
+    # the question in the picture, answered with Not now; the ways of Windows (install) and of macOS and Linux (download).
+    ("update-ask", ["--release", "{release}", "--box", "1", "--check", "update-ask:install"], ""),
+    ("update-ask-download", ["--release", "{release}", "--box", "1", "--check", "update-ask:download"], ""),
     # The help window (core/views_help.inc; the pages of docs/help, built into the program by tools/help_build.py): the
     # index with the list of the pages; a page at a place (units.dat's Hit points: scrolled to its heading); the search's
     # list; the light theme; and --check helplinks: a link to another page opens it in the window, Back, a row of the
@@ -6802,10 +6808,32 @@ def check_update_topbar(output):
     return None
 
 
+def check_update_ask(output):
+    """None when StarDraft asks to update at its times only, with Update (or Download) and Not now."""
+    out = output.replace("\r", "")
+    for want in ("not started no", "at the start yes", "with no focus no", "after the question no", "an hour of work no", "back after less time no",
+                 "while away no", "back yes", "a moment later no",
+                 "quiet: never asked no, an hour after yes, a day after no, the clock went back no", "the answer is Update: no"):
+        if f"update-ask: {want}\n" not in out:
+            return f"not as it must be: {want}"
+    if 'box: "Update": Not now\n' not in out:
+        return "the question has no Not now"
+    if "box text: A newer release is available: v9.9.9.9.\n" not in out:
+        return "the question does not name the newer release"
+    return None
+
+
 def check_release_older(output):
     """None when a release published before this build's commit is not newer (nothing to install)."""
     if not re.search(r"^release: newer no, .*Check for updates: nothing \(up to date\)", output, re.M):
         return "an older release is offered as newer"
+    return None
+
+
+def check_release_drafts(output):
+    """None when the newest release is found behind a page of drafts."""
+    if not re.search(r'^release-drafts: page 2: "StarDraft 2 - v9\.9\.9\.9 \(build 0123abc\)" \(yes\)', output, re.M):
+        return "the release behind a page of drafts was not found"
     return None
 
 
@@ -9229,9 +9257,9 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-dialog-resize": check_resize_dialog, "map-dialog-resize-drag": check_resize_drag, "map-dialog-resize-keys": check_resize_keys,
           "map-resize-apply": check_resize_apply, "map-resize-undo": check_resize_undo,
           "data-map-undo": check_data_map_undo, "data-map-undo-history": check_data_map_history, "data-value-insert": check_value_insert, "update-release-older": check_release_older,
-          "update-release-token": check_release_token, "html-view": check_html_view, "html-view-light": check_html_view, "html-view-long": check_html_long,
+          "update-release-token": check_release_token, "update-release-drafts": check_release_drafts, "html-view": check_html_view, "html-view-light": check_html_view, "html-view-long": check_html_long,
           "changelog": check_changelog, "changelog-light": check_changelog, "changelog-offline": check_changelog_offline,
-          "update-topbar": check_update_topbar, "changelog-links": check_changelog_links,
+          "update-topbar": check_update_topbar, "update-ask": check_update_ask, "update-ask-download": check_update_ask, "changelog-links": check_changelog_links,
           "newpage-noback": expect_ui(2, [
               ("a click where Back was closed the page (Back is there)", lambda u: u[0][1]["page"] == "new"),
               ("Esc did not close the New page", lambda u: u[1][1]["page"] == "start")]),

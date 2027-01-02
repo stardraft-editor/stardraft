@@ -88,7 +88,14 @@ data are not in a workflow: they run on a PC that has the game.
 ### Updates
 
 SVC-19: A release build with Program options > General > Check for updates on (the default) looks for the newest release at
-the start and each hour, on a thread. It asks nothing. When the release is newer than the build, the top bar shows Update.
+the start and each hour (by the clock, also after the computer slept), on a thread. When the release is newer than the build,
+the top bar shows Update, and StarDraft asks as SVC-129 says.
+
+SVC-129: For a newer release that the check found, StarDraft asks with Update and Not now, at the start (up to 30 seconds after it)
+and when the user comes back to the program after 5 minutes or more in another program or asleep (releases::UpdateAsk). It never
+asks during a press, a drag, a stroke, typing in a field, a pick on the map, an open dialog or menu, a build, or a
+collaborative editing session. After a question there is no other one for a day, also for a later release; the top bar's Update
+stays. Update does what SVC-23 says for the build and the system. With Check for updates off it does not ask.
 
 SVC-20: A build made here (no issues token) does not look for updates by itself.
 
@@ -627,7 +634,8 @@ Other files of this area:
   a ping, a room, messages of each frame length both ways). CI's Linux job runs it through `relay.mjs`, and `--open` against
   `wss://collab.stardraft.app` (TLS).
 - `sim_test`, `mining_workbench_test` (the simulation), and `third_party/map-simulation/verify_source.py`.
-- Snapshot cases: `update-release`, `update-release-older`, `update-release-token`, `update-topbar`, `update-settings`,
+- Snapshot cases: `update-release`, `update-release-older`, `update-release-token`, `update-release-drafts`, `update-topbar`, `update-ask`, `update-ask-download`,
+  `update-settings`,
   `update-checks`, `update-registry`, `changelog`, `changelog-light`, `changelog-offline`, `changelog-links`,
   `dialog-feedback`, `dialog-feedback-shot`, `dialog-screenshot`, `feedback-window-picture`, `map-rclick-feedback`, `map-feedback-cycle`, `map-sim-floating-windows`, `map-sim-mining`,
   `map-sim-mining-panel`, `map-sim-mining-workbench`, `map-sim-rush`, `map-sim-rush-fog`, `map-sim-waits`,

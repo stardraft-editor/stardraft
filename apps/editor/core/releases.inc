@@ -281,11 +281,16 @@ inline bool newest(Release& r, bool previews, std::string* json = nullptr) {
         if (json) *json = j;
         return true;
     }
-    if (!get(repo + "/releases?per_page=10", &j, nullptr, kReleaseHtml)) return false;
-    for (const std::string& o : jsonObjects(j)) {  // (newest first; a draft is not a release)
-        if (compactJson(o).find("\"draft\":true") != std::string::npos || !parseRelease(o, r) || r.commit.empty()) continue;
-        if (json) *json = o;
-        return true;
+    // (newest first; a draft is not a release. GitHub lists the drafts before all releases, and each release and alpha
+    // has a draft with its symbols: to a token that sees them, the first page can be drafts only, so the next pages too)
+    for (const char* page : {"per_page=10", "per_page=100", "per_page=100&page=2", "per_page=100&page=3"}) {
+        j.clear();
+        if (!get(repo + "/releases?" + page, &j, nullptr, kReleaseHtml)) return false;
+        for (const std::string& o : jsonObjects(j)) {
+            if (compactJson(o).find("\"draft\":true") != std::string::npos || !parseRelease(o, r) || r.commit.empty()) continue;
+            if (json) *json = o;
+            return true;
+        }
     }
     return false;
 }
@@ -352,6 +357,32 @@ inline std::optional<Release>& available() {
     static std::optional<Release> r;
     return r;
 }
+
+// When StarDraft asks to update (sdl_updates.inc): at the start, and when the user comes back to the program after some
+// time away. Not at another time, so that no question comes while the user works. All times are seconds since 1970.
+class UpdateAsk {
+public:
+    static constexpr long long kAway = 5 * 60;         // this long in another program (or asleep) is "away"
+    static constexpr long long kStart = 30;            // after the start, the question can wait this long for the check's answer
+    static constexpr long long kBack = 10;             // after a return, this long for a press or a dialog to end
+    static constexpr long long kQuiet = 24 * 60 * 60;  // after a question, no other one for a day (also not for a later release)
+
+    void started(long long now) { until_ = now + kStart, seen_ = now; }
+    // Each turn of the event loop: true while the question can show. `focus`: a window of the program has the keyboard.
+    bool due(long long now, bool focus) {
+        if (!seen_) return false;  // (not started: a test run, or an editor that another program runs)
+        if (!focus) return false;  // (seen_ stays: the time when the user left)
+        if (now - seen_ >= kAway) until_ = now + kBack;
+        seen_ = now;
+        return now < until_;
+    }
+    void asked() { until_ = 0; }
+    // Whether the question of the time `asked` (0: never) keeps it quiet now. (A clock that went back does not.)
+    static bool quiet(long long asked, long long now) { return asked > 0 && now >= asked && now - asked < kQuiet; }
+
+private:
+    long long seen_ = 0, until_ = 0;  // when the program last had the keyboard; until when the question can show
+};
 
 // A release build: the one CI makes (the others are built here, by a developer).
 inline bool releaseBuild() { return !issueToken().empty(); }

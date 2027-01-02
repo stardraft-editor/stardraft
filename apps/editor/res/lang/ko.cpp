@@ -2107,6 +2107,7 @@ constexpr UiText kRows[] = {
     {L"Change %d locations", L"\uB85C\uCF00\uC774\uC158 %d\uAC1C \uBCC0\uACBD"},
     {L"&Release notes", L"\uB9B4\uB9AC\uC2A4 \uB178\uD2B8(&R)"},
     {L"Update", L"\uC5C5\uB370\uC774\uD2B8"},
+    {L"Not now", L"\uB098\uC911\uC5D0"},
     {L"Show the release notes of the newer release", L"\uC0C8 \uB9B4\uB9AC\uC2A4\uC758 \uB9B4\uB9AC\uC2A4 \uB178\uD2B8 \uBCF4\uAE30"},
     {L"Release notes", L"\uB9B4\uB9AC\uC2A4 \uB178\uD2B8"},
     {L"Open on GitHub", L"GitHub\uC5D0\uC11C \uC5F4\uAE30"},

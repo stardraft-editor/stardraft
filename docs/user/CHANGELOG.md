@@ -115,6 +115,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - More of the program is translated: text menus, command cards, texts with an effect, the memory blocks, Change selection, the Edges tool and several tooltips and messages were in English in the other languages.
 - The mouse wheel changes every dropdown that you rest the mouse on. Before, it did nothing on the Briefing page, in the Display card, in Replace a button, on a mod's Language and in New unit.
 - Help: how to install StarDraft 2 on Windows, macOS and Linux.
+- When a new version is out, StarDraft asks to update: at the start, and when you come back to it after a while. Not now stops the question for a day. Program options > Updates > Check for updates turns it off.
 
 ### Start page
 

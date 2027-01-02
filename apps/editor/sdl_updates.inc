@@ -49,8 +49,44 @@ fs::path sdlReleasesFolder() {
     const fs::path cache = shellCacheFolder();
     return cache.empty() ? fs::path() : cache / "releases";
 }
+std::string gReleaseFixture;  // --release <file>: GitHub's answer for the newest release, in place of GitHub's (a test: no network)
+bool sdlUiWaits();  // (sdl_dock.inc)
 bool sdlUpdatePreviews();
 void sdlUpdateFound(const releases::Release& r);
+
+// The question about the newer release `r`, by what this system does with it (`way`): true when the user wants it.
+// `prompt`: StarDraft asks by itself (sdlUpdateAskFrame), with Update and Not now; else Check for updates asks.
+bool sdlAskUpdate(const releases::Release& r, releases::UpdateWay way, bool prompt) {
+    using releases::UpdateWay;
+    const std::wstring title = shellTr(prompt ? L"Update" : L"Check for updates"), no = shellTr(prompt ? L"Not now" : L"Cancel");
+    const std::wstring newer = shellTr(L"A newer release is available: ") + widen(prompt && !r.tag.empty() ? r.tag : r.title) + L".\n\n";
+    auto box = [&](const std::wstring& text, const std::vector<std::wstring>& buttons, msgbox::Icon icon) {
+        return gRoot && msgbox::ask(*gRoot, title, newer + text, buttons, icon) == 0;
+    };
+    switch (way) {
+    case UpdateWay::UpToDate: return false;
+    // The browser gets this system's download: an AppImage, the new AppImage (the user puts it in place of the old
+    // one); a release build that cannot put the new program in its place (macOS: the app is in a disk image), its
+    // download.
+    case UpdateWay::Download:
+        return box(shellTr(sdlPackaged() == releases::Packaged::AppImage ? L"Download the new AppImage?" : L"Download it? The download opens in the browser."),
+                   {shellTr(L"&Download"), no}, msgbox::Icon::Info);
+    // A Flatpak: its package manager (a software center, flatpak update) gets the new release.
+    case UpdateWay::Package: box(shellTr(L"Update StarDraft 2 in your software center."), {L"OK"}, msgbox::Icon::Info); return false;
+    // A build made here, or no download for this system: the release page, to get it by hand.
+    case UpdateWay::Page:
+        return box(shellTr(L"This is not a release build. Open the release page?"), {shellTr(L"&Open release page"), no}, msgbox::Icon::Info);
+    case UpdateWay::Install: break;
+    }
+    return box(shellTr(L"Download and install it, then restart StarDraft 2?"), {shellTr(prompt ? L"Update" : L"&Install"), no}, msgbox::Icon::Question);
+}
+
+// The user wants the release.
+void sdlRunUpdate(const releases::Release& r, releases::UpdateWay way) {
+    if (way == releases::UpdateWay::Download) SDL_OpenURL(r.download.c_str());
+    else if (way == releases::UpdateWay::Page) openReleasePage(r);
+    else if (way == releases::UpdateWay::Install) sdlInstallUpdate(r);
+}
 
 // Help > Check for updates (and Program options > Check now): the newest release of the track (Updates > Previews).
 void sdlCheckForUpdates() {
@@ -71,34 +107,7 @@ void sdlCheckForUpdates() {
         updatesBox(shellTr(L"Up to date (") + title + L")", {L"OK"}, msgbox::Icon::Info);
         return;
     }
-    // The browser gets this system's download: an AppImage, the new AppImage (the user puts it in place of the old
-    // one); a release build that cannot put the new program in its place (macOS: the app is in a disk image), its
-    // download.
-    if (way == UpdateWay::Download) {
-        const bool appImage = sdlPackaged() == releases::Packaged::AppImage;
-        if (updatesBox(shellTr(L"A newer release is available: ") + title + L".\n\n" +
-                           shellTr(appImage ? L"Download the new AppImage?" : L"Download it? The download opens in the browser."),
-                       {shellTr(L"&Download"), shellTr(L"Cancel")}, msgbox::Icon::Info) == 0)
-            SDL_OpenURL(r.download.c_str());
-        return;
-    }
-    // A Flatpak: its package manager (a software center, flatpak update) gets the new release.
-    if (way == UpdateWay::Package) {
-        updatesBox(shellTr(L"A newer release is available: ") + title + L".\n\n" + shellTr(L"Update StarDraft 2 in your software center."), {L"OK"},
-                   msgbox::Icon::Info);
-        return;
-    }
-    // A build made here, or no download for this system: the release page, to get it by hand.
-    if (way == UpdateWay::Page) {
-        if (updatesBox(shellTr(L"A newer release is available: ") + title + L".\n\n" + shellTr(L"This is not a release build. Open the release page?"),
-                       {shellTr(L"&Open release page"), shellTr(L"Cancel")}, msgbox::Icon::Info) == 0)
-            openReleasePage(r);
-        return;
-    }
-    if (updatesBox(shellTr(L"A newer release is available: ") + title + L".\n\n" + shellTr(L"Download and install it, then restart StarDraft 2?"),
-                   {shellTr(L"&Install"), shellTr(L"Cancel")}, msgbox::Icon::Question) != 0)
-        return;
-    sdlInstallUpdate(r);
+    if (sdlAskUpdate(r, way, false)) sdlRunUpdate(r, way);
 }
 
 // Downloads the release and puts it in place of this program (each tab with changes is asked about first), then the
@@ -187,7 +196,7 @@ void sdlUpdateFound(const releases::Release& r) {
 
 // The quiet update check (a release build, Program options > Updates > Look for updates on): the newest release of
 // the track on a thread; GitHub's answer goes into the cache folder (the release notes when GitHub cannot be reached).
-// No question and no box: the top bar's Update shows a newer release.
+// No question here: the top bar's Update shows a newer release, and sdlUpdateAskFrame asks at its time.
 void sdlLookForUpdate() {
     bool check = true;
     prefs::flag(L"CheckUpdates", check);
@@ -204,11 +213,44 @@ void sdlLookForUpdate() {
     }).detach();
 }
 
+// The question at the start and after a time away (SVC-129, releases::UpdateAsk), for the release that the quiet check found.
+releases::UpdateAsk gUpdateAsk;
+long long sdlNowSeconds() { return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count(); }
+
+// The user is in the middle of something: a dialog or a menu, a press, a stroke, a text field, a pick on the map, a
+// build, or a shared map (an update would leave the session).
+bool sdlUserBusy() {
+    return sdlUiWaits() || sdlFileDialogOpen() || gQuitPrompt || gHost->textInputOn() || SDL_GetMouseState(nullptr, nullptr) != 0 || gState.drag != Drag::None ||
+           (gState.ed && gState.ed->inStroke()) || gMapPick.active || gBuilding || (collabui::gSession && !collabui::gEnded);
+}
+
+// Each turn of the event loop (main_sdl.cpp): asks when it is time, the user is not busy, and there was no question for
+// a day. Look for updates off: no question.
+void sdlUpdateAskFrame() {
+    if (!gHost || !gRoot) return;
+    const long long now = sdlNowSeconds();
+    if (!gUpdateAsk.due(now, SDL_GetKeyboardFocus() != nullptr) || !releases::available() || sdlUserBusy()) return;
+    gUpdateAsk.asked();
+    bool check = true;
+    prefs::flag(L"CheckUpdates", check);
+    int64_t last = 0;
+    prefs::number(L"UpdateAskedAt", last);
+    if (!check || releases::UpdateAsk::quiet(last, now)) return;
+    if (!releases::releaseBuild() && gReleaseFixture.empty()) return;  // (a build made here: only Check for updates asks)
+    const releases::Release r = *releases::available();
+    const releases::UpdateWay way = sdlUpdateWay(r);
+    if (way == releases::UpdateWay::UpToDate) return;
+    prefs::setNumber(L"UpdateAskedAt", now);  // (also for Update: when it does not work, the next question is a day later)
+    if (sdlAskUpdate(r, way, true)) sdlRunUpdate(r, way);
+}
+
 // Each hour, the update check again (the timer is the window's; it ends with the program).
+// By the clock, not by one timer of an hour: a timer stands still while the computer sleeps (macOS, Linux).
 void sdlUpdateEachHour() {
     if (!gHost) return;
-    gHost->timer(60 * 60 * 1000, [] {
-        sdlLookForUpdate();
+    static long long last = sdlNowSeconds();
+    gHost->timer(60 * 1000, [] {
+        if (const long long now = sdlNowSeconds(); now - last >= 60 * 60 || now < last) last = now, sdlLookForUpdate();
         sdlUpdateEachHour();
     });
 }
@@ -218,6 +260,7 @@ void sdlUpdatesAtStart() {
     sdlRemoveOldProgram();  // (again: the old program of an update from a release before --restart may have ended only now)
     sdlLookForUpdate();
     sdlUpdateEachHour();
+    if (gHost) gHost->timer(2000, [] { gUpdateAsk.started(sdlNowSeconds()); });  // (the window is at its place first, and the box opens over it)
 }
 
 // --- The release notes window (core/views_changelog.inc) ------------------------------------------------------------
@@ -225,7 +268,6 @@ void sdlUpdatesAtStart() {
 ChangelogView gChangelogView;
 bool gChangelogOpen = false;
 int gChangelogAsk = 0;          // the newest request for the window's release (an older answer that comes later is dropped)
-std::string gReleaseFixture;    // --release <file>: GitHub's answer for the newest release, in place of GitHub's (a test: no network)
 
 // What Install does with the release on this system (Check for updates' ways): its button's text and tooltip, or a note.
 void sdlChangelogShow(const releases::Release& r, bool kept) {
@@ -486,6 +528,57 @@ bool sdlUpdateCheck(const std::string& what, std::string& out) {
         releases::httpCall() = real;
         line("release-token: " + std::to_string(withToken) + " request with the token (refused), " + std::to_string(without) + " without it: " +
              (found ? "\"" + r.title + "\" (yes)" : std::string("no release (WRONG)")));
+        return true;
+    }
+    // release-drafts:<file>: the newest release with the alphas, when the first page of GitHub's list has only drafts
+    // and the next one has the release in <file> (no network).
+    if (what.rfind("release-drafts:", 0) == 0) {
+        std::string j;
+        if (std::ifstream in(fs::path(widen(what.substr(15))), std::ios::binary); in) j.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+        int pages = 0;
+        const releases::HttpCall real = releases::httpCall();
+        releases::httpCall() = [&](const stardraft::platform::HttpRequest&, std::string* text, const fs::path*) {
+            stardraft::platform::HttpReply r;
+            r.complete = true, r.status = 200;
+            if (text) *text = ++pages == 1 ? std::string(R"json([{"tag_name":"symbols-v9","name":"Symbols (build 0123abc)","draft":true}])json") : "[" + j + "]";
+            return r;
+        };
+        releases::Release r;
+        const bool found = releases::newest(r, true);
+        releases::httpCall() = real;
+        line("release-drafts: page " + std::to_string(pages) + ": " + (found ? "\"" + r.title + "\" (yes)" : std::string("no release (WRONG)")));
+        return true;
+    }
+    // update-ask:<way> (install, download or page), with --release: when StarDraft asks to update, and its question (--box
+    // answers it: nothing is downloaded).
+    if (what.rfind("update-ask:", 0) == 0) {
+        using releases::UpdateAsk;
+        using releases::UpdateWay;
+        const long long t = 1800000000, away = UpdateAsk::kAway;
+        UpdateAsk off, a;
+        // (one step after the other: each one changes the state)
+        auto step = [&](const char* name, UpdateAsk& u, long long at, bool focus) { line(std::string("update-ask: ") + name + " " + yes(u.due(at, focus))); };
+        step("not started", off, t + away, true);
+        a.started(t);
+        step("at the start", a, t + 2, true);
+        step("with no focus", a, t + 3, false);
+        a.asked();
+        step("after the question", a, t + 4, true);
+        bool any = false;
+        for (long long s = 5; s < 3600; ++s) any |= a.due(t + s, true);
+        line("update-ask: an hour of work " + yes(any));
+        const long long left = t + 3599;  // (the last time with the keyboard)
+        step("back after less time", a, left + away - 1, true);
+        const long long back = left + 2 * away;
+        step("while away", a, back - 1, false);
+        step("back", a, back, true);
+        step("a moment later", a, back + UpdateAsk::kBack, true);
+        line("update-ask: quiet: never asked " + yes(UpdateAsk::quiet(0, t)) + ", an hour after " + yes(UpdateAsk::quiet(t, t + 3600)) + ", a day after " +
+             yes(UpdateAsk::quiet(t, t + 86400)) + ", the clock went back " + yes(UpdateAsk::quiet(t, t - 60)));
+        const std::string w = what.substr(11);
+        const UpdateWay way = w == "install" ? UpdateWay::Install : w == "download" ? UpdateWay::Download : UpdateWay::Page;
+        if (!releases::available()) return line("update-ask: no release (WRONG)"), true;
+        popShotOpen([&] { line("update-ask: the answer is Update: " + yes(sdlAskUpdate(*releases::available(), way, true))); });
         return true;
     }
     if (what == "crashes") return out = sdlCrashCheck(), true;
