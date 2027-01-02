@@ -271,10 +271,10 @@ void copyMapSelection(AppState& app) {
         for (int i : dd ? app.selDoodads : app.selSprites) {
             if (dd && i >= 0 && i < int(app.ed->doodads().size())) {
                 const Doodad& d = app.ed->doodads()[size_t(i)];
-                items.push_back({d.id, d.x, d.y, d.owner});
+                items.push_back({d.id, d.x, d.y, d.owner, app.ed->doodadDisabled(i) ? SpriteFlag::Disabled : uint16_t(0)});  // (a disabled door stays one)
             } else if (!dd && i >= 0 && i < int(app.ed->sprites().size())) {
                 const MapSprite& sp = app.ed->sprites()[size_t(i)];
-                items.push_back({sp.id, sp.x, sp.y, sp.owner, uint16_t(sp.flags & SpriteFlag::DrawAsSprite)});
+                items.push_back({sp.id, sp.x, sp.y, sp.owner, uint16_t(sp.flags & (SpriteFlag::DrawAsSprite | SpriteFlag::Disabled))});
             }
         }
         if (items.empty()) return setMessage(dd ? L"Select doodads first" : L"Select sprites first");

@@ -803,7 +803,8 @@ public:
         uint16_t id = 0;
         int x = 0, y = 0;
         uint8_t owner = 0;
-        uint16_t flags = SpriteFlag::DrawAsSprite;  // a sprite's THG2 flags (placeSprites; 0: a unit's sprite, `id` a unit type)
+        uint16_t flags = SpriteFlag::DrawAsSprite;  // a sprite's THG2 flags (placeSprites; 0: a unit's sprite, `id` a unit type);
+                                                    // a doodad's: Disabled only (placeDoodads: a door or a trap)
     };
     // With `nearest`, one that does not fit where it is goes to the nearest place where it fits (nearestDoodadFit).
     int placeDoodads(const std::vector<ItemAt>& items, bool checkTerrain, bool nearest = false);

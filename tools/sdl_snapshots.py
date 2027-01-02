@@ -512,6 +512,11 @@ CASES += [("map-midpan", ["--midpan"], "map")]
 CASES += [("map-edge-drag", ["--edgedrag"], "map")]
 # Shift and Ctrl pressed while objects of the map are dragged (OBJ-123): --check dragkeys writes to the .txt.
 CASES += [("map-drag-keys", ["--check", "dragkeys"], "map")]
+# Copy and Paste keep every sprite, door and trap as it is (OBJ-58): --check pasteobjects writes to the .txt. Installation has the
+# doors and traps as doodads; Space Platform has them only as sprites.
+NEW_MAPS = "{root}/third_party/IsomTerrain/Map Testing Pack/Clean New Maps/"
+CASES += [("map-paste-objects-installation", [NEW_MAPS + "Installation/Substructure.scm", "--check", "pasteobjects"], "data"),
+          ("map-paste-objects-space", [NEW_MAPS + "Space/Space.scm", "--check", "pasteobjects"], "data")]
 # The menu bar (a system menu is not in a picture): --check menus writes its items and keys to the .txt (lines
 # "menubar: File > Save [cmd+S]"). On macOS it is the system's menu bar (the application menu, the program's menus,
 # the Window menu; Cmd keys), and the window has no menu bar of its own (the picture); elsewhere the window's.
@@ -9601,6 +9606,8 @@ def check_source_profiles(output):
 CHECKS["symmetry-source-profiles"]=check_source_profiles
 
 CHECKS.update({
+    "map-paste-objects-installation": lambda o: None if re.search(r"pasteobjects: done, [1-9]\d* doors", o) else "no door or trap was pasted",
+    "map-paste-objects-space": lambda o: None if "pasteobjects: done" in o else "the check did not run to its end",
     "map-drag-keys": lambda o: None if "dragkeys: done" in o else "the check did not run to its end",
     "map-place-keys-units": lambda o: expect(o, 4, [
         ("a click placed a unit on another one", lambda s: s[1]["units"] == s[0]["units"] + 1 and s[2]["units"] == s[1]["units"]),

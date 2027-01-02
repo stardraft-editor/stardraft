@@ -1335,20 +1335,25 @@ render::Scene buildScene() {
                 outline(s, {b.left + ddx, b.top + ddy, b.right + ddx, b.bottom + ddy}, kOutlineSelect, 2);
             }
         // A sprite's picture where it would go: the picked one at the mouse, the copy being pasted, a dragged selection.
-        auto ghost = [&](uint16_t id, bool asUnit, float x, float y, uint8_t owner) {  // (asUnit: a unit's sprite)
+        auto ghost = [&](uint16_t id, uint16_t flags, float x, float y, uint8_t owner) {  // (flags: as in THG2)
             render::SpriteDraw d;
-            d.image = sp.mapSpriteImage(id, asUnit, ed.era(), d.frame, d.flip);
+            d.image = sp.mapSpriteImage(id, !(flags & SpriteFlag::DrawAsSprite), ed.era(), d.frame, d.flip);
             if (d.image < 0) return;
             d.x = x, d.y = y, d.owner = drawOwner(owner), d.alpha = 0.6f, d.air = true;
+            const MapSprite m{id, 0, 0, owner, 0, flags};
+            if (spriteHasState(sp, m, d.image)) {  // (a door or a trap: open or closed, as it is on the map)
+                SpriteSim sim(sp, d.image, 0, 0, 1, ed.tileset().era);
+                playToRest(sim, spriteShowsOff(m) ? kAnimDisable : kAnimEnabled);
+                if (!sim.draws().empty()) return addSimSprites(s, sim, d, &sp);
+            }
             addImage(s, d, &sp);
-
         };
         if (app.palette >= 0 && !app.pastingItems && !objectSprayOn() && !objectFillOn() && !objectEraseOn()) {
-            ghost(spriteValueId(app.palette), isUnitSpriteValue(app.palette), cx, cy, uint8_t(app.playerOwner));
+            ghost(spriteValueId(app.palette), spriteValueFlags(app.palette), cx, cy, uint8_t(app.playerOwner));
             // The mirror images and turned copies, where a click would put them too.
             const auto copies = ed.symmetricPoints(int(cx), int(cy));
             for (size_t k = 1; k < copies.size(); ++k) {
-                ghost(spriteValueId(app.palette), isUnitSpriteValue(app.palette), float(copies[k].first), float(copies[k].second), uint8_t(app.playerOwner));
+                ghost(spriteValueId(app.palette), spriteValueFlags(app.palette), float(copies[k].first), float(copies[k].second), uint8_t(app.playerOwner));
                 outline(s, {copies[k].first - 12, copies[k].second - 12, copies[k].first + 12, copies[k].second + 12}, 0x40FF40C0u, 1);
             }
         }
@@ -1356,13 +1361,13 @@ render::Scene buildScene() {
             for (int i : app.selSprites)
                 if (i >= 0 && i < int(ed.sprites().size())) {
                     const MapSprite& sp = ed.sprites()[size_t(i)];
-                    ghost(sp.id, !(sp.flags & SpriteFlag::DrawAsSprite), float(sp.x + ddx), float(sp.y + ddy), sp.owner);
+                    ghost(sp.id, sp.flags, float(sp.x + ddx), float(sp.y + ddy), sp.owner);
                 }
         if (app.pastingItems) {  // the paste and its symmetry copies, where a click puts them
             std::vector<Editor::ItemAt> items = app.spriteClip;
             for (auto& it : items) it.x += int(cx), it.y += int(cy);
             for (const auto& it : ed.symmetricItems(items)) {
-                ghost(it.id, !(it.flags & SpriteFlag::DrawAsSprite), float(it.x), float(it.y), it.owner);
+                ghost(it.id, it.flags, float(it.x), float(it.y), it.owner);
                 outline(s, {it.x - 12, it.y - 12, it.x + 12, it.y + 12}, 0x40FF40C0u, 1);
             }
         }

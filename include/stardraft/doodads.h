@@ -144,8 +144,9 @@ std::vector<uint8_t> doodadCellsFit(const Chk& chk, const DoodadType& type, int 
 
 // Place a doodad with its top-left tile at (tileX, tileY): writes its tiles into MTXM (only where
 // the doodad has a megatile), appends a DD2 entry and, if it has one, its overlay sprite in THG2.
+// `disabled`: a door or a trap (overlayUnit) that is disabled; other doodads have no such state.
 // Refuses (returns false, sets `reason`) when doodadFits() fails.
 bool placeDoodad(Chk& chk, const DoodadType& type, const Tileset& tileset, int tileX, int tileY, uint8_t owner,
-                 bool checkTerrain, std::string* reason = nullptr);
+                 bool checkTerrain, std::string* reason = nullptr, bool disabled = false);
 
 }  // namespace stardraft

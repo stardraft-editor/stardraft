@@ -2220,12 +2220,13 @@ bool Editor::moveDoodad(int index, int x, int y, bool checkTerrain, std::string*
     const Chk before = chk_;
     const std::vector<Doodad> doodadsBefore = doodads_;
     const std::vector<MapSprite> spritesBefore = sprites_;
+    const bool off = doodadDisabled(index);  // (a disabled door or trap stays so)
     removeDoodads({index});
     int tx, ty;
     doodadOrigin(*t, x, y, tx, ty);
     std::string why;
     if (doodadOverlaps(*t, tx, ty)) why = "overlaps another doodad";
-    else if (!stardraft::placeDoodad(chk_, *t, tileset_, tx, ty, d.owner, checkTerrain, &why) && why.empty()) why = "does not fit here";
+    else if (!stardraft::placeDoodad(chk_, *t, tileset_, tx, ty, d.owner, checkTerrain, &why, off) && why.empty()) why = "does not fit here";
     if (!why.empty()) {  // back as it was
         chk_ = before, doodads_ = doodadsBefore, sprites_ = spritesBefore;
         if (reason) *reason = why;
@@ -2287,15 +2288,10 @@ bool Editor::moveDoodadsBy(const std::vector<int>& indices, const std::function<
         int tx, ty;
         doodadOrigin(*t, int(d.x) + dx, int(d.y) + dy, tx, ty);
         if (doodadOverlaps(*t, tx, ty)) why = "overlaps another doodad";
-        else if (!stardraft::placeDoodad(chk_, *t, tileset_, tx, ty, d.owner, checkTerrain, &why) && why.empty()) why = "does not fit here";
+        else if (!stardraft::placeDoodad(chk_, *t, tileset_, tx, ty, d.owner, checkTerrain, &why, off[k]) && why.empty()) why = "does not fit here";
         if (!why.empty()) break;
         if (d.noOverlay) dropPlacedOverlay(chk_);
         doodads_ = readDoodads(chk_);
-        if (off[k]) {
-            sprites_ = readSprites(chk_);
-            if (const int s = overlayOf(sprites_, t, doodads_.back()); s >= 0) sprites_[size_t(s)].flags |= SpriteFlag::Disabled, writeSprites(chk_, sprites_);
-            doodads_.back().disabled = 1, writeDoodads(chk_, doodads_);
-        }
     }
     if (!why.empty()) {  // all or none: back as it was
         chk_ = before, doodads_ = doodadsBefore, sprites_ = spritesBefore;
@@ -2380,7 +2376,7 @@ int Editor::placeDoodads(const std::vector<ItemAt>& items, bool checkTerrain, bo
         doodadOrigin(*t, it.x, it.y, tx, ty);
         if (nearest && (doodadOverlaps(*t, tx, ty) || !doodadFits(chk_, *t, tx, ty, checkTerrain)))
             if (const auto at = nearestDoodadFit(it.id, it.x, it.y, checkTerrain)) doodadOrigin(*t, at->first, at->second, tx, ty);
-        if (doodadOverlaps(*t, tx, ty) || !stardraft::placeDoodad(chk_, *t, tileset_, tx, ty, it.owner, checkTerrain)) continue;
+        if (doodadOverlaps(*t, tx, ty) || !stardraft::placeDoodad(chk_, *t, tileset_, tx, ty, it.owner, checkTerrain, nullptr, (it.flags & SpriteFlag::Disabled) != 0)) continue;
         doodads_ = readDoodads(chk_);
         ++n;
     }
@@ -2402,18 +2398,18 @@ int Editor::replaceDoodads(const std::vector<int>& indices, uint16_t id, bool ch
     if (idx.empty()) return 0;
     std::vector<Doodad> old;
     const std::vector<Doodad> withFlags = layerDoodads();
-    for (int i : idx) old.push_back(withFlags[size_t(i)]);
+    for (int i : idx) old.push_back(withFlags[size_t(i)]), old.back().disabled = doodadDisabled(i);
     const Chk before = chk_;
     removeDoodads(idx);
     int n = 0;
     for (const Doodad& d : old) {
         int tx, ty;
         doodadOrigin(*nt, d.x, d.y, tx, ty);
-        if (!doodadOverlaps(*nt, tx, ty) && stardraft::placeDoodad(chk_, *nt, tileset_, tx, ty, d.owner, checkTerrain)) {
+        if (!doodadOverlaps(*nt, tx, ty) && stardraft::placeDoodad(chk_, *nt, tileset_, tx, ty, d.owner, checkTerrain, nullptr, d.disabled)) {
             ++n;
         } else if (const DoodadType* ot = doodadTypes_.find(d.id)) {  // the new one does not fit: the old one again
             const int ox = doodadTileStart(int(d.x), ot->width), oy = doodadTileStart(int(d.y), ot->height);
-            if (stardraft::placeDoodad(chk_, *ot, tileset_, ox, oy, d.owner, false) && d.noOverlay) dropPlacedOverlay(chk_);
+            if (stardraft::placeDoodad(chk_, *ot, tileset_, ox, oy, d.owner, false, nullptr, d.disabled) && d.noOverlay) dropPlacedOverlay(chk_);
         }
         doodads_ = readDoodads(chk_);
     }
@@ -4000,8 +3996,9 @@ bool Editor::copyTerrain(const Rect& area, bool withUnits, bool withDoodads, Sel
                 clip.units.push_back(u);
             }
     if (withDoodads)
-        for (Doodad d : doodads_)
-            if (inSelectShape(r, shape, d.x, d.y) && (!tileIn || tileIn(d.x / 32, d.y / 32))) {
+        for (size_t i = 0; i < doodads_.size(); ++i)
+            if (Doodad d = doodads_[i]; inSelectShape(r, shape, d.x, d.y) && (!tileIn || tileIn(d.x / 32, d.y / 32))) {
+                d.disabled = doodadDisabled(int(i));
                 d.x = uint16_t(int(d.x) - opx), d.y = uint16_t(int(d.y) - opy);
                 clip.doodads.push_back(d);
             }
@@ -4161,7 +4158,7 @@ bool Editor::pasteTerrain(int px, int py, bool correct, PasteAt at) {
                 bool onProtected = false;  // (a doodad's tiles go into MTXM: not over protected tiles)
                 for (int y = ty; y < ty + int(t->height) && !onProtected; ++y)
                     for (int x = tx; x < tx + int(t->width) && !onProtected; ++x) onProtected = tileProtected(x, y);
-                if (!onProtected) stardraft::placeDoodad(chk_, *t, tileset_, tx, ty, d.owner, false);
+                if (!onProtected) stardraft::placeDoodad(chk_, *t, tileset_, tx, ty, d.owner, false, nullptr, d.disabled);
             }
         }
     }
@@ -4344,7 +4341,8 @@ bool Editor::resizeMap(uint16_t width, uint16_t height, uint16_t era, int shiftX
                 const bool own = era == era_ && modTable_ && modTable_->isTerrain(t) && t >= mapTo.size();
                 corners.push_back({x + dx, y + dy, own ? t : t < mapTo.size() ? mapTo[t] : fill, own ? isom_.cornerValue(x, y).stands : CornerValue::Stands::Unknown});
             }
-    const std::vector<Doodad> oldDoodads = doodads_;
+    std::vector<Doodad> oldDoodads = doodads_;
+    for (size_t i = 0; i < oldDoodads.size(); ++i) oldDoodads[i].disabled = doodadDisabled(int(i));
     const bool keepDoodads = era == era_;  // before reload() changes era_
     const bool savedBorders = era == era_ && isom_.hasSavedOnly();
     const int oldWidth = width_, oldHeight = height_;
@@ -4432,7 +4430,7 @@ bool Editor::resizeMap(uint16_t width, uint16_t height, uint16_t era, int shiftX
             if (const DoodadType* t = doodadTypes_.find(d.id)) {
                 int tx, ty;
                 doodadOrigin(*t, d.x + px, d.y + py, tx, ty);
-                stardraft::placeDoodad(chk_, *t, tileset_, tx, ty, d.owner, false);
+                stardraft::placeDoodad(chk_, *t, tileset_, tx, ty, d.owner, false, nullptr, d.disabled);
             }
     selection_.clear();
     selectLocation(-1);

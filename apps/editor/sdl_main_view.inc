@@ -1897,6 +1897,85 @@ void sdlEdgeDragCheck() {
                 ok(undone), ok(pressStill), ok(back));
 }
 
+// --check pasteobjects: Copy and Paste in the Sprites and Doodads modes keep what was copied (OBJ-58): every sprite, every
+// unit's sprite and every door and trap of the tileset, enabled and disabled, is the same one after a paste with the mouse.
+void sdlPasteObjectsCheck() {
+    if (!gRoot || !gState.ed || !gState.ed->isOpen()) return void(std::printf("pasteobjects: no map open (WRONG)\n"));
+    MapView& map = gRoot->map;
+    Editor& ed = *gState.ed;
+    const int cx = map.width() / 2, cy = map.height() / 2;
+    const int mx = ed.width() * 16 + 16, my = ed.height() * 16 + 16;
+    auto say = [](const std::string& what, bool b) { std::printf("pasteobjects: %s %s\n", what.c_str(), b ? "yes" : "(WRONG)"); };
+    auto paste = [&](int x, int y) {  // (Ctrl+C, Ctrl+V and a click at the map point)
+        command(ID_EDIT_COPY), command(ID_EDIT_PASTE);
+        gState.zoom = 1, gState.camX = float(x - cx), gState.camY = float(y - cy);
+        for (const draw::MouseKind kind : {draw::MouseKind::Move, draw::MouseKind::Down, draw::MouseKind::Up}) {
+            draw::MouseEvent e;
+            e.kind = kind, e.pt = {cx, cy}, e.button = 0;
+            map.mouse(e);
+        }
+    };
+    ed.setSymmetry(Symmetry::None);
+    gState.snapSprites = false, gState.doodadCheck = false, gState.doodadNearest = false, gState.doodadsToTerrain = false;
+    ed.setDoodadsToTerrain(false);
+
+    setMode(Mode::Sprites), gState.palette = -1;
+    std::vector<Editor::ItemAt> items;
+    const int units = int(ed.unitTypes().size());
+    for (const uint16_t state : {uint16_t(0), SpriteFlag::Disabled}) {
+        for (int id = 0; id < units; ++id) items.push_back({uint16_t(id), mx, my, uint8_t(id % 12), state});
+        for (int id = 0; id < 517; ++id) items.push_back({uint16_t(id), mx, my, uint8_t(id % 12), uint16_t(SpriteFlag::DrawAsSprite | state)});
+    }
+    for (size_t i = 0; i < items.size(); ++i) items[i].x += int(i % 40) * 4 - 78, items[i].y += int(i / 40) * 4;
+    const size_t first = ed.sprites().size();
+    ed.placeSprites(items);
+    gState.selSprites.clear();
+    for (size_t i = 0; i < items.size(); ++i) gState.selSprites.push_back(int(first + i));
+    paste(mx + 64, my - 96);
+    const auto& sprites = ed.sprites();
+    say("every sprite was pasted", sprites.size() == first + 2 * items.size());
+    int wrong = 0;
+    for (size_t i = 0; i < items.size() && first + items.size() + i < sprites.size(); ++i) {
+        const MapSprite &a = sprites[first + i], &b = sprites[first + items.size() + i], &a0 = sprites[first], &b0 = sprites[first + items.size()];
+        if (a.id == b.id && a.flags == b.flags && a.owner == b.owner && a.x - a0.x == b.x - b0.x && a.y - a0.y == b.y - b0.y) continue;
+        if (!wrong++) std::printf("pasteobjects: sprite %d with flags %X is sprite %d with flags %X\n", a.id, a.flags, b.id, b.flags);
+    }
+    say("each pasted sprite is the copied one (" + std::to_string(items.size()) + ")", !wrong);
+
+    setMode(Mode::Doodads), gState.palette = -1;
+    int doors = 0;
+    for (const DoodadType& t : ed.doodadTypes().all()) {
+        if (!t.overlayUnit) continue;
+        for (const bool off : {false, true}) {
+            const size_t steps = ed.undoSteps();
+            if (!ed.placeDoodad(t.id, mx, my, false)) continue;
+            const int at = int(ed.doodads().size()) - 1;
+            if (off) ed.setDoodadsDisabled({at}, true);
+            gState.selDoodads = {at};
+            paste(mx + 320, my);
+            const bool same = int(ed.doodads().size()) == at + 2 && ed.doodads().back().id == t.id && ed.doodadDisabled(at) == off &&
+                              ed.doodadDisabled(at + 1) == off && bool(ed.doodads().back().disabled) == off;
+            if (!same) say("doodad " + std::to_string(t.id) + (off ? " disabled" : "") + " is the copied one", false);
+            // (a copy of the terrain with its doodads, and a resize of the map, place it again)
+            if (ed.canPaintTerrain() && ed.copyTerrain({mx - 320, my - 320, mx + 320, my + 320}, false, true) && ed.pasteTerrain(mx - 320, my - 320)) {
+                int found = 0, as = 0;
+                for (size_t i = 0; i < ed.doodads().size(); ++i)
+                    if (const Doodad& d = ed.doodads()[i]; d.id == t.id && std::abs(int(d.x) - mx) < 160) ++found, as += ed.doodadDisabled(int(i)) == off;
+                if (!found || as != found) say("doodad " + std::to_string(t.id) + (off ? " disabled" : "") + " stays so in a terrain copy", false);
+            }
+            std::string err;
+            const size_t had = ed.doodads().size();
+            if (!ed.resizeMap(uint16_t(ed.width() + 32), ed.height(), ed.era(), 0, 0, uint16_t(ed.terrainAt(mx, my)), err)) say("the map is resized (" + err + ")", false);
+            for (size_t i = 0; i < ed.doodads().size(); ++i)
+                if (ed.doodads()[i].id == t.id && ed.doodadDisabled(int(i)) != off) say("doodad " + std::to_string(t.id) + " stays so when the map is resized", false);
+            if (ed.doodads().size() != had) say("the resized map has its doodads", false);
+            ++doors;
+            while (ed.undoSteps() > steps) ed.undo();
+        }
+    }
+    std::printf("pasteobjects: done, %d doors and traps\n", doors);
+}
+
 // --check dragkeys: Shift and Ctrl pressed while units, sprites, doodads and locations of the map are dragged (OBJ-123): the
 // drag, the drop, the mark at the mouse and the key hints follow them; the press itself keeps its meaning.
 void sdlDragKeysCheck() {

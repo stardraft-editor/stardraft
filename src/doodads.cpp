@@ -311,8 +311,9 @@ std::vector<uint8_t> doodadCellsFit(const Chk& chk, const DoodadType& type, int 
 }
 
 bool placeDoodad(Chk& chk, const DoodadType& type, const Tileset& ts, int tileX, int tileY, uint8_t owner,
-                 bool checkTerrain, std::string* reason) {
+                 bool checkTerrain, std::string* reason, bool disabled) {
     if (!doodadFits(chk, type, tileX, tileY, checkTerrain, reason)) return false;
+    disabled = disabled && type.overlayUnit;
     uint16_t w = 0, h = 0;
     readDimensions(chk, w, h);
     // One MTXM of the map's size: change only the footprint tiles. Else read all of it and write it back as one section.
@@ -342,6 +343,7 @@ bool placeDoodad(Chk& chk, const DoodadType& type, const Tileset& ts, int tileX,
     d.x = uint16_t(tileX * 32 + type.width * 16);
     d.y = uint16_t(tileY * 32 + type.height * 16);
     d.owner = owner;
+    d.disabled = disabled;
     // One DD2 (THG2) of whole records: append the record. Else read all and write them back as one section.
     if (Section* dd2 = onlySection(chk, "DD2 "); dd2 && dd2->data.size() % 8 == 0) {
         appendU16(dd2->data, d.id);
@@ -355,7 +357,7 @@ bool placeDoodad(Chk& chk, const DoodadType& type, const Tileset& ts, int tileX,
         writeDoodads(chk, dds);
     }
     if (type.overlaySprite) {
-        const MapSprite sp{type.overlaySprite, d.x, d.y, owner, 0, type.overlayFlags()};  // (its Disabled state: Editor::moveDoodadsBy puts it back)
+        const MapSprite sp{type.overlaySprite, d.x, d.y, owner, 0, uint16_t(type.overlayFlags() | (disabled ? SpriteFlag::Disabled : 0))};
         if (Section* thg2 = onlySection(chk, "THG2"); thg2 && thg2->data.size() % 10 == 0) {
             appendU16(thg2->data, sp.id);
             appendU16(thg2->data, sp.x);

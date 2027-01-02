@@ -192,7 +192,8 @@ except that layers are flattened into the sections.
 ### Sprites
 
 - OBJ-58: A map sprite is a THG2 entry: a sprites.dat sprite (draw as sprite) or a unit's sprite (flags 0). A place off
-  the map is refused. Symmetry places copies.
+  the map is refused. Symmetry places copies. Copy and paste keep the kind (sprite or unit's sprite) and Disabled; so do a
+  doodad's copy, a terrain copy with doodads and a resize of the map. Tests: `map-paste-objects-installation`, `map-paste-objects-space`.
 - OBJ-118: What Disabled does in the game: a plain sprite (DrawAsSprite) ignores it, so the Inspector and Sprite properties show it
   there only when it is set. A door is open and units walk through it; a trap stays hidden and never attacks (an enabled one is
   hidden too until an enemy is near, so the map shows both in the same way); any other unit cannot move or attack, and units walk
