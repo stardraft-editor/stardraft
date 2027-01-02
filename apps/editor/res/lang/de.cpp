@@ -12081,6 +12081,11 @@ constexpr UiText kRows[] = {
     {L"StarCraft stopped in the middle of the triggers", L"StarCraft ist mitten in den Ausl\u00F6sern stehen geblieben"},
     {L"StarDraft found the map in StarCraft. If an EUD error stops the game, StarDraft shows the block.", L"StarDraft hat die Karte in StarCraft gefunden. Wenn ein EUD-Fehler das Spiel anh\u00E4lt, zeigt StarDraft den Block."},
     {L"Windows does not permit StarDraft to read StarCraft's memory. Start StarDraft as administrator", L"Windows erlaubt StarDraft nicht, den Speicher von StarCraft zu lesen. Starte StarDraft als Administrator"},
+    {L"%1 fixed pixels", L"%1 feste Pixel"},
+    {L"These elements never change, so they use no sprites. A player can see %1 pixels at the same time.", L"Diese Elemente \u00E4ndern sich nie und brauchen daher keine Sprites. Ein Spieler kann %1 Pixel gleichzeitig sehen."},
+    {L"The elements that never change have <1> pixels, and a map can have <2>. Use fewer elements or smaller ones", L"Die Elemente, die sich nie \u00E4ndern, haben <1> Pixel, und eine Karte kann <2> haben. Verwenden Sie weniger oder kleinere Elemente"},
+    {L"A player can see <1> pixels of elements at the same time, and StarCraft can show <2>. Put the elements farther apart, or use fewer pixels", L"Ein Spieler kann <1> Pixel von Elementen gleichzeitig sehen, und StarCraft kann <2> zeigen. Setzen Sie die Elemente weiter auseinander oder verwenden Sie weniger Pixel"},
+    {L"With the pictures and effects, a player can see up to <1> sprites of elements at the same time. StarCraft can stop with more than <2>", L"Mit den Bildern und Effekten kann ein Spieler bis zu <1> Sprites von Elementen gleichzeitig sehen. StarCraft kann bei mehr als <2> anhalten"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

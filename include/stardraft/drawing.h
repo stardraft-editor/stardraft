@@ -23,7 +23,9 @@ class GameData;
 struct TriggerCall;
 struct TriggerDef;
 struct TriggerNode;
+struct TriggerSet;
 struct EffectPictureDot;
+struct EffectPictureFixed;
 
 // The colors that a pixel can have on each terrain.
 enum class DrawLook : int8_t { None = -1, White, Gray, Green, Blue, Shadow };
@@ -33,6 +35,10 @@ inline constexpr int kDrawSaid = 96;  // the bytes of a text that a trigger give
 // only when one view can show them. The view is 853 map pixels wide on a wide screen with HD graphics.
 inline constexpr int kDrawViewWidth = 853, kDrawViewHeight = 480, kDrawViewEdge = 48;
 inline constexpr int kDrawPixels = 2400;  // the most pixels that the drawings of a map have
+// Remastered stops at F5 (HD or SD) with about 5,000 images on the screen; with 4,000 of these it goes on.
+inline constexpr int kDrawInView = 4000;
+// And it stops with more than about 13,400 of them on the whole map (units and shots count too).
+inline constexpr int kDrawFixed = 10000;
 
 struct DrawShape {
     int width = 0, height = 0;
@@ -100,6 +106,7 @@ struct DrawPlan {
         bool shown = false;        // a block shows it
         int slot = 0;
         int pixels = 0;            // what it needs by itself
+        bool fixed = false;        // it never changes: its pixels take none of the pool (DrawPlan::more)
         std::string name;
     };
     struct Bitmap {  // an icon, or a box
@@ -123,6 +130,11 @@ struct DrawPlan {
     int saidOf(const std::string& part) const { const auto it = says.find(part); return it == says.end() ? -1 : int(std::distance(says.begin(), it)); }
     std::set<char> keys;                  // the buttons' hotkeys
     std::array<int, kDrawLooks> need{}, pool{};
+    // Units get sprites of their own after the pixels are made (moreSpritesCode), and the elements and pictures that show from map
+    // start and never change take those too (mapDrawPlan).
+    bool more = false;
+    std::set<std::string> fixedPictures;
+    int fixed = 0, fixedInView = 0;  // the pixels that never change, and the most that one view can show
     bool empty() const { return drawings.empty(); }
     int drawingOf(const TriggerNode* node) const;  // -1: none
     int parts() const { return drawings.empty() ? 0 : drawings.back().first + drawings.back().parts; }
@@ -133,6 +145,18 @@ struct DrawPlan {
     int pixels() const;  // the pool
 };
 DrawPlan drawPlan(const std::vector<TriggerNode>& roots, const DrawArt* art, int budget, const std::map<std::string, const TriggerNode*>& vars);
+// A picture of the map (media.h), for the plan.
+struct DrawMapPicture {
+    std::string name;
+    int dots = 0, width = 0, height = 0;
+    bool still = false;
+};
+// The plan of a whole map. `option`: the project has More units and sprites. Without it, `more` comes on by itself when the pixels and
+// the map's units need more than half of the game's sprites, but not when epScript of the map maker can use a unit's sprite: `scripts` (the
+// project has own script files), or code in a block that names it.
+DrawPlan mapDrawPlan(const TriggerSet& set, const DrawArt* art, int budget, const std::vector<DrawMapPicture>& pictures, int units, bool option, bool scripts = false);
+// The pixels of the elements that never change, at their places on the map: the first is on top.
+std::vector<EffectPictureFixed> drawFixed(const DrawPlan& plan, const DrawArt& art, const std::map<std::string, const TriggerNode*>& vars);
 // A whole drawing as the game shows it, 4 bytes a pixel (straight alpha), and the pixels that it needs. Empty: nothing to show.
 // `buttons`: how its buttons look; `over`: the action (of drawing.actions) that is under the mouse, -1 none.
 enum class DrawButtons { On, Off, Over };

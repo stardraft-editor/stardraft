@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "stardraft/drawing.h"
 #include "stardraft/trigger_effects.h"
 
 namespace stardraft {
@@ -329,6 +330,7 @@ struct TriggerMapInfo {
     std::vector<std::string> musicTracks;  // the project's music tracks, dot images and effect pictures, by name, in their order (media.h)
     std::vector<std::string> dotImages, pictures;
     int pictureDots = 0;  // the sprites that the pictures take, all together
+    std::vector<DrawMapPicture> drawPictures;  // and each one (drawing.h)
     struct PlacedUnit {
         uint32_t serial = 0;
         int type = 0, owner = 0, x = 0, y = 0;
@@ -403,6 +405,7 @@ struct TriggerBuildOptions {
     std::map<int, std::vector<int>> buttonOrder;
     int drawPixels = 2400;  // the most pixels of the drawings (drawing.h)
     bool unlimiter = false;   // the project has More units and sprites (eudplib's loops then pass over a unit with the order Die)
+    bool scripts = false;     // the project has own epScript files (mapDrawPlan)
     std::vector<EudErrorSuspect>* suspects = nullptr;  // (eudErrorSuspects: what the debug build would check, and `refused` typed)
     uint32_t refused = 0;
 };

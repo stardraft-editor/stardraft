@@ -75,18 +75,19 @@ std::vector<int> effectPictureColorSlots(const std::vector<uint32_t>& colors, co
     return out;
 }
 
-std::string effectPictureCode(const std::vector<EffectPictureUse>& pictures, int player, const std::vector<EffectPictureDot>& pool) {
+std::string effectPictureCode(const std::vector<EffectPictureUse>& pictures, int player, const std::vector<EffectPictureDot>& pool, const std::vector<EffectPictureFixed>& fixed, int width, int height, bool more) {
     const std::string P = std::to_string(player);
     std::vector<uint32_t> dot, move, stepAt, first(pictures.size()), count, steps, stepFrom, cycles;
     std::string names;
     for (size_t k = 0; k < pictures.size(); ++k) {
         const EffectPicture& p = *pictures[k].picture;
-        const size_t n = p.dots.size();
+        const size_t n = pictures[k].fixed ? 0 : p.dots.size();
         count.push_back(uint32_t(n)), cycles.push_back(uint32_t(std::max(1, p.cycles)));
         steps.push_back(uint32_t(p.frames.size() > 1 ? p.frames.size() - 1 : p.frames.size())), stepFrom.push_back(uint32_t(stepAt.size()));
-        names += "// " + std::to_string(k) + ": " + pictures[k].name + " (" + std::to_string(n) + " dots, " + std::to_string(steps.back()) + (steps.back() == 1 ? " frame)\n" : " frames)\n");
+        names += "// " + std::to_string(k) + ": " + pictures[k].name + (pictures[k].fixed ? " (fixed, " : " (") + std::to_string(p.dots.size()) + " dots, " + std::to_string(steps.back()) + (steps.back() == 1 ? " frame)\n" : " frames)\n");
         for (const auto& f : p.frames) {
             stepAt.push_back(uint32_t(move.size()));
+            if (pictures[k].fixed) continue;
             for (const auto& m : f) {
                 const bool hidden = m.x == EffectPictureMove::kHidden;
                 const auto part = [&](int v) { return hidden ? 0u : uint32_t(std::clamp(v + kOffset, 1, 1023)); };
@@ -95,23 +96,45 @@ std::string effectPictureCode(const std::vector<EffectPictureUse>& pictures, int
         }
         stepAt.push_back(uint32_t(move.size()));  // (the end of the picture's last step)
     }
-    for (const EffectPictureDot& d : pool) dot.push_back(d.image | uint32_t(d.frame) << 10 | uint32_t(d.look) << 18 | 1u << 23);  // (the drawings' pixels are the first: over the pictures)
+    std::vector<uint32_t> fixedDot, fixedAt;
+    const auto put = [&](uint32_t d, int x, int y) {
+        if (x < 0 || y < 0 || x >= width || y >= height) return;
+        // At the map's edge, the unit is made inside and moved (sd_pcBackTo), which needs a frame: to move a unit in the frame that made it
+        // stops the game. Flat yellow is there only in that frame, so the edge has none.
+        const bool edge = x < 64 || y < 64 || x > width - 64 || y > height - 64;
+        if (edge && !(d >> 23 & 7) && (d >> 29 & 1)) return;
+        if (edge && !(d >> 23 & 7)) d |= 1u << 23;
+        fixedDot.push_back(d), fixedAt.push_back(uint32_t(x) | uint32_t(y) << 16);
+    };
+    const auto poolDot = [](const EffectPictureDot& d) { return d.image | uint32_t(d.frame) << 10 | uint32_t(d.look) << 18 | 1u << 23; };
+    // (age 0: the unit drifts by a pixel from the next frame on, because air units push each other away)
+    for (const EffectPictureFixed& f : fixed) put((poolDot(f.dot) & ~(7u << 23)) | uint32_t(player) << 26, f.x, f.y);
+    for (const EffectPictureDot& d : pool) dot.push_back(poolDot(d));  // (the drawings' pixels are the first: over the pictures)
     for (const size_t k : effectPictureOrder(pictures)) {
         const EffectPicture& p = *pictures[k].picture;
         first[k] = uint32_t(dot.size());
+        std::vector<const EffectPictureMove*> at(p.dots.size());  // (a fixed picture: where its one frame has each dot)
+        if (pictures[k].fixed && !p.frames.empty())
+            for (const EffectPictureMove& m : p.frames[0])
+                if (m.dot < at.size() && m.x != EffectPictureMove::kHidden) at[m.dot] = &m;
         for (size_t i = p.dots.size(); i-- > 0;) {  // (the front dot first: the game draws the sprite that was made first over the others)
             const EffectPictureDot& d = p.dots[i];
             const bool flat = d.look >= 100 && d.look != 103;  // (script 193 sets the color; the green is the one that draw function 13 has without it)
             const int slot = d.color >= 0 && size_t(d.color) < pictures[k].slots.size() ? pictures[k].slots[size_t(d.color)] : -1;
-            const uint32_t owner = uint32_t(slot >= 0 ? slot : 0);
-            dot.push_back(d.image | uint32_t(d.frame) << 10 | uint32_t(d.look >= 100 ? 13 : d.look) << 18 | uint32_t(!flat ? 1 : d.look == 102 ? 0 : d.look - 99) << 23 | owner << 26 | uint32_t(flat) << 29 | uint32_t(d.mirrored) << 30);
+            const uint32_t owner = uint32_t(slot >= 0 ? slot : pictures[k].fixed ? player : 0);
+            const uint32_t w = d.image | uint32_t(d.frame) << 10 | uint32_t(d.look >= 100 ? 13 : d.look) << 18 | uint32_t(!flat ? 1 : d.look == 102 ? 0 : d.look - 99) << 23 | owner << 26 | uint32_t(flat) << 29 | uint32_t(d.mirrored) << 30;
+            if (!pictures[k].fixed) dot.push_back(w);
+            else if (at[i] && !pictures[k].places.empty()) put(flat ? w : w & ~(7u << 23), pictures[k].places[0][0] + at[i]->x, pictures[k].places[0][1] + at[i]->y);
         }
     }
-    const std::string N = std::to_string(std::max<size_t>(1, dot.size())), K = std::to_string(std::max<size_t>(1, pictures.size()));
+    const size_t own = dot.size();  // (the dots that the triggers can move)
+    dot.insert(dot.end(), fixedDot.begin(), fixedDot.end());
+    const std::string N = std::to_string(std::max<size_t>(1, dot.size())), M = std::to_string(own), K = std::to_string(std::max<size_t>(1, pictures.size()));
     std::string c = "// Generated by StarDraft from the project's effect pictures (the Elements tab). Do not edit: it is rewritten on every build.\n"
                     "// Each dot is a sprite with no unit, made at map start.\n" + names;
     c += "// image | frame << 10 | draw function << 18 | frames before its sprite is taken << 23 | player << 26 | flat color << 29 | mirrored << 30\n"
          "const sd_pcDot = EUDArray(list(" + joined(dot) + "));\n"
+         + std::string(fixedAt.empty() ? "" : "// the dots from " + M + " on never move: x | y << 16\nconst sd_pcFixedAt = EUDArray(list(" + joined(fixedAt) + "));\n") +
          "// dot | (x + 512) << 12 | (y + 512) << 22, from the middle; x and y 0: it hides\n"
          "const sd_pcMove = EUDArray(list(" + joined(move) + "));\n"
          "const sd_pcStepAt = EUDArray(list(" + joined(stepAt) + "));\n";
@@ -128,6 +151,7 @@ std::string effectPictureCode(const std::vector<EffectPictureUse>& pictures, int
          "const sd_pcX = EUDArray(" + K + ");\nconst sd_pcY = EUDArray(" + K + ");\n"
          "const sd_pcKeep = EUDArray(10);  // the locations 254 and 255, as the map has them\n"
          "var sd_pcMade = 0;\nvar sd_pcReady = 0;\nvar sd_pcAgain = 0;\n"
+         "var sd_pcMore = 0;     // 1: the units have sprites of their own\nvar sd_pcAt = 0;       // where the next dot is made (0: with those that wait)\n"
          "var sd_pcSpare = 0;    // a sprite that the units die with, and its unit\nvar sd_pcSpareUnit = 0;\n"
          "var sd_pcCarrier = 0;  // the unit that moves the dots\nvar sd_pcCarrierAge = 0;\nconst sd_pcWas = EUDArray(17);  // the carrier before the moves\nvar sd_pcFlags = 0;\nvar sd_pcMoving = 0;\n";
     c += R"(function sd_pcBorrow() {
@@ -143,19 +167,18 @@ function sd_pcRest() { return wread(0x57F1D6) * 32 - 64; }
 function sd_pcTo(x, y) {
     dwwrite_epd(EPD(0x58F038), x); dwwrite_epd(EPD(0x58F03C), y); dwwrite_epd(EPD(0x58F040), x); dwwrite_epd(EPD(0x58F044), y);
 }
-// Whether a unit is one that the pictures made.
-function sd_pcOwns(ptr) {
-    return wread(ptr + 0x64) == 47 && bread(ptr + 0x4C) == )" + P + R"( && (dwread_epd(EPD(ptr) + 0xDC / 4) & 0x4A00000) == 0x4A00000;
+// Whether a unit is one that the pictures made for this player.
+function sd_pcOwns(ptr, who) {
+    return wread(ptr + 0x64) == 47 && bread(ptr + 0x4C) == who && (dwread_epd(EPD(ptr) + 0xDC / 4) & 0x4A00000) == 0x4A00000;
 }
 // Whether a unit is still the one that was made: a trigger can have removed it.
-function sd_pcLives(ptr, age) {
+function sd_pcLives(ptr, age, who) {  // (not by its sprite: with sprites of their own, units have none that a trigger can read)
     if (ptr == 0) return 0;
     if (bread(ptr + 0x4D) == 0 || bread(ptr + 0xA5) != age) return 0;
-    if (dwread_epd(EPD(ptr) + 0x0C / 4) == 0) return 0;
-    return sd_pcOwns(ptr);
+    return sd_pcOwns(ptr, who);
 }
 // Makes a unit for a dot: a Scourge (47, sprite 130) with the dot's image. Each .dat value is put back at once.
-function sd_pcMake(image, draw, script, frame, turn) {
+function sd_pcMake(image, draw, script, frame, turn, who) {
     const ptr = dwread_epd(EPD(0x628438));  // the next free unit
     if (ptr == 0) return 0;
     const image0 = wread(0x666264);
@@ -176,8 +199,8 @@ function sd_pcMake(image, draw, script, frame, turn) {
     bwrite(0x66061F, turn);
     bwrite(0x66317F, 14);
     wwrite(0x57F1DC, frame);  // script 203 shows the frame with the tileset's number and waits
-    sd_pcTo(8, sd_pcRest());
-    CreateUnit(1, 47, 255, )" + P + R"();
+    if (sd_pcAt == 0) { sd_pcTo(8, sd_pcRest()); } else { sd_pcTo(sd_pcAt & 65535, sd_pcAt >> 16); }
+    CreateUnit(1, 47, 255, who);
     wwrite(0x57F1DC, tileset0);
     wwrite(0x666264, image0);
     bwrite(0x669E28 + image, draw0);
@@ -194,20 +217,25 @@ function sd_pcMake(image, draw, script, frame, turn) {
     dwwrite_epd(EPD(ptr) + 0xDC / 4, dwread_epd(EPD(ptr) + 0xDC / 4) | 0x4A00000);  // cannot be hurt, no collision
     return ptr;
 }
+function sd_pcWho(d) {  // who owns the unit that a dot is made with
+)" + (fixedAt.empty() ? std::string() : "    if (d >= " + M + ") return (sd_pcDot[d] >> 26) & 7;\n") + "    return " + P + R"(;
+}
 function sd_pcMakeDot(d, now) {
     const w = sd_pcDot[d];
     var ptr = 0;
     const image = w & 1023;
     const frame = (w >> 10) & 255;
     const draw = (w >> 18) & 31;
-    if (((w >> 29) & 1) == 1) { ptr = sd_pcMake(image, draw, 193, 0, frame); }  // script 193 changes the color each frame
-    else if (((w >> 30) & 1) == 1) { ptr = sd_pcMake(image, draw, 203, 0, 32 - frame); }  // the game mirrors the frames of the directions 17 to 31
-    else { ptr = sd_pcMake(image, draw, 203, frame, 0); }
+    const who = sd_pcWho(d);
+)" + (fixedAt.empty() ? std::string() : "    if (d >= " + M + ") {\n        sd_pcAt = sd_pcFixedAt[d - " + M + "];\n        // A unit made at the map's edge can stop the game: it is made 64 pixels inside, and sd_pcBackTo moves it.\n        var x = sd_pcAt & 65535;\n        var y = sd_pcAt >> 16;\n        const right = wread(0x57F1D4) * 32 - 64;\n        const low = sd_pcRest();\n        if (x < 64) x = 64;\n        if (x > right) x = right;\n        if (y < 64) y = 64;\n        if (y > low) y = low;\n        sd_pcAt = x + y * 65536;\n    }\n") + R"(    if (((w >> 29) & 1) == 1) { ptr = sd_pcMake(image, draw, 193, 0, frame, who); }  // script 193 changes the color each frame
+    else if (((w >> 30) & 1) == 1) { ptr = sd_pcMake(image, draw, 203, 0, 32 - frame, who); }  // the game mirrors the frames of the directions 17 to 31
+    else { ptr = sd_pcMake(image, draw, 203, frame, 0, who); }
+    sd_pcAt = 0;
     sd_pcUnit[d] = ptr;
     sd_pcBorn[d] = now;
     if (ptr != 0) {
         sd_pcAge[d] = bread(ptr + 0xA5);
-        const sprite = dwread_epd(EPD(ptr) + 0x0C / 4);
+)" + (fixedAt.empty() ? std::string() : "        if (d >= " + M + ") return;  // (no trigger may follow its sprite, and its unit has the color's player)\n") + R"(        const sprite = dwread_epd(EPD(ptr) + 0x0C / 4);
         bwrite(sprite + 0x0A, (w >> 26) & 7);  // the player whose color it has
     }
 }
@@ -216,19 +244,37 @@ function sd_pcFreeUnit(ptr) {
     const u = EPD(ptr) + 0x0C / 4;
     if (ptr != 0) { if (dwread_epd(u) == sd_pcSpare) { dwwrite_epd(u, 0); } }
 }
-// The dots of all pictures, some in each frame. `sd_pcReady`: the first dots, up to this one, are made.
+)" + (fixedAt.empty() ? std::string() : R"(// A unit that waited for its color has drifted, and one for the map's edge was made inside it: to its place.
+function sd_pcBackTo(ptr, at, who) {
+    const u = EPD(ptr);
+    if (dwread_epd(u + 0x28 / 4) == at) return;
+    for (var i = 0; i < 17; i++) { sd_pcWas[i] = dwread_epd(u + 3 + i); }
+    const flags = dwread_epd(u + 0xDC / 4);
+    dwwrite_epd(EPD(0x58F024), 0); dwwrite_epd(EPD(0x58F028), 0);
+    dwwrite_epd(EPD(0x58F02C), wread(0x57F1D4) * 32); dwwrite_epd(EPD(0x58F030), wread(0x57F1D6) * 32);
+    dwwrite_epd(EPD(0x6617C8 + 33 * 8), 0xFF9CFF9C); dwwrite_epd(EPD(0x6617CC + 33 * 8), 0xFF9CFF9C);  // (with no size, it can go to the edge: drawing.cpp)
+    wwrite(ptr + 0x64, 33);  // (a type that no unit has: only this one moves)
+    sd_pcTo(at & 65535, at >> 16);
+    MoveUnit(1, 33, who, 254, 255);
+    wwrite(ptr + 0x64, 47);
+    // Only its sprite stays there. Move Unit gives a computer's unit an order, which stops the game.
+    for (var i = 1; i < 17; i++) { dwwrite_epd(u + 3 + i, sd_pcWas[i]); }
+    dwwrite_epd(u + 0xDC / 4, flags);
+}
+)") + R"(// The dots of all pictures, some in each frame. `sd_pcReady`: the first dots, up to this one, are made.
 function sd_pcMakeAll(now) {
     if (sd_pcSpare == 0) {
-        sd_pcSpareUnit = sd_pcMake(503, 0, 289, 0, 0);  // the image "White Circle" is empty; script 289: its death never ends
+        sd_pcSpareUnit = sd_pcMake(503, 0, 289, 0, 0, )" + P + R"();  // the image "White Circle" is empty; script 289: its death never ends
         if (sd_pcSpareUnit == 0) return;                // (no room for a unit now)
         sd_pcSpare = dwread_epd(EPD(sd_pcSpareUnit) + 0x0C / 4);
         wwrite(sd_pcSpare + 8, 0);  // a sprite type that no unit has: sd_pcPutDone
         bwrite(sd_pcSpareUnit + 0x4D, 0);
     }
     // (before the next loop: a flat yellow sprite is taken in the frame that makes it)
-    for (var k = 0; k < 30; k++) {
+    var most = 30;
+)" + (fixedAt.empty() ? std::string() : "    if (sd_pcReady >= " + M + ") { most = 60; }\n") + R"(    for (var k = 0; k < most; k++) {
         if (sd_pcMade >= )" + N + R"() break;
-        sd_pcMakeDot(sd_pcMade, now);
+)" + (fixedAt.empty() ? std::string() : "        if (sd_pcMade >= " + M + ") {  // (the fixed dots take the units' sprites, and wait for a free unit)\n            if (sd_pcMore == 0) break;\n            if (dwread_epd(EPD(0x628438)) == 0) break;\n        }\n") + R"(        sd_pcMakeDot(sd_pcMade, now);
         sd_pcMade += 1;
     }
     for (var i = sd_pcReady; i < sd_pcMade; i++) {
@@ -237,9 +283,9 @@ function sd_pcMakeAll(now) {
         var ptr = sd_pcUnit[i];
         const age = (sd_pcDot[i] >> 23) & 7;
         if (state == 0 && now - born >= age) {
-            var lives = sd_pcLives(ptr, sd_pcAge[i]);
+            var lives = sd_pcLives(ptr, sd_pcAge[i], sd_pcWho(i));
             if (lives == 0) {
-                if (sd_pcAgain < 500) {  // a trigger removed it, or there was no room: again
+                )" + (fixedAt.empty() ? std::string() : "if (i >= " + M + " && dwread_epd(EPD(0x628438)) == 0) { lives = 0; }  // (it waits)\n                else ") + R"(if (sd_pcAgain < 500) {  // a trigger removed it, or there was no room: again
                     sd_pcAgain += 1;
                     sd_pcMakeDot(i, now);
                     if (age == 0) {
@@ -251,8 +297,8 @@ function sd_pcMakeAll(now) {
                 }
             }
             if (lives == 1) {
-                // The dot's sprite is taken from its unit, and the unit dies with the spare one.
-                sd_pcSprite[i] = dwread_epd(EPD(ptr) + 0x0C / 4);
+)" + (fixedAt.empty() ? std::string() : "                if (i >= " + M + " && age != 0) { sd_pcBackTo(ptr, sd_pcFixedAt[i - " + M + "], sd_pcWho(i)); }\n") + R"(                // The dot's sprite is taken from its unit, and the unit dies with the spare one.
+                )" + (fixedAt.empty() ? std::string() : "if (i < " + M + ") ") + R"(sd_pcSprite[i] = dwread_epd(EPD(ptr) + 0x0C / 4);
                 dwwrite_epd(EPD(ptr) + 0x0C / 4, sd_pcSpare);
                 bwrite(ptr + 0x4D, 0);
                 bwrite(ptr + 0x4E, 0);
@@ -347,18 +393,25 @@ function sd_pictureShow(p, loc, mode) {
     const l = EPD(0x58DC60) + 5 * (loc - 1);
     sd_pictureShowAt(p, (dwread_epd(l) + dwread_epd(l + 2)) / 2, (dwread_epd(l + 1) + dwread_epd(l + 3)) / 2, mode);
 }
+)" + (more ? savedSpritesCode("pc", "sd_pcMake(503, 0, 203, 0, 0, " + P + ")") : "") + R"(function sd_pcMoreNow() { sd_pcMore = 1; }
+function sd_pcPoolMade()" + std::string(more ? "keep" : "") + R"() {  // the dots that move are made
+    if (sd_pcReady >= )" + M + R"( && sd_pcCarrier != 0)" + (more ? " && sd_pcSaveDone(keep) == 1" : "") + R"() return 1;
+    return 0;
+}
 function sd_pictureHide(p) { sd_pcWant[p] = 0; sd_pcNew[p] = 0; }
 function sd_pictureCycle() {
     const now = dwread_epd(EPD(0x57F23C));
     var busy = 0;
     if (sd_pcReady < )" + N + R"() busy = 1;
     for (var p = 0; p < )" + K + R"(; p++) { if (sd_pcOn[p] == 1 || sd_pcNew[p] == 1) busy = 1; }
-)" + std::string(pool.empty() ? "" : "    if (sd_pcLives(sd_pcCarrier, sd_pcCarrierAge) == 0) busy = 1;  // (the drawings use it too: drawing.h)\n") + R"(    if (busy == 0) return;
+)" + std::string(pool.empty() ? "" : "    if (sd_pcLives(sd_pcCarrier, sd_pcCarrierAge, " + P + ") == 0) busy = 1;  // (the drawings use it too: drawing.h)\n") + (more ? "    if (sd_pcMore == 0) busy = 1;\n" : "") + R"(    if (busy == 0) return;
     sd_pcBorrow();
     if (sd_pcReady < )" + N + R"() { sd_pcMakeAll(now); }
-    if (sd_pcLives(sd_pcCarrier, sd_pcCarrierAge) == 0) {
-        sd_pcCarrier = sd_pcMake(503, 0, 203, 0, 0);
-        if (sd_pcCarrier != 0) { sd_pcCarrierAge = bread(sd_pcCarrier + 0xA5); }
+)" + (more ? "    if (sd_pcMore == 0 && sd_pcReady >= " + M + " && sd_pcSpare != 0) { sd_pcSaveSome(now); }\n" : "") + R"(    if (sd_pcLives(sd_pcCarrier, sd_pcCarrierAge, )" + P + R"() == 0) {
+        )" + (more ? "if (sd_pcMore == 1 && sd_pcSaved == 0) { sd_pcCarrier = 0; }\n        else " : "") + R"({ sd_pcCarrier = sd_pcMake(503, 0, 203, 0, 0, )" + P + R"(); }
+        if (sd_pcCarrier != 0) {
+            sd_pcCarrierAge = bread(sd_pcCarrier + 0xA5);
+)" + (more ? "            if (sd_pcMore == 1) { sd_pcSaved -= 1; dwwrite_epd(EPD(sd_pcCarrier) + 0x0C / 4, sd_pcSaveSprite[sd_pcSaved]); }\n" : "") + R"(        }
     }
     if (sd_pcCarrier == 0) { sd_pcGiveBack(); return; }  // (no room for a unit now)
     for (var p = 0; p < )" + K + R"(; p++) {
@@ -392,6 +445,94 @@ function sd_pictureCycle() {
 }
 )";
     return c;
+}
+
+std::string savedSpritesCode(const std::string& name, const std::string& make) {
+    std::string c = R"(const sd_xxSaveUnit = EUDArray(40);
+const sd_xxSaveSprite = EUDArray(40);
+var sd_xxSaved = 0;
+var sd_xxSaveMost = 0;      // how many to keep
+var sd_xxSaveState = 0;  // 1: their units go away, 2: done
+var sd_xxSaveAt = 0;
+function sd_xxSaveSome(now) {  // sprites from before the longer lists, for the units that are made again after a trigger removed one
+    if (sd_xxSaveState == 0) {
+        if (sd_xxSaveMost == 0) return;
+        for (var i = 0; i < sd_xxSaveMost; i++) {
+            const ptr = MAKE;
+            if (ptr == 0) break;
+            sd_xxSaveUnit[i] = ptr;
+            sd_xxSaveSprite[i] = dwread_epd(EPD(ptr) + 0x0C / 4);
+            dwwrite_epd(EPD(ptr) + 0x0C / 4, sd_xxSpare);
+            bwrite(ptr + 0x4D, 0);
+            bwrite(ptr + 0x4E, 0);
+            sd_xxSaved += 1;
+        }
+        sd_xxSaveAt = now;
+        sd_xxSaveState = 1;
+    } else if (sd_xxSaveState == 1 && now - sd_xxSaveAt >= 3) {
+        for (var i = 0; i < sd_xxSaved; i++) { sd_xxFreeUnit(sd_xxSaveUnit[i]); }
+        sd_xxSaveState = 2;
+    }
+}
+function sd_xxSaveDone(keep) {
+    sd_xxSaveMost = keep;
+    if (keep == 0 || sd_xxSaveState == 2) return 1;
+    return 0;
+}
+)";
+    const auto all = [&](const std::string& from, const std::string& to) {
+        for (size_t at = 0; (at = c.find(from, at)) != std::string::npos; at += to.size()) c.replace(at, from.size(), to);
+    };
+    all("sd_xx", "sd_" + name), all("MAKE", make);
+    return c;
+}
+
+std::string moreSpritesCode(int fixed, const std::string& ready, const std::string& after, bool all) {
+    struct List {
+        const char* name;
+        unsigned head, tail;
+        int size, count;
+    };
+    std::vector<List> lists{{"Sprites", 0x63FE30, 0x63FE34, 36, fixed + 3000}, {"Images", 0x57EB68, 0x57EB70, 64, fixed + 7000}};
+    if (all) lists.push_back({"Bullets", 0x64EED8, 0x64EEDC, 112, 1000}), lists.push_back({"Orders", 0x64B2E0, 0x64B2E4, 20, 8000});
+    const auto hex = [](unsigned v) {
+        std::string s;
+        for (; v; v /= 16) s.insert(s.begin(), "0123456789ABCDEF"[v % 16]);
+        return "0x" + s;
+    };
+    std::string c = "// Sprites of their own for the units: longer lists of what is free, after the map has made the pixels that it moves.\n", fill, give;
+    for (size_t i = 0; i < lists.size(); ++i) {
+        const List& l = lists[i];
+        const std::string n = std::string("sd_more") + l.name, count = std::to_string(l.count), size = std::to_string(l.size);
+        c += "const " + n + " = Db(" + std::to_string(l.size * l.count) + ");\n";
+        fill += "    if (sd_moreOn == " + std::to_string(i + 1) + ") { sd_moreFill(" + n + ", " + size + ", " + count + ", " + (i ? "0" : "1") + "); return; }\n";
+        give += "        dwwrite_epd(EPD(" + hex(l.head) + "), " + n + "); dwwrite_epd(EPD(" + hex(l.tail) + "), " + n + " + " + std::to_string(l.size * (l.count - 1)) + ");\n";
+    }
+    return c + "var sd_moreOn = 0;\nvar sd_moreAt = 0;\n"
+               "function sd_moreFill(first, size, count, sprites) {  // some entries in each frame: the one before, the one after, a sprite's number\n"
+               "    var i = sd_moreAt;\n"
+               "    var end = i + 2000;\n"
+               "    if (end > count) end = count;\n"
+               "    var p = first + i * size;\n"
+               "    var e = EPD(p);\n"
+               "    const step = size / 4;\n"
+               "    while (i < end) {\n"
+               "        if (i != 0) dwwrite_epd(e, p - size);\n"
+               "        if (i + 1 != count) dwwrite_epd(e + 1, p + size);\n"
+               "        if (sprites == 1) dwwrite_epd(e + 4, 10000 + i);\n"
+               "        p += size; e += step; i += 1;\n"
+               "    }\n"
+               "    sd_moreAt = end;\n"
+               "    if (end == count) { sd_moreAt = 0; sd_moreOn += 1; }\n"
+               "}\n"
+               "function sd_moreCycle() {\n" +
+           std::string(all ? "    dwwrite(0x64DEBC, 40);  // (as euddraft's unlimiter: the bullets)\n" : "") +
+           "    if (sd_moreOn > " + std::to_string(lists.size() + 2) + ") return;\n"
+           "    if (sd_moreOn == 0) { if (" + ready + ") sd_moreOn = 1; return; }\n" + fill +
+           "    if (sd_moreOn == " + std::to_string(lists.size() + 1) + ") {  // the game takes them between two frames\n" + give + "    }\n"
+           "    if (sd_moreOn == " + std::to_string(lists.size() + 2) + ") { " + after + " }\n"
+           "    sd_moreOn += 1;\n"
+           "}\n";
 }
 
 }  // namespace stardraft

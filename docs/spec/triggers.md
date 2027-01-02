@@ -1114,7 +1114,7 @@ An effect is images of the game, blended in layers and shown at a place. What th
   panel: a very large one shows its edge there.
 - TRG-260: Errors: an effect without EUD Turbo; a frame that the image does not have; a flat color with a frame past 16 (the frame
   is the unit's direction); all effects and the map's units together over 2500 sprites; an effect block in Run local block
-  (a desync). Warnings: an effect with no image; more than half of the 2500 sprites; a map with 8 players (Player 8 then owns
+  (a desync). Warnings: an effect with no image; more than half of the 2500 sprites (not when units have sprites of their own: TRG-381); a map with 8 players (Player 8 then owns
   the Scourge). The totals and the warning for 8 players are for the pictures too (TRG-321), also with no effects. The frames are those of the project's images.dat.
 - TRG-261: An effect has its own page in the Elements workspace (TRG-340). The stage shows it on the map's terrain, in the map view's
   graphics (SD, HD2, HD or Carbot), as it plays; an effect that does not repeat plays again after a short pause. A click selects the top
@@ -1222,9 +1222,17 @@ In the code and the files, an element of these kinds is a "drawing". The program
   files, Effect starts with the ready-made effects. At the right is the page of the open one. An element has only its look: triggers show it and say what a click does.
   A right click gives Rename (F2), Duplicate (not for a picture) and Delete (Del). Rename also changes the blocks that name it. Up and Down go through the list. An
   element with an error has an icon in place of its number. The tree of the Triggers workspace shows no elements.
+- TRG-381: Units get sprites of their own when the project has More units and sprites, or by themselves when the elements' pixels, the pictures' dots and
+  the units on the map need more than half of the game's 2500 sprites. Then an element that never changes is fixed: a drawing with a place on the map
+  that shows from map start, with no slot, no button and no value in it, that no block names; and a picture of one frame that shows from map start and stays (play 1 or 2). The map makes its pixels at
+  their place, once, and they take none of the 2400 (TRG-333). Everything else works as before, also in a map with fewer sprites. It does not come on by itself when the project has own epScript files, when code in a block names a sprite, or when the map uses Survive deadly hit, Give this unit, Set unit color or Custom unit color:
+  no trigger can use a unit's own sprite. A map can have 10,000 fixed pixels (StarCraft: Remastered stops at about 13,400), and a player can see 4000 pixels at once (at about 5,000, F5 stops the game):
+  more is an error, and with the pictures and effects that move a warning. A pixel less than 64 pixels from the map's edge is made inside and moved there (a unit made at the edge can stop the game). When a trigger removes the unit that moves the pixels or effects, a new one gets a sprite that the map kept from before: there are up to 40, fewer in a map that is nearly full (100 stay free), and after that the elements no longer change. Flat yellow pixels of a picture are left out that near to the edge. `sd_moreCycle` gives the game the longer lists of sprites and images after the movable pixels and effects are made, and with the option also bullets and orders: euddraft's `[unlimiter]` does it
+  at the start, which stops a map with elements, so the `.eds` leaves it out and `generated/sdmore.py` sets its flag only.
 - TRG-341: Over the page, a bar shows the game's 2500 sprites: a part for each slot, picture and effect, for the largest extra of a button under the mouse,
   one for all drawings that stay on the map when one screen cannot show them all (TRG-333; a click on it does nothing),
   and for the units on the map. A click on a part opens its element. The text at its right says how many are left for the game. It is amber when half are used, and red when none are left.
+  When units have sprites of their own (TRG-381), the text says how many fixed pixels there are, and half is no limit.
 - TRG-342: A drag of a text, icon or menu on another one in the list gives both the same slot (TRG-338), and a drag to the empty part of the list gives it its own again. The
   right-click menu has the same: Share sprites with, Stop sharing sprites. Rows of one slot are together, with a line at their left. A slot with one element left is removed. Pictures
   and effects cannot share.
@@ -1268,7 +1276,7 @@ In the code and the files, an element of these kinds is a "drawing". The program
   Add triggers and Open element. A button with no icon shows None as its icon; to select one puts it at the left of the text, makes the button as large as the two need, moves the parts below it down and makes the box around it larger (up to 100 pixels high). The parts of the selected drawing are rows under it. A change shows at once. In the Elements workspace, Show on map (Put on map) goes to the element in this mode. Of a slot (TRG-338), only one element shows at map start.
 - TRG-351: The preview has four states: all elements (those that do not show at map start are dim), at map start, with the buttons off, and with the mouse over the buttons. In the last three, nothing is
   selected on the map and a button lights up under the mouse.
-- TRG-379: With half or more of the game's sprites in use and two or more elements with buttons that do not share, the Elements panel has Show one menu at a time: it puts them all in one slot (TRG-338), and one of them stays at map start.
+- TRG-379: With half or more of the game's sprites in use and two or more elements with buttons that do not share, the Elements panel has Show one menu at a time (not when units have sprites of their own, TRG-381): it puts them all in one slot (TRG-338), and one of them stays at map start.
   The right-click menu has the same for the selected elements (Share sprites), and Use its own sprites.
 - TRG-352: Undo and Redo in this mode take the steps of the triggers, and the steps that this mode made in the project's lists (a picture's file, name and size). A step that changes only other triggers shows the Triggers workspace.
 - TRG-353: While a project has no elements, the Elements panel and the Elements workspace show a short text on how elements work, the link "Help on elements" to the help page (UX-22), and a card with the picture of each ready-made element. A click on a card selects it for the next click on the map, or in the workspace makes it.

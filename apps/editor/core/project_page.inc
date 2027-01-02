@@ -442,6 +442,7 @@ public:
         case BuildOption::MoreUnits:
             p->setPlugin("unlimiter", !set);
             projectSave(*p, set ? L"Turned off More units and sprites" : L"Turned on More units and sprites");
+            trigBuildChanged();  // (the elements' pixels: TRG-381)
             break;
         case BuildOption::NoAirCollision:
             p->setPlugin("noAirCollision", !set);

@@ -1,3 +1,4 @@
+#include "stardraft/effect_picture.h"
 #include "stardraft/trigger_effects.h"
 
 #include <algorithm>
@@ -137,7 +138,7 @@ const std::vector<EffectTemplate>& effectTemplates() {
     return list;
 }
 
-EffectCode effectCode(const std::vector<EffectDecl>& effects, int player, const EffectTurns& turns) {
+EffectCode effectCode(const std::vector<EffectDecl>& effects, int player, const EffectTurns& turns, bool more) {
     EffectCode out;
     if (effects.empty()) return out;
     struct Table {
@@ -225,7 +226,7 @@ EffectCode effectCode(const std::vector<EffectDecl>& effects, int player, const 
          "const sd_fxBusy = EUDArray(" + E + ");   // it shows, or has pictures to hide\n"
          "const sd_fxSince = EUDArray(" + E + ");\nconst sd_fxPlaceX = EUDArray(" + E + ");\nconst sd_fxPlaceY = EUDArray(" + E + ");\n"
          "const sd_fxKeep = EUDArray(10);  // the locations 254 and 255, as the map has them\n"
-         "var sd_fxMade = 0;\nvar sd_fxReady = 0;\nvar sd_fxAgain = 0;\n"
+         "const sd_fxAll = " + std::to_string(pieces) + ";\nvar sd_fxMore = 0;  // 1: the units have sprites of their own\nvar sd_fxMade = 0;\nvar sd_fxReady = 0;\nvar sd_fxAgain = 0;\n"
          "var sd_fxSpare = 0;    // a sprite that the units die with, and its unit\nvar sd_fxSpareUnit = 0;\n"
          "var sd_fxCarrier = 0;  // the unit that moves the pictures\nvar sd_fxCarrierAge = 0;\nvar sd_fxMoved = 0;\n";
     if (turning) {  // the places and ways as they look upward, and as the direction turns them
@@ -261,7 +262,6 @@ function sd_fxOwns(ptr) {
 function sd_fxLives(ptr, age) {
     if (ptr == 0) return 0;
     if (bread(ptr + 0x4D) == 0 || bread(ptr + 0xA5) != age) return 0;
-    if (dwread_epd(EPD(ptr) + 0x0C / 4) == 0) return 0;
     return sd_fxOwns(ptr);
 }
 // Makes a unit for a picture: a Scourge (47, sprite 130) with the layer's image. Each .dat value is put back at once.
@@ -459,6 +459,7 @@ function sd_fxPart(way, t, n) {
              "        }\n"
              "    }\n"
              "}\n";
+    if (more && pieces) c += savedSpritesCode("fx", "sd_fxMake(" + P + ")");
     c += R"(function sd_fxCycle() {
     const now = dwread_epd(EPD(0x57F23C));
 )";
@@ -512,9 +513,13 @@ function sd_fxPart(way, t, n) {
              "        }\n"
              "        if (sd_fxReady == " + P + ") { sd_fxFreeUnit(sd_fxSpareUnit); }\n"
              "    }\n";
+        if (more) c += "    if (sd_fxMore == 0 && sd_fxReady >= " + P + " && sd_fxSpare != 0) { sd_fxSaveSome(now); }\n";
         c += "    if (sd_fxLives(sd_fxCarrier, sd_fxCarrierAge) == 0) {\n"
-             "        sd_fxCarrier = sd_fxMake(" + P + ");\n"
-             "        if (sd_fxCarrier != 0) { sd_fxCarrierAge = bread(sd_fxCarrier + 0xA5); }\n"
+             "        " + std::string(more ? "if (sd_fxMore == 1 && sd_fxSaved == 0) { sd_fxCarrier = 0; }\n        else " : "") + "{ sd_fxCarrier = sd_fxMake(" + P + "); }\n"
+             "        if (sd_fxCarrier != 0) {\n"
+             "            sd_fxCarrierAge = bread(sd_fxCarrier + 0xA5);\n"
+             + std::string(more ? "            if (sd_fxMore == 1) { sd_fxSaved -= 1; dwwrite_epd(EPD(sd_fxCarrier) + 0x0C / 4, sd_fxSaveSprite[sd_fxSaved]); }\n" : "") +
+             "        }\n"
              "    }\n"
              "    if (sd_fxCarrier == 0) { sd_fxGiveBack(); return; }  // (no room for a unit now)\n"
              "    sd_fxMoved = 0;\n"

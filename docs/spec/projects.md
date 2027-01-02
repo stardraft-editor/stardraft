@@ -130,7 +130,7 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-41: Build uses StarDraft's own copy of euddraft. When there is none, the first build downloads the newest release.
 - PRJ-42: A new project has EUD Turbo on (`[eudTurbo]`). The Project page shows it, More units and sprites
   (`[unlimiter]`), Air units do not push apart (`[noAirCollision]`), New graphics for preplaced units, Debug
-  mode and Freeze protection as options.
+  mode and Freeze protection as options. With elements on the map, the triggers do the work of `[unlimiter]` (TRG-381).
 - PRJ-43: Freeze protection is on unless `[freeze]` has a `freeze` line (`freeze : 0`). It is on in a new project. On
   macOS the option is off and disabled, and the `.eds` always has `freeze : 0`, because euddraft's freeze crashes there.
 - PRJ-44: Build writes the keys and buttons that the triggers read to `[MSQC]`, and the chat texts to `[chatEvent]`

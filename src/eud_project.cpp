@@ -176,6 +176,8 @@ std::string EudProject::text(bool eds) const {
         // The remake code makes units that only the build map leaves out: with the project's map (a build that did not
         // write the build map, such as euddraft_tool's), the units would be there twice.
         if (eds && !useBuildMap_ && sections_[i].name == "generated/remake.eps") continue;
+        // The triggers give the units more sprites after the elements' pixels are made. From the map's start, the plugin would stop the map.
+        if (eds && sections_[i].name == "unlimiter" && std::any_of(sections_.begin(), sections_.end(), [](const Section& s) { return s.name == "generated/sdmore.py"; })) continue;
         if (i) o << "\r\n";
         if (i == 0 && !eds) {
             o << "[project]\r\nname: " << name_ << "\r\n";
@@ -316,6 +318,11 @@ std::vector<std::string> EudProject::scripts() const {
         if (ext == ".eps" || ext == ".py") out.push_back(s.name);
     }
     return out;
+}
+
+bool EudProject::ownScripts() const {
+    const auto all = scripts();
+    return std::any_of(all.begin(), all.end(), [](const std::string& s) { return !isGenerated(s); });
 }
 
 void EudProject::addScript(const std::string& relativePath) {
@@ -459,10 +466,10 @@ bool EudProject::writeGeneratedScript(const std::string& name, const std::string
     }
     // The scripts run in the order of the .eds: the data edits, then the units and the player colors, then the triggers (a trigger that runs on
     // map start changes the edited buttons and texts, not the game's). A file with another order is put right.
-    static const char* const kOrder[] = {"strings.eps", "requirements.eps", "buttons.eps", "unit_display.eps", "remake.eps", "player_colors.py", "triggers.eps"};
+    static const char* const kOrder[] = {"sdmore.py", "strings.eps", "requirements.eps", "buttons.eps", "unit_display.eps", "remake.eps", "player_colors.py", "triggers.eps"};
     const auto rank = [](const Section& s) {
-        for (int i = 0; i < 7; ++i)
-            if (s.name == std::string("generated/") + kOrder[i]) return std::max(0, i - 3);
+        for (int i = 0; i < 8; ++i)
+            if (s.name == std::string("generated/") + kOrder[i]) return std::max(0, i - 4);
         return -1;
     };
     std::vector<size_t> places;

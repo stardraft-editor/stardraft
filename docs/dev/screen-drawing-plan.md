@@ -83,7 +83,13 @@ the game, and StarDraft cannot know it before.
   no shape that could be compared looks the same in HD.
 - Found, 2027-01-02: when the game has no free sprite left, players can lose each other: 2,338 dots and a few more units are enough. The sprite
   and image lists of euddraft's `unlimiter`, given to the game after the dots are made, prevent it in Remastered (2,231 dots and 720 marines).
-  From the map start the plugin stops a map with drawings. Units made after it have no sprite that a map can read. Not built.
+  From the map start the plugin stops a map with drawings. Units made after it have no sprite that a map can read.
+- Built, 2027-01-02 (TRG-381): those lists also hold pixels that never move. A trigger cannot find such a pixel again, so only the elements that never
+  change use them. Found in Remastered, two players: 11,000 on the map and F5 are fine, also 13,300; 13,700 stop the game. In one view 4,000 are fine, and
+  with 5,000 F5 stops the game. The pixel must be taken from its unit in the frame that makes it: air units push each other away by a pixel in the next one.
+- The sprite address of a unit with an extra sprite reads as 0 or as another address, and not the same on two computers. Following it stops the game.
+- Ruled out for more pixels: to move an extra sprite (no write reaches it); two or more pixels from one sprite (the scripts that add an image show a fixed
+  frame); pixels that end by themselves (no script); larger shapes, which differ in HD; images of their own (the array reads as 0).
 
 Pictures from files (Assets > Pictures) keep today's way. They take dots from the same limit.
 

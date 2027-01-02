@@ -119,6 +119,12 @@ struct EffectPictureUse {
     std::vector<int> slots;  // for each of the picture's colors: the player who has it (0 to 7)
     bool pixels = false;     // it has the black edge of the square pixels
     std::vector<std::array<int, 2>> places;  // where the map shows it (its middle, map pixels), as far as Build knows
+    bool fixed = false;      // it shows at places[0] from map start and never changes (DrawPlan::fixedPictures)
+};
+// A dot that the map makes at its place and never moves. It takes one of the units' sprites (moreSpritesCode), which no trigger can find again.
+struct EffectPictureFixed {
+    EffectPictureDot dot;
+    int x = 0, y = 0;  // map pixels
 };
 // The order to make the pictures in: the game draws what was made first over the others. A picture of square pixels has a
 // black edge at the right and below, so a picture that is there is made before it.
@@ -128,7 +134,16 @@ std::vector<size_t> effectPictureOrder(const std::vector<EffectPictureUse>& pict
 std::vector<int> effectPictureColorSlots(const std::vector<uint32_t>& colors, const std::vector<int>& players, std::vector<uint32_t>& used);
 // generated/sdpictures.eps. `player`: 0 to 7, who owns the units that make and
 // move the dots (triggerEffectPlayer; on some maps the game makes no units for player 12). `pool`: dots that the map makes
-// before the pictures' dots, for the drawings (drawing.h).
-std::string effectPictureCode(const std::vector<EffectPictureUse>& pictures, int player, const std::vector<EffectPictureDot>& pool = {});
+// before the pictures' dots, for the drawings (drawing.h). `fixed`: the drawings' dots that never move (drawFixed), made when
+// sd_pcMoreNow ran; `more`: the map has longer lists (moreSpritesCode); `width`, `height`: the map in pixels (a fixed dot outside it is left out).
+std::string effectPictureCode(const std::vector<EffectPictureUse>& pictures, int player, const std::vector<EffectPictureDot>& pool = {}, const std::vector<EffectPictureFixed>& fixed = {},
+                              int width = 8192, int height = 8192, bool more = false);
+// With longer lists, a trigger cannot read the sprite of a unit that is made again (the one that moves the dots, when a trigger removed it). So
+// the map keeps up to 40 sprites from before, one for each time: sd_<name>SaveSome(now), sd_<name>SaveDone(how many), sd_<name>Saved. `make`: the call that makes the unit.
+std::string savedSpritesCode(const std::string& name, const std::string& make);
+// The triggers' code that gives the game longer lists of free sprites and images, as euddraft's unlimiter does, but after the map has made
+// the pixels that it moves: a trigger finds a unit's sprite only in the game's own list. sd_moreCycle() runs in each frame; `ready`
+// is a condition: the pixels and effects are made. `after`: a statement for the frame after the next. `all`: bullets and orders too.
+std::string moreSpritesCode(int fixed, const std::string& ready, const std::string& after, bool all);
 
 }  // namespace stardraft

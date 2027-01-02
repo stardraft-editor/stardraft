@@ -122,7 +122,7 @@ struct EffectCode {
     std::string cycle;         // in afterTriggerExec
 };
 // `player`: who owns the carrier, 0 to 7 (Create Unit makes no unit for Player 12).
-EffectCode effectCode(const std::vector<EffectDecl>& effects, int player, const EffectTurns& turns = {});
+EffectCode effectCode(const std::vector<EffectDecl>& effects, int player, const EffectTurns& turns = {}, bool more = false);  // (more: moreSpritesCode)
 
 struct EffectTemplate {
     const char* name;

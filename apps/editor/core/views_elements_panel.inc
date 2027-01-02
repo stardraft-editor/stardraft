@@ -768,7 +768,7 @@ public:
         if (!elementsSync()) return;
         sprites_ = ElementsView::sprites();
         if (preview_.value() != int(gElem.preview)) preview_.setValue(int(gElem.preview));
-        turns_.setVisible(sprites_.used >= stardraft::kEffectSprites / 2 && !elementsMenus().empty());
+        turns_.setVisible(!gTrigDrawings.more && sprites_.used >= stardraft::kEffectSprites / 2 && !elementsMenus().empty());
         list_.sync(), gElementsLook.sync();
         new_.setTone(list_.empty() ? kit::Tone::Primary : kit::Tone::Normal);
         place();
@@ -781,7 +781,7 @@ public:
         if (seen() != seen_) sync();  // (another project, or a change in another workspace)
         c.fill({0, 0, width(), height()}, kPanel);
         const int total = stardraft::kEffectSprites, left = total - sprites_.used;
-        const draw::Color tone = left <= 0 ? kBad : sprites_.used >= total / 2 ? kTrigAmber : kText;
+        const draw::Color tone = left <= 0 ? kBad : !gTrigDrawings.more && sprites_.used >= total / 2 ? kTrigAmber : kText;
         const int want = new_.preferredWidth(c);
         if (want != newW_) newW_ = want, place();
         const int y0 = height() - kFoot();  // (the sprites in use: under the list, as the count of the other lists)

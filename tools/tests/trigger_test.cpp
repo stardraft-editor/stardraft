@@ -1359,6 +1359,52 @@ static void effectTests(const fs::path& dir) {
             check(plan.slotOnMap == std::vector<bool>({true, true}) && plan.pixels() == one && drawPool(plan).size() == size_t(one), "the map makes only those");
             check(drawCode(plan, *art, false).find("bx >= vx + 901 ") != std::string::npos, "the map leaves out what is outside the view");
         }
+        {  // TRG-381: the elements that never change have their own pixels, and the units their own sprites
+            const auto at = [&](std::vector<std::pair<const char*, std::vector<TriggerCall>>> all, std::vector<TriggerCall> blocks) {
+                TriggerSet t = with(std::move(all), std::move(blocks));
+                int x = 0;
+                for (TriggerNode& n : t.roots[0].children) if (n.isDrawing()) n.variable.place.on = true, n.variable.place.x = 100 + 1000 * x++, n.variable.place.y = 100;
+                return t;
+            };
+            const auto plan = [&](const TriggerSet& t, int units, bool option = false, std::vector<DrawMapPicture> pics = {}) { return mapDrawPlan(t, art.get(), 1200, pics, units, option); };
+            const TriggerSet t = at({{"Sign", {text("AA", "thin")}}, {"Score", {text("{1 + 1}", "off")}}, {"Shown", {text("A", "off")}}}, {block("act.drawhide", {"Shown", "P1"})});
+            check(!plan(t, 100).more && plan(t, 100).fixed == 0 && plan(t, 100).pool == drawPlan(t.roots, art.get(), 1200, {}).pool, "few sprites: as before");
+            const DrawPlan p = plan(t, 1300);
+            check(p.more && p.drawings[0].fixed && !p.drawings[1].fixed && !p.drawings[2].fixed && p.fixed == p.drawings[0].pixels && p.fixedInView == p.fixed && p.pixels() > 0, "many: the element that never changes is fixed");
+            check(plan(t, 0, true).more, "More units and sprites: always");
+            const auto dots = drawFixed(p, *art, {});
+            const auto look = [](const EffectPictureFixed& f) { return f.dot.look; };
+            check(int(dots.size()) == p.fixed && look(dots.front()) == 17 && look(dots.back()) == 10 && dots.front().x >= 100 && dots.front().y >= 100 && dots.front().x < 140, "its pixels at its place, the outline behind");
+            TriggerSet give = at({{"Sign", {text("AA", "off")}}}, {});
+            TriggerNode g;
+            g.name = "Give", g.actions = {block("act.unitgive", {"hero", "P1"})};
+            give.roots[1].children.push_back(g);
+            check(!plan(give, 1300).more && plan(give, 1300, true).more, "a block that needs a unit's sprite: not by itself");
+            check(!mapDrawPlan(t, art.get(), 1200, {}, 1300, false, true).more && mapDrawPlan(t, art.get(), 1200, {}, 1300, true, true).more, "own scripts can use a unit's sprite: not by itself");
+            TriggerSet corners = at({{"White", {text("AA", "off")}}, {"Shade", {text("AA", "off")}}}, {});
+            for (TriggerNode& n : corners.roots[0].children)
+                if (n.isDrawing() && n.name == "Shade") n.variable.place.x = 3000, n.actions[0].args[size_t(TriggerDef::find("act.drawtext")->param("color"))] = "green";
+            check(plan(corners, 1300).fixed == 2 * plan(corners, 1300).fixedInView, "signs far from each other are not in one view, also in two colors");
+            TriggerSet pic = t;
+            pic.picturePlaces = {{"Logo", {true, 700, 800, true, 1}}, {"Fox", {true, 700, 800, true, 1}}, {"Once", {true, 1, 2, true, 3}}};
+            const DrawPlan q = plan(pic, 1300, false, {{"Logo", 30, 20, 20, true}, {"Fox", 40, 20, 20, false}, {"Once", 50, 20, 20, true}});
+            check(q.fixedPictures == std::set<std::string>{"Logo"} && q.fixed == p.fixed + 30, "a picture of one frame that stays is fixed");
+            TriggerMapInfo full = map;
+            full.units.resize(1300);
+            is.clear();
+            const std::string made = t.generate(full, is);
+            check(made.find("function sd_moreCycle()") != std::string::npos && made.find("sd_moreCycle();\n    sd_pictures.sd_pictureCycle();") != std::string::npos && made.find("sd_ownSprites();") != std::string::npos &&
+                      made.find("function drawing_Sign()") == std::string::npos && made.find("function drawing_Score()") != std::string::npos && made.find("sd_drawShow(255, 0,") == std::string::npos && made.find("sd_drawShow(255, 1,") != std::string::npos,
+                  "the code of the map");
+            check(!hasIssue(is, "sprites, and the map has"), "no warning at half");
+            check(t.generate(map, is).find("sd_moreCycle") == std::string::npos, "and none of it in a map with few sprites");
+            TriggerSet much = at({{"A", {text("AA", "off")}}}, {});
+            for (TriggerNode& n : much.roots[0].children)
+                if (n.isDrawing()) for (int i = 0; i < 100; ++i) n.actions.push_back(text("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "off"));
+            is.clear();
+            much.generate(full, is);
+            check(hasIssue(is, "pixels of elements at the same time, and StarCraft can show 4000") && hasIssue(is, "pixels, and a map can have 10000"), "too many pixels in one view and on the map are errors");
+        }
         {  // TRG-346, TRG-347: elements with a place on the map
             TriggerSet t = with({{"Sign", {text("AA", "off")}}, {"Shop", {text("A", "off")}}}, {block("act.drawshowhere", {"Shop", "P1"})});
             auto& c = t.roots[0].children;
@@ -2807,7 +2853,7 @@ int main(int argc, char** argv) {
         // No other unit changes owner (none goes to a spare player), a unit in a transport gets the owner and the color
         // only, and the location's elevations are all on for the action and back after it.
         check(lib.find("cgive(10)") == std::string::npos && lib.find("if ((u.statusFlags & 0x60) == 0) {") != std::string::npos &&
-                  lib.find("u.cgive(pl);\n        u.set_color(pl);") != std::string::npos && lib.find("dwwrite_epd(la + 4, l4 & 0xFFFF);") != std::string::npos &&
+                  lib.find("u.cgive(pl);\n        if (sd_hasSprite(sd_unitPtr(u)) == 1) u.set_color(pl);") != std::string::npos && lib.find("dwwrite_epd(la + 4, l4 & 0xFFFF);") != std::string::npos &&
                   lib.find("dwwrite_epd(la + 4, l4);") != std::string::npos,
               "Give this unit: no other unit moves, a loaded unit, the location's elevations");
     }

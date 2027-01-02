@@ -356,7 +356,8 @@ public:
         }
         if (some) add(tr(L"On the map, at most on one screen"), {}, false, total(plan.mapNeed)), slots += total(plan.mapNeed);
         add(tr(L"The button under the mouse"), {}, false, plan.needed() - slots);
-        for (const auto& p : projectMedia().pictures) add(widen(p.name), p.file, true, pictureSprites(p));
+        for (const auto& p : projectMedia().pictures)
+            if (!plan.fixedPictures.count(p.name)) add(widen(p.name), p.file, true, pictureSprites(p));
         for (const EffectAt& e : effectNodes(gTE.set)) add(widen(e.node->name), e.node->name, false, effectSpritesOf(*e.node));
         const AppState& app = appState();
         add(tr(L"Units on the map"), {}, false, app.ed && app.ed->isOpen() ? int(app.ed->units().size()) : 0);
@@ -372,6 +373,7 @@ public:
 
     // The set, the pictures or the open element changed.
     void refresh() {
+        if (const AppState& app = appState(); app.ed && app.ed->isOpen() && int(app.ed->units().size()) != gTrigDrawingsUnits) trigBuildChanged();
         if (!gElementMedia && !elementNamed(gEffectOpen).node) {
             const auto all = elementNodes(gTE.set);
             gEffectOpen = all.empty() ? std::string() : all.front().node->name;
@@ -588,12 +590,14 @@ private:
         }
         const ElementSprites s = sprites();
         const int total = stardraft::kEffectSprites, left = total - s.used;
-        const std::wstring used = numbersIn(L"%1 of %2 sprites", {s.used, total}), rest = left < 0 ? numbersIn(L"%1 too many", {-left}) : numbersIn(L"%1 left for the game", {left});
-        const draw::Color tone = left <= 0 ? kBad : s.used >= total / 2 ? kTrigAmber : kDim;
+        const std::wstring used = numbersIn(L"%1 of %2 sprites", {s.used, total}), fixed = numbersIn(L"%1 fixed pixels", {gTrigDrawings.fixed});
+        const bool more = gTrigDrawings.more && left >= 0;  // (units have sprites of their own)
+        const std::wstring rest = left < 0 ? numbersIn(L"%1 too many", {-left}) : !more ? numbersIn(L"%1 left for the game", {left}) : gTrigDrawings.fixed ? fixed : std::wstring();
+        const draw::Color tone = left <= 0 ? kBad : !more && s.used >= total / 2 ? kTrigAmber : kDim;
         const int uw = c.measure(used), rw = c.measure(rest);
         c.text({x0, 0, x0 + uw, h}, used, kText, draw::kMiddle);
         c.text({right - rw, 0, right, h}, rest, tone, draw::kMiddle);
-        surface_.add({{right - rw, scale(4), right, h - scale(4)}, nullptr, nullptr, tr(L"Units, shots and explosions use these sprites. With none left, they do not show."), draw::Cursor::Arrow});
+        surface_.add({{right - rw, scale(4), right, h - scale(4)}, nullptr, nullptr, more ? numbersIn(L"These elements never change, so they use no sprites. A player can see %1 pixels at the same time.", {stardraft::kDrawInView}) : tr(L"Units, shots and explosions use these sprites. With none left, they do not show."), draw::Cursor::Arrow});
         const draw::Rect bar{x0 + uw + scale(14), h / 2 - scale(5), right - rw - scale(14), h / 2 + scale(5)};
         if (bar.width() < scale(40)) return;
         kitpaint::drawBox(c, bar, kCtlDown, kBorder, 2);

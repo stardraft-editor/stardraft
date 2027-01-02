@@ -59,7 +59,8 @@ TriggerMapInfo trigMapInfo() {
     AppState& st = appState();
     if (!st.ed || !st.ed->isOpen()) return TriggerMapInfo{};
     TriggerMapInfo m = stardraft::triggerMapInfo(*st.ed, projectMedia());  // (with the project's music tracks and dot images)
-    m.pictureDots = picturesDotCount();
+    m.drawPictures = picturesToDraw(), m.pictureDots = 0;
+    for (const auto& p : m.drawPictures) m.pictureDots += p.dots;
     for (const auto& [name, id] : aiProjectScripts()) m.aiScripts.push_back(id);  // (Run AI script may run them)
     m.aiKeep = aiProjectKeep();
     // (the unit list flags of the project's units.dat: the Data workspace saves each change to that file)
@@ -72,10 +73,12 @@ TriggerMapInfo trigMapInfo() {
 
 int gEffectSprites = -1, gEffectsHas = -1;  // effectSprites() and hasEffects(); -1: the triggers changed since
 
+int gTrigDrawingsUnits = 0;  // the map's units at the last check: the plan depends on them (TRG-381)
+
 stardraft::DrawPlan trigDrawings(const TriggerSet& set, const EudProject* pr) {
     const AppState& app = appState();
     if (!app.ed || !app.ed->isOpen()) return {};
-    return stardraft::drawPlan(set.roots, stardraft::drawArt(app.ed->gameData()).get(), stardraft::kDrawPixels, set.variables());
+    return stardraft::mapDrawPlan(set, stardraft::drawArt(app.ed->gameData()).get(), stardraft::kDrawPixels, picturesToDraw(), int(app.ed->units().size()), pr && pr->unlimiter(), pr && pr->ownScripts());
 }
 
 // What the triggers of a project draw, for the Project page: from its file when the Triggers workspace has not read it
@@ -98,7 +101,8 @@ void trigRecheck() {
     gTE.set.publishBlocks();  // (the own blocks: the pickers list them)
     gTE.set.fitCalls();       // (a block that is back, or a pasted use: its values by their names)
     gTrigDrawings = trigDrawings(gTE.set, gTE.project);
-    gTE.issues = gTE.set.check(trigMapInfo(), {.turbo = !gTE.project || gTE.project->turbo(), .unlimiter = gTE.project && gTE.project->unlimiter()});
+    gTrigDrawingsUnits = appState().ed && appState().ed->isOpen() ? int(appState().ed->units().size()) : 0;
+    gTE.issues = gTE.set.check(trigMapInfo(), {.turbo = !gTE.project || gTE.project->turbo(), .unlimiter = gTE.project && gTE.project->unlimiter(), .scripts = gTE.project && gTE.project->ownScripts()});
     trigAddGameStop();
 }
 

@@ -78,7 +78,7 @@ ActionUse firstUse(const std::vector<TriggerNode>& nodes, const std::vector<std:
 }
 // The effects and the pictures share the game's 2500 sprites with the map's units, shots and explosions. `at`: the last
 // effect, or the trigger that shows the first picture.
-void effectTotalIssues(const TriggerNode* at, int pieces, const TriggerMapInfo& map, std::vector<TriggerIssue>& issues) {
+void effectTotalIssues(const TriggerNode* at, int pieces, const TriggerMapInfo& map, bool more, std::vector<TriggerIssue>& issues) {
     if (!pieces || !at) return;
     bool all = true;
     for (int p = 0; p < 8; ++p) all &= map.playerActive[p];
@@ -86,8 +86,8 @@ void effectTotalIssues(const TriggerNode* at, int pieces, const TriggerMapInfo& 
         issues.push_back({TriggerIssue::Level::Warning, at, nullptr, -1,
                           "The map has 8 players, so Player 8 owns the invisible Scourge that moves the effects and pictures. It counts as a unit in Command and Bring"});
     const int sprites = pieces + int(map.units.size());
-    if (sprites <= kEffectSprites / 2) return;
     const bool over = sprites > kEffectSprites;
+    if (!over && (more || sprites <= kEffectSprites / 2)) return;  // (more: units get sprites of their own)
     issues.push_back({over ? TriggerIssue::Level::Error : TriggerIssue::Level::Warning, at, nullptr, -1,
                       "The elements take " + std::to_string(pieces) + " of the game's " + std::to_string(kEffectSprites) + " sprites, and the map has " + std::to_string(map.units.size()) + " units. " +
                           (over ? "Use fewer frames, layers, dots or pixels" : "Units, shots and explosions need sprites too")});
@@ -156,6 +156,14 @@ std::string TriggerSet::helperLibrary() {
                "    return 0x58F140 + pl * 20 + (t - 24);\n}\n";
     // eudplib keeps one address for each unit variable, but each place that reads .ptr checks for itself if the unit changed. With two
     // places the address can be another unit's: one that is gone, as an order's target, crashes the game. So .ptr is read here only.
+    // With sprites of their own (moreSpritesCode), a unit's sprite reads as 0 or as another address, and not the same on two computers:
+    // following it can stop the game.
+    out += "var sd_own = 0;  // 1: units have sprites of their own\nfunction sd_ownSprites() { sd_own = 1; }\n"
+           "function sd_noSprite(p) {  // the unit is gone: the game took its sprite\n    if (sd_own == 1) return 0;\n    if (dwread(p + 0x0C) == 0) return 1;\n    return 0;\n}\n"
+           "function sd_hasSprite(p) {  // one that a trigger can change\n    const s = dwread(p + 0x0C);\n    if (s < 0x629D98) return 0;\n    if (s >= 0x63FD28) return 0;\n    return 1;\n}\n"
+           "function sd_hidden(p) {  // in a bunker or a transport, or in training\n"
+           "    if (sd_own == 1) {\n        if ((dwread(p + 0xDC) & 0x61) != 1) return 1;\n        return 0;\n    }\n"
+           "    if (bread(dwread(p + 0x0C) + 0x0E) & 0x20) return 1;\n    return 0;\n}\n";
     out += "function sd_unitPtr(u: CUnit) {  // the unit's address (read .ptr once for each variable: eudplib can give another unit's the second time)\n    return u.ptr;\n}\n";
     // The units that Place unit at point moves in this frame (sd_place), and the order that each one gets after it.
     out += "const sd_placed = EUDArray(1700);\nconst sd_placedOrder = EUDArray(1700);\nconst sd_placedAt = EUDArray(1700);\nconst sd_placedTo = EUDArray(1700);\nconst sd_placedToGen = EUDArray(1700);\nvar sd_placedCount = 0;\n";
@@ -217,11 +225,11 @@ std::string TriggerSet::helperLibrary() {
            "        dwwrite_epd(la, l0);\n        dwwrite_epd(la + 1, l1);\n        dwwrite_epd(la + 2, l2);\n        dwwrite_epd(la + 3, l3);\n        dwwrite_epd(la + 4, l4);\n"
            "    }\n"
            "    if (u.owner != pl) {  // Give units did not take it: the owner and the color only\n"
-           "        u.cgive(pl);\n        u.set_color(pl);\n    }\n}\n";
+           "        u.cgive(pl);\n        if (sd_hasSprite(sd_unitPtr(u)) == 1) u.set_color(pl);\n    }\n}\n";
     // Survive deadly hit: the game sets the order Die (0) in the hit, and removes the unit when the unit itself is updated next. A
     // hit from a unit before it in the list of units comes in the same frame, so the unit goes to the front of the list.
     out += "function sd_unitFirst(p) {  // the unit is updated before all other units\n"
-           "    if (bread(dwread(p + 0x0C) + 0x0E) & 0x20) return;  // hidden (in a bunker, a transport, in training): in the list of hidden units\n"
+           "    if (sd_hidden(p) == 1) return;  // it is in the list of hidden units\n"
            "    const h = dwread(0x628430);\n"
            "    if (h == p || h == 0) return;\n"
            "    const a = dwread(p);\n"
@@ -237,7 +245,7 @@ std::string TriggerSet::helperLibrary() {
            "function sd_survive(u: CUnit, n) {  // 1: a hit would kill the unit, and it stays\n"
            "    const p = sd_unitPtr(u);\n"
            "    if (p == 0) return 0;\n"
-           "    if (dwread(p + 0x0C) == 0) return 0;  // no sprite: gone\n"
+           "    if (sd_noSprite(p) == 1) return 0;\n"
            "    var saved = 0;\n"
            "    if (bread(p + 0x4D) == 0) {\n"
            "        if (bread(p + 0x4E) != 0 || dwread(p + 8) >= 256) return 0;  // it dies already, or a trigger killed it (with hit points left)\n"
@@ -272,7 +280,7 @@ std::string TriggerSet::helperLibrary() {
            "    while (i < sd_passCount) {\n"
            "        const p = sd_passUnit[i];\n"
            "        var gone = 0;\n"
-           "        if (dwread(p + 0x0C) == 0 || bread(p + 0xA5) != sd_passGen[i]) gone = 1;\n"
+           "        if (sd_noSprite(p) == 1 || bread(p + 0xA5) != sd_passGen[i]) gone = 1;\n"
            "        else if (bread(p + 0x4D) == 0 && bread(p + 0x4E) != 0) gone = 1;  // (state 0: Survive deadly hit can still save it)\n"
            "        if (gone) {\n"
            "            sd_passCount -= 1;\n"
@@ -324,7 +332,7 @@ std::string TriggerSet::helperLibrary() {
            "    while (i < sd_placedCount) {\n"
            "        const p = sd_placed[i];\n"
            "        var wait = 0;\n"
-           "        if (dwread(p + 0x0C) != 0 && bread(p + 0xA5) == sd_placedGen[i]) {\n"
+           "        if (sd_noSprite(p) == 0 && bread(p + 0xA5) == sd_placedGen[i]) {\n"
            "            const now = bread(p + 0x4D);\n"
            "            if (now == 17) wait = 1;  // the game has not carried it out yet\n"
            "            else {\n"
@@ -332,7 +340,7 @@ std::string TriggerSet::helperLibrary() {
            "                if (now == 97) {  // (the order 17 took the unit's order target away)\n"
            "                    var to = sd_placedTo[i];\n"
            "                    if (to != 0) {  // the target died, or another unit has its place: Stop\n"
-           "                        if (dwread(to + 0x0C) == 0 || bread(to + 0x4D) == 0 || bread(to + 0xA5) != sd_placedToGen[i]) {\n"
+           "                        if (bread(to + 0x4D) == 0 || bread(to + 0xA5) != sd_placedToGen[i]) {\n"
            "                            to = 0;\n"
            "                            sd_placedOrder[i] = 1;\n"
            "                        }\n"
@@ -693,7 +701,7 @@ std::string TriggerSet::helperLibrary() {
         out += "}\n"
                "function " + l + "Gone(i) {\n"
                "    const p = " + l + "Unit[i];\n"
-               "    if (dwread(p + 0x0C) == 0 || bread(p + 0xA5) != " + l + "Gen[i]) return 1;\n"
+               "    if (sd_noSprite(p) == 1 || bread(p + 0xA5) != " + l + "Gen[i]) return 1;\n"
                "    if (bread(p + 0x4D) == 0 && bread(p + 0x4E) != 0) return 1;  // (state 0: Survive deadly hit can still save it)\n"
                "    return 0;\n"
                "}\n";
@@ -926,11 +934,12 @@ std::string TriggerSet::helperLibrary() {
     // The color of one unit is the player in its sprite, and a turret has its own. Custom unit color uses the numbers 8 to 10 there:
     // Players 9 to 11, whose colors a map does not need. Player 12 has the neutral units.
     out += "function sd_unitColor(u: CUnit, pl) {\n"
-           "    u.set_color(pl);\n"
            "    const p = sd_unitPtr(u);\n"
+           "    if (sd_hasSprite(p) == 0) return;\n"
+           "    u.set_color(pl);\n"
            "    const turret = dwread(p + 0x70);\n"
            "    if (turret == 0) return;\n"
-           "    if (dwread(turret + 0x70) != p || dwread(turret + 0x0C) == 0) return;  // (a turret has its tank there)\n"
+           "    if (dwread(turret + 0x70) != p || sd_hasSprite(turret) == 0) return;  // (a turret has its tank there)\n"
            "    bwrite(dwread(turret + 0x0C) + 0x0A, bread(dwread(p + 0x0C) + 0x0A));\n"
            "}\n"
            "const sd_paintColor = EUDArray(3);\n"
@@ -1550,7 +1559,9 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     const ActionUse picture = firstUse(roots, {"act.pictureshow", "act.picturehide"}), shown = firstUse(roots, {"act.pictureshow"});
     const std::shared_ptr<const DrawArt> art = map.drawArt ? map.drawArt() : nullptr;
     g.art = art.get();
-    g.drawings = drawPlan(roots, g.art, options.drawPixels, g.vars);
+    g.drawings = mapDrawPlan(*this, g.art, options.drawPixels, map.drawPictures, int(map.units.size()), options.unlimiter, options.scripts);
+    const bool more = g.drawings.more || (options.unlimiter && !effects.empty());  // (else euddraft's own plugin does it)
+    if (more || options.unlimiter) g.unlimiter = true, g.helpers.insert("ownsprites");
     const TriggerNode* drawn = g.drawings.empty() ? nullptr : g.drawings.drawings[0].node;
     for (const DrawPlan::Drawing& p : g.drawings.drawings) {
         if (!options.turbo) issues.push_back({TriggerIssue::Level::Error, p.node, nullptr, -1, p.node->name + " needs EUD Turbo. Turn it on in the project settings"});
@@ -1561,7 +1572,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                           "The texts, icons and menus need " + std::to_string(need) + " sprites, and they can have " + std::to_string(options.drawPixels) +
                               ". Some can lose their outlines and letters. Let elements that do not show at the same time share their sprites"});
     for (size_t i = 0; i < g.drawings.drawings.size(); ++i)
-        if (const ElementPlace& p = g.drawings.drawings[i].node->variable.place; p.on && p.atStart)
+        if (const ElementPlace& p = g.drawings.drawings[i].node->variable.place; p.on && p.atStart && !g.drawings.drawings[i].fixed)
             placedStarts += "    sd_draw.sd_drawShow(255, " + std::to_string(i) + (p.screen ? ", 2, " : ", 3, ") + std::to_string(p.x) + ", " + std::to_string(p.y) + ");\n";
     // The elements that show at a location: when a player's first unit is there, and until their last one is not. A button or a
     // trigger can hide one before that: it shows again when a unit comes back.
@@ -1585,19 +1596,36 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         const auto it = std::find(map.pictures.begin(), map.pictures.end(), name);
         if (it == map.pictures.end()) continue;
         if (!options.turbo) issues.push_back({TriggerIssue::Level::Error, nullptr, nullptr, -1, name + " needs EUD Turbo. Turn it on in the project settings"});
-        placedStarts += "    sd_pictures.sd_pictureShowAt(" + std::to_string(it - map.pictures.begin()) + ", " + std::to_string(p.x) + ", " + std::to_string(p.y) + ", " + std::to_string(p.play) + ");\n";
         placedPictures = true;
+        if (g.drawings.fixedPictures.count(name)) continue;  // (the map makes it at its place)
+        placedStarts += "    sd_pictures.sd_pictureShowAt(" + std::to_string(it - map.pictures.begin()) + ", " + std::to_string(p.x) + ", " + std::to_string(p.y) + ", " + std::to_string(p.play) + ");\n";
     }
     if (!placedStarts.empty()) placedStarts = "    // The elements on the map (the map's Elements mode)\n" + placedStarts;
     g.pictures = placedPictures || picture.node != nullptr || drawn != nullptr;  // (sdpictures.eps makes the pixels of the drawings too)
     g.survives = firstUse(roots, {"act.unitsurvive"}).node != nullptr;
     if (shown.node && !options.turbo) issues.push_back({TriggerIssue::Level::Error, shown.node, shown.call, -1, "Show a picture needs EUD Turbo. Turn it on in the project settings"});
     const TimerCode timer = timerCode(timers);
-    const EffectCode effect = effectCode(effects, triggerEffectPlayer(map), effectTurnsOf(map));
+    const EffectCode effect = effectCode(effects, triggerEffectPlayer(map), effectTurnsOf(map), more);
     int pieces = 0;
     for (const EffectDecl& d : effects) pieces += effectPieces(d.layers, d.turned ? effectTurnsOf(map) : EffectTurns{});
-    if (g.pictures) pieces += map.pictureDots + g.drawings.pixels();
-    effectTotalIssues(!effectNodes.empty() ? effectNodes.back() : picture.node ? picture.node : drawn, pieces, map, issues);
+    const int fxPieces = pieces;
+    if (g.pictures) {
+        pieces += map.pictureDots + g.drawings.pixels();
+        for (const DrawMapPicture& p : map.drawPictures) if (g.drawings.fixedPictures.count(p.name)) pieces -= p.dots;
+    }
+    // The sprites to keep (savedSpritesCode): as many as leave 100 free until the longer lists are there.
+    const std::string keep = std::to_string(std::clamp((kEffectSprites - 100 - pieces - int(map.units.size())) / (g.pictures && fxPieces ? 2 : 1), 0, 40));
+    const std::string moreCode = !more ? std::string() : moreSpritesCode(g.drawings.fixed, std::string(g.pictures ? "sd_pictures.sd_pcPoolMade(" + keep + ") == 1" : "1 == 1") + (fxPieces ? " && sd_fxReady >= sd_fxAll && sd_fxCarrier != 0 && sd_fxSaveDone(" + keep + ") == 1" : ""),
+                                           std::string(g.pictures ? "sd_pictures.sd_pcMoreNow(); " : "") + (fxPieces ? "sd_fxMore = 1;" : ""), options.unlimiter) + "\n";
+    const TriggerNode* using_ = !effectNodes.empty() ? effectNodes.back() : picture.node ? picture.node : drawn;
+    effectTotalIssues(using_, pieces, map, more, issues);
+    if (g.drawings.fixed > kDrawFixed)
+        issues.push_back({TriggerIssue::Level::Error, using_, nullptr, -1, "The elements that never change have " + std::to_string(g.drawings.fixed) + " pixels, and a map can have " + std::to_string(kDrawFixed) + ". Use fewer elements or smaller ones"});
+    if (const int seen = g.drawings.fixedInView + g.drawings.pixels(); g.drawings.fixedInView && seen > kDrawInView)
+        issues.push_back({TriggerIssue::Level::Error, using_, nullptr, -1, "A player can see " + std::to_string(seen) + " pixels of elements at the same time, and StarCraft can show " + std::to_string(kDrawInView) +
+                                                                                 ". Put the elements farther apart, or use fewer pixels"});
+    else if (const int all = g.drawings.fixedInView + pieces; g.drawings.fixedInView && all > kDrawInView)
+        issues.push_back({TriggerIssue::Level::Warning, using_, nullptr, -1, "With the pictures and effects, a player can see up to " + std::to_string(all) + " sprites of elements at the same time. StarCraft can stop with more than " + std::to_string(kDrawInView)});
     for (size_t i = 0; i < timers.size(); ++i)
         if (timer.counter[i] >= 0) g.timerCounters[timerNodes[i]] = timer.counter[i];
     // Triggers: one function each, called in tree order from the category's hook.
@@ -1827,6 +1855,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         }
         g.playerLoops = g.playerBase = 0;
         if (!p.parts) issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, n.name + " has no parts"});
+        if (p.fixed) continue;  // (the map makes its pixels at their places)
         const std::string fn = functionName(n.name, "drawing_");
         std::string about;
         std::istringstream comment(n.comment);
@@ -2002,6 +2031,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
             {"victoryone", "sd_victoryOne"},
             {"board", "sd_board"},
             {"playercolor", "sd_playerColor"},
+            {"ownsprites", "sd_ownSprites"},
             {"pass", "sd_pass sd_passAll"},
             {"survive", "sd_survive"},
             {"centerall", "sd_centerViewAll"},
@@ -2155,7 +2185,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         }
         out += "\n";
     }
-    functions += menuParts.functions + cardParts.functions;
+    functions += moreCode + menuParts.functions + cardParts.functions;
     out += functions;
     out += "function onPluginStart() {\n";
     if (g.helpers.count("buttons")) {  // (a set that a variable names can be any: room for 32 of those)
@@ -2176,7 +2206,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     if (!picked.empty()) out += "    foreach (cu : EUDLoopCUnit()) {\n" + picked + "    }\n";
     if (!textStarts.empty())  // StringBuffer changes only the current player's copy: as each player, on their own computer
         out += "    const sd_cp = getcurpl();\n    setcurpl(getuserplayerid());\n" + textStarts + "    setcurpl(sd_cp);\n";
-    out += std::string(g.musicTracks ? "    sd_music.sd_musicLoad();\n" : "") + unitStarts + timer.starts + cardParts.start + placedStarts + calls[1] + "}\n\n";
+    out += std::string(g.helpers.count("ownsprites") ? "    sd_ownSprites();\n" : "") + (g.musicTracks ? "    sd_music.sd_musicLoad();\n" : "") + unitStarts + timer.starts + cardParts.start + placedStarts + calls[1] + "}\n\n";
     const bool mouse = out.find("function msqc_measureMouse()") != std::string::npos;
     if (mouse || !calls[3].empty() || !g.drawings.empty())  // the mouse for MSQC, the drawings' view, then Before the map's triggers
         out += std::string("function beforeTriggerExec() {\n") + (mouse ? "    msqc_measureMouse();\n" : "") + (g.drawings.empty() ? "" : "    sd_draw.sd_drawView();\n") + calls[3] + "}\n\n";
@@ -2187,7 +2217,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
            (g.helpers.count("unitspeed") ? "    sd_speedAll();\n" : "") +
            (g.helpers.count("unitblock") ? "    sd_blockAll();\n" : "") +
            (g.helpers.count("allianceown") ? "    sd_ownEnemiesAll();\n" : "") +
-           (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + (g.pictures ? "    sd_pictures.sd_pictureCycle();\n" : "") + timer.cycle + calls[2] + (g.textFx ? textFxCycle() : "") + menuParts.cycle + cardParts.cycle + effect.cycle + drawingCycle + "}\n";
+           (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + (more ? "    sd_moreCycle();\n" : "") + (g.pictures ? "    sd_pictures.sd_pictureCycle();\n" : "") + timer.cycle + calls[2] + (g.textFx ? textFxCycle() : "") + menuParts.cycle + cardParts.cycle + effect.cycle + drawingCycle + "}\n";
     if (!g.copies.empty()) {
         mergeCopyIssues(g);
         for (auto& m : g.marks) {

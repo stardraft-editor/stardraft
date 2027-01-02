@@ -12085,3 +12085,8 @@ StarCraft stopped here	StarCraft 在此处停止
 StarCraft stopped in the middle of the triggers	StarCraft 在执行触发器时停止
 StarDraft found the map in StarCraft. If an EUD error stops the game, StarDraft shows the block.	StarDraft 已在 StarCraft 中找到地图。如果 EUD 错误使游戏停止，StarDraft 会显示相应的方块。
 Windows does not permit StarDraft to read StarCraft's memory. Start StarDraft as administrator	Windows 不允许 StarDraft 读取 StarCraft 的内存。请以管理员身份启动 StarDraft
+%1 fixed pixels	%1 个固定像素
+These elements never change, so they use no sprites. A player can see %1 pixels at the same time.	这些元素从不改变，因此不占用精灵。玩家一次可以看到 %1 个像素。
+The elements that never change have <1> pixels, and a map can have <2>. Use fewer elements or smaller ones	从不改变的元素有 <1> 个像素，而一张地图最多可以有 <2> 个。请使用更少或更小的元素
+A player can see <1> pixels of elements at the same time, and StarCraft can show <2>. Put the elements farther apart, or use fewer pixels	玩家可以同时看到元素的 <1> 个像素，而 StarCraft 最多可以显示 <2> 个。请把元素放得更远，或使用更少的像素
+With the pictures and effects, a player can see up to <1> sprites of elements at the same time. StarCraft can stop with more than <2>	加上图片和效果，玩家最多可以同时看到元素的 <1> 个精灵。超过 <2> 个时，StarCraft 可能会停止

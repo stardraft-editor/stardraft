@@ -116,7 +116,6 @@ UnitLookCode unitLookCode(const std::vector<UnitLook>& looks, int player) {
     var age = sd_ulAge[s];
     if (ptr == 0) return 0;
     if (bread(ptr + 0xA5) != age || bread(ptr + 0x4D) == 0) return 0;
-    if (dwread_epd(EPD(ptr) + 0x0C / 4) == 0) return 0;
     return 1;
 }
 // The .dat values of a look, for the pictures that are made now: the sprite's image, and how the image is drawn and moves.
@@ -178,7 +177,7 @@ function sd_ulBegin() {
                         var target = sd_ulTarget[s];
                         if (target != 0) {  // it can have died in that frame
                             var was = sd_ulTargetAge[s];
-                            if (bread(target + 0xA5) != was || bread(target + 0x4D) == 0 || dwread_epd(EPD(target) + 0x0C / 4) == 0) target = 0;
+                            if (bread(target + 0xA5) != was || bread(target + 0x4D) == 0) target = 0;
                         }
                         dwwrite_epd(EPD(ptr) + 0x5C / 4, target);
                     }

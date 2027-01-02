@@ -216,6 +216,9 @@ Looked at in Remastered 1.23.10.13515, a map with one player: Installation and J
 | E34 | The same text in the color of a player: images 954 and 955, frame 213 | failed: nearly black in SD with 954, no color in HD, and no color with 955 |
 | E35 | Labels that type, slide, dissolve and wave at the same time: 1,941 dots, 197 moves in each frame of 2 game frames | passed, HD and SD |
 | E36 | Pixelated pictures beside and below each other: five of 108 px (2,097 dots) and four of 36 px with pixels of one map pixel (2,266 dots) | passed, HD and SD. Before, the black edge of one covered its neighbors |
+| E37 | Pixels that never change, with sprites of their own for the units (TRG-381): three signs of 3,825 pixels in one view, and 8,925 on the map with More units and sprites | passed 2027-01-02, two players: each pixel in its place, 12 F5 presses, minimap jumps, SD and HD |
+| E38 | The same with a picture of one frame in 4 colors (1,553 dots, 3 of them flat red), a text that changes and a battle on the map | passed 2027-01-02, two players: SD and HD, 24 F5 presses and minimap jumps. In the game test tool: in sync for 800 frames, each dot in its place. The fullest view with a battle in it: 12 F5 presses |
+| E39 | Fixed pixels at the four corners of the map, while a trigger removes all units of the elements' player 20 times or more | passed 2027-01-02, two players, with F5. A picture with no drawing at the corner, and 2,353 pixels that change with More units and sprites: passed too. A unit at the edge must be moved there, and all its fields put back after Move Unit: a computer's unit with the order of Move Unit stops the game |
 | E11 | What the corner with the hidden pictures looks like | the minimap panel covers it; an explosion of 200 pixels shows its edge |
 
 What stops the game, so the code avoids it: a unit that dies with no sprite (it gets a spare one, which is taken away 3 frames

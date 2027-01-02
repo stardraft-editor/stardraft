@@ -12085,3 +12085,8 @@ StarCraft stopped here	O StarCraft parou aqui
 StarCraft stopped in the middle of the triggers	O StarCraft parou no meio dos gatilhos
 StarDraft found the map in StarCraft. If an EUD error stops the game, StarDraft shows the block.	O StarDraft encontrou o mapa no StarCraft. Se um erro EUD parar o jogo, o StarDraft mostra o bloco.
 Windows does not permit StarDraft to read StarCraft's memory. Start StarDraft as administrator	O Windows não permite que o StarDraft leia a memória do StarCraft. Inicie o StarDraft como administrador
+%1 fixed pixels	%1 pixels fixos
+These elements never change, so they use no sprites. A player can see %1 pixels at the same time.	Estes elementos nunca mudam, por isso não usam sprites. Um jogador pode ver %1 pixels ao mesmo tempo.
+The elements that never change have <1> pixels, and a map can have <2>. Use fewer elements or smaller ones	Os elementos que nunca mudam têm <1> pixels, e um mapa pode ter <2>. Use menos elementos ou elementos menores
+A player can see <1> pixels of elements at the same time, and StarCraft can show <2>. Put the elements farther apart, or use fewer pixels	Um jogador pode ver <1> pixels de elementos ao mesmo tempo, e o StarCraft pode mostrar <2>. Afaste mais os elementos ou use menos pixels
+With the pictures and effects, a player can see up to <1> sprites of elements at the same time. StarCraft can stop with more than <2>	Com as imagens e os efeitos, um jogador pode ver até <1> sprites de elementos ao mesmo tempo. O StarCraft pode parar com mais de <2>

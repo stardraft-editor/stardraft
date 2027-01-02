@@ -292,7 +292,7 @@ inline std::vector<PaletteUnit> trigEudErrorRows(uint32_t address) {
         }
     };
     for (size_t i = 0; i < gTE.set.roots.size(); ++i) walk(gTE.set.roots[i], {int(i)});
-    for (const auto& s : gTE.set.eudErrorSuspects(trigMapInfo(), address, {.turbo = !gTE.project || gTE.project->turbo(), .unlimiter = gTE.project && gTE.project->unlimiter()})) {
+    for (const auto& s : gTE.set.eudErrorSuspects(trigMapInfo(), address, {.turbo = !gTE.project || gTE.project->turbo(), .unlimiter = gTE.project && gTE.project->unlimiter(), .scripts = gTE.project && gTE.project->ownScripts()})) {
         const auto at = paths.find(s.node);
         const TriggerDef* d = s.call ? TriggerDef::find(s.call->def) : nullptr;
         if (at == paths.end() || !d) continue;

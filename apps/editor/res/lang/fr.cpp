@@ -12081,6 +12081,11 @@ constexpr UiText kRows[] = {
     {L"StarCraft stopped in the middle of the triggers", L"StarCraft s'est arr\u00EAt\u00E9 au milieu des d\u00E9clencheurs"},
     {L"StarDraft found the map in StarCraft. If an EUD error stops the game, StarDraft shows the block.", L"StarDraft a trouv\u00E9 la carte dans StarCraft. Si une erreur EUD arr\u00EAte le jeu, StarDraft montre le bloc."},
     {L"Windows does not permit StarDraft to read StarCraft's memory. Start StarDraft as administrator", L"Windows n'autorise pas StarDraft \u00E0 lire la m\u00E9moire de StarCraft. Lancez StarDraft en tant qu'administrateur"},
+    {L"%1 fixed pixels", L"%1 pixels fixes"},
+    {L"These elements never change, so they use no sprites. A player can see %1 pixels at the same time.", L"Ces \u00E9l\u00E9ments ne changent jamais, ils n\u2019utilisent donc aucun sprite. Un joueur peut voir %1 pixels \u00E0 la fois."},
+    {L"The elements that never change have <1> pixels, and a map can have <2>. Use fewer elements or smaller ones", L"Les \u00E9l\u00E9ments qui ne changent jamais ont <1> pixels, et une carte peut en avoir <2>. Utilisez moins d\u2019\u00E9l\u00E9ments ou des \u00E9l\u00E9ments plus petits"},
+    {L"A player can see <1> pixels of elements at the same time, and StarCraft can show <2>. Put the elements farther apart, or use fewer pixels", L"Un joueur peut voir <1> pixels d\u2019\u00E9l\u00E9ments \u00E0 la fois, et StarCraft peut en afficher <2>. \u00C9cartez les \u00E9l\u00E9ments ou utilisez moins de pixels"},
+    {L"With the pictures and effects, a player can see up to <1> sprites of elements at the same time. StarCraft can stop with more than <2>", L"Avec les images et les effets, un joueur peut voir jusqu\u2019\u00E0 <1> sprites d\u2019\u00E9l\u00E9ments \u00E0 la fois. StarCraft peut s\u2019arr\u00EAter au-del\u00E0 de <2>"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

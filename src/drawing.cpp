@@ -411,7 +411,32 @@ DrawCounts mostInView(const std::vector<PlacedPart>& parts, int slots, int drawi
 }
 }  // namespace
 
-DrawPlan drawPlan(const std::vector<TriggerNode>& roots, const DrawArt* art, int budget, const std::map<std::string, const TriggerNode*>& vars) {
+// The blocks that work with a unit's sprite.
+constexpr const char* kSpriteBlocks[] = {"act.unitsurvive", "act.unitcolor", "act.unitpaint", "act.unitgive"};
+// Every value that the blocks of the triggers have, and the blocks themselves: an element or a picture that is in none never changes.
+static void blockWords(const std::vector<TriggerNode>& nodes, std::set<std::string>& words) {
+    const std::function<void(const std::vector<TriggerCall>&)> list = [&](const std::vector<TriggerCall>& calls) {
+        for (const TriggerCall& c : calls) {
+            if (!c.enabled) continue;
+            words.insert(c.def), words.insert(c.args.begin(), c.args.end());
+            for (const auto& in : c.argBlocks) list(in);
+            for (const auto& l : c.lists) list(l);
+        }
+    };
+    for (const TriggerNode& n : nodes) {
+        if (!n.enabled) continue;
+        words.insert(n.variable.initial), words.insert(n.extra);
+        if (!n.isDrawing()) list(n.conditions), list(n.actions), list(n.line);
+        blockWords(n.children, words);
+    }
+}
+static bool named(const std::set<std::string>& words, const std::string& name) {  // (a part of an element: "element/part")
+    const auto it = words.lower_bound(name + "/");
+    return words.count(name) != 0 || (it != words.end() && it->rfind(name + "/", 0) == 0);
+}
+
+// `fixWords` (blockWords): the elements that never change take no pixels of the pool.
+static DrawPlan planOf(const std::vector<TriggerNode>& roots, const DrawArt* art, int budget, const std::map<std::string, const TriggerNode*>& vars, const std::set<std::string>* fixWords, std::vector<PlacedPart>* fixedParts) {
     DrawPlan plan;
     using Counts = DrawCounts;
     const auto add = [](Counts& a, const Counts& b) { for (size_t i = 0; i < a.size(); ++i) a[i] += b[i]; };
@@ -485,6 +510,13 @@ DrawPlan drawPlan(const std::vector<TriggerNode>& roots, const DrawArt* art, int
             return !d || (plainNumber(value(c, *d, "x")) && plainNumber(value(c, *d, "y")));
         });
         if (!stays) plan.slotOnMap[size_t(g.slot)] = false;
+        g.fixed = fixWords && stays && place.atStart && !place.location && n.variable.slot.empty() && !named(*fixWords, n.name) &&
+                  std::none_of(n.actions.begin(), n.actions.end(), [](const TriggerCall& c) {
+                      const TriggerDef* d = c.enabled && drawBlock(c.def) ? TriggerDef::find(c.def) : nullptr;
+                      if (!d || !(drawTextBlock(c.def) || c.def == "act.drawbutton")) return false;
+                      const std::vector<TriggerTextPart> text = triggerTextParts(value(c, *d, "text"));
+                      return c.def == "act.drawbutton" || std::any_of(text.begin(), text.end(), [](const TriggerTextPart& p) { return p.kind != TriggerTextPart::Kind::Words; });
+                  });
         Counts all{}, hover{};
         for (const TriggerCall& c : n.actions) {
             const TriggerDef* d = c.enabled && drawBlock(c.def) ? TriggerDef::find(c.def) : nullptr;
@@ -505,8 +537,10 @@ DrawPlan drawPlan(const std::vector<TriggerNode>& roots, const DrawArt* art, int
             for (const DrawUse& u : uses) {
                 plan.buttons |= u.button;
                 if (u.key) plan.keys.insert(u.key);
-                if (u.badge >= 0 && std::find(plan.icons.begin(), plan.icons.end(), badgeBitmap(u)) == plan.icons.end()) plan.icons.push_back(badgeBitmap(u));
-                if (!u.font) {
+                if (g.fixed) {  // (Build works its pixels out: the map needs no letters or icons for it)
+                } else if (u.badge >= 0 && std::find(plan.icons.begin(), plan.icons.end(), badgeBitmap(u)) == plan.icons.end()) plan.icons.push_back(badgeBitmap(u));
+                if (g.fixed) {
+                } else if (!u.font) {
                     if (std::find(plan.icons.begin(), plan.icons.end(), bitmapOf(u)) == plan.icons.end()) plan.icons.push_back(bitmapOf(u));
                 } else {
                     std::set<char>& letters = plan.fonts[u.font];
@@ -514,7 +548,7 @@ DrawPlan drawPlan(const std::vector<TriggerNode>& roots, const DrawArt* art, int
                     if (u.values) for (const char ch : std::string("0123456789-")) letters.insert(ch);
                     if (u.allLetters) for (char ch = 33; ch < 127; ++ch) letters.insert(ch);
                 }
-                plan.cells = std::max(plan.cells, (u.width + 2) * (u.picture.shape.height + 2));
+                if (!g.fixed) plan.cells = std::max(plan.cells, (u.width + 2) * (u.picture.shape.height + 2));
                 g.width = std::max(g.width, u.x + u.picture.shape.width + 2), g.height = std::max(g.height, u.y + u.picture.shape.height + 2);  // (with room for the outline)
                 at.x0 = std::min(at.x0, place.x + u.x), at.y0 = std::min(at.y0, place.y + u.y);
                 at.x1 = std::max(at.x1, place.x + u.x + std::max(u.width, u.picture.shape.width) + 2), at.y1 = std::max(at.y1, place.y + u.y + u.picture.shape.height + 2);
@@ -527,9 +561,10 @@ DrawPlan drawPlan(const std::vector<TriggerNode>& roots, const DrawArt* art, int
                 }
             }
             add(all, need);
-            if (stays) at.need = need, placed.push_back(at);
+            if (stays) at.need = need, (g.fixed ? *fixedParts : placed).push_back(at);
         }
         g.pixels = std::accumulate(all.begin(), all.end(), 0), g.name = n.name;
+        if (g.fixed) plan.fixed += g.pixels, all = {};
         most(plan.slotNeed[size_t(g.slot)], all), most(over[size_t(g.slot)], hover);
         plan.drawings.push_back(g);
     };
@@ -550,6 +585,66 @@ DrawPlan drawPlan(const std::vector<TriggerNode>& roots, const DrawArt* art, int
             for (size_t i = 0; i < shadow; ++i) plan.pool[i] = plan.pool[i] * budget / letters;
     }
     return plan;
+}
+
+DrawPlan drawPlan(const std::vector<TriggerNode>& roots, const DrawArt* art, int budget, const std::map<std::string, const TriggerNode*>& vars) { return planOf(roots, art, budget, vars, nullptr, nullptr); }
+
+DrawPlan mapDrawPlan(const TriggerSet& set, const DrawArt* art, int budget, const std::vector<DrawMapPicture>& pictures, int units, bool option, bool scripts) {
+    const auto vars = set.variables();
+    DrawPlan plan = planOf(set.roots, art, budget, vars, nullptr, nullptr);
+    std::set<std::string> words;
+    blockWords(set.roots, words);
+    if (plan.empty() && set.picturePlaces.empty() && !words.count("act.pictureshow") && !words.count("act.picturehide")) return plan;  // (no pixels)
+    int sprites = plan.needed() + units;
+    for (const DrawMapPicture& p : pictures) sprites += p.dots;
+    // (With sprites of their own, a loop over units passes over one that a hit kills: Survive deadly hit would miss it. And no trigger can
+    // change a unit's color, which is in its sprite.)
+    const bool needs = std::any_of(std::begin(kSpriteBlocks), std::end(kSpriteBlocks), [&](const char* b) { return words.count(b) != 0; }) || scripts ||
+                       std::any_of(words.begin(), words.end(), [](const std::string& w) { return w.find("sprite") != std::string::npos || w.find("set_color") != std::string::npos || w.find("cgive") != std::string::npos; });
+    if (!option && (sprites <= kEffectSprites / 2 || needs)) return plan;
+    std::vector<PlacedPart> parts;
+    plan = planOf(set.roots, art, budget, vars, &words, &parts);
+    plan.more = true;
+    for (const DrawMapPicture& p : pictures) {
+        const auto at = set.picturePlaces.find(p.name);
+        if (!p.still || at == set.picturePlaces.end() || !at->second.on || at->second.play == 3 || named(words, p.name)) continue;
+        plan.fixedPictures.insert(p.name), plan.fixed += p.dots;
+        const int x = at->second.x - p.width / 2, y = at->second.y - p.height / 2;
+        parts.push_back({x, y, x + std::max(1, p.width), y + std::max(1, p.height), 0, 0, {p.dots}});
+    }
+    // (all show, so each has a slot of its own, and its pixels count together)
+    for (size_t i = 0; i < parts.size(); ++i) {
+        PlacedPart& p = parts[i];
+        p.slot = p.drawing = int(i), p.need = {std::accumulate(p.need.begin(), p.need.end(), 0)};
+    }
+    plan.fixedInView = mostInView(parts, int(parts.size()), int(parts.size()))[0];
+    return plan;
+}
+
+std::vector<EffectPictureFixed> drawFixed(const DrawPlan& plan, const DrawArt& art, const std::map<std::string, const TriggerNode*>& vars) {
+    std::vector<EffectPictureFixed> lit, edge;
+    for (const DrawPlan::Drawing& g : plan.drawings) {
+        if (!g.fixed) continue;
+        const ElementPlace& place = g.node->variable.place;
+        for (const TriggerCall& c : g.node->actions) {
+            const TriggerDef* d = c.enabled && drawBlock(c.def) ? TriggerDef::find(c.def) : nullptr;
+            if (!d) continue;
+            const DrawUse u = drawUse(c, *d, &art, vars);
+            const DrawShape& s = u.picture.shape;
+            const auto put = [&](std::vector<EffectPictureFixed>& to, int x, int y, DrawLook look) {
+                to.push_back({{uint16_t(kPixelImage), uint8_t(kPixelFrame), kLookDraw[size_t(look)], -1, false}, place.x + u.x + x, place.y + u.y + y});
+            };
+            for (int y = -1; y <= s.height; ++y)
+                for (int x = -1; x <= s.width; ++x) {
+                    const int l = s.at(x, y);
+                    if (l && u.picture.looks[size_t(l - 1)] != DrawLook::None) put(lit, x, y, u.picture.looks[size_t(l - 1)]);
+                    else if (!l && (s.at(x - 1, y) || s.at(x + 1, y) || s.at(x, y - 1) || s.at(x, y + 1)))
+                        for (int i = 0; i < u.picture.outline; ++i) put(edge, x, y, DrawLook::Shadow);
+                }
+        }
+    }
+    lit.insert(lit.end(), edge.begin(), edge.end());  // (the outlines are behind all parts)
+    return lit;
 }
 
 std::vector<uint8_t> drawingRgba(const TriggerNode& drawing, const DrawArt* art, const std::map<std::string, const TriggerNode*>& vars, int& width, int& height, int& pixels, DrawButtons buttons,

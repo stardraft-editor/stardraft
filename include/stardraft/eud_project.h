@@ -78,6 +78,7 @@ public:
     std::filesystem::path defaultOutputMap() const { return folder() / (name() + "_EUD.scx"); }
     // Script plugins (.eps / .py sections), relative to the folder as written.
     std::vector<std::string> scripts() const;
+    bool ownScripts() const;  // one of them is not generated
     void addScript(const std::string& relativePath);
     // A script's file: the section name resolved against the folder (euddraft resolves it against the .eds's folder,
     // which is the same).
