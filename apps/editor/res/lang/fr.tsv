@@ -2765,7 +2765,8 @@ Click to place the tiles. R turns them, M mirrors them, Esc stops.	Cliquez pour 
 Click to place the terrain. R turns it, M mirrors it, Esc stops.	Cliquez pour placer le terrain. R le tourne, M le retourne, Échap arrête.
 Turned the tiles: each tile's picture stays as it is, so edges and cliffs may not fit	Tuiles tournées : l'image de chaque tuile reste la même, les bords et falaises peuvent ne pas s'accorder
 Mirrored the tiles top and bottom: each tile's picture stays as it is, so edges and cliffs possibly do not fit	Tuiles retournées haut-bas : l'image de chaque tuile reste la même, les bords et falaises peuvent ne pas s'accorder
-Mirrored the tiles left and right: each tile's picture stays as it is, so edges and cliffs possibly do not fit	Tuiles retournées gauche-droite : l'image de chaque tuile reste la même, les bords et falaises peuvent ne pas s'accorder
+Mirrored the tiles left and right	Tuiles retournées gauche-droite
+Mirrored the tiles left and right. Tiles with no exact mirror image: 	Tuiles retournées gauche-droite. Tuiles sans image miroir exacte : 
 Moved the symmetry center. Double-click it to put it in the middle of the map.	Centre de symétrie déplacé. Double-cliquez dessus pour le remettre au milieu de la carte.
 The symmetry center is in the middle of the map	Le centre de symétrie est au milieu de la carte
 Magic wand: click terrain to select its connected area. Shift+click adds, Ctrl+click removes.	Baguette magique: cliquez sur un terrain pour sélectionner sa zone connectée. Maj+clic ajoute, Ctrl+clic retire.
@@ -4986,7 +4987,7 @@ Delete page	Supprimer la page
 Place of text	Emplacement du texte
 Add establishing shot	Ajouter un plan d'introduction
 Pages with a picture and text that Cosmonarchy shows before the map starts	Pages avec une image et du texte, que Cosmonarchy affiche avant le début de la carte
-An 8-bit PCX picture of 1920 x 1080 pixels	Une image PCX 8 bits de 1920 x 1080 pixels
+The picture of the page. The game shows it at 1920 x 1080 pixels with 256 colors.	L'image de la page. Le jeu l'affiche en 1920 x 1080 pixels avec 256 couleurs.
 How long the game shows the page, in seconds	Durée d'affichage de la page, en secondes
 How long each page fades in and out, in seconds	Durée du fondu d'entrée et de sortie de chaque page, en secondes
 Delete the establishing shot and its pictures	Supprimer le plan d'introduction et ses images
@@ -4998,8 +4999,8 @@ All pages	Toutes les pages
 Fade time	Durée du fondu
 Added an establishing shot	Plan d'introduction ajouté
 Import picture	Importer une image
-PCX picture (*.pcx)	Images PCX (*.pcx)
-The file is not an 8-bit PCX picture.	Le fichier n'est pas une image PCX 8 bits.
+Pictures (*.png;*.jpg;*.jpeg;*.bmp;*.pcx)	Images (*.png;*.jpg;*.jpeg;*.bmp;*.pcx)
+StarDraft cannot read this picture. Use a PNG, JPG, BMP or 8-bit PCX file.	StarDraft ne peut pas lire cette image. Utilisez un fichier PNG, JPG, BMP ou PCX 8 bits.
 Picture of the establishing shot	Image du plan d'introduction
 Changed the fade time	Durée du fondu modifiée
 Deleted the establishing shot	Plan d'introduction supprimé

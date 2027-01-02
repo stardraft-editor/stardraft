@@ -59,6 +59,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### Map
 
+- Mirror (M) on copied tiles and on custom terrain also mirrors the picture of each tile, so edges such as those of Solar Array fit. Before, only the places of the tiles were mirrored.
 - F5 switches the map between HD and SD graphics, as in the game. Start mod now has the key Ctrl+F5.
 - Water and lava move as in the game, in SD, HD2, HD and Carbot. View > Graphics > Animate water and lava turns this off. Exported pictures stay still.
 - HD graphics: buildings such as the Hatchery, Spire and Queen's Nest no longer jump up and down by a few pixels while they animate. Other animated units and effects are steadier too.
@@ -87,6 +88,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### Cosmonarchy maps
 
+- Establishing shot: Import picture takes PNG, JPG and BMP files. StarDraft makes the 8-bit PCX of 1920 x 1080 that the mod needs, with black bars when the picture has another shape.
 - Cosmonarchy maps: Run AI script lists the AI scripts by name also when StarCraft: Remastered is not installed. Before, the list was empty.
 - Cosmonarchy maps: Check map warns about start locations of Players 9 to 12. Cosmonarchy can stop when you make a multiplayer lobby with such a map.
 - Data, in a mod: right-click an entry that you added and select Remove entry. Only the last entry of a list can go, and only when nothing in the mod uses it.

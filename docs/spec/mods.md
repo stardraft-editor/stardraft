@@ -181,7 +181,8 @@ group (STRATEGY.md, STR-3); StarCraft: Remastered mods are in game-mods.md. Mod 
   establishing shot on its heading. The typed text goes into the map when its box loses the keys, and before another change, a Save, a Build, an Undo or a tab switch;
   the page waits with its reload while the box has them. Tests: `cmbw-est-text`, `cmbw-est-text-undo`.
 - MOD-49: A page keeps the COMMENT lines and the tags that the editor does not know, as they are. The file is written with CR LF line ends.
-- MOD-50: A PNG becomes an 8-bit PCX of the game's size (1920 x 1080) with 256 colors chosen by median cut.
+- MOD-50: Import picture takes an 8-bit PCX as it is, and makes one of a PNG, JPG or BMP: 1920 x 1080 with 256 colors chosen by median
+  cut. The picture keeps its shape, with black bars where it is not 16 : 9. Test: `media_test`.
 - MOD-51: The recolor commands (`recolor`, `recolor_loop_add`) have 1 to 16 stops (dark to bright) of 5 numbers each (red, green, blue, gamma,
   saturation) and a time. The color math is the one of the mod's exe plugin: it works on each color's brightness, `(r + g + b) / 3`.
 - MOD-52: A time that cannot be read is 0, and stops past 16 are not read (as the plugin does). A variable (`$name`) is 1 in the preview.

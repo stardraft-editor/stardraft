@@ -2765,7 +2765,8 @@ Click to place the tiles. R turns them, M mirrors them, Esc stops.	Щёлкни�
 Click to place the terrain. R turns it, M mirrors it, Esc stops.	Щёлкните, чтобы разместить местность. R поворачивает, M отражает, Esc — стоп.
 Turned the tiles: each tile's picture stays as it is, so edges and cliffs may not fit	Тайлы повернуты: рисунок каждого тайла не меняется, поэтому края и обрывы могут не совпасть
 Mirrored the tiles top and bottom: each tile's picture stays as it is, so edges and cliffs possibly do not fit	Тайлы отражены сверху вниз: рисунок каждого тайла не меняется, поэтому края и обрывы могут не совпасть
-Mirrored the tiles left and right: each tile's picture stays as it is, so edges and cliffs possibly do not fit	Тайлы отражены слева направо: рисунок каждого тайла не меняется, поэтому края и обрывы могут не совпасть
+Mirrored the tiles left and right	Тайлы отражены слева направо
+Mirrored the tiles left and right. Tiles with no exact mirror image: 	Тайлы отражены слева направо. Тайлы без точного зеркального изображения: 
 Moved the symmetry center. Double-click it to put it in the middle of the map.	Центр симметрии перемещен. Дважды щелкните его, чтобы вернуть в середину карты.
 The symmetry center is in the middle of the map	Центр симметрии находится в середине карты
 Magic wand: click terrain to select its connected area. Shift+click adds, Ctrl+click removes.	Волшебная палочка: щелкните местность, чтобы выбрать связанную область. Shift+клик добавляет, Ctrl+клик убирает.
@@ -4986,7 +4987,7 @@ Delete page	Удалить страницу
 Place of text	Место текста
 Add establishing shot	Добавить вступительный кадр
 Pages with a picture and text that Cosmonarchy shows before the map starts	Страницы с картинкой и текстом, которые Cosmonarchy показывает до начала карты
-An 8-bit PCX picture of 1920 x 1080 pixels	Изображение PCX с 8 битами на пиксель, 1920 x 1080 пикселей
+The picture of the page. The game shows it at 1920 x 1080 pixels with 256 colors.	Изображение страницы. Игра показывает его в размере 1920 x 1080 пикселей с 256 цветами.
 How long the game shows the page, in seconds	Сколько секунд игра показывает страницу
 How long each page fades in and out, in seconds	Сколько секунд длится появление и исчезновение каждой страницы
 Delete the establishing shot and its pictures	Удалить вступительный кадр и его изображения
@@ -4998,8 +4999,8 @@ All pages	Все страницы
 Fade time	Время затухания
 Added an establishing shot	Вступительный кадр добавлен
 Import picture	Импорт изображения
-PCX picture (*.pcx)	Изображения PCX (*.pcx)
-The file is not an 8-bit PCX picture.	Файл не является 8-битным изображением PCX.
+Pictures (*.png;*.jpg;*.jpeg;*.bmp;*.pcx)	Изображения (*.png;*.jpg;*.jpeg;*.bmp;*.pcx)
+StarDraft cannot read this picture. Use a PNG, JPG, BMP or 8-bit PCX file.	StarDraft не может прочитать это изображение. Используйте файл PNG, JPG, BMP или 8-битный PCX.
 Picture of the establishing shot	Изображение вступительного кадра
 Changed the fade time	Время затухания изменено
 Deleted the establishing shot	Вступительный кадр удалён

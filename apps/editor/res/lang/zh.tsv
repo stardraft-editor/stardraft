@@ -2765,7 +2765,8 @@ Click to place the tiles. R turns them, M mirrors them, Esc stops.	单击放置�
 Click to place the terrain. R turns it, M mirrors it, Esc stops.	单击放置地形。R 旋转，M 镜像，Esc 停止。
 Turned the tiles: each tile's picture stays as it is, so edges and cliffs may not fit	已旋转图块：每个图块的图像保持不变，因此边缘和悬崖可能不吻合
 Mirrored the tiles top and bottom: each tile's picture stays as it is, so edges and cliffs possibly do not fit	已上下镜像图块：每个图块的图像保持不变，因此边缘和悬崖可能不吻合
-Mirrored the tiles left and right: each tile's picture stays as it is, so edges and cliffs possibly do not fit	已左右镜像图块：每个图块的图像保持不变，因此边缘和悬崖可能不吻合
+Mirrored the tiles left and right	已左右镜像图块
+Mirrored the tiles left and right. Tiles with no exact mirror image: 	已左右镜像图块。没有精确镜像图的图块：
 Moved the symmetry center. Double-click it to put it in the middle of the map.	已移动对称中心。双击它可回到地图中央。
 The symmetry center is in the middle of the map	对称中心位于地图中央
 Magic wand: click terrain to select its connected area. Shift+click adds, Ctrl+click removes.	魔棒：单击地形可选择其相连的区域。Shift+单击添加，Ctrl+单击移除。
@@ -4986,7 +4987,7 @@ Delete page	删除页面
 Place of text	文本位置
 Add establishing shot	添加开场镜头
 Pages with a picture and text that Cosmonarchy shows before the map starts	Cosmonarchy 在地图开始前显示的带图片和文本的页面
-An 8-bit PCX picture of 1920 x 1080 pixels	1920 x 1080 像素的 8 位 PCX 图片
+The picture of the page. The game shows it at 1920 x 1080 pixels with 256 colors.	页面的图片。游戏以 1920 x 1080 像素、256 色显示。
 How long the game shows the page, in seconds	游戏显示该页面的时长（秒）
 How long each page fades in and out, in seconds	每个页面淡入和淡出的时长（秒）
 Delete the establishing shot and its pictures	删除开场镜头及其图片
@@ -4998,8 +4999,8 @@ All pages	所有页面
 Fade time	淡化时间
 Added an establishing shot	已添加开场镜头
 Import picture	导入图片
-PCX picture (*.pcx)	PCX 图片 (*.pcx)
-The file is not an 8-bit PCX picture.	该文件不是 8 位 PCX 图片。
+Pictures (*.png;*.jpg;*.jpeg;*.bmp;*.pcx)	图片 (*.png;*.jpg;*.jpeg;*.bmp;*.pcx)
+StarDraft cannot read this picture. Use a PNG, JPG, BMP or 8-bit PCX file.	StarDraft 无法读取此图片。请使用 PNG、JPG、BMP 或 8 位 PCX 文件。
 Picture of the establishing shot	开场镜头的图片
 Changed the fade time	已更改淡化时间
 Deleted the establishing shot	已删除开场镜头

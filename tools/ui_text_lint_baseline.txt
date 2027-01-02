@@ -164,6 +164,7 @@ name-budget | apps/editor/core/views_decorate.inc | 'Same seed each time' | from
 not-translated | apps/editor/core/views_effect.inc | 'Del' | from before the check (2026-12-31)
 not-translated | apps/editor/core/views_elements.inc | 'Del' | from before the check (2026-12-31)
 semicolon | apps/editor/core/views_files.inc | 'Any files. They go into the map with their names; a file of that name is replaced.' | from before the check (2026-12-31)
+not-translated | apps/editor/core/views_est.inc | '*.png;*.jpg;*.jpeg;*.bmp;*.pcx' | the file dialog's pattern, not a text
 not-translated | apps/editor/core/views_help.inc | 'Help page:' | from before the check (2026-12-31)
 not-translated | apps/editor/core/views_import_project.inc | '*.e3s;*.e2s;*.e2p;*.eds;*.edd' | from before the check (2026-12-31)
 not-translated | apps/editor/core/views_import_project.inc | 'the project import' | from before the check (2026-12-31)

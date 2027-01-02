@@ -308,7 +308,7 @@ public:
         add_.setTone(stardraft::kit::Tone::Primary);
         add_.setTip(tr(L"Pages with a picture and text that Cosmonarchy shows before the map starts"));
         add_.onClick = [this] { create(); };
-        picture_.setTip(tr(L"An 8-bit PCX picture of 1920 x 1080 pixels"));
+        picture_.setTip(tr(L"The picture of the page. The game shows it at 1920 x 1080 pixels with 256 colors."));
         picture_.onChange = [this](int i) { pickPicture(i); };
         textEd_.setColors(draw::rgb(184, 184, 232), draw::rgb(0x11, 0x11, 0x11));  // (the game's colors on its dark ground)
         textEd_.onChange = [this] { textDirty_ = true, invalidate(); };
@@ -896,16 +896,17 @@ private:
         if (!ed) return;
         ShellFilePick pick;
         pick.title = tr(L"Import picture");
-        pick.filters = {{L"PCX picture (*.pcx)", L"*.pcx"}};  // (only an 8-bit PCX for now: it goes into the map as it is)
+        pick.filters = {{L"Pictures (*.png;*.jpg;*.jpeg;*.bmp;*.pcx)", L"*.png;*.jpg;*.jpeg;*.bmp;*.pcx"}};
         const fs::path file = shellPickFile(pick);
         if (file.empty()) return;
         std::ifstream in(file, std::ios::binary);
-        Bytes data((std::istreambuf_iterator<char>(in)), {});
+        // (an 8-bit PCX goes into the map as it is; another picture becomes one of the game's size)
+        Bytes data = stardraft::cmbw::establishingShotPicture(Bytes((std::istreambuf_iterator<char>(in)), {}));
         int w = 0, h = 0;
         std::vector<uint8_t> rgba;
         std::wstring how;
         if (!stardraft::cmbw::decodePcxRgba(data, w, h, rgba))
-            return shellErrorBox(tr(L"The file is not an 8-bit PCX picture."), tr(L"Picture of the establishing shot"));
+            return shellErrorBox(tr(L"StarDraft cannot read this picture. Use a PNG, JPG, BMP or 8-bit PCX file."), tr(L"Picture of the establishing shot"));
         if (w != kShotW || h != kShotH) {
             how = L" (" + std::to_wstring(w) + L" x " + std::to_wstring(h) + tr(L": the game's screen is 1920 x 1080)");
         }

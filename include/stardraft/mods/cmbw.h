@@ -310,8 +310,12 @@ bool isEstablishingShotFont(const std::vector<uint8_t>& file);
 // color of a text without codes; -1: not a color. False: not 8-bit PCX pictures.
 bool establishingShotTextColors(const std::vector<uint8_t>& picture, const std::vector<uint8_t>& font, std::array<int, 32>& colors);
 // A picture (RGBA, rows from the top) as an 8-bit PCX file of `outW` x `outH` (scaled to it, smoothly), its 256 colors
-// picked by median cut: for an establishing shot from a PNG (the game's size, 1920 x 1080).
-std::vector<uint8_t> encodePcx8(const std::vector<uint8_t>& rgba, int width, int height, int outW = 1920, int outH = 1080);
+// picked by median cut. bars: the picture keeps its shape, with black at its sides (a shape that is almost the same fills
+// it), and its transparent parts are black.
+std::vector<uint8_t> encodePcx8(const std::vector<uint8_t>& rgba, int width, int height, int outW = 1920, int outH = 1080, bool bars = false);
+// The picture of an establishing shot's page (1920 x 1080) from a file: an 8-bit PCX as it is, another picture (PNG, JPG,
+// BMP) made into one. Empty: not a picture that can be read.
+std::vector<uint8_t> establishingShotPicture(std::vector<uint8_t> file);
 
 // For the mining simulation (it knows only the game's units): a map's UNIT section with each unit as the game's unit of
 // its role in the mod (by units.dat flags and race): workers as an SCV, Drone or Probe; resource depots as a Command

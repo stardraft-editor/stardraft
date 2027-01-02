@@ -9,6 +9,7 @@
 // track and the others, Draw dot image) and their checks. With an install and a Brood War map, euddraft builds a project
 // with a WAV track, an OGG track, a dot image and the blocks (all the test's own data).
 
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -18,6 +19,7 @@
 #include <vector>
 
 #include "stardraft/editor.h"
+#include "stardraft/mods/cmbw.h"
 #include "stardraft/eud_project.h"
 #include "stardraft/game_data.h"
 #include "stardraft/media.h"
@@ -82,6 +84,31 @@ int main(int argc, char** argv) {
     const fs::path dir = argv[1];
     std::error_code ec;
     fs::create_directories(dir, ec);
+    // A picture of a Cosmonarchy map's establishing shot (MOD-50): a PNG becomes an 8-bit PCX of 1920 x 1080, with black bars
+    // where its shape is not 16 : 9 and in its transparent parts; a PCX stays as it is; another file is refused.
+    for (const auto& [w, h, barX, barY] : {std::array{400, 400, 420, 0}, std::array{3000, 1000, 0, 220}, std::array{1366, 768, 0, 0}}) {
+        std::vector<uint8_t> px(size_t(w) * size_t(h) * 4, 255);
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x) {
+                uint8_t* p = &px[(size_t(y) * size_t(w) + size_t(x)) * 4];
+                p[0] = 200, p[1] = x < w / 2 ? 40 : 160, p[2] = 90, p[3] = y > h * 3 / 4 ? 0 : 255;
+            }
+        writePngFile(dir / "shot.png", w, h, px);
+        std::ifstream in(dir / "shot.png", std::ios::binary);
+        const auto pcx = cmbw::establishingShotPicture({std::istreambuf_iterator<char>(in), {}});
+        int pw = 0, ph = 0;
+        std::vector<uint8_t> got;
+        bool good = cmbw::decodePcxRgba(pcx, pw, ph, got) && pw == 1920 && ph == 1080;
+        const auto at = [&](int x, int y, int r, int g, int b) {
+            const uint8_t* p = &got[(size_t(y) * 1920 + size_t(x)) * 4];
+            return std::abs(p[0] - r) < 9 && std::abs(p[1] - g) < 9 && std::abs(p[2] - b) < 9;
+        };
+        good = good && at(barX + 4, barY + 4, 200, 40, 90) && at(1915 - barX, barY + 4, 200, 160, 90) && at(960, 1075 - barY, 0, 0, 0) &&
+               (!barX || (at(barX - 4, 300, 0, 0, 0) && at(1924 - barX, 300, 0, 0, 0))) && (!barY || at(960, barY - 4, 0, 0, 0));
+        check(good, "a PNG of " + std::to_string(w) + " x " + std::to_string(h) + " is a picture of an establishing shot");
+        check(cmbw::establishingShotPicture(pcx) == pcx, "an 8-bit PCX stays as it is");
+    }
+    check(cmbw::establishingShotPicture({'n', 'o'}).empty(), "a file that is no picture is refused");
     std::string err;
 
     // 1. The lists: saved and loaded; empty lists remove the file.

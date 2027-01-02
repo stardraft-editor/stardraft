@@ -2795,7 +2795,8 @@ Click to place the tiles. R turns them, M mirrors them, Esc stops.	클릭하면 
 Click to place the terrain. R turns it, M mirrors it, Esc stops.	클릭하면 지형이 놓입니다. R로 돌리고 M으로 뒤집고 Esc로 멈춥니다.
 Turned the tiles: each tile's picture stays as it is, so edges and cliffs may not fit	타일을 돌렸습니다: 각 타일의 그림은 그대로이므로 가장자리와 절벽이 맞지 않을 수 있습니다
 Mirrored the tiles top and bottom: each tile's picture stays as it is, so edges and cliffs possibly do not fit	타일을 상하로 뒤집었습니다: 각 타일의 그림은 그대로이므로 가장자리와 절벽이 맞지 않을 수 있습니다
-Mirrored the tiles left and right: each tile's picture stays as it is, so edges and cliffs possibly do not fit	타일을 좌우로 뒤집었습니다: 각 타일의 그림은 그대로이므로 가장자리와 절벽이 맞지 않을 수 있습니다
+Mirrored the tiles left and right	타일을 좌우로 뒤집었습니다
+Mirrored the tiles left and right. Tiles with no exact mirror image: 	타일을 좌우로 뒤집었습니다. 정확한 대칭 그림이 없는 타일: 
 Moved the symmetry center. Double-click it to put it in the middle of the map.	대칭 중심을 옮겼습니다. 더블 클릭하면 맵 가운데로 돌아갑니다.
 The symmetry center is in the middle of the map	대칭 중심이 맵 가운데에 있습니다
 Magic wand: click terrain to select its connected area. Shift+click adds, Ctrl+click removes.	마술봉: 지형을 클릭하면 이어진 영역을 선택합니다. Shift+클릭은 추가, Ctrl+클릭은 제거합니다.
@@ -5003,7 +5004,7 @@ Delete page	페이지 삭제
 Place of text	텍스트 위치
 Add establishing shot	도입 장면 추가
 Pages with a picture and text that Cosmonarchy shows before the map starts	맵이 시작하기 전에 Cosmonarchy가 보여 주는 그림과 텍스트 페이지
-An 8-bit PCX picture of 1920 x 1080 pixels	8비트 PCX 그림, 1920 x 1080 픽셀
+The picture of the page. The game shows it at 1920 x 1080 pixels with 256 colors.	페이지의 그림입니다. 게임은 1920 x 1080 픽셀, 256색으로 표시합니다.
 How long the game shows the page, in seconds	게임이 페이지를 표시하는 시간(초)
 How long each page fades in and out, in seconds	각 페이지가 페이드 인/아웃되는 시간(초)
 Delete the establishing shot and its pictures	도입 장면과 그 그림을 삭제
@@ -5015,8 +5016,8 @@ All pages	모든 페이지
 Fade time	페이드 시간
 Added an establishing shot	도입 장면을 추가했습니다
 Import picture	그림 가져오기
-PCX picture (*.pcx)	PCX 그림 (*.pcx)
-The file is not an 8-bit PCX picture.	이 파일은 8비트 PCX 그림이 아닙니다.
+Pictures (*.png;*.jpg;*.jpeg;*.bmp;*.pcx)	그림 (*.png;*.jpg;*.jpeg;*.bmp;*.pcx)
+StarDraft cannot read this picture. Use a PNG, JPG, BMP or 8-bit PCX file.	StarDraft가 이 그림을 읽을 수 없습니다. PNG, JPG, BMP 또는 8비트 PCX 파일을 사용하세요.
 Picture of the establishing shot	도입 장면의 그림
 Changed the fade time	도입 장면의 페이드 시간을 바꿨습니다
 Deleted the establishing shot	도입 장면을 삭제했습니다

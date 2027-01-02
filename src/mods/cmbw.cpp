@@ -1,4 +1,5 @@
 #include "stardraft/mods/cmbw.h"
+#include "stardraft/media.h"
 
 #include <StormLib.h>
 
@@ -2531,19 +2532,49 @@ bool establishingShotTextColors(const std::vector<uint8_t>& picture, const std::
     return true;
 }
 
-std::vector<uint8_t> encodePcx8(const std::vector<uint8_t>& rgba, int width, int height, int outW, int outH) {
+std::vector<uint8_t> establishingShotPicture(std::vector<uint8_t> file) {
+    int w = 0, h = 0;
+    std::vector<uint8_t> rgba;
+    if (decodePcxRgba(file, w, h, rgba)) return file;
+    if (!decodePicture(std::string(file.begin(), file.end()), w, h, rgba, 16384)) return {};
+    return encodePcx8(rgba, w, h, 1920, 1080, true);
+}
+
+std::vector<uint8_t> encodePcx8(const std::vector<uint8_t>& rgba, int width, int height, int outW, int outH, bool bars) {
     if (width <= 0 || height <= 0 || rgba.size() < size_t(width) * size_t(height) * 4 || outW <= 0 || outH <= 0) return {};
-    // The picture at the out size: each out pixel the mean of the source pixels it covers (or the nearest one, scaled up).
+    // Where the picture is: all of it, or (bars) the largest box of its shape, in the middle.
+    int boxW = outW, boxH = outH;
+    if (bars) {
+        const double k = std::min(double(outW) / width, double(outH) / height);
+        boxW = std::clamp(int(width * k + 0.5), 1, outW), boxH = std::clamp(int(height * k + 0.5), 1, outH);
+        if (boxW * 100 >= outW * 99 && boxH * 100 >= outH * 99) boxW = outW, boxH = outH;  // (1366 x 768: no thin lines)
+    }
+    const int left = (outW - boxW) / 2, top = (outH - boxH) / 2;
+    auto part = [&](int sx, int sy, int k) {
+        const uint8_t* p = &rgba[(size_t(sy) * size_t(width) + size_t(sx)) * 4];
+        return bars ? unsigned(p[k]) * p[3] / 255 : unsigned(p[k]);
+    };
+    // Each out pixel is the mean of the source pixels that it covers, or (scaled up) between the four nearest ones.
     std::vector<uint8_t> px(size_t(outW) * size_t(outH) * 3);
-    for (int y = 0; y < outH; ++y)
-        for (int x = 0; x < outW; ++x) {
-            const int x0 = x * width / outW, x1 = std::max(x0 + 1, (x + 1) * width / outW);
-            const int y0 = y * height / outH, y1 = std::max(y0 + 1, (y + 1) * height / outH);
+    const bool up = boxW > width || boxH > height;
+    for (int y = 0; y < boxH; ++y)
+        for (int x = 0; x < boxW; ++x) {
+            uint8_t* out = &px[(size_t(y + top) * size_t(outW) + size_t(x + left)) * 3];
+            if (up) {
+                const double fx = std::clamp((x + 0.5) * width / boxW - 0.5, 0.0, width - 1.0), fy = std::clamp((y + 0.5) * height / boxH - 0.5, 0.0, height - 1.0);
+                const int x0 = int(fx), y0 = int(fy), x1 = std::min(x0 + 1, width - 1), y1 = std::min(y0 + 1, height - 1);
+                const double ax = fx - x0, ay = fy - y0;
+                for (int k = 0; k < 3; ++k)
+                    out[k] = uint8_t((part(x0, y0, k) * (1 - ax) + part(x1, y0, k) * ax) * (1 - ay) + (part(x0, y1, k) * (1 - ax) + part(x1, y1, k) * ax) * ay + 0.5);
+                continue;
+            }
+            const int x0 = int(int64_t(x) * width / boxW), x1 = std::max(x0 + 1, int(int64_t(x + 1) * width / boxW));
+            const int y0 = int(int64_t(y) * height / boxH), y1 = std::max(y0 + 1, int(int64_t(y + 1) * height / boxH));
             unsigned sum[3] = {}, n = 0;
             for (int sy = y0; sy < y1 && sy < height; ++sy)
                 for (int sx = x0; sx < x1 && sx < width; ++sx, ++n)
-                    for (int k = 0; k < 3; ++k) sum[k] += rgba[(size_t(sy) * size_t(width) + size_t(sx)) * 4 + size_t(k)];
-            for (int k = 0; k < 3; ++k) px[(size_t(y) * size_t(outW) + size_t(x)) * 3 + size_t(k)] = uint8_t(n ? sum[k] / n : 0);
+                    for (int k = 0; k < 3; ++k) sum[k] += part(sx, sy, k);
+            for (int k = 0; k < 3; ++k) out[k] = uint8_t(n ? sum[k] / n : 0);
         }
     // Median cut: the colors (5 bits a channel, counted) in boxes; the box with the widest channel (weighted by its
     // pixels) is cut at its median, until 256 boxes; each box's color the mean of its pixels.
