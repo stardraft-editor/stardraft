@@ -52,7 +52,20 @@ std::string fileKey(const std::string& file) {
 
 }  // namespace
 
-bool sameFile(const fs::path& a, const fs::path& b) { return fileKey(a.string()) == fileKey(b.string()); }
+bool sameFile(const fs::path& a, const fs::path& b) {
+    const auto key = [](const fs::path& p) {  // (UTF-8: a name that is not in the system's code page has no string())
+        const std::u8string s = p.u8string();
+        std::string file(s.begin(), s.end());
+        std::replace(file.begin(), file.end(), '\\', '/');
+        const std::u8string n = fs::path(std::u8string(file.begin(), file.end())).lexically_normal().generic_u8string();
+        std::string k(n.begin(), n.end());
+        std::transform(k.begin(), k.end(), k.begin(), [](unsigned char c) { return char(c < 128 ? std::tolower(c) : c); });
+        return k;
+    };
+    if (key(a) == key(b)) return true;
+    std::error_code ec;
+    return fs::equivalent(a, b, ec) && !ec;  // (a relative path, a short name or a mapped drive)
+}
 
 fs::path exe(const fs::path& euddraftExe) {
 #ifdef _WIN32

@@ -122,7 +122,7 @@ std::vector<uint32_t> processes(const std::string& program) {
 std::unique_ptr<Memory> open(uint32_t process, std::string& error) {
     HANDLE h = OpenProcess(PROCESS_VM_READ | PROCESS_QUERY_INFORMATION, FALSE, process);
     if (h) return std::make_unique<WindowsMemory>(h);
-    error = GetLastError() == ERROR_ACCESS_DENIED ? "Windows does not permit StarDraft to read StarCraft's memory. Start StarDraft as administrator" : "StarCraft is closed";
+    if (GetLastError() == ERROR_ACCESS_DENIED) error = "Windows does not permit StarDraft to read StarCraft's memory. Start StarDraft as administrator";
     return nullptr;
 }
 #elif defined(__linux__)
@@ -234,16 +234,23 @@ bool Watch::find(Memory& memory, const std::function<bool()>& stop) {
     return table_ != 0;
 }
 
+std::unique_ptr<Memory> Watch::findIn(std::vector<std::unique_ptr<Memory>> games, const std::function<bool()>& stop) {
+    for (auto& game : games)
+        if (find(*game, stop)) return std::move(game);
+    return nullptr;
+}
+
 std::vector<Line> Watch::linesOf(const std::vector<uint32_t>& stack) const {
     std::vector<Line> out;
     for (auto id = stack.rbegin(); id != stack.rend(); ++id)
         if (const auto l = map_.lines.find(*id); l != map_.lines.end()) out.push_back(l->second);
     return out;
 }
-std::optional<uint32_t> Watch::newCode(Memory& memory) {
-    for (const uint32_t code : errorCodes(memory))
+std::optional<uint32_t> Watch::newCode(Memory& memory, bool orOnly) {
+    const auto codes = errorCodes(memory);
+    for (const uint32_t code : codes)
         if (!before_.count(code)) return code;
-    return std::nullopt;
+    return orOnly && codes.size() == 1 ? std::optional(*codes.begin()) : std::nullopt;
 }
 
 Watch::State Watch::poll(Memory& memory, Clock::time_point now, Stop& out) {
@@ -264,7 +271,7 @@ Watch::State Watch::poll(Memory& memory, Clock::time_point now, Stop& out) {
     }
     if (told_ || stack_.empty() || now - since_ < kStill) return State::Plays;
     told_ = true;
-    out = {linesOf(stack_), newCode(memory)};
+    out = {linesOf(stack_), newCode(memory, true)};
     return State::Stopped;
 }
 

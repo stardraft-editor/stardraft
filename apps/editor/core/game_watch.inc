@@ -50,22 +50,17 @@ void gameWatchStart(const EudProject& pr) {
             });
         };
         gw::Watch watch(map);
-        std::unique_ptr<gw::Memory> game;
         bool refused = false;
         while (!stopped()) {
-            if (!game || !game->running()) {
-                game.reset();
-                std::string error;
-                for (const uint32_t id : gw::processes("StarCraft.exe"))
-                    if ((game = gw::open(id, error))) break;
-                if (!game) {
-                    if (!error.empty() && !refused && gw::processes("StarCraft.exe").size()) refused = true, post([error] { shellLogError(trMessage(error)); });
-                    wait(2000);
-                    continue;
-                }
-            }
-            if (!watch.find(*game, stopped)) {  // (in the menus or in another map: all of the memory is read, so not often)
-                wait(4000);
+            std::vector<std::unique_ptr<gw::Memory>> games;  // (each time: one can close, and another one start)
+            std::string error;
+            for (const uint32_t id : gw::processes("StarCraft.exe"))
+                if (auto g = gw::open(id, error)) games.push_back(std::move(g));
+            if (!error.empty() && !refused) refused = true, post([error] { shellLogError(trMessage(error)); });
+            const bool runs = !games.empty();
+            const std::unique_ptr<gw::Memory> game = watch.findIn(std::move(games), stopped);
+            if (!game) {  // (in the menus or in another map: all of the memory is read, so not often)
+                wait(runs ? 4000 : 2000);
                 continue;
             }
             post([] { shellLogLine(tr(L"StarDraft found the map in StarCraft. If an EUD error stops the game, StarDraft shows the block.")); });

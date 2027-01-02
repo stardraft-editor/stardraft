@@ -31,8 +31,8 @@ public:
     virtual std::vector<std::pair<uint64_t, uint64_t>> regions() = 0;  // what it can write to: start and size
     virtual bool running() = 0;
 };
-// The processes with this program's name ("StarCraft.exe"; no case), and one's memory (null: not permitted or gone; `error`
-// says why). Windows and Linux; on other systems none.
+// The processes with this program's name ("StarCraft.exe"; no case), and one's memory (null: not permitted, and `error`
+// says so, or gone). Windows and Linux; on other systems none.
 std::vector<uint32_t> processes(const std::string& program);
 std::unique_ptr<Memory> open(uint32_t process, std::string& error);
 
@@ -59,6 +59,8 @@ public:
     using Clock = std::chrono::steady_clock;
     // Looks for the map in the game's memory (slow: all of it is read). False: the map does not play there.
     bool find(Memory& memory, const std::function<bool()>& stop = {});
+    // The same in each of the games that run (two can: a test with two players). The one where the map plays (null: none).
+    std::unique_ptr<Memory> findIn(std::vector<std::unique_ptr<Memory>> games, const std::function<bool()>& stop = {});
     bool found() const { return table_ != 0; }
 
     struct Stop {
@@ -74,7 +76,7 @@ public:
 
 private:
     std::vector<Line> linesOf(const std::vector<uint32_t>& stack) const;
-    std::optional<uint32_t> newCode(Memory& memory);
+    std::optional<uint32_t> newCode(Memory& memory, bool orOnly = false);  // (orOnly: or the only code, as the same error can come again)
 
     TraceMap map_;
     uint64_t table_ = 0;

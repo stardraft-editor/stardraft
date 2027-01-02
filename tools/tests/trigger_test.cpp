@@ -3774,6 +3774,22 @@ int main(int argc, char** argv) {
         game.bytes[table] = 0;
         stop = {};
         check(second.poll(game, t, stop) == S::Gone && stop.code == 1u && stop.lines.size() == 2 && !second.found(), "an error that ends the map");
+        // The error's text is there when the map is found: the error came first, or the same error stopped an earlier game.
+        Game again;
+        std::memcpy(again.bytes.data() + 400, tm.header.data(), 16);
+        again.stack(400, {0, 0x084725BF, 0x867960A0});  // (as in the game: the first place is for code in no function)
+        again.text(5000, "EUD ERROR: 0x6F03395B", 1);
+        gw::Watch third(tm);
+        stop = {};
+        check(third.find(again) && third.poll(again, t, stop) == S::Plays && third.poll(again, t + gw::Watch::kStill, stop) == S::Stopped && stop.code == 0x6F03395Bu &&
+                  stop.lines.size() == 2 && stop.lines[0].line == 42,
+              "the same error again has its code");
+        // Two games run, and the map plays in the second one.
+        std::vector<std::unique_ptr<gw::Memory>> games;
+        games.push_back(std::make_unique<Game>()), games.push_back(std::make_unique<Game>());
+        gw::Memory* const plays = games[1].get();
+        std::memcpy(static_cast<Game*>(plays)->bytes.data() + 400, tm.header.data(), 16);
+        check(second.findIn(std::move(games)).get() == plays && second.found(), "the map is found in the second of two games");
     }
 
     // T.11: the editor offers "the unit", counter and the current player inside a block by the block's effects (theunit,
@@ -4113,6 +4129,13 @@ H1: 00
         check(r.lines.size() == 4 && r.lines[3].line == 2 && r.lines[3].function == "slow", "epTrace's report: the same file in another form names the function");
         check(r.lines.size() == 4 && r.lines[2].file.filename() == "other.eps" && r.lines[2].line == 2 && r.lines[2].function.empty(),
               "epTrace's report: an empty line counts; a line the .epmap does not name has no function");
+        // The trace file has the full path of a script, and the project can be open by another path to it.
+        const fs::path script = fs::absolute(dir) / fs::path(u8"\uD55C\uAE00 \u00E5") / "generated" / "triggers.eps";
+        fs::create_directories(script.parent_path());
+        std::ofstream(script) << "x";
+        check(eptrace::sameFile("C:\\p\\Main.eps", "c:/p/main.eps") && !eptrace::sameFile("C:\\p\\main.eps", "C:\\p\\other.eps") && eptrace::sameFile(script, fs::relative(script)) &&
+                  !eptrace::sameFile(script, script.parent_path() / "other.eps"),
+              "the same script by its full and its relative path, with a name in any alphabet");
     }
 
     // Built by euddraft into a real map.

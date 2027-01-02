@@ -198,7 +198,8 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
   stay for 1 second, or the map goes and a new "EUD ERROR: 0x…" text is in the memory, the game stopped there. The
   Log then has the error's code and the block as a link, and the Triggers workspace shows the block: the nearest line of
   `generated/triggers.eps` that called the line that stopped the game. A new build ends the watch before it. When Windows
-  does not permit the read, the Log says it one time.
+  does not permit the read, the Log says it one time. With more than one StarCraft.exe, StarDraft looks in each of them.
+  When the game stopped and there is no new code, the only code in the memory is the error's (the same error came before).
 - PRJ-133: Find EUD error (TRG-380) has the code filled in when a running StarCraft shows one error now.
 
 ### Running other programs and euddraft copies
