@@ -90,15 +90,9 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - Cosmonarchy maps: Run AI script lists the AI scripts by name also when StarCraft: Remastered is not installed. Before, the list was empty.
 - Cosmonarchy maps: Check map warns about start locations of Players 9 to 12. Cosmonarchy can stop when you make a multiplayer lobby with such a map.
 - Data, in a mod: right-click an entry that you added and select Remove entry. Only the last entry of a list can go, and only when nothing in the mod uses it.
-- Isometric terrain list: terrains that differ only in the ground around them also have one entry for all of them, for example High Dirt (Dynamic). It takes the version for the ground beside it, so one cliff can go from Dirt into Jungle.
-- Isometric terrain list: right-click > Hide border variants leaves only the dynamic entry of each such terrain.
-- Alt+click on the map picks the dynamic terrain where there is one.
-- Isometric brush: the ground between two terrains now has complete edges, for example the Dirt between Asphalt and Snow. Before, the edges were cut off, black, or had pieces of another terrain's cliffs. Paint there again to correct a map that has them.
 - Trigger commands: change each part of a calculation on its own, for example `10%`, `*` and `[unit_max_health]`. The + button adds a number, a variable or a game value.
 - Trigger commands: a text that you type without quotes gets them.
 - Trigger commands: more mistakes are marked, for example a calculation after `print` or `wait`, `{:.1f}` for a text, and a division by 0.
-- Mod terrain mapper: New terrain can use each template on each Border.
-- Mod terrain mapper: in Ash World, the High Dirt template has the 8 rects for a cliff beside Magma.
 
 ### Fixes
 
@@ -124,6 +118,19 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 - Right-click > Report feedback works on every page, dialog and panel, also in text boxes and empty areas.
 - Report feedback names the part that you clicked, such as "Color (Player 1)", and says where it is. Before, it often named only the page.
+
+## 0.9.9.2
+
+**Terrain on Cosmonarchy maps: one cliff can go from one ground into another, and edges are complete.**
+
+### Cosmonarchy maps
+
+- Isometric terrain list: terrains that differ only in the ground around them also have one entry for all of them, for example High Dirt (Dynamic). It takes the version for the ground beside it, so one cliff can go from Dirt into Jungle.
+- Isometric terrain list: right-click > Hide border variants leaves only the dynamic entry of each such terrain.
+- Alt+click on the map picks the dynamic terrain where there is one.
+- Isometric brush: the ground between two terrains now has complete edges, for example the Dirt between Asphalt and Snow. Before, the edges were cut off, black, or had pieces of another terrain's cliffs. Paint there again to correct a map that has them.
+- Mod terrain mapper: New terrain can use each template on each Border.
+- Mod terrain mapper: in Ash World, the High Dirt template has the 8 rects for a cliff beside Magma.
 
 ## 0.9.9.1
 
