@@ -124,4 +124,14 @@ MirroredTile TileMirrorMatcher::match(uint16_t tile) {
     }
     return cache_[tile] = result;
 }
+
+int mirrorTilePictures(std::vector<uint16_t>& tiles, TileMirrorMatcher& matcher) {
+    int other = 0;
+    for (uint16_t& t : tiles) {
+        if (t == 0xffff) continue;
+        const MirroredTile m = matcher.match(t);
+        t = m.tile, other += !m.exact;
+    }
+    return other;
+}
 } // namespace stardraft

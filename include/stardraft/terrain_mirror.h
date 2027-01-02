@@ -3,6 +3,7 @@
 #include "stardraft/tileset.h"
 #include <array>
 #include <unordered_map>
+#include <vector>
 
 namespace stardraft {
 struct MirroredTile {
@@ -31,5 +32,9 @@ private:
     std::vector<Candidate> candidates_;
     std::unordered_map<uint16_t, MirroredTile> cache_;
 };
+
+// The tiles of a box, mirrored already (each at its new place), get their mirrored pictures too (TER-31). 0xFFFF (no tile)
+// stays. The number of tiles that have no exact mirror image.
+int mirrorTilePictures(std::vector<uint16_t>& tiles, TileMirrorMatcher& matcher);
 
 } // namespace stardraft

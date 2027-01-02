@@ -1417,10 +1417,32 @@ void turnTileBox(std::vector<uint16_t>& v, int& w, int& h, int turn, bool upDown
     v = std::move(out);
     if (turn) std::swap(w, h);
 }
-void tilesStampTurned(int turn, bool upDown);  // (tiles_edit.inc: the Brush's stamp)
+// M on boxes of tiles: each mirrors left and right, its tiles' pictures too (TER-31). The boxes of the last M are kept: M again
+// gives the same tiles back, also where the tileset has no exact mirror image. The number of tiles with none.
+int mirrorTileBoxes(const Editor& ed, const std::vector<TileBox>& boxes) {
+    struct Done {
+        int w;
+        std::vector<uint16_t> before, after;
+    };
+    static std::vector<Done> last;
+    std::vector<Done> now;
+    stardraft::TileMirrorMatcher matcher(ed.tileset(), &ed.doodadTypes());  // (a ramp: the ramp that faces the other way)
+    int other = 0;
+    for (const TileBox& b : boxes) {
+        Done done{b.w, b.tiles, {}};
+        const auto back = std::find_if(last.begin(), last.end(), [&](const Done& d) { return d.w == b.w && d.after == b.tiles; });
+        if (back != last.end()) b.tiles = back->before;
+        else other += mirrorTilePictures(b.tiles, matcher), turnTileBox(b.tiles, b.w, b.h, 0, false);
+        done.after = b.tiles;
+        now.push_back(std::move(done));
+    }
+    last = std::move(now);
+    return other;
+}
+int tilesStampTurned(int turn, bool upDown);  // (tiles_edit.inc: the Brush's stamp)
 // R (back: Shift+R): what is on the cursor turns a quarter clockwise (back: the other way). Isometric terrain turns
 // its corners (the edges are made again); tiles move to their turned places, each tile's picture as it is.
-// M (Shift+M): it mirrors left and right (top and bottom).
+// M (Shift+M): it mirrors left and right (top and bottom); left and right, the tiles' pictures too.
 void mapTurnOrMirror(AppState& app, int turn, bool upDown) {
     const int what = cursorTurnable(app);
     if (!what)
@@ -1444,6 +1466,7 @@ void mapTurnOrMirror(AppState& app, int turn, bool upDown) {
         app.dirty = true;
         return;
     }
+    int other = 0;  // (tiles with no exact mirror image)
     if (what == 1) {
         int dropped = 0;
         if (turn) {
@@ -1457,16 +1480,18 @@ void mapTurnOrMirror(AppState& app, int turn, bool upDown) {
                                 : done + tr(L" (R and Shift+R turn it, M and Shift+M mirror it)"));
     } else if (what == 2) {
         Editor::TerrainCopies c = app.ed->terrainCopies();
-        turnTileBox(c.tiles.values, c.tiles.width, c.tiles.height, turn, upDown);
+        if (!turn && !upDown) other = mirrorTileBoxes(*app.ed, {{c.tiles.values, c.tiles.width, c.tiles.height}});
+        else turnTileBox(c.tiles.values, c.tiles.width, c.tiles.height, turn, upDown);
         app.ed->setTerrainCopies(c);
         shareTerrainCopy(*app.ed);
     } else {
-        tilesStampTurned(turn, upDown);
+        other = tilesStampTurned(turn, upDown);
     }
-    if (what != 1)
+    if (what != 1 && !turn && !upDown)
+        setMessage(app, other ? tr(L"Mirrored the tiles left and right. Tiles with no exact mirror image: ") + std::to_wstring(other) : std::wstring(tr(L"Mirrored the tiles left and right")));
+    else if (what != 1)
         setMessage(app, turn     ? L"Turned the tiles, experimental: each tile's picture stays as it is, so edges and cliffs possibly do not fit"
-                        : upDown ? L"Mirrored the tiles top and bottom: each tile's picture stays as it is, so edges and cliffs possibly do not fit"
-                                 : L"Mirrored the tiles left and right: each tile's picture stays as it is, so edges and cliffs possibly do not fit");
+                                 : L"Mirrored the tiles top and bottom: each tile's picture stays as it is, so edges and cliffs possibly do not fit");
     app.dirty = true;
 }
 void mapTurnPaste(AppState& app, bool back) { mapTurnOrMirror(app, back ? -1 : 1, false); }

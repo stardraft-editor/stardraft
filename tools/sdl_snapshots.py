@@ -1174,6 +1174,9 @@ CASES += [
     # The same with a symmetry on: the status bar says that its copies were pasted too (TER-31).
     ("map-tiles-paste-symmetry", ["--rect", "--key", "V", "--drag", "809,301-835,315", "--key", "Alt+1", "--key", "Ctrl+C", "--key", "Ctrl+V",
                                   "--click", "542,502"], "map"),
+    # M on copied tiles (TER-31): their pictures mirror too, and M again gives the same tiles back.
+    ("map-tiles-paste-mirror", ["--rect", "--key", "V", "--drag", "520,300-900,500", "--key", "Ctrl+C", "--key", "Ctrl+V", "--move", "700,600", "--key", "M"], "map"),
+    ("map-tiles-paste-mirror-twice", ["--rect", "--key", "V", "--drag", "520,300-900,500", "--key", "Ctrl+C", "--key", "Ctrl+V", "--move", "700,600", "--key", "M", "--key", "M"], "map"),
     ("map-terrain-paste-symmetry", ["--mode", "terrain", "--key", "V", "--drag", "520,640-600,700", "--key", "Alt+1", "--key", "Ctrl+C",
                                     "--key", "Ctrl+V", "--click", "900,800"], "map"),
     ("map-rect-copy-stamp", ["--mode", "terrain", "--click", "246,427", "--wait", "300", "--key", "V", "--drag", "520,640-600,700",
@@ -8659,6 +8662,8 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-units-list-pick": lambda o: None if "units=57" in o and re.findall(r"units=(\d+)", o)[-1] == "58"
           else "the picked unit was not deleted, or Ctrl+Z did not give it back (units 57, then 58 expected)",
           "map-view-fog": lambda o: None if "command view.fog: ran (yes)" in o and "Fog of war: " in o else "the fog did not show",
+          "map-tiles-paste-mirror": lambda o: None if re.search(r"Mirrored the tiles left and right", o) else "M did not mirror the tiles",
+          "map-tiles-paste-mirror-twice": lambda o: None if re.findall(r"Mirrored the tiles left and right.*", o)[-1:] in (["Mirrored the tiles left and right"], ["Mirrored the tiles left and right\r"]) else "M again did not give the same tiles back",
           "map-tiles-paste-symmetry": check_paste_symmetry, "map-terrain-paste-symmetry": check_paste_symmetry,
           "map-tiles-paste-center": check_tiles_paste_center, "map-tiles-paste-center-even": check_tiles_paste_center,
           "map-overlay-solid": check_overlay_look(True), "map-overlay-invisible": check_overlay_look(False),

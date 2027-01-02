@@ -245,13 +245,25 @@ void tilesStampFromCopy() {
 // The Brush's stamp (copied tiles, custom terrain) turned or mirrored (map_input.inc mapTurnOrMirror): its tiles in
 // their new places; a custom terrain becomes a copy (its name: not the turned one).
 void turnTileBox(std::vector<uint16_t>& v, int& w, int& h, int turn, bool upDown);  // (map_input.inc)
-void tilesStampTurned(int turn, bool upDown) {
-    if (gTiles->stamp.empty() || gTiles->stamp.size() == 1) return;  // (one tile: the same after it; it stays the Brush's)
-    turnTileBox(gTiles->stamp, gTiles->stampW, gTiles->stampH, turn, upDown);
+struct TileBox {
+    std::vector<uint16_t>& tiles;
+    int& w;
+    int& h;
+};
+int mirrorTileBoxes(const Editor& ed, const std::vector<TileBox>& boxes);  // (map_input.inc)
+// The number of tiles that have no exact mirror image (M).
+int tilesStampTurned(int turn, bool upDown) {
+    if (gTiles->stamp.empty() || gTiles->stamp.size() == 1) return 0;  // (one tile: the same after it; it stays the Brush's)
+    std::vector<TileBox> boxes{{gTiles->stamp, gTiles->stampW, gTiles->stampH}};
     if (gTiles->stampPicks.size() > 1)  // (several custom terrains: all turn, and stay selected)
-        for (auto& p : gTiles->stampPicks) turnTileBox(p.tiles, p.width, p.height, turn, upDown);
+        for (auto& p : gTiles->stampPicks) boxes.push_back({p.tiles, p.width, p.height});
     else if (!gTiles->stampName.empty()) gTiles->stampName.clear(), gTiles->stampPicks.clear(), gTiles->stampCopied = true;
+    int other = 0;
+    if (!turn && !upDown) other = mirrorTileBoxes(*appState().ed, boxes);
+    else
+        for (const TileBox& b : boxes) turnTileBox(b.tiles, b.w, b.h, turn, upDown);
     tilesPanelRepaint();
+    return other;
 }
 
 void tilesPick(int value, bool fromMap) {

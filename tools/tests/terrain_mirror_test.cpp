@@ -96,6 +96,16 @@ int main(int argc, char** argv) {
         const int w = copy.tiles.width, h = copy.tiles.height;
         for (int y = 0; y < h; ++y)
             for (int x = 0; x < w; ++x) copy.tiles.values[size_t(y) * w + w - 1 - x] = matcher.match(original[size_t(y) * w + x]).tile;
+        {  // (M on copied tiles, TER-31: the edge tiles of a terrain get their mirror image; a hole stays)
+            std::vector<uint16_t> box;
+            for (const Art& a : art)
+                if (!a.doodad && ts.groups[a.tile >> 4].type > 12 && matcher.match(a.tile).exact) box.push_back(a.tile);
+            assert(!box.empty());
+            const auto source = box;
+            box.push_back(0xffff);
+            assert(mirrorTilePictures(box, matcher) == 0 && box.back() == 0xffff);
+            for (size_t i = 0; i < source.size(); ++i) assert(pixels(ts, box[i]) == pixels(ts, source[i], true));
+        }
         copy.tiles.values[0] = 0xffff; // a selection-mask hole remains untouched
         const auto before = ed.chk().serialize(), isom = ed.chk().effective("ISOM");
         const auto tilesBefore = ed.terrain().tiles;
