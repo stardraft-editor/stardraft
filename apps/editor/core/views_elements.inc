@@ -75,7 +75,7 @@ std::vector<ElementUse> elementUses(const std::string& name, bool picture, bool&
                                 : t->picker != TriggerPicker::Variable || (v != name && v.rfind(name + "/", 0) != 0)) continue;
                     uses = true;
                     if (c.def == "cond.drawclick" && v.size() > name.size()) clicks.insert(v.substr(name.size() + 1));
-                    if (c.def == "act.drawshow" || c.def == "act.drawshowat" || c.def == "act.drawshowhere" || c.def == "act.pictureshow" || c.def == "act.effectshow" || c.def == "act.effectface") shown = true;
+                    if (c.def == "act.drawshow" || c.def == "act.drawshowat" || c.def == "act.drawshowhere" || c.def == "act.drawstay" || c.def == "act.drawstayhere" || c.def == "act.pictureshow" || c.def == "act.effectshow" || c.def == "act.effectface") shown = true;
                 }
             };
             for (const auto* list : {&n.line, &n.conditions, &n.actions}) elementEachCall(*list, look);

@@ -12086,6 +12086,18 @@ constexpr UiText kRows[] = {
     {L"The elements that never change have <1> pixels, and a map can have <2>. Use fewer elements or smaller ones", L"Die Elemente, die sich nie \u00E4ndern, haben <1> Pixel, und eine Karte kann <2> haben. Verwenden Sie weniger oder kleinere Elemente"},
     {L"A player can see <1> pixels of elements at the same time, and StarCraft can show <2>. Put the elements farther apart, or use fewer pixels", L"Ein Spieler kann <1> Pixel von Elementen gleichzeitig sehen, und StarCraft kann <2> zeigen. Setzen Sie die Elemente weiter auseinander oder verwenden Sie weniger Pixel"},
     {L"With the pictures and effects, a player can see up to <1> sprites of elements at the same time. StarCraft can stop with more than <2>", L"Mit den Bildern und Effekten kann ein Spieler bis zu <1> Sprites von Elementen gleichzeitig sehen. StarCraft kann bei mehr als <2> anhalten"},
+    {L"Show an element permanently", L"Ein Element dauerhaft anzeigen"},
+    {L"show {drawing} permanently at {where}", L"{drawing} dauerhaft bei {where} anzeigen"},
+    {L"Shows an element in the middle of a location until the game ends, for all players. Its values stay as they are now. Triggers cannot change or hide it.", L"Zeigt ein Element bis zum Ende des Spiels in der Mitte eines Ortes an, f\u00FCr alle Spieler. Seine Werte bleiben, wie sie jetzt sind. Trigger k\u00F6nnen es nicht \u00E4ndern oder ausblenden."},
+    {L"It takes no sprites from the other elements. A map can have 10,000 pixels that never change, and a player can see 4000 at the same time. An element for which there is no room does not show. Buttons do not show.", L"Es nimmt den anderen Elementen keine Sprites weg. Eine Karte kann 10.000 Pixel haben, die sich nie \u00E4ndern, und ein Spieler kann 4000 gleichzeitig sehen. Ein Element, f\u00FCr das kein Platz ist, wird nicht angezeigt. Schaltfl\u00E4chen werden nicht angezeigt."},
+    {L"show grave permanently at Hero: a grave stays where the hero died.", L"grave dauerhaft bei Hero anzeigen: Ein Grab bleibt dort, wo der Held gestorben ist."},
+    {L"Show an element permanently at its place", L"Ein Element dauerhaft an seiner Stelle anzeigen"},
+    {L"show {drawing} permanently at its place", L"{drawing} dauerhaft an seiner Stelle anzeigen"},
+    {L"Shows an element at its place on the map until the game ends, for all players. Its values stay as they are now. Triggers cannot change or hide it.", L"Zeigt ein Element bis zum Ende des Spiels an seiner Stelle auf der Karte an, f\u00FCr alle Spieler. Seine Werte bleiben, wie sie jetzt sind. Trigger k\u00F6nnen es nicht \u00E4ndern oder ausblenden."},
+    {L"show winner permanently at its place: the name of the winner stays.", L"winner dauerhaft an seiner Stelle anzeigen: Der Name des Siegers bleibt."},
+    {L"The location. The middle of the element is in the middle of it. When the location moves, the element stays.", L"Der Ort. Die Mitte des Elements ist in seiner Mitte. Wenn sich der Ort bewegt, bleibt das Element."},
+    {L"The text, icon or menu, from the Elements tab. It needs a place on the map.", L"Der Text, das Symbol oder das Men\u00FC aus dem Tab Elemente. Es braucht eine Stelle auf der Karte."},
+    {L"The buttons of <1> do not show when it is shown permanently", L"Die Schaltfl\u00E4chen von <1> werden nicht angezeigt, wenn es dauerhaft angezeigt wird"},
 };
 }  // namespace
 std::span<const UiText> langTableDe() { return kRows; }

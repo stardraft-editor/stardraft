@@ -413,7 +413,7 @@ bool writePictureCode(const EudProject& pr, const Editor& ed, const ProjectMedia
     };
     for (size_t i = 0; i < given.size(); ++i) colors[players[i]] = given[i];
     if (!drawings.empty() && !put(gen / "sddraw.eps", drawCode(drawings, *art, pr.drawErrors() || pr.debugMode()))) return false;
-    return put(code, effectPictureCode(uses, triggerEffectPlayer(triggerMapInfo(ed)), drawPool(drawings), drawFixed(drawings, *art, triggers.variables()), ed.width() * 32, ed.height() * 32, drawings.more));
+    return put(code, effectPictureCode(uses, triggerEffectPlayer(triggerMapInfo(ed)), drawPool(drawings), drawFixed(drawings, *art, triggers.variables()), ed.width() * 32, ed.height() * 32, drawings.more, drawings.stay));
 }
 
 const std::vector<std::string>& gameSoundFiles(const GameData& data) {

@@ -12089,4 +12089,19 @@ Windows does not permit StarDraft to read StarCraft's memory. Start StarDraft as
 These pixels never change, so they use no sprites. A player can see %1 pixels at the same time.	这些像素从不改变，因此不占用精灵。玩家一次可以看到 %1 个像素。
 The elements that never change have <1> pixels, and a map can have <2>. Use fewer elements or smaller ones	从不改变的元素有 <1> 个像素，而一张地图最多可以有 <2> 个。请使用更少或更小的元素
 A player can see <1> pixels of elements at the same time, and StarCraft can show <2>. Put the elements farther apart, or use fewer pixels	玩家可以同时看到元素的 <1> 个像素，而 StarCraft 最多可以显示 <2> 个。请把元素放得更远，或使用更少的像素
-With the pictures and effects, a player can see up to <1> sprites of elements at the same time. StarCraft can stop with more than <2>	加上图片和效果，玩家最多可以同时看到元素的 <1> 个精灵。超过 <2> 个时，StarCraft 可能会停止
+With the pictures and effects, a player can see up to <1> sprites of elements at the same time. In a large fight, F5 can stop StarCraft with more than <2>	加上图片和效果，玩家最多可以同时看到元素的 <1> 个精灵。在大型战斗中，超过 <2> 个时按 F5 可能使 StarCraft 停止
+Show an element permanently	永久显示元素
+show {drawing} permanently at {where}	在 {where} 永久显示 {drawing}
+Shows an element in the middle of a location until the game ends, for all players. Its values stay as they are now. Triggers cannot change or hide it.	在位置的中心为所有玩家显示元素，直到游戏结束。它的值保持现在的样子。触发器不能更改或隐藏它。
+It takes no sprites from the other elements. A map can have 10,000 pixels that never change, and a player can see 3000 at the same time. An element for which there is no room does not show. Buttons do not show.	它不占用其他元素的精灵。一张地图可以有 10,000 个从不改变的像素，玩家一次可以看到 3000 个。没有空间的元素不会显示。按钮不会显示。
+show grave permanently at Hero: a grave stays where the hero died.	在 Hero 永久显示 grave：英雄阵亡的地方留下一座墓碑。
+Show an element permanently at its place	在原位永久显示元素
+show {drawing} permanently at its place	在原位永久显示 {drawing}
+Shows an element at its place on the map until the game ends, for all players. Its values stay as they are now. Triggers cannot change or hide it.	在地图上的原位为所有玩家显示元素，直到游戏结束。它的值保持现在的样子。触发器不能更改或隐藏它。
+show winner permanently at its place: the name of the winner stays.	在原位永久显示 winner：获胜者的名字保留下来。
+The location. The middle of the element is in the middle of it. When the location moves, the element stays.	位置。元素的中心在位置的中心。位置移动时，元素留在原处。
+The text, icon or menu, from the Elements tab. It needs a place on the map.	“元素”选项卡中的文本、图标或菜单。它需要在地图上有一个位置。
+The buttons of <1> do not show when it is shown permanently	永久显示 <1> 时，它的按钮不会显示
+Give this unit, Set unit color, Custom unit color, Survive deadly hit and code that uses a unit's sprite do not work in a map that shows an element permanently	在永久显示元素的地图中，转让此单位、Set unit color、自定义单位颜色、致命一击后存活以及使用单位精灵的代码不起作用
+<1> has a text variable or another value that can be different on each computer, so it cannot be shown permanently	<1> 有文本变量或其他在每台电脑上可能不同的值，因此不能永久显示
+<1> has a value of the current player, which there is only in For each player	<1> 有当前玩家的值，该值只在 对每个玩家 中存在

@@ -134,9 +134,10 @@ std::vector<int> effectPictureColorSlots(const std::vector<uint32_t>& colors, co
 // generated/sdpictures.eps. `player`: 0 to 7, who owns the units that make and
 // move the dots (triggerEffectPlayer; on some maps the game makes no units for player 12). `pool`: dots that the map makes
 // before the pictures' dots, for the drawings (drawing.h). `fixed`: the drawings' dots that never move (drawFixed), made when
-// sd_pcMoreNow ran; `more`: the map has longer lists (moreSpritesCode); `width`, `height`: the map in pixels (a fixed dot outside it is left out).
+// sd_pcMoreNow ran; `more`: the map has longer lists (moreSpritesCode); `width`, `height`: the map in pixels (a fixed dot outside it is left out); `stay`: the room for
+// fixed dots that blocks add in the game (sd_pcStayBegin, sd_pcStayDot, sd_pcStayEnd).
 std::string effectPictureCode(const std::vector<EffectPictureUse>& pictures, int player, const std::vector<EffectPictureDot>& pool = {}, const std::vector<EffectPictureFixed>& fixed = {},
-                              int width = 8192, int height = 8192, bool more = false);
+                              int width = 8192, int height = 8192, bool more = false, int stay = 0);
 // With longer lists, a trigger cannot read the sprite of a unit that is made again (the one that moves the dots, when a trigger removed it). So
 // the map keeps up to 40 sprites from before, one for each time: sd_<name>SaveSome(now), sd_<name>SaveDone(how many), sd_<name>Saved. `make`: the call that makes the unit.
 std::string savedSpritesCode(const std::string& name, const std::string& make);

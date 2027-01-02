@@ -2059,7 +2059,7 @@ std::map<std::string, const TriggerNode*> TriggerSet::variablesIn(const TriggerN
 
 int TriggerSet::formatVersion() const {
     bool timer = false, params = false, typed = false, units = false, items = false, menus = false, effects = false;
-    bool icons = false, onScreen = false, atLocation = false, placed = !picturePlaces.empty(), drawings = false, code = roots.size() > 3 && (!roots[3].children.empty() || !roots[3].extra.empty());
+    bool stays = false, icons = false, onScreen = false, atLocation = false, placed = !picturePlaces.empty(), drawings = false, code = roots.size() > 3 && (!roots[3].children.empty() || !roots[3].extra.empty());
     static const std::set<std::string> old = {"Number", "Player", "UnitType", "Location", "UnitRef"};
     const std::function<void(const TriggerNode&)> walk = [&](const TriggerNode& n) {
         for (const auto& p : n.params) params |= !old.count(paramType(p));
@@ -2085,12 +2085,13 @@ int TriggerSet::formatVersion() const {
             effects |= d && !d->own && d->param("effect") >= 0;
             typed |= c.def == "act.newvar";
             placed |= c.def == "act.drawshowhere";
+            stays |= c.def == "act.drawstay" || c.def == "act.drawstayhere";
             if (const int at = c.def == "act.drawbutton" ? d->param("iconat") : -1; at >= 0 && at < int(c.args.size())) icons |= c.args[size_t(at)] != "none" && !c.args[size_t(at)].empty();
             drawings |= c.def == "act.drawshow" || c.def == "act.drawshowat" || c.def == "act.drawhide" || c.def == "act.drawturn" || c.def == "act.drawsettext" || c.def == "cond.drawclick";
             menus |= c.def == "act.menushow" || c.def == "act.menuhide" || c.def == "cond.menuopen" || c.def.rfind("act.card", 0) == 0 || c.def == "cond.cardopen" || c.def == "act.loctarget" || c.def == "val.targetx" || c.def == "val.targety" || c.def == "act.textfx" || c.def == "act.textfxhide";
         });
     }
-    return atLocation ? kFormatVersion : onScreen ? 16 : icons ? 15 : placed ? 14 : drawings ? 13 : code ? 12 : effects ? 11 : menus ? 10 : items ? 9 : units ? 8 : typed ? 7 : params ? 6 : timer ? 5 : 4;
+    return stays ? kFormatVersion : atLocation ? 17 : onScreen ? 16 : icons ? 15 : placed ? 14 : drawings ? 13 : code ? 12 : effects ? 11 : menus ? 10 : items ? 9 : units ? 8 : typed ? 7 : params ? 6 : timer ? 5 : 4;
 }
 
 std::string TriggerSet::text() const {

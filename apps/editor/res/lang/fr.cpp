@@ -12086,6 +12086,18 @@ constexpr UiText kRows[] = {
     {L"The elements that never change have <1> pixels, and a map can have <2>. Use fewer elements or smaller ones", L"Les \u00E9l\u00E9ments qui ne changent jamais ont <1> pixels, et une carte peut en avoir <2>. Utilisez moins d\u2019\u00E9l\u00E9ments ou des \u00E9l\u00E9ments plus petits"},
     {L"A player can see <1> pixels of elements at the same time, and StarCraft can show <2>. Put the elements farther apart, or use fewer pixels", L"Un joueur peut voir <1> pixels d\u2019\u00E9l\u00E9ments \u00E0 la fois, et StarCraft peut en afficher <2>. \u00C9cartez les \u00E9l\u00E9ments ou utilisez moins de pixels"},
     {L"With the pictures and effects, a player can see up to <1> sprites of elements at the same time. StarCraft can stop with more than <2>", L"Avec les images et les effets, un joueur peut voir jusqu\u2019\u00E0 <1> sprites d\u2019\u00E9l\u00E9ments \u00E0 la fois. StarCraft peut s\u2019arr\u00EAter au-del\u00E0 de <2>"},
+    {L"Show an element permanently", L"Afficher un \u00E9l\u00E9ment de fa\u00E7on permanente"},
+    {L"show {drawing} permanently at {where}", L"afficher {drawing} de fa\u00E7on permanente \u00E0 {where}"},
+    {L"Shows an element in the middle of a location until the game ends, for all players. Its values stay as they are now. Triggers cannot change or hide it.", L"Affiche un \u00E9l\u00E9ment au milieu d'un emplacement jusqu'\u00E0 la fin de la partie, pour tous les joueurs. Ses valeurs restent telles qu'elles sont maintenant. Les triggers ne peuvent ni le modifier ni le cacher."},
+    {L"It takes no sprites from the other elements. A map can have 10,000 pixels that never change, and a player can see 4000 at the same time. An element for which there is no room does not show. Buttons do not show.", L"Il ne prend aucun sprite aux autres \u00E9l\u00E9ments. Une carte peut avoir 10 000 pixels qui ne changent jamais, et un joueur peut en voir 4000 \u00E0 la fois. Un \u00E9l\u00E9ment pour lequel il n'y a pas de place ne s'affiche pas. Les boutons ne s'affichent pas."},
+    {L"show grave permanently at Hero: a grave stays where the hero died.", L"afficher grave de fa\u00E7on permanente \u00E0 Hero : une tombe reste l\u00E0 o\u00F9 le h\u00E9ros est mort."},
+    {L"Show an element permanently at its place", L"Afficher un \u00E9l\u00E9ment de fa\u00E7on permanente \u00E0 sa place"},
+    {L"show {drawing} permanently at its place", L"afficher {drawing} de fa\u00E7on permanente \u00E0 sa place"},
+    {L"Shows an element at its place on the map until the game ends, for all players. Its values stay as they are now. Triggers cannot change or hide it.", L"Affiche un \u00E9l\u00E9ment \u00E0 sa place sur la carte jusqu'\u00E0 la fin de la partie, pour tous les joueurs. Ses valeurs restent telles qu'elles sont maintenant. Les triggers ne peuvent ni le modifier ni le cacher."},
+    {L"show winner permanently at its place: the name of the winner stays.", L"afficher winner de fa\u00E7on permanente \u00E0 sa place : le nom du gagnant reste."},
+    {L"The location. The middle of the element is in the middle of it. When the location moves, the element stays.", L"L'emplacement. Le milieu de l'\u00E9l\u00E9ment est en son milieu. Quand l'emplacement se d\u00E9place, l'\u00E9l\u00E9ment reste."},
+    {L"The text, icon or menu, from the Elements tab. It needs a place on the map.", L"Le texte, l'ic\u00F4ne ou le menu de l'onglet \u00C9l\u00E9ments. Il lui faut une place sur la carte."},
+    {L"The buttons of <1> do not show when it is shown permanently", L"Les boutons de <1> ne s'affichent pas quand il est affich\u00E9 de fa\u00E7on permanente"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

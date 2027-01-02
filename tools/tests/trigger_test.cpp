@@ -1418,6 +1418,50 @@ static void effectTests(const fs::path& dir) {
                   "the code of the map");
             check(!hasIssue(is, "sprites, and the map has"), "no warning at half");
             check(t.generate(map, is).find("sd_moreCycle") == std::string::npos, "and none of it in a map with few sprites");
+            {  // TRG-382: an element that a block makes fixed while the game runs
+                TriggerSet s = at({{"Grave", {text("AA", "off"), text("{1 + 1}", "off")}}, {"Live", {text("A", "off")}}}, {block("act.drawstay", {"Grave", "64"}), block("act.drawstayhere", {"Live"}), block("act.drawhide", {"Live", "P1"})});
+                for (TriggerNode& n : s.roots[0].children) if (n.isDrawing() && n.name == "Grave") n.variable.place.on = false;
+                const DrawPlan b = plan(s, 0);
+                check(b.more && b.drawings[0].stays && !b.drawings[0].live && b.drawings[1].stays && b.drawings[1].live && b.stay + b.fixed == 10000, "the block turns on the units' own sprites, and gets all the room that is left");
+                const TriggerSet only = at({{"Live", {text("A", "off")}}}, {block("act.drawhide", {"Live", "P1"})});
+                check(b.pool == plan(only, 1300).pool, "an element that only these blocks show takes none of the pool");
+                is.clear();
+                const std::string code = s.generate(map, is);
+                check(code.find("stay_0(1, 64, 0);") != std::string::npos && code.find("stay_1(0, ") != std::string::npos && code.find("function stay_0(place, x, y) {") != std::string::npos, "the blocks call the element's function");
+                check(code.find("function stay_0(place, x, y);") < code.find("function t_") && code.find("sd_moreCycle") != std::string::npos, "which is declared before the triggers");
+                const size_t f = code.find("function stay_0(place, x, y) {");
+                check(f != std::string::npos && code.find("sd_draw.sd_drawText(1,", f) < code.find("sd_draw.sd_drawText(0,", f), "the later part comes first: of two pixels at one place, it is the one that shows");
+                check(drawCode(b, *art, false).find("function sd_drawStay(") != std::string::npos && drawCode(plan(t, 1300), *art, false).find("sd_drawStay") == std::string::npos, "and the map has the code only then");
+                check(!b.spritesForced, "no block of the map needs the sprites that units had");
+                TriggerSet own = s;
+                TriggerNode g;
+                g.name = "Give", g.actions = {block("act.unitgive", {"hero", "P1"})};
+                own.roots[1].children.push_back(g);
+                check(plan(own, 0).spritesForced && !plan(own, 0, true).spritesForced, "a warning when one does");
+                // Its pixels are units: a text that only one computer has would make another number of them there.
+                TriggerNode words;
+                words.kind = TriggerNode::Kind::Variable, words.name = "words", words.variable.kind = TriggerVariable::Kind::Text;
+                TriggerSet differs = at({{"Grave", {text("{words}", "off")}}}, {block("act.drawstay", {"Grave", "64"})});
+                differs.roots[0].children.push_back(words);
+                is.clear();
+                differs.generate(map, is);
+                check(hasIssue(is, "can be different on each computer, so it cannot be shown permanently"), "a text variable is an error");
+                TriggerCall label = text("A", "off");
+                label.args[0] = "Label";
+                TriggerSet says = at({{"Grave", {label}}}, {block("act.drawsettext", {"Grave/Label", "{words}", "P1"}), block("act.drawstay", {"Grave", "64"})});
+                says.roots[0].children.push_back(words);
+                is.clear();
+                says.generate(map, is);
+                check(hasIssue(is, "can be different on each computer, so it cannot be shown permanently"), "also one that a trigger gives a label");
+                // An own block that no trigger uses: its code is made, so the element has its function.
+                TriggerSet unused = at({{"Grave", {text("A", "off")}}}, {});
+                TriggerNode bury, param = words;
+                param.name = "label", bury.name = "Bury", bury.params = {param}, bury.actions = {block("act.drawstay", {"Grave", "64"})};
+                unused.roots[0].children.push_back(bury);
+                is.clear();
+                const std::string buried = unused.generate(map, is);
+                check((buried.find("stay_0(1, 64, 0);") == std::string::npos) == (buried.find("function stay_0(place, x, y) {") == std::string::npos) && plan(unused, 0).drawings[0].stays, "an own block that no trigger uses");
+            }
             TriggerSet much = at({{"A", {text("AA", "off")}}}, {});
             for (TriggerNode& n : much.roots[0].children)
                 if (n.isDrawing()) for (int i = 0; i < 100; ++i) n.actions.push_back(text("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "off"));

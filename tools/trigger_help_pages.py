@@ -270,6 +270,7 @@ def eud_page(data, pdocs):
            '</ul>',
            '<p><strong>On the map</strong>: in the <a href="map-objects.html#elements">Elements mode of the map</a>, you put elements directly on the map. They show there at map start, or when <a href="#act-drawshowhere">Show an element at its place</a> shows them.</p>',
            '<p>The actions <a href="#act-drawshow">Show an element on the screen</a>, <a href="#act-drawshowat">Show an element on the map</a> and <a href="#act-drawhide">Hide an element</a> use texts, icons and menus. Each player can see a different one.</p>',
+           '<p><a href="#act-drawstay">Show an element permanently</a> puts an element on the map until the game ends, for example a grave where a hero died. It takes no sprites from the other elements.</p>',
            '<p><strong>Watch out:</strong> elements need EUD Turbo, on the Project page. The fog of war hides them.</p>',
            '<h2 id="effects">Effects</h2>',
            '<p>An effect is images of the game in layers, for example a red explosion under a rising flame. Open Elements, and '

@@ -431,7 +431,7 @@ struct TriggerCostFix {
 // The file (triggers.json) is the source of the triggers; its format is kept stable.
 class TriggerSet {
 public:
-    static constexpr int kFormatVersion = 17;  // 4: values can be value blocks; 5: timers; 6: more types of parameters; 7: typed and local variables; 8: a unit variable with one unit for each player; 9: a list whose items have their own default values; 10: text menus, texts with an effect; 11: effects (images in layers); 12: epScript code, Before the map's triggers; 13: drawings; 14: elements on the map; 15: buttons with an icon; 16: elements on the player's screen; 17: elements that show at a location
+    static constexpr int kFormatVersion = 18;  // 4: values can be value blocks; 5: timers; 6: more types of parameters; 7: typed and local variables; 8: a unit variable with one unit for each player; 9: a list whose items have their own default values; 10: text menus, texts with an effect; 11: effects (images in layers); 12: epScript code, Before the map's triggers; 13: drawings; 14: elements on the map; 15: buttons with an icon; 16: elements on the player's screen; 17: elements that show at a location; 18: elements that show permanently
     // The version that this set is saved as: 5 only with a timer in it, 6 only with a parameter that is not a number, a player,
     // a unit type, a location or a unit, 7 only with a typed or a local variable, 8 only with a unit for each player, 9 only with a list item's own default value, so that an older StarDraft still opens the
     // others.

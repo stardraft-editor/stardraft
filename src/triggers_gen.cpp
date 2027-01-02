@@ -1613,17 +1613,19 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     }
     // The sprites to keep (savedSpritesCode): as many as leave 100 free until the longer lists are there.
     const std::string keep = std::to_string(std::clamp((kEffectSprites - 100 - pieces - int(map.units.size())) / (g.pictures && fxPieces ? 2 : 1), 0, 40));
-    const std::string moreCode = !more ? std::string() : moreSpritesCode(g.drawings.fixed, std::string(g.pictures ? "sd_pictures.sd_pcPoolMade(" + keep + ") == 1" : "1 == 1") + (fxPieces ? " && sd_fxReady >= sd_fxAll && sd_fxCarrier != 0 && sd_fxSaveDone(" + keep + ") == 1" : ""),
+    const std::string moreCode = !more ? std::string() : moreSpritesCode(g.drawings.fixed + g.drawings.stay, std::string(g.pictures ? "sd_pictures.sd_pcPoolMade(" + keep + ") == 1" : "1 == 1") + (fxPieces ? " && sd_fxReady >= sd_fxAll && sd_fxCarrier != 0 && sd_fxSaveDone(" + keep + ") == 1" : ""),
                                            std::string(g.pictures ? "sd_pictures.sd_pcMoreNow(); " : "") + (fxPieces ? "sd_fxMore = 1;" : ""), options.unlimiter) + "\n";
     const TriggerNode* using_ = !effectNodes.empty() ? effectNodes.back() : picture.node ? picture.node : drawn;
     effectTotalIssues(using_, pieces, map, more, issues);
+    if (g.drawings.spritesForced)
+        issues.push_back({TriggerIssue::Level::Warning, using_, nullptr, -1, "Give this unit, Set unit color, Custom unit color, Survive deadly hit and code that uses a unit's sprite do not work in a map that shows an element permanently"});
     if (g.drawings.fixed > kDrawFixed)
         issues.push_back({TriggerIssue::Level::Error, using_, nullptr, -1, "The elements that never change have " + std::to_string(g.drawings.fixed) + " pixels, and a map can have " + std::to_string(kDrawFixed) + ". Use fewer elements or smaller ones"});
     if (const int seen = g.drawings.fixedInView + g.drawings.pixels(); g.drawings.fixedInView && seen > kDrawInView)
         issues.push_back({TriggerIssue::Level::Error, using_, nullptr, -1, "A player can see " + std::to_string(seen) + " pixels of elements at the same time, and StarCraft can show " + std::to_string(kDrawInView) +
                                                                                  ". Put the elements farther apart, or use fewer pixels"});
-    else if (const int all = g.drawings.fixedInView + pieces; g.drawings.fixedInView && all > kDrawInView)
-        issues.push_back({TriggerIssue::Level::Warning, using_, nullptr, -1, "With the pictures and effects, a player can see up to " + std::to_string(all) + " sprites of elements at the same time. StarCraft can stop with more than " + std::to_string(kDrawInView)});
+    else if (const int all = g.drawings.fixedInView + pieces; g.drawings.fixedInView && all > kDrawInFight)
+        issues.push_back({TriggerIssue::Level::Warning, using_, nullptr, -1, "With the pictures and effects, a player can see up to " + std::to_string(all) + " sprites of elements at the same time. In a large fight, F5 can stop StarCraft with more than " + std::to_string(kDrawInFight)});
     for (size_t i = 0; i < timers.size(); ++i)
         if (timer.counter[i] >= 0) g.timerCounters[timerNodes[i]] = timer.counter[i];
     // Triggers: one function each, called in tree order from the category's hook.
@@ -1818,7 +1820,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         menus.push_back(std::move(menu));
     }
     // The drawings: a function for each, which draws its parts for the current player, in each frame.
-    std::string drawingCycle;
+    std::string drawingCycle, stays;
     std::set<std::string> clickedParts;  // the buttons of the condition Button clicked
     for (const auto& r : roots)
         eachCall(const_cast<TriggerNode&>(r), [&](TriggerCall& c) {  // (only looked at)
@@ -1833,6 +1835,8 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         g.paramList.clear(), g.paramNames.clear();
         g.playerLoops = g.playerBase = 1;  // (the current player is the one that sees the drawing)
         std::string parts;
+        std::vector<std::string> whole;  // (Show an element permanently: the later part first, as it is over the others)
+        bool buttons = false, differs = false;
         std::set<std::string> names;
         int number = p.first;
         for (const TriggerCall& c : n.actions) {
@@ -1850,11 +1854,31 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                 if (c.def == "act.drawbutton" && !clickedParts.count(n.name + "/" + name)) issues.push_back({TriggerIssue::Level::Warning, &n, &c, d->param("name"), "No trigger uses the button " + name + ". A click does nothing"});
             }
             const std::string part = g.drawPart(c, *d, number, n.name + "/" + name);  // (also for its problems)
+            if (p.stays && c.def == "act.drawbutton") buttons = true;
+            else if (p.stays) {
+                const size_t told = issues.size();
+                g.differed = false;
+                whole.insert(whole.begin(), g.drawPart(c, *d, number, n.name + "/" + name, true));
+                issues.resize(told);
+                differs |= g.differed || (!name.empty() && g.differLabels.count(n.name + "/" + name));
+            }
             if (!g.drawings.still[size_t(number++)].all) parts += part;
         }
         g.playerLoops = g.playerBase = 0;
         if (!p.parts) issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, n.name + " has no parts"});
-        if (p.fixed) continue;  // (the map makes its pixels at their places)
+        if (p.stays) {
+            if (buttons) issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, "The buttons of " + n.name + " do not show when it is shown permanently"});
+            // (the pixels are units and sprites of the game: another number of them on one computer is a desync)
+            if (differs) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, n.name + " has a text variable or another value that can be different on each computer, so it cannot be shown permanently"});
+            std::string all;
+            for (const std::string& part : whole) all += part;
+            const bool random = p.covers && all.find("rand()") != std::string::npos;  // (the parts come twice, with the same numbers)
+            const std::string size = p.parts > 1 ? std::to_string(p.width) + ", " + std::to_string(p.height) : "0, 0", number_ = std::to_string(i);
+            stays += "function stay_" + number_ + "(place, x, y);\n";
+            functions += g.nodeMark(n) + "function stay_" + number_ + "(place, x, y) {  // " + n.name + ", permanently\n    if (sd_draw.sd_drawStay(" + number_ + ", place, x, y, " + size + ", " + (p.covers ? std::to_string(p.stayWidth) + ", " + std::to_string(p.stayHeight) : "0, 0") + ") == 0) return;\n" + (random ? "    const sd_staySeed = getseed();\n" : "") +
+                         indentLines(all, "    ") + (p.covers ? "    sd_draw.sd_drawStayEdge();\n" + std::string(random ? "    srand(sd_staySeed);\n" : "") + indentLines(all, "    ") : "") + "    sd_draw.sd_drawStayDone(" + size + ", " + std::to_string(fxPieces) + ");\n}\n\n";
+        }
+        if (p.fixed || !p.live) continue;  // (the map makes its pixels at their places)
         const std::string fn = functionName(n.name, "drawing_");
         std::string about;
         std::istringstream comment(n.comment);
@@ -2185,7 +2209,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         out += "\n";
     }
     functions += moreCode + menuParts.functions + cardParts.functions;
-    out += functions;
+    out += stays + functions;
     out += "function onPluginStart() {\n";
     if (g.helpers.count("buttons")) {  // (a set that a variable names can be any: room for 32 of those)
         out += "    sd_buttonMemory(Db(" + std::to_string(1284 * (g.buttonSets.size() + (g.buttonSets.count("") ? 31 : 0))) + "), " +

@@ -413,12 +413,14 @@ DrawCounts mostInView(const std::vector<PlacedPart>& parts, int slots, int drawi
 
 // The blocks that work with a unit's sprite.
 constexpr const char* kSpriteBlocks[] = {"act.unitsurvive", "act.unitcolor", "act.unitpaint", "act.unitgive"};
+static bool stayBlock(const std::string& def) { return def == "act.drawstay" || def == "act.drawstayhere"; }
 // Every value that the blocks of the triggers have, and the blocks themselves: an element that is in none never changes.
 static void blockWords(const std::vector<TriggerNode>& nodes, std::set<std::string>& words) {
     const std::function<void(const std::vector<TriggerCall>&)> list = [&](const std::vector<TriggerCall>& calls) {
         for (const TriggerCall& c : calls) {
             if (!c.enabled) continue;
-            words.insert(c.def), words.insert(c.args.begin(), c.args.end());
+            words.insert(c.def);
+            if (!stayBlock(c.def)) words.insert(c.args.begin(), c.args.end());
             for (const auto& in : c.argBlocks) list(in);
             for (const auto& l : c.lists) list(l);
         }
@@ -461,6 +463,21 @@ static std::string textAfter(const std::string& text, const std::string& words) 
 }
 static std::string textOf(const std::string& words) { return triggerTextJoin({{TriggerTextPart::Kind::Words, words, -1}}); }
 
+// The elements that a block shows permanently, also in an own block that no trigger uses (its code is made too).
+static void stayNames(const std::vector<TriggerNode>& nodes, std::set<std::string>& names) {
+    const std::function<void(const std::vector<TriggerCall>&)> list = [&](const std::vector<TriggerCall>& calls) {
+        for (const TriggerCall& c : calls) {
+            if (!c.enabled) continue;
+            if (stayBlock(c.def)) names.insert(value(c, *TriggerDef::find(c.def), "drawing"));
+            for (const auto& in : c.argBlocks) list(in);
+            for (const auto& l : c.lists) list(l);
+        }
+    };
+    for (const TriggerNode& n : nodes) {
+        if (!n.isDrawing()) list(n.conditions), list(n.actions), list(n.line);
+        stayNames(n.children, names);
+    }
+}
 // `fixWords` (blockWords): what never changes takes no pixels of the pool.
 static DrawPlan planOf(const std::vector<TriggerNode>& roots, const DrawArt* art, int budget, const std::map<std::string, const TriggerNode*>& vars, const std::set<std::string>* fixWords, std::vector<PlacedPart>* fixedParts) {
     DrawPlan plan;
@@ -468,7 +485,8 @@ static DrawPlan planOf(const std::vector<TriggerNode>& roots, const DrawArt* art
     const auto add = [](Counts& a, const Counts& b) { for (size_t i = 0; i < a.size(); ++i) a[i] += b[i]; };
     const auto most = [](Counts& a, const Counts& b) { for (size_t i = 0; i < a.size(); ++i) a[i] = std::max(a[i], b[i]); };
     std::vector<Counts> over;  // of each slot: what the button under the mouse needs more
-    std::set<std::string> shows, moved;  // (moved: a block shows it somewhere else than at its own place)
+    std::set<std::string> shows, moved, stay;  // (stay: a block shows it permanently)
+    // (moved: a block shows it somewhere else than at its own place)
     std::vector<PlacedPart> placed;
     // An own block runs with the texts of each use in the places of its text parameters (as the generator's copies of it).
     std::map<std::string, const TriggerNode*> blocks;
@@ -520,12 +538,14 @@ static DrawPlan planOf(const std::vector<TriggerNode>& roots, const DrawArt* art
         for (const TriggerNode& c : n.children) walk(c);
     };
     for (const TriggerNode& r : roots) walk(r);
+    if (fixWords) stayNames(roots, stay);
     std::map<std::string, int> slots;
     const std::function<void(const TriggerNode&)> find = [&](const TriggerNode& n) {
         for (const TriggerNode& c : n.children) find(c);
         if (!n.isDrawing()) return;
         DrawPlan::Drawing g;
         g.node = &n, g.first = plan.parts(), g.shown = shows.count(n.name) != 0 || (n.variable.place.on && (n.variable.place.atStart || n.variable.place.location));
+        g.stays = fixWords && stay.count(n.name), g.live = g.shown || !g.stays, g.shown |= g.stays;
         const auto [at, fresh] = n.variable.slot.empty() ? std::pair{slots.end(), true} : slots.emplace(n.variable.slot, plan.slots);
         g.slot = fresh ? plan.slots++ : at->second;
         if (fresh) plan.slotNeed.push_back({}), over.push_back({}), plan.slotOnMap.push_back(true);
@@ -539,6 +559,21 @@ static DrawPlan planOf(const std::vector<TriggerNode>& roots, const DrawArt* art
         const bool remains = fixWords && stays && place.atStart && !place.location && n.variable.slot.empty() && !fixWords->count(n.name);
         g.fixed = remains;
         Counts all{}, hover{}, fixed{};
+        const auto resources = [&](const DrawUse& u) {  // what the map needs to draw it
+            plan.buttons |= u.button;
+            if (u.key) plan.keys.insert(u.key);
+            if (u.badge >= 0 && std::find(plan.icons.begin(), plan.icons.end(), badgeBitmap(u)) == plan.icons.end()) plan.icons.push_back(badgeBitmap(u));
+            if (!u.font) {
+                if (std::find(plan.icons.begin(), plan.icons.end(), bitmapOf(u)) == plan.icons.end()) plan.icons.push_back(bitmapOf(u));
+            } else {
+                std::set<char>& letters = plan.fonts[u.font];
+                for (const char ch : u.sample) letters.insert(ch);
+                if (u.values) for (const char ch : std::string("0123456789-")) letters.insert(ch);
+                if (u.allLetters) for (char ch = 33; ch < 127; ++ch) letters.insert(ch);
+            }
+            plan.cells = std::max(plan.cells, (u.width + 2) * (u.picture.shape.height + 2));
+        };
+        std::vector<std::array<int, 4>> boxes;
         for (const TriggerCall& c : n.actions) {
             const TriggerDef* d = c.enabled && drawBlock(c.def) ? TriggerDef::find(c.def) : nullptr;
             if (!d) continue;
@@ -547,6 +582,25 @@ static DrawPlan planOf(const std::vector<TriggerNode>& roots, const DrawArt* art
             ++g.parts;
             const DrawPlan::Still still = remains && (name.empty() || !fixWords->count(part)) ? stillOf(c, *d, art) : DrawPlan::Still{};
             plan.still.push_back(still);
+            if (g.stays && c.def != "act.drawbutton") {
+                const DrawUse u = drawUse(c, *d, art, vars);
+                resources(u);
+                const std::array<int, 4> box{u.x, u.y, u.x + std::max(u.width, u.picture.shape.width) + 2, u.y + u.picture.shape.height + 2};
+                for (const auto& b : boxes) g.covers |= box[0] < b[2] && b[0] < box[2] && box[1] < b[3] && b[1] < box[3];
+                boxes.push_back(box);
+                g.stayWidth = std::max(g.stayWidth, box[2]), g.stayHeight = std::max(g.stayHeight, box[3]);
+                if (!g.live) g.width = std::max(g.width, u.x + u.picture.shape.width + 2), g.height = std::max(g.height, box[3]);
+            }
+            if (!g.live && c.def != "act.drawbutton") {
+                if (const auto s = name.empty() ? plan.says.end() : plan.says.find(part); s != plan.says.end())
+                    for (const std::string& text : s->second) {
+                        TriggerCall other = c;
+                        other.args[size_t(d->param("text"))] = text;
+                        resources(drawUse(other, *d, art, vars));
+                    }
+                g.pixels += drawUse(c, *d, art, vars).picture.pixels();
+                continue;
+            }
             if (still.all || !still.words.empty()) {  // (Build works these pixels out: the map needs no letters or icons for them)
                 const DrawUse u = drawUse(still.all ? c : withText(c, *d, textOf(still.words), 0), *d, art, vars);
                 g.width = std::max(g.width, u.x + u.picture.shape.width + 2), g.height = std::max(g.height, u.y + u.picture.shape.height + 2);
@@ -567,18 +621,7 @@ static DrawPlan planOf(const std::vector<TriggerNode>& roots, const DrawArt* art
             Counts need{};
             PlacedPart at{INT_MAX, INT_MAX, INT_MIN, INT_MIN, g.slot, int(plan.drawings.size()), {}};
             for (const DrawUse& u : uses) {
-                plan.buttons |= u.button;
-                if (u.key) plan.keys.insert(u.key);
-                if (u.badge >= 0 && std::find(plan.icons.begin(), plan.icons.end(), badgeBitmap(u)) == plan.icons.end()) plan.icons.push_back(badgeBitmap(u));
-                if (!u.font) {
-                    if (std::find(plan.icons.begin(), plan.icons.end(), bitmapOf(u)) == plan.icons.end()) plan.icons.push_back(bitmapOf(u));
-                } else {
-                    std::set<char>& letters = plan.fonts[u.font];
-                    for (const char ch : u.sample) letters.insert(ch);
-                    if (u.values) for (const char ch : std::string("0123456789-")) letters.insert(ch);
-                    if (u.allLetters) for (char ch = 33; ch < 127; ++ch) letters.insert(ch);
-                }
-                plan.cells = std::max(plan.cells, (u.width + 2) * (u.picture.shape.height + 2));
+                resources(u);
                 g.width = std::max(g.width, u.x + u.picture.shape.width + 2), g.height = std::max(g.height, u.y + u.picture.shape.height + 2);  // (with room for the outline)
                 at.x0 = std::min(at.x0, place.x + u.x), at.y0 = std::min(at.y0, place.y + u.y);
                 at.x1 = std::max(at.x1, place.x + u.x + std::max(u.width, u.picture.shape.width) + 2), at.y1 = std::max(at.y1, place.y + u.y + u.picture.shape.height + 2);
@@ -594,7 +637,7 @@ static DrawPlan planOf(const std::vector<TriggerNode>& roots, const DrawArt* art
             if (stays) at.need = need, placed.push_back(at);
         }
         const int never = std::accumulate(fixed.begin(), fixed.end(), 0);
-        plan.fixed += never, g.pixels = std::accumulate(all.begin(), all.end(), never), g.name = n.name;
+        plan.fixed += never, g.pixels += std::accumulate(all.begin(), all.end(), never), g.name = n.name;
         most(plan.slotNeed[size_t(g.slot)], all), most(over[size_t(g.slot)], hover);
         plan.drawings.push_back(g);
     };
@@ -628,12 +671,16 @@ DrawPlan mapDrawPlan(const TriggerSet& set, const DrawArt* art, int budget, int 
     const int sprites = plan.needed() + units + pictureDots;
     // (With sprites of their own, a loop over units passes over one that a hit kills: Survive deadly hit would miss it. And no trigger can
     // change a unit's color, which is in its sprite.)
-    const bool needs = std::any_of(std::begin(kSpriteBlocks), std::end(kSpriteBlocks), [&](const char* b) { return words.count(b) != 0; }) || scripts ||
+    const bool needs = std::any_of(std::begin(kSpriteBlocks), std::end(kSpriteBlocks), [&](const char* b) { return words.count(b) != 0; }) ||
                        std::any_of(words.begin(), words.end(), [](const std::string& w) { return w.find("sprite") != std::string::npos || w.find("set_color") != std::string::npos || w.find("cgive") != std::string::npos; });
-    if (!option && (sprites <= kEffectSprites / 2 || needs)) return plan;
+    std::set<std::string> permanent;
+    stayNames(set.roots, permanent);
+    const bool stays = !permanent.empty();
+    if (!option && !stays && (sprites <= kEffectSprites / 2 || needs || scripts)) return plan;
     std::vector<PlacedPart> parts;
     plan = planOf(set.roots, art, budget, vars, &words, &parts);
     plan.more = true;
+    if (stays) plan.stay = std::max(1, kDrawFixed - plan.fixed), plan.spritesForced = needs && !option;
     // (all show, so each has a slot of its own, and its pixels count together)
     for (size_t i = 0; i < parts.size(); ++i) {
         PlacedPart& p = parts[i];
@@ -773,6 +820,35 @@ std::string drawCode(const DrawPlan& plan, const DrawArt& art, bool errors) {
                 "        sd_dwSay.printAt(9, \"\\x06Element \", ptr2s(sd_dwNames[s]), \": \", sd_dwNeed, \" sprites needed, \", sd_dwGot, \" free\");\n        setcurpl(cp);\n    }\n";
         room = "if (sd_pictures.sd_pcAgain >= 500) { const cp = getcurpl(); setcurpl(getuserplayerid()); sd_dwSay.printAt(9, \"\\x06Elements: the game has no room for all pixels\"); setcurpl(cp); }";
     }
+    // Show an element permanently: the same parts, but their pixels become fixed ones (sd_pcStayDot), on all computers.
+    std::string stayVars, stayCode;
+    if (plan.stay) {
+        int cells = 0;
+        for (const DrawPlan::Drawing& g : plan.drawings) if (g.stays && g.covers) cells = std::max(cells, g.stayWidth * g.stayHeight);
+        std::vector<uint32_t> looks;
+        for (int i = 0; i < kDrawLooks; ++i) looks.push_back(uint32_t(kPixelImage | kPixelFrame << 10 | kLookDraw[i] << 18));
+        stayVars = "var sd_dwStay = 0;  // not 0: the parts become fixed pixels; 1: all, 2: those that are not an outline, 3: the outlines\nvar sd_dwStayX = 0; var sd_dwStayY = 0;\n"
+                   "const sd_dwStayAt = EUDArray(4096); const sd_dwStayOf = EUDArray(4096); var sd_dwStays = 0; var sd_dwStaySlot = 0;  // the places that have a drawing, and which one\n"
+                   "const sd_dwStayNo = EUDArray(" + D + ");  // the last place that had no room for each drawing\nconst sd_dwStayLook = " + array(looks) + ";  // (as sd_pcDot)\n" +
+                   (cells ? "const sd_dwTaken = EUDArray(" + std::to_string(cells) + "); var sd_dwTakes = 0; var sd_dwTakeW = 0; var sd_dwTakeH = 0;  // the pixels of the drawing that a part has: the game gives fixed ones no order\n" : "") +
+                   "function sd_dwStayDot(look, x, y) {\n    const mx = sd_dwStayX + x; const my = sd_dwStayY + y;\n" +
+                   (cells ? "    if (sd_dwStay != 1) {\n        if (look == 4) { if (sd_dwStay == 2) return; } else if (sd_dwStay == 3) { return; }\n"
+                            "        const cx = mx - sd_dwBx; const cy = my - sd_dwBy;\n        if (cx < sd_dwTakeW && cy < sd_dwTakeH) {\n            const i = cy * sd_dwTakeW + cx;\n"
+                            "            const by = sd_dwTaken[i]; if (by == sd_dwTakes) return;\n            if (look != 4) sd_dwTaken[i] = sd_dwTakes;\n        }\n    }\n" : "") +
+                   "    sd_pictures.sd_pcStayDot(sd_dwStayLook[look], mx, my - " + std::to_string(kPixelDrop) + ");\n}\n";
+        stayCode = "// A drawing that stays until the game ends: its parts come between these. `place` 0: its corner is at x, y; 1: its middle is at the\n// location x. `w` 0: a drawing with one part. `tw`, `th`: not 0 when a part is over another one.\n"
+                   "function sd_drawStay(d, place, x, y, w, h, tw, th) {\n    var bx = x; var by = y;\n    if (place == 1) {\n        const l = EPD(0x58DC60) + 5 * (x - 1);\n"
+                   "        bx = (dwread_epd(l) + dwread_epd(l + 2)) / 2 - w / 2; by = (dwread_epd(l + 1) + dwread_epd(l + 3)) / 2 - h / 2;\n    }\n"
+                   "    const key = bx + by * 65536 + 1;\n    const no = sd_dwStayNo[d]; if (no == key) return 0;\n"
+                   "    var i = (bx + by * 7 + d * 61) & 4095;\n    while (sd_dwStayAt[i] != 0) {\n        if (sd_dwStayAt[i] == key && sd_dwStayOf[i] == d) return 0;  // (it is there already)\n        i = (i + 1) & 4095;\n    }\n"
+                   "    if (sd_dwStays >= 3500) return 0;\n    sd_dwStays += 1; sd_dwStayAt[i] = key; sd_dwStayOf[i] = d; sd_dwStaySlot = i;\n"
+                   "    sd_dwStay = 1; sd_dwHere = 1; sd_dwMode = 3; sd_dwBx = bx; sd_dwBy = by;\n    if (place == 1 && w == 0) sd_dwMode = 1;\n" +
+                   std::string(cells ? "    if (tw > 0) { sd_dwStay = 2; sd_dwTakes += 1; sd_dwTakeW = tw; sd_dwTakeH = th; }\n" : "") +
+                   "    sd_pictures.sd_pcStayBegin();\n    return 1;\n}\nfunction sd_drawStayEdge() { sd_dwStay = 3; }\n"
+                   "function sd_drawStayDone(w, h, others) {  // `others`: the sprites of the effects\n    sd_dwStay = 0; sd_dwHere = 0;\n    const made = sd_pictures.sd_pcStayEnd(sd_dwBx + w / 2, sd_dwBy + h / 2, others);\n"
+                   "    if (made == 0) {\n        const i = sd_dwStaySlot; sd_dwStayNo[sd_dwStayOf[i]] = sd_dwStayAt[i];\n        sd_dwStayAt[i] = 0; sd_dwStays -= 1;\n" +
+                   (errors ? "        const cp = getcurpl(); setcurpl(getuserplayerid()); sd_dwSay.printAt(9, \"\\x06Elements: no room for more permanent pixels\"); setcurpl(cp);\n" : "") + "    }\n}\n";
+    }
     std::string c = "// Generated by StarDraft from the drawings of the Elements tab. Do not edit: it is rewritten on every build.\n"
                     "// The pixels are the first dots of sdpictures.eps. Each computer uses them for the drawings of its own player.\n"
                     "import .sdpictures as sd_pictures;\n"
@@ -823,7 +899,7 @@ const sd_dwNew = EUDArray()SD" + K + R"SD(); const sd_dwKey = EUDArray()SD" + K 
 const sd_dwShort = EUDArray()SD" + K + R"SD();  // not 0: it had too few dots, when sd_dwGive was 1 less
 const sd_dwWide = EUDArray()SD" + K + R"SD(); const sd_dwHigh = EUDArray()SD" + K + R"SD();
 const sd_dwMask = EUDArray()SD" + C + R"SD();
-var sd_dwHang = 0;  // the free dots that still show
+)SD" + stayVars + R"SD(var sd_dwHang = 0;  // the free dots that still show
 var sd_dwGive = 0; var sd_dwBack = 0;  // how many times dots came back for other drawings; the dots of the last sd_dwClear
 var sd_dwStarted = 0; var sd_dwNeed = 0; var sd_dwGot = 0; var sd_dwDirty = 0; var sd_dwAll = 0;
 var sd_dwSized = 0; var sd_dwTyped = 0; var sd_dwOx = 0; var sd_dwOy = 0; var sd_dwStepX = 0; var sd_dwStepY = 0;
@@ -872,7 +948,7 @@ function sd_dwClear(s) {
     sd_dwHead[s] = 0; sd_dwDirty = 1;
 }
 function sd_dwDot(s, look, x, y) {
-    const d = sd_dwFree[look];
+)SD" + std::string(plan.stay ? "    if (sd_dwStay != 0) { sd_dwStayDot(look, x, y); return; }\n" : "") + R"SD(    const d = sd_dwFree[look];
     sd_dwNeed += 1;
     if (d == 0) return;
     const on = sd_dwShown[d - 1]; if (on != 0) sd_dwHang -= 1;
@@ -890,7 +966,7 @@ function sd_dwMark(i, w, level) {
 function sd_dwMake(s, w, h, looks, outline) {
     const all = w * h;
     var x = 0; var y = 0;
-    sd_dwNeed = 0; sd_dwGot = 0;
+)SD" + std::string(plan.stay ? "    if (sd_dwStay != 0 && sd_dwMode == 1) { sd_dwStayX -= w / 2; sd_dwStayY -= h / 2; }\n" : "") + R"SD(    sd_dwNeed = 0; sd_dwGot = 0;
     for (var i = 0; i < all; i++) {
         const level = sd_dwMask[i] & 7;
         if (level != 0) {
@@ -906,11 +982,11 @@ function sd_dwMake(s, w, h, looks, outline) {
         if (m != 0) sd_dwMask[i] = 0;
         x += 1; if (x == w) { x = 0; y += 1; }
     }
-    sd_dwWide[s] = w; sd_dwHigh[s] = h; sd_dwNew[s] = 1;
+)SD" + std::string(plan.stay ? "    if (sd_dwStay != 0) return;\n" : "") + R"SD(    sd_dwWide[s] = w; sd_dwHigh[s] = h; sd_dwNew[s] = 1;
     if (sd_dwGot < sd_dwBack) sd_dwGive += 1;
     sd_dwShort[s] = 0; if (sd_dwGot < sd_dwNeed) sd_dwShort[s] = sd_dwGive + 1;
 )SD" + error + R"SD(}
-function sd_dwPut(s, place, x, y) { sd_dwPlace[s] = place; sd_dwPx[s] = x; sd_dwPy[s] = y; }
+function sd_dwPut(s, place, x, y) { )SD" + std::string(plan.stay ? "if (sd_dwStay != 0) { sd_dwStayX = x; sd_dwStayY = y; return; } " : "") + R"SD(sd_dwPlace[s] = place; sd_dwPx[s] = x; sd_dwPy[s] = y; }
 function sd_dwHide(s) { if (sd_dwPlace[s] != 0) { sd_dwClear(s); sd_dwPlace[s] = 0; sd_dwGive += 1; } }
 // Whether a box on the map is outside the view of this computer's player. (+ 4096: a box can begin past the map's edge)
 function sd_dwOutside(x, y, w, h) {
@@ -921,7 +997,7 @@ function sd_dwOutside(x, y, w, h) {
 }
 // A part that the player does not look at gives its dots to the others. It is made again when the view comes to it.
 function sd_dwAway(s, place, x, y, w, h) {
-    if (place == 2) return 0;
+)SD" + std::string(plan.stay ? "    if (sd_dwStay != 0) return 0;\n" : "") + R"SD(    if (place == 2) return 0;
     var bx = x; var by = y;
     if (place == 1) { bx -= w / 2; by -= h / 2; }
     const out = sd_dwOutside(bx, by, w, h);
@@ -929,7 +1005,7 @@ function sd_dwAway(s, place, x, y, w, h) {
     return out;
 }
 function sd_dwSame(s, key) {
-    if (sd_dwStarted == 0) sd_dwStart();
+)SD" + std::string(plan.stay ? "    if (sd_dwStay != 0) return 0;\n" : "") + R"SD(    if (sd_dwStarted == 0) sd_dwStart();
     if (sd_dwPlace[s] != 0 && sd_dwKey[s] == key) {
         const short = sd_dwShort[s];  // (too few dots the last time: again when others gave some back)
         if (short == 0 || short == sd_dwGive + 1) return 1;
@@ -1150,7 +1226,8 @@ function sd_drawSay(p, t, text) {
 }
 function sd_drawSaid(t, text) {  // what a label says to the current player
     const k = t * 8 + getcurpl();
-    if (sd_dwIsSaid[k] == 0) return text;
+)SD" + std::string(plan.stay ? "    if (sd_dwStay != 0) {  // (for all players: what it says to the current player, or to the first one that it says something to)\n        if (getcurpl() < 8 && sd_dwIsSaid[k] != 0) return sd_dwSaid + k * " + std::to_string(kDrawSaid) + ";\n"
+                                          "        for (var p = 0; p < 8; p++) { if (sd_dwIsSaid[t * 8 + p] != 0) return sd_dwSaid + (t * 8 + p) * " + std::to_string(kDrawSaid) + "; }\n        return text;\n    }\n" : "") + R"SD(    if (sd_dwIsSaid[k] == 0) return text;
     return sd_dwSaid + k * )SD" + std::to_string(kDrawSaid) + R"SD(;
 }
 // Before the triggers of a frame: how far the player's scrolling moved the view since the last one. It moves that far again
@@ -1279,7 +1356,7 @@ function sd_drawButton(s, text, font, looks, over, style, key, badge, w, h, x, y
     var can = 1; if (sd_dwOff[s * 8 + getcurpl()] != 0) can = 0;
     sd_dwButton(s, s + 1, text, font, looks, over, style, key, badge, w, h, can, sd_dwMode, px, py, outline);
 }
-)SD";
+)SD" + stayCode;
     return c;
 }
 

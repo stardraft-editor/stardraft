@@ -1175,10 +1175,22 @@ struct Gen {
     int saidLoops = 0;  // (each has its own variables)
 
     // A part of a drawing, in the drawing's function (every computer makes the text; the player's own computer draws it).
-    std::string drawPart(const TriggerCall& c, const TriggerDef& d, int number, const std::string& ref) {  // `ref`: drawing/part
+    bool differed = false;                    // a value since this was set to false can be another one on each computer
+    std::map<std::string, const TriggerCall*> differLabels;  // the labels that a trigger gives such a text
+    // Show an element permanently outside For each player: a value of the current player in the element.
+    void stayPlayer(const TriggerCall& c, const TriggerDef& d, const TriggerNode& e) {
+        if (!noCurrentPlayer()) return;
+        const size_t told = issues.size();
+        for (const TriggerCall& part : e.actions)
+            if (const TriggerDef* p = part.enabled && drawBlock(part.def) && part.def != "act.drawbutton" ? TriggerDef::find(part.def) : nullptr) drawPart(part, *p, 0, "", true);
+        const bool player = std::any_of(issues.begin() + std::ptrdiff_t(told), issues.end(), [](const TriggerIssue& i) { return i.message.find("the current player") != std::string::npos; });
+        issues.resize(told);
+        if (player) issue(TriggerIssue::Level::Warning, &c, d.param("drawing"), e.name + " has a value of the current player, which there is only in For each player");
+    }
+    std::string drawPart(const TriggerCall& c, const TriggerDef& d, int number, const std::string& ref, bool whole = false) {  // `ref`: drawing/part; `whole`: also what never changes
         const DrawUse u = drawUse(c, d, art, vars);
         // (what never changes of it is made at map start: DrawPlan::Still)
-        const DrawPlan::Still still = size_t(number) < drawings.still.size() ? drawings.still[size_t(number)] : DrawPlan::Still{};
+        const DrawPlan::Still still = !whole && size_t(number) < drawings.still.size() ? drawings.still[size_t(number)] : DrawPlan::Still{};
         const std::string at = std::to_string(number) + ", ",
                           end = (still.words.empty() ? arg(c, d, "x") : std::to_string(std::atoi(raw(c, d, "x").c_str()) + still.shift)) + ", " + arg(c, d, "y") + ", " + std::to_string(u.picture.outline) + ");\n";
         const auto size = [&](const char* message) {  // (the shape is made when the map is built)
@@ -1256,6 +1268,7 @@ struct Gen {
                     issue(TriggerIssue::Level::Warning, &c, d.param("addr"), m);
                 }
         }
+        differed |= d.has("differs");
         if (d.has("differs") && !localDepth)
             issue(TriggerIssue::Level::Warning, &c, -1,
                   d.title + " is not the same on each computer. Use it in Run local block, or only for what a player sees or hears: if it changes the game, the game desyncs");
@@ -1607,6 +1620,7 @@ struct Gen {
             // A text variable shows its text: {:t} with its place (the format typed with it does not matter).
             const auto tv = p.kind == TriggerTextPart::Kind::Expression ? vars.find(p.text) : vars.end();
             const bool textVar = tv != vars.end() && tv->second->variable.kind == TriggerVariable::Kind::Text;
+            differed |= textVar;
             if (p.format == "m") {  // a timer's time left as minutes and seconds: three numbers
                 const TriggerExprResult r = gx(p.text);
                 if (p.kind != TriggerTextPart::Kind::Expression || (r.ok && !triggerTimerAlone(p.text, vars)))
@@ -1975,12 +1989,19 @@ struct Gen {
             if (id == "act.picturehide") return "sd_pictures.sd_pictureHide(" + arg(c, *d, "picture") + ");" + tag + "\n";
             return "sd_pictures.sd_pictureShow(" + arg(c, *d, "picture") + ", " + arg(c, *d, "where") + ", " + arg(c, *d, "play") + ");" + tag + "\n";
         }
-        if (id == "act.drawshow" || id == "act.drawshowat" || id == "act.drawshowhere" || id == "act.drawhide") {  // (drawing.h)
+        if (id == "act.drawshow" || id == "act.drawshowat" || id == "act.drawshowhere" || id == "act.drawhide" || id == "act.drawstay" || id == "act.drawstayhere") {  // (drawing.h)
             const std::string name = raw(c, *d, "drawing");
             if (name.empty()) return issue(TriggerIssue::Level::Error, &c, d->param("drawing"), "Select an element"), "";
             const auto v = vars.find(name);
             const int at = v == vars.end() ? -1 : drawings.drawingOf(v->second);
             if (at < 0) return issue(TriggerIssue::Level::Error, &c, d->param("drawing"), "There is no element named " + name), "";
+            if (id == "act.drawstay" || id == "act.drawstayhere") stayPlayer(c, *d, *v->second);
+            if (id == "act.drawstay") return "stay_" + std::to_string(at) + "(1, " + arg(c, *d, "where") + ", 0);" + tag + "\n";
+            if (id == "act.drawstayhere") {
+                const ElementPlace& p = v->second->variable.place;
+                if (!p.on || p.screen) return issue(TriggerIssue::Level::Error, &c, d->param("drawing"), name + " has no place on the map. Put it on the map in the map's Elements mode"), "";
+                return "stay_" + std::to_string(at) + "(0, " + std::to_string(p.x) + ", " + std::to_string(p.y) + ");" + tag + "\n";
+            }
             if (raw(c, *d, "to") == "current" && noCurrentPlayer()) issue(TriggerIssue::Level::Warning, &c, d->param("to"), "\"the current player\" has a value only in For each player");
             const std::string who = (all ? std::string("255, ") : "getcurpl(), ") + std::to_string(at);
             if (id == "act.drawhide") return "sd_draw.sd_drawHide(" + who + ");" + tag + "\n";
@@ -2007,7 +2028,9 @@ struct Gen {
             const std::string ready = triggerTextJoin(words);
             std::string fmt, values, before;
             playerLoops += all;
+            differed = false;
             formatText(c, *d, fmt, values, before, &ready);
+            if (differed) differLabels[raw(c, *d, "label")] = &c;
             playerLoops -= all;
             fxRoom = std::max(fxRoom, textRoom(text));
             const std::string say = before + "sprintf(sd_drawNew, " + quote(fmt) + values + ");\nsd_draw.sd_drawSay(getcurpl(), " + std::to_string(drawings.saidOf(raw(c, *d, "label"))) + ", sd_drawNew);" + tag + "\n";

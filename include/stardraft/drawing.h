@@ -37,6 +37,8 @@ inline constexpr int kDrawViewWidth = 853, kDrawViewHeight = 480, kDrawViewEdge 
 inline constexpr int kDrawPixels = 2400;  // the most pixels that the drawings of a map have
 // Remastered stops at F5 (HD or SD) with about 5,000 images on the screen; with 4,000 of these it goes on.
 inline constexpr int kDrawInView = 4000;
+// In a fight the units need room too: 3,264 went on with 120 units that fight in the view, and about 3,800 did not with 40.
+inline constexpr int kDrawInFight = 3000;
 // And it stops with more than about 13,400 of them on the whole map (units and shots count too).
 inline constexpr int kDrawFixed = 10000;
 
@@ -103,10 +105,13 @@ struct DrawPlan {
         const TriggerNode* node = nullptr;
         int first = 0, parts = 0;  // its parts' numbers in the map (the blocks that are off have none)
         int width = 0, height = 0;
+        int stayWidth = 0, stayHeight = 0;  // the most that its parts can take when it is shown permanently
         bool shown = false;        // a block shows it
         int slot = 0;
         int pixels = 0;            // what it needs by itself
         bool fixed = false;        // none of its parts change: the map needs no function for it
+        bool stays = false, live = true;  // a block shows it permanently; it shows in another way too, with the pool's pixels
+        bool covers = false;       // a part is over another one
         std::string name;
     };
     struct Bitmap {  // an icon, or a box
@@ -141,6 +146,8 @@ struct DrawPlan {
         int shift = 0;
     };
     std::vector<Still> still;
+    bool spritesForced = false;      // that block gave the units sprites of their own, and a block or code of the map works with the sprite they had
+    int stay = 0;                    // the room for the pixels of Show an element permanently (0: no block does it)
     int fixed = 0, fixedInView = 0;  // the pixels that never change, and the most that one view can show
     bool empty() const { return drawings.empty(); }
     int drawingOf(const TriggerNode* node) const;  // -1: none
