@@ -24,13 +24,18 @@ How it works: all computers have the same dots. Each computer puts them where it
 the drawing, the dots go to the corner where hidden dots stay. No random number and no trigger condition depends on the place.
 
 Today's picture code moves the dots with a unit, and that unit changed the game on one computer only: the players lost each other within
-20 seconds. Four changes keep the computers equal:
+20 seconds. Five changes keep the computers equal:
 
 1. The moving unit has no sight while it moves the dots. Its sight opened the fog at the label, at another place on each computer.
 2. Its type while it moves (33, Scanner Sweep) has a negative size from the start of the map, so it overlaps no other unit. Else the units near
    the label check their path again.
 3. Its own path flag is cleared after the moves.
 4. The dots get a sprite type that no unit has.
+5. After the moves, the unit goes back with a spare sprite of that type, not with its own. Found 2027-01-02: with its own sprite, a player who
+   pressed F5 (HD or SD) and then got moved dots was no longer equal to the others. In Remastered, two players: each game with 12 presses
+   lost a player. With the spare sprite, none was lost in 8 games, also with F5 while the map still makes the dots. Moves that all computers make in the same frame (pictures, effects) are safe.
+
+Tests of two players must also run in HD, press F5 and move the view in one game only: the test games start in SD.
 
 The sight of 1 is put back after the moves, because Scanner Sweep needs it. Without 4, Remastered stops when the players see different drawings.
 

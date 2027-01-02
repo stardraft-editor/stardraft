@@ -129,7 +129,7 @@ std::string effectPictureCode(const std::vector<EffectPictureUse>& pictures, int
          "const sd_pcKeep = EUDArray(10);  // the locations 254 and 255, as the map has them\n"
          "var sd_pcMade = 0;\nvar sd_pcReady = 0;\nvar sd_pcAgain = 0;\n"
          "var sd_pcSpare = 0;    // a sprite that the units die with, and its unit\nvar sd_pcSpareUnit = 0;\n"
-         "var sd_pcCarrier = 0;  // the unit that moves the dots\nvar sd_pcCarrierAge = 0;\nvar sd_pcOwn = 0;\nvar sd_pcMoving = 0;\n";
+         "var sd_pcCarrier = 0;  // the unit that moves the dots\nvar sd_pcCarrierAge = 0;\nconst sd_pcWas = EUDArray(17);  // the carrier before the moves\nvar sd_pcFlags = 0;\nvar sd_pcMoving = 0;\n";
     c += R"(function sd_pcBorrow() {
     for (var i = 0; i < 10; i++) { sd_pcKeep[i] = dwread_epd(EPD(0x58F024) + i); }
     dwwrite_epd(EPD(0x58F034), 0);
@@ -222,6 +222,7 @@ function sd_pcMakeAll(now) {
         sd_pcSpareUnit = sd_pcMake(503, 0, 289, 0, 0);  // the image "White Circle" is empty; script 289: its death never ends
         if (sd_pcSpareUnit == 0) return;                // (no room for a unit now)
         sd_pcSpare = dwread_epd(EPD(sd_pcSpareUnit) + 0x0C / 4);
+        wwrite(sd_pcSpare + 8, 0);  // a sprite type that no unit has: sd_pcPutDone
         bwrite(sd_pcSpareUnit + 0x4D, 0);
     }
     // (before the next loop: a flat yellow sprite is taken in the frame that makes it)
@@ -275,7 +276,9 @@ function sd_pcMakeAll(now) {
 function sd_pcPut(d, x, y) {
     if (sd_pcMoving == 0) {
         sd_pcMoving = 1;
-        sd_pcOwn = dwread_epd(EPD(sd_pcCarrier) + 0x0C / 4);
+        const c = EPD(sd_pcCarrier);
+        for (var i = 0; i < 17; i++) { sd_pcWas[i] = dwread_epd(c + 3 + i); }  // 0x0C (its sprite) to 0x4F (its order)
+        sd_pcFlags = dwread_epd(c + 0xDC / 4);
         dwwrite_epd(EPD(0x58F024), 0); dwwrite_epd(EPD(0x58F028), 0);
         dwwrite_epd(EPD(0x58F02C), wread(0x57F1D4) * 32); dwwrite_epd(EPD(0x58F030), wread(0x57F1D6) * 32);
         wwrite(sd_pcCarrier + 0x64, 33);
@@ -292,12 +295,17 @@ function sd_pcAway(d, rest) {
 }
 function sd_pcPutDone() {
     if (sd_pcMoving == 0) return;
-    dwwrite_epd(EPD(sd_pcCarrier) + 0x0C / 4, sd_pcOwn);
+    // The carrier goes back with the spare sprite, not with its own. The drawings move dots on one computer only, and the game compares
+    // where each player sees the units' sprites: after F5 (HD or SD), moving the carrier's own sprite there made the players lose each other.
+    const c = EPD(sd_pcCarrier);
+    dwwrite_epd(c + 0x0C / 4, sd_pcSpare);
     sd_pcTo(8, sd_pcRest());
     MoveUnit(1, 33, )" + P + R"(, 254, 255);
     wwrite(sd_pcCarrier + 0x64, 47);
-    bwrite(sd_pcCarrier + 0x4D, 23);  // no order again: Move Unit gives a computer's unit one, which stops the game when the unit rests
-    bwrite(sd_pcCarrier + 0x4E, 0);
+    // As before the moves: Move Unit changes the flag 0x80000, the movement flags and a timer. It also gives a computer's unit an order, which
+    // stops the game when the unit rests.
+    for (var i = 0; i < 17; i++) { dwwrite_epd(c + 3 + i, sd_pcWas[i]); }
+    dwwrite_epd(c + 0xDC / 4, sd_pcFlags);
     sd_pcMoving = 0;
 }
 function sd_pcHideAll(p) {

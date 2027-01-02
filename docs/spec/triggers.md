@@ -1181,6 +1181,7 @@ In the code and the files, an element of these kinds is a "drawing". The program
   player's drawings. So of each color, the map makes the pixels of the player who has the most, not of all players together. Which pixels are
   in use, and where, can differ between the computers. These things keep the game the same on all of them: the unit that moves the
   pixels has no sight and a negative size while it moves, its path flag (0x40000) is cleared after the moves, and the pixels' sprite type is 0.
+  After the moves, the unit goes back with a spare sprite of type 0, never with its own, and its flags, order, place and movement are as before the moves. So a player can press F5 (HD or SD) at any time.
 - TRG-333: The map makes exactly the pixels that its slots need at the same time (TRG-338), and at most 2400. When they need more, it is a warning.
   A part on the map that is more than 48 map pixels outside the view of this computer's player has no pixels, and gets them again when the view comes near. So slots whose
   drawings all stay at their places on the map count with the most that one view (853 x 480, and the 48 on each side) can show. A drawing that a trigger shows on the screen or at a location counts in full, also one that has a part with a variable as its X or Y.

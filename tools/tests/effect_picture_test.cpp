@@ -104,8 +104,14 @@ void withoutGame() {
     check(cycles == 1000 && back.parse(e.text(), why) && back == e, "a very slow animation, written and read");
     // The map's code: the units are the given player's, and the one that moves the dots has no order after it moved.
     const std::string code = effectPictureCode({{&e, "a", {0}}}, 7);
+    {  // TRG-332: after the moves, the unit goes back with the spare sprite, and its own sprite comes back after that
+        const size_t done = code.find("function sd_pcPutDone()"), end = code.find("\n}", done);
+        const std::string f = code.substr(done, end - done);
+        const size_t spare = f.find("0x0C / 4, sd_pcSpare)"), move = f.find("MoveUnit("), back = f.find("sd_pcWas[i])");
+        check(spare != std::string::npos && spare < move && move < back && back != std::string::npos, "the moving unit's own sprite never moves");
+    }
     check(code.find("CreateUnit(1, 47, 255, 7);") != std::string::npos && code.find("MoveUnit(1, 33, 7, 254, 255);") != std::string::npos && code.find("bread(ptr + 0x4C) == 7 ") != std::string::npos, "the units' player");
-    check(code.find("bwrite(sd_pcCarrier + 0x4D, 23);") != std::string::npos, "no order after a move");
+    check(code.find("bwrite(ptr + 0x4D, 23);") != std::string::npos && code.find("sd_pcWas[i] = dwread_epd(c + 3 + i);") != std::string::npos, "no order, also after a move");
     // Pictures beside each other: the one at the right or below is made first, so it lies over the black edge of the other.
     EffectPicture box, small;
     box.width = box.height = 100, box.dots = {{192, 1, 102, -1, false}}, box.frames = {{{0, 0, 0}}};
