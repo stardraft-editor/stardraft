@@ -200,6 +200,7 @@ This command is for classic maps only	이 명령은 일반 맵 전용입니다
 StarDraft 2 project (*.stardraft;*.eds)*.stardraft;*.eds	StarDraft 2 프로젝트 (*.stardraft;*.eds)*.stardraft;*.eds
 StarDraft 2	StarDraft 2
 Trigger code needs an EUD project	트리거 코드에는 EUD 프로젝트가 필요합니다
+StarCraft uses the force settings only in Use Map Settings games.	StarCraft는 포스 설정을 맵 설정 사용 게임에서만 사용합니다.
 StarCraft can start this map	StarCraft에서 이 맵을 시작할 수 있습니다
 Check map	맵 확인
  toolbar on the 	 툴바, 위치: 

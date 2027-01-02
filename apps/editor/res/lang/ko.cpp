@@ -204,6 +204,7 @@ constexpr UiText kRows[] = {
     {L"StarDraft 2 project (*.stardraft;*.eds)*.stardraft;*.eds", L"StarDraft 2 \uD504\uB85C\uC81D\uD2B8 (*.stardraft;*.eds)*.stardraft;*.eds"},
     {L"StarDraft 2", L"StarDraft 2"},
     {L"Trigger code needs an EUD project", L"\uD2B8\uB9AC\uAC70 \uCF54\uB4DC\uC5D0\uB294 EUD \uD504\uB85C\uC81D\uD2B8\uAC00 \uD544\uC694\uD569\uB2C8\uB2E4"},
+    {L"StarCraft uses the force settings only in Use Map Settings games.", L"StarCraft\uB294 \uD3EC\uC2A4 \uC124\uC815\uC744 \uB9F5 \uC124\uC815 \uC0AC\uC6A9 \uAC8C\uC784\uC5D0\uC11C\uB9CC \uC0AC\uC6A9\uD569\uB2C8\uB2E4."},
     {L"StarCraft can start this map", L"StarCraft\uC5D0\uC11C \uC774 \uB9F5\uC744 \uC2DC\uC791\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4"},
     {L"Check map", L"\uB9F5 \uD655\uC778"},
     {L" toolbar on the ", L" \uD234\uBC14, \uC704\uCE58: "},

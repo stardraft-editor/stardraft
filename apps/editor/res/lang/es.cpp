@@ -204,6 +204,7 @@ constexpr UiText kRows[] = {
     {L"StarDraft 2 project (*.stardraft;*.eds)*.stardraft;*.eds", L"Proyecto de StarDraft 2 (*.stardraft;*.eds)*.stardraft;*.eds"},
     {L"StarDraft 2", L"StarDraft 2"},
     {L"Trigger code needs an EUD project", L"El c\u00F3digo de disparadores necesita un proyecto EUD"},
+    {L"StarCraft uses the force settings only in Use Map Settings games.", L"StarCraft usa los ajustes de las fuerzas solo en partidas con \u00ABUsar la configuraci\u00F3n del mapa\u00BB."},
     {L"StarCraft can start this map", L"StarCraft puede iniciar este mapa"},
     {L"Check map", L"Comprobar mapa"},
     {L" toolbar on the ", L" barra de herramientas a la "},

@@ -187,6 +187,7 @@ This tab is a classic map. This command needs a project. File > Project > Conver
 This command is for classic maps only	此命令仅适用于经典地图
 StarDraft 2	StarDraft 2
 Trigger code needs an EUD project	触发器代码需要 EUD 项目
+StarCraft uses the force settings only in Use Map Settings games.	StarCraft 仅在“使用地图设置”游戏中使用队伍设置。
 StarCraft can start this map	StarCraft 可以启动此地图
 Check map	检查地图
  toolbar on the 	 工具栏，位于 

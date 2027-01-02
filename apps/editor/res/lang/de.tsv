@@ -200,6 +200,7 @@ This command is for classic maps only	Dieser Befehl gilt nur für klassische Kar
 StarDraft 2 project (*.stardraft;*.eds)*.stardraft;*.eds	StarDraft-2-Projekt (*.stardraft;*.eds)*.stardraft;*.eds
 StarDraft 2	StarDraft 2
 Trigger code needs an EUD project	Auslöser-Code braucht ein EUD-Projekt
+StarCraft uses the force settings only in Use Map Settings games.	StarCraft verwendet die Bündniseinstellungen nur in Spielen mit „Karteneinstellungen verwenden“.
 StarCraft can start this map	StarCraft kann diese Karte starten
 Check map	Karte prüfen
  toolbar on the 	 Symbolleiste auf der 

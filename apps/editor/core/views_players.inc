@@ -34,6 +34,8 @@ const std::vector<std::pair<Editor::Race, const wchar_t*>>& playerRaces() {
     return modTab() ? mod : game;
 }
 const wchar_t* kForceFlagNames[4] = {L"Random starts", L"Allies", L"Allied victory", L"Shared vision"};
+// Under the forces: a melee game ignores their flags, and the page does not know the game type of the next game.
+const wchar_t* const kForceNote = L"StarCraft uses the force settings only in Use Map Settings games.";
 
 // The colors by number the map's players can have (Editor::colorCount: the game's 22, or a mod's, as a Cosmonarchy
 // map's 111), their names and swatches.
@@ -195,6 +197,7 @@ public:
             }
             y += l.pitch;
         }
+        text(kForceNote, l.f0, y, l.fRight - l.f0, kDim);
         // The problems, or that StarCraft can start the map: each line with its icon.
         y = l.problemsTop;
         const std::wstring& pt = v_.problemsText;
@@ -225,7 +228,7 @@ private:
         l.c0 = l.pad, l.c1 = l.pad + scale(80), l.c2 = l.c1 + scale(210), l.c3 = l.c2 + scale(170), l.c4 = l.c3 + scale(170), l.c5 = l.c4 + scale(230);
         int flags = 0;
         for (int b = 0; b < 4; ++b) l.flagW[b] = host_.textWidth(kForceFlagNames[b]) + scale(40), flags += l.flagW[b];
-        const int forcesW = scale(200) + flags;  // (the name, then the four flags)
+        const int forcesW = std::max(scale(200) + flags, host_.textWidth(tr(kForceNote)) + scale(8));  // (the name, then the four flags; their note)
         l.tableTop = l.pad + l.pitch;            // under the "Players" heading
         const int tableEnd = l.tableTop + l.pitch * (1 + rowCount());  // the column names, the players
         // Forces and what the map needs: beside the players where they fit, else under them.
@@ -234,7 +237,7 @@ private:
         l.fRight = beside ? l.f0 + forcesW : std::max(l.c5, l.f0 + forcesW);  // (under the players: its line as long as theirs)
         l.right = std::max(l.c5, l.fRight);
         l.forcesTop = beside ? l.pad : tableEnd + l.pad;
-        l.problemsTop = l.forcesTop + l.pitch + 4 * l.pitch + l.pad;
+        l.problemsTop = l.forcesTop + l.pitch + 5 * l.pitch + l.pad;  // (the heading, the forces, their note)
         const int lines = int(std::count(v_.problemsText.begin(), v_.problemsText.end(), L'\n'));  // (one per problem)
         l.height = std::max(l.problemsTop + std::max(scale(70), lines * scale(22)), beside ? tableEnd : 0) + l.pad;
         l.width = l.right + l.pad;

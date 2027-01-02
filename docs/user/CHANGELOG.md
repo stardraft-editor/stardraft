@@ -98,6 +98,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 
 ### Fixes
 
+- Players and forces: a line says that StarCraft uses the force settings only in Use Map Settings games. Melee games ignore them.
 - Data, Buttons: a drag on the command card moves the button that you press. Before, it moved the selected button.
 - Map: beacons, traps and bunkers are under the other ground units, as in the game. Before, a beacon could cover a unit that stands on it.
 - Map: a disabled door or trap stays disabled when you copy and paste it, as a sprite or as a doodad, and when you resize the map. Before, an open door became a closed one.

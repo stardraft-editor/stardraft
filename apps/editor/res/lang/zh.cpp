@@ -191,6 +191,7 @@ constexpr UiText kRows[] = {
     {L"This command is for classic maps only", L"\u6B64\u547D\u4EE4\u4EC5\u9002\u7528\u4E8E\u7ECF\u5178\u5730\u56FE"},
     {L"StarDraft 2", L"StarDraft 2"},
     {L"Trigger code needs an EUD project", L"\u89E6\u53D1\u5668\u4EE3\u7801\u9700\u8981 EUD \u9879\u76EE"},
+    {L"StarCraft uses the force settings only in Use Map Settings games.", L"StarCraft \u4EC5\u5728\u201C\u4F7F\u7528\u5730\u56FE\u8BBE\u7F6E\u201D\u6E38\u620F\u4E2D\u4F7F\u7528\u961F\u4F0D\u8BBE\u7F6E\u3002"},
     {L"StarCraft can start this map", L"StarCraft \u53EF\u4EE5\u542F\u52A8\u6B64\u5730\u56FE"},
     {L"Check map", L"\u68C0\u67E5\u5730\u56FE"},
     {L" toolbar on the ", L" \u5DE5\u5177\u680F\uFF0C\u4F4D\u4E8E "},

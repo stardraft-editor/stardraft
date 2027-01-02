@@ -200,6 +200,7 @@ This command is for classic maps only	Cette commande concerne uniquement les car
 StarDraft 2 project (*.stardraft;*.eds)*.stardraft;*.eds	Projet StarDraft 2 (*.stardraft;*.eds)*.stardraft;*.eds
 StarDraft 2	StarDraft 2
 Trigger code needs an EUD project	Le code des déclencheurs nécessite un projet EUD
+StarCraft uses the force settings only in Use Map Settings games.	StarCraft utilise les réglages des forces seulement dans les parties « Utiliser les paramètres de la carte ».
 StarCraft can start this map	StarCraft peut lancer cette carte
 Check map	Vérifier la carte
  toolbar on the 	 barre d'outils à 

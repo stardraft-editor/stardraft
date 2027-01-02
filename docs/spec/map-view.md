@@ -289,7 +289,8 @@ translates events and shows windows.
   what the preview showed. The facts under the fields name what is deleted.
 - VIEW-56: The Players page has twelve players. Players 1 to 8 have type, race, force and color; Players 9 to 12 have type
   and race only. There are four forces, each with a name (a map string) and four flags: Random start, Allies,
-  Allied victory, Shared vision.
+  Allied victory, Shared vision. A line under them says that StarCraft uses the force settings only in Use Map Settings
+  games: in Melee it ignores them.
 - VIEW-57: A player's type and race show a number that has no name as Unknown with its number, and keep it. The game sets
   the values "(game)" while it runs.
 - VIEW-58: A player's color is a number of COLR (or CRGB when the map has it), Random, Player's choice or a custom RGB
