@@ -1221,30 +1221,34 @@ int main(int argc, char** argv) {
                 ok = ok && again.load(e.chk(), err) && terrains(again) == after;
                 ++grounds;
                 // (the same tile groups as on the terrain's own ground: a wall keeps its lowest row)
-                Editor home(data);
-                if (home.newMap(64, 64, era, way(p.savedGround, over), err)) {
-                    for (size_t i = 0; i < over.size(); ++i) home.paintBrush(1024, 1024, over[i], Brush{Brush::Diamond, i + 1 < over.size() ? 14.0f : 8.0f});
-                    Editor here(data);
-                    here.newMap(64, 64, era, way(p.b, over), err);
-                    for (size_t i = 0; i < over.size(); ++i) here.paintBrush(1024, 1024, over[i], Brush{Brush::Diamond, i + 1 < over.size() ? 14.0f : 8.0f});
-                    // (which tiles in the middle are not the ground's)
-                    const auto patch = [&](Editor& m) {
-                        const auto groupsAt = [&] {
-                            const TerrainLayer tile = readTerrain(m.chk(), "TILE");
-                            std::vector<int> all;
-                            for (int y = 26; y < 39; ++y)
-                                for (int x = 26; x < 38; ++x) all.push_back(tile.tiles[size_t(y) * 64 + size_t(x)] >> 4);
-                            return all;
-                        };
-                        const std::vector<int> was = groupsAt();
-                        const std::set<int> plain(was.begin(), was.end());
-                        m.paintBrush(1024, 1024, p.a, Brush{Brush::Diamond, 2.0f});
-                        std::vector<bool> out;
-                        for (int g : groupsAt()) out.push_back(!plain.count(g));
-                        return out;
+                // (a variant of a wall's shadow can look like plain ground, and is then saved as a ground tile: each try has other
+                // variants, and a wrong shape is wrong in all of them)
+                // (which tiles in the middle are not the ground's; empty: no such map)
+                const auto patch = [&](uint16_t ground) {
+                    std::vector<bool> out;
+                    Editor m(data);
+                    if (!m.newMap(64, 64, era, way(ground, over), err)) return out;
+                    for (size_t i = 0; i < over.size(); ++i) m.paintBrush(1024, 1024, over[i], Brush{Brush::Diamond, i + 1 < over.size() ? 14.0f : 8.0f});
+                    const auto groupsAt = [&] {
+                        const TerrainLayer tile = readTerrain(m.chk(), "TILE");
+                        std::vector<int> all;
+                        for (int y = 26; y < 39; ++y)
+                            for (int x = 26; x < 38; ++x) all.push_back(tile.tiles[size_t(y) * 64 + size_t(x)] >> 4);
+                        return all;
                     };
+                    const std::vector<int> was = groupsAt();
+                    const std::set<int> plain(was.begin(), was.end());
+                    m.paintBrush(1024, 1024, p.a, Brush{Brush::Diamond, 2.0f});
+                    for (int g : groupsAt()) out.push_back(!plain.count(g));
+                    return out;
+                };
+                if (std::vector<bool> home = patch(p.savedGround); !home.empty()) {
                     ++shapes;
-                    if (patch(here) != patch(home)) ++cut, std::printf("      %s on %s: not the shape it has on %s\n", table->terrainName(p.a), table->terrainName(p.b), table->terrainName(p.savedGround));
+                    constexpr int kTries = 8;
+                    int tries = 1;
+                    while (patch(p.b) != home && tries <= kTries) ++tries, home = patch(p.savedGround);
+                    if (tries > kTries) ++cut, std::printf("      %s on %s: not the shape it has on %s\n", table->terrainName(p.a), table->terrainName(p.b), table->terrainName(p.savedGround));
+                    else if (tries > 1) std::printf("      %s on %s: the shape it has on %s at try %d\n", table->terrainName(p.a), table->terrainName(p.b), table->terrainName(p.savedGround), tries);
                 }
                 if (!ok) ++wrong, std::printf("      %s on %s: not right\n", table->terrainName(p.a), table->terrainName(p.b));
                 // The other way: the terrain on its own ground, and what is under the other ground painted beside its edge.
