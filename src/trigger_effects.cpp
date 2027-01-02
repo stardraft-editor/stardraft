@@ -228,7 +228,7 @@ EffectCode effectCode(const std::vector<EffectDecl>& effects, int player, const 
          "const sd_fxKeep = EUDArray(10);  // the locations 254 and 255, as the map has them\n"
          "const sd_fxAll = " + std::to_string(pieces) + ";\nvar sd_fxMore = 0;  // 1: the units have sprites of their own\nvar sd_fxMade = 0;\nvar sd_fxReady = 0;\nvar sd_fxAgain = 0;\n"
          "var sd_fxSpare = 0;    // a sprite that the units die with, and its unit\nvar sd_fxSpareUnit = 0;\n"
-         "var sd_fxCarrier = 0;  // the unit that moves the pictures\nvar sd_fxCarrierAge = 0;\nvar sd_fxMoved = 0;\n";
+         "var sd_fxCarrier = 0;  // the unit that moves the pictures\nvar sd_fxCarrierAge = 0;\nconst sd_fxWas = EUDArray(17);  // the carrier before the moves\nvar sd_fxFlags = 0;\nvar sd_fxMoved = 0;\n";
     if (turning) {  // the places and ways as they look upward, and as the direction turns them
         Table sine{"Sine", {}};
         for (int i = 0; i < 32; ++i) sine.add(turnSine(i));
@@ -333,18 +333,27 @@ function sd_fxCarry(x, y) {
     wwrite(sd_fxCarrier + 0x64, 33);
     MoveUnit(1, 33, )" + std::to_string(player) + R"(, 254, 255);
     wwrite(sd_fxCarrier + 0x64, 47);
-    bwrite(sd_fxCarrier + 0x4D, 23);  // no order again: Move Unit gives a computer's unit one, which stops the game when the unit rests
-    bwrite(sd_fxCarrier + 0x4E, 0);
 }
 // Moves a picture: the carrier has its sprite for a moment.
 function sd_fxMove(p, x, y) {
     const u = EPD(sd_fxCarrier) + 0x0C / 4;
-    const own = dwread_epd(u);
+    if (sd_fxMoved == 0) {
+        sd_fxMoved = 1;
+        for (var i = 0; i < 17; i++) { sd_fxWas[i] = dwread_epd(u + i); }  // 0x0C (its sprite) to 0x4F (its order)
+        sd_fxFlags = dwread_epd(EPD(sd_fxCarrier) + 0xDC / 4);
+    }
     const sprite = sd_fxSprite[p];
     dwwrite_epd(u, sprite);
     sd_fxCarry(x, y);
-    dwwrite_epd(u, own);
-    sd_fxMoved = 1;
+}
+// The carrier goes back, and is as before the moves: Move Unit changes its flags and a timer, and gives a computer's unit an order. With
+// those, the game can stop when the unit rests or when a trigger removes it.
+function sd_fxBack() {
+    const u = EPD(sd_fxCarrier) + 0x0C / 4;
+    dwwrite_epd(u, sd_fxWas[0]);
+    sd_fxCarry(8, sd_fxRest());
+    for (var i = 0; i < 17; i++) { dwwrite_epd(u + i, sd_fxWas[i]); }
+    dwwrite_epd(EPD(sd_fxCarrier) + 0xDC / 4, sd_fxFlags);
 }
 function sd_fxPlace(e, loc) {
     const l = EPD(0x58DC60) + 5 * (loc - 1);
@@ -537,7 +546,7 @@ function sd_fxPart(way, t, n) {
              "            sd_fxBusy[e] = sd_fxOn[e];\n"
              "        }\n"
              "    }\n"
-             "    if (sd_fxMoved == 1) { sd_fxCarry(8, sd_fxRest()); }\n";
+             "    if (sd_fxMoved == 1) { sd_fxBack(); }\n";
     }
     c += "    sd_fxGiveBack();\n}\n";
     out.cycle = "    sd_fxCycle();\n";

@@ -106,7 +106,7 @@ struct DrawPlan {
         bool shown = false;        // a block shows it
         int slot = 0;
         int pixels = 0;            // what it needs by itself
-        bool fixed = false;        // it never changes: its pixels take none of the pool (DrawPlan::more)
+        bool fixed = false;        // none of its parts change: the map needs no function for it
         std::string name;
     };
     struct Bitmap {  // an icon, or a box
@@ -130,10 +130,17 @@ struct DrawPlan {
     int saidOf(const std::string& part) const { const auto it = says.find(part); return it == says.end() ? -1 : int(std::distance(says.begin(), it)); }
     std::set<char> keys;                  // the buttons' hotkeys
     std::array<int, kDrawLooks> need{}, pool{};
-    // Units get sprites of their own after the pixels are made (moreSpritesCode), and the elements and pictures that show from map
-    // start and never change take those too (mapDrawPlan).
+    // Units get sprites of their own after the pixels are made (moreSpritesCode), and what never changes of the elements that
+    // show from map start takes those too (mapDrawPlan). Not a picture: its dots lie over each other, and the game gives these sprites no order.
     bool more = false;
-    std::set<std::string> fixedPictures;
+    // What never changes of each part (by its number): all of it, or the first words of a text with a value. Those pixels take none of the
+    // pool. `shift`: how far to the right the rest of the text begins.
+    struct Still {
+        bool all = false;
+        std::string words;
+        int shift = 0;
+    };
+    std::vector<Still> still;
     int fixed = 0, fixedInView = 0;  // the pixels that never change, and the most that one view can show
     bool empty() const { return drawings.empty(); }
     int drawingOf(const TriggerNode* node) const;  // -1: none
@@ -145,17 +152,11 @@ struct DrawPlan {
     int pixels() const;  // the pool
 };
 DrawPlan drawPlan(const std::vector<TriggerNode>& roots, const DrawArt* art, int budget, const std::map<std::string, const TriggerNode*>& vars);
-// A picture of the map (media.h), for the plan.
-struct DrawMapPicture {
-    std::string name;
-    int dots = 0, width = 0, height = 0;
-    bool still = false;
-};
 // The plan of a whole map. `option`: the project has More units and sprites. Without it, `more` comes on by itself when the pixels and
 // the map's units need more than half of the game's sprites, but not when epScript of the map maker can use a unit's sprite: `scripts` (the
 // project has own script files), or code in a block that names it.
-DrawPlan mapDrawPlan(const TriggerSet& set, const DrawArt* art, int budget, const std::vector<DrawMapPicture>& pictures, int units, bool option, bool scripts = false);
-// The pixels of the elements that never change, at their places on the map: the first is on top.
+DrawPlan mapDrawPlan(const TriggerSet& set, const DrawArt* art, int budget, int pictureDots, int units, bool option, bool scripts = false);
+// The pixels that never change, at their places on the map: the first is on top.
 std::vector<EffectPictureFixed> drawFixed(const DrawPlan& plan, const DrawArt& art, const std::map<std::string, const TriggerNode*>& vars);
 // A whole drawing as the game shows it, 4 bytes a pixel (straight alpha), and the pixels that it needs. Empty: nothing to show.
 // `buttons`: how its buttons look; `over`: the action (of drawing.actions) that is under the mouse, -1 none.

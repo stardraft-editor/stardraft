@@ -348,7 +348,7 @@ bool writePictureCode(const EudProject& pr, const Editor& ed, const ProjectMedia
     std::error_code ec;
     const std::shared_ptr<const DrawArt> art = drawArt(ed.gameData());
     const TriggerMapInfo map = projectTriggerMapInfo(ed, pr, media);
-    const DrawPlan drawings = mapDrawPlan(triggers, art.get(), kDrawPixels, map.drawPictures, int(map.units.size()), pr.unlimiter(), pr.ownScripts());
+    const DrawPlan drawings = mapDrawPlan(triggers, art.get(), kDrawPixels, map.pictureDots, int(map.units.size()), pr.unlimiter(), pr.ownScripts());
     if (!drawings.empty() && (art->icons.empty() || art->fonts.empty())) return error = "Could not read the icons and fonts of the game for the elements", false;
     if (drawings.empty()) std::filesystem::remove(gen / "sddraw.eps", ec);
     if (media.pictures.empty() && drawings.empty()) return std::filesystem::remove(code, ec), true;
@@ -364,7 +364,7 @@ bool writePictureCode(const EudProject& pr, const Editor& ed, const ProjectMedia
         std::string why;
         if (!mediaFileSafe(p.file, "pictures")) return error = "Could not use the picture \"" + p.name + "\": its file is not in the folder pictures", false;
         if (!readPictureDots(pr.folder(), p, dots[i], why)) return error = "The picture \"" + p.name + "\" is not ready. Open it on the Elements tab", false;
-        if (!drawings.fixedPictures.count(p.name)) count += dots[i].dots.size();
+        count += dots[i].dots.size();
         if (!dots[i].colors.empty() && players.empty())
             return error = "The picture \"" + p.name + "\" needs a player color, and the map uses all players. Open it on the Elements tab", false;
         all.insert(all.end(), dots[i].colors.begin(), dots[i].colors.end());
@@ -401,7 +401,7 @@ bool writePictureCode(const EudProject& pr, const Editor& ed, const ProjectMedia
     std::vector<EffectPictureUse> uses;
     size_t at = 0;
     for (size_t i = 0; i < dots.size(); ++i) {
-        uses.push_back({&dots[i], media.pictures[i].name, {slots.begin() + std::ptrdiff_t(at), slots.begin() + std::ptrdiff_t(at + dots[i].colors.size())}, media.pictures[i].settings.pixels, places[media.pictures[i].name], drawings.fixedPictures.count(media.pictures[i].name) != 0});
+        uses.push_back({&dots[i], media.pictures[i].name, {slots.begin() + std::ptrdiff_t(at), slots.begin() + std::ptrdiff_t(at + dots[i].colors.size())}, media.pictures[i].settings.pixels, places[media.pictures[i].name]});
         at += dots[i].colors.size();
     }
     const auto put = [&](const std::filesystem::path& f, const std::string& text) {
@@ -583,7 +583,6 @@ TriggerMapInfo projectTriggerMapInfo(const Editor& ed, const EudProject& pr, con
         std::string why;
         if (!mediaFileSafe(p.file, "pictures") || !readPictureDots(pr.folder(), p, dots, why)) continue;
         info.pictureDots += int(dots.dots.size());
-        info.drawPictures.push_back({p.name, int(dots.dots.size()), dots.width, dots.height, dots.frames.size() == 1});
     }
     aiscript::Project ais;  // (the project's AI scripts: Run AI script may run them)
     std::string aiErr;

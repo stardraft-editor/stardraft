@@ -119,7 +119,6 @@ struct EffectPictureUse {
     std::vector<int> slots;  // for each of the picture's colors: the player who has it (0 to 7)
     bool pixels = false;     // it has the black edge of the square pixels
     std::vector<std::array<int, 2>> places;  // where the map shows it (its middle, map pixels), as far as Build knows
-    bool fixed = false;      // it shows at places[0] from map start and never changes (DrawPlan::fixedPictures)
 };
 // A dot that the map makes at its place and never moves. It takes one of the units' sprites (moreSpritesCode), which no trigger can find again.
 struct EffectPictureFixed {

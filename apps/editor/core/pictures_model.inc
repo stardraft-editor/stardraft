@@ -101,21 +101,11 @@ std::string pictureError(const stardraft::ProjectPicture& p) {
     const auto it = picturesModel().failed.find(p.file);
     return it != picturesModel().failed.end() && it->second.first == p.settings ? it->second.second : std::string();
 }
-extern stardraft::DrawPlan gTrigDrawings;  // (core/views_triggers_pane.inc)
-// The pictures for the plan of the elements (drawing.h).
-std::vector<stardraft::DrawMapPicture> picturesToDraw() {
-    std::vector<stardraft::DrawMapPicture> out;
-    for (const auto& p : projectMedia().pictures) {
-        const auto* d = pictureDots(p);
-        out.push_back({p.name, d ? int(d->dots.size()) : p.settings.dots, d ? d->width : 0, d ? d->height : 0, d && d->frames.size() == 1});
-    }
-    return out;
-}
 // The dots of all pictures that take the game's sprites (a picture that is not made yet: what its settings let it have).
 int picturesDotCount(const std::string& without = {}) {
     int n = 0;
     for (const auto& p : projectMedia().pictures) {
-        if (p.file == without || gTrigDrawings.fixedPictures.count(p.name)) continue;
+        if (p.file == without) continue;
         const auto* d = pictureDots(p);
         n += d ? int(d->dots.size()) : p.settings.dots;
     }

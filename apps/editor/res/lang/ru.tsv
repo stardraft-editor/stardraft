@@ -12086,7 +12086,7 @@ StarCraft stopped in the middle of the triggers	StarCraft остановился
 StarDraft found the map in StarCraft. If an EUD error stops the game, StarDraft shows the block.	StarDraft нашёл карту в StarCraft. Если ошибка EUD остановит игру, StarDraft покажет блок.
 Windows does not permit StarDraft to read StarCraft's memory. Start StarDraft as administrator	Windows не разрешает StarDraft читать память StarCraft. Запустите StarDraft от имени администратора
 %1 fixed pixels	Неизменных пикселей: %1
-These elements never change, so they use no sprites. A player can see %1 pixels at the same time.	Эти элементы не меняются, поэтому не используют спрайты. Игрок может видеть %1 пикселей одновременно.
+These pixels never change, so they use no sprites. A player can see %1 pixels at the same time.	Эти пиксели не меняются, поэтому не используют спрайты. Игрок может видеть %1 пикселей одновременно.
 The elements that never change have <1> pixels, and a map can have <2>. Use fewer elements or smaller ones	У неизменных элементов <1> пикселей, а на карте может быть <2>. Используйте меньше элементов или сделайте их меньше
 A player can see <1> pixels of elements at the same time, and StarCraft can show <2>. Put the elements farther apart, or use fewer pixels	Игрок может видеть <1> пикселей элементов одновременно, а StarCraft может показать <2>. Разместите элементы дальше друг от друга или используйте меньше пикселей
 With the pictures and effects, a player can see up to <1> sprites of elements at the same time. StarCraft can stop with more than <2>	С картинками и эффектами игрок может видеть до <1> спрайтов элементов одновременно. StarCraft может остановиться, если их больше <2>

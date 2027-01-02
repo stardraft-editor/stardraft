@@ -1559,7 +1559,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     const ActionUse picture = firstUse(roots, {"act.pictureshow", "act.picturehide"}), shown = firstUse(roots, {"act.pictureshow"});
     const std::shared_ptr<const DrawArt> art = map.drawArt ? map.drawArt() : nullptr;
     g.art = art.get();
-    g.drawings = mapDrawPlan(*this, g.art, options.drawPixels, map.drawPictures, int(map.units.size()), options.unlimiter, options.scripts);
+    g.drawings = mapDrawPlan(*this, g.art, options.drawPixels, map.pictureDots, int(map.units.size()), options.unlimiter, options.scripts);
     const bool more = g.drawings.more || (options.unlimiter && !effects.empty());  // (else euddraft's own plugin does it)
     if (more || options.unlimiter) g.unlimiter = true, g.helpers.insert("ownsprites");
     const TriggerNode* drawn = g.drawings.empty() ? nullptr : g.drawings.drawings[0].node;
@@ -1597,7 +1597,6 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         if (it == map.pictures.end()) continue;
         if (!options.turbo) issues.push_back({TriggerIssue::Level::Error, nullptr, nullptr, -1, name + " needs EUD Turbo. Turn it on in the project settings"});
         placedPictures = true;
-        if (g.drawings.fixedPictures.count(name)) continue;  // (the map makes it at its place)
         placedStarts += "    sd_pictures.sd_pictureShowAt(" + std::to_string(it - map.pictures.begin()) + ", " + std::to_string(p.x) + ", " + std::to_string(p.y) + ", " + std::to_string(p.play) + ");\n";
     }
     if (!placedStarts.empty()) placedStarts = "    // The elements on the map (the map's Elements mode)\n" + placedStarts;
@@ -1611,7 +1610,6 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     const int fxPieces = pieces;
     if (g.pictures) {
         pieces += map.pictureDots + g.drawings.pixels();
-        for (const DrawMapPicture& p : map.drawPictures) if (g.drawings.fixedPictures.count(p.name)) pieces -= p.dots;
     }
     // The sprites to keep (savedSpritesCode): as many as leave 100 free until the longer lists are there.
     const std::string keep = std::to_string(std::clamp((kEffectSprites - 100 - pieces - int(map.units.size())) / (g.pictures && fxPieces ? 2 : 1), 0, 40));
@@ -1851,7 +1849,8 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                 else if (!names.insert(name).second) issues.push_back({TriggerIssue::Level::Error, &n, &c, d->param("name"), n.name + " has two parts named " + name});
                 if (c.def == "act.drawbutton" && !clickedParts.count(n.name + "/" + name)) issues.push_back({TriggerIssue::Level::Warning, &n, &c, d->param("name"), "No trigger uses the button " + name + ". A click does nothing"});
             }
-            parts += g.drawPart(c, *d, number++, n.name + "/" + name);
+            const std::string part = g.drawPart(c, *d, number, n.name + "/" + name);  // (also for its problems)
+            if (!g.drawings.still[size_t(number++)].all) parts += part;
         }
         g.playerLoops = g.playerBase = 0;
         if (!p.parts) issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, n.name + " has no parts"});

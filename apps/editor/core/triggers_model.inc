@@ -59,8 +59,7 @@ TriggerMapInfo trigMapInfo() {
     AppState& st = appState();
     if (!st.ed || !st.ed->isOpen()) return TriggerMapInfo{};
     TriggerMapInfo m = stardraft::triggerMapInfo(*st.ed, projectMedia());  // (with the project's music tracks and dot images)
-    m.drawPictures = picturesToDraw(), m.pictureDots = 0;
-    for (const auto& p : m.drawPictures) m.pictureDots += p.dots;
+    m.pictureDots = picturesDotCount();
     for (const auto& [name, id] : aiProjectScripts()) m.aiScripts.push_back(id);  // (Run AI script may run them)
     m.aiKeep = aiProjectKeep();
     // (the unit list flags of the project's units.dat: the Data workspace saves each change to that file)
@@ -78,7 +77,7 @@ int gTrigDrawingsUnits = 0;  // the map's units at the last check: the plan depe
 stardraft::DrawPlan trigDrawings(const TriggerSet& set, const EudProject* pr) {
     const AppState& app = appState();
     if (!app.ed || !app.ed->isOpen()) return {};
-    return stardraft::mapDrawPlan(set, stardraft::drawArt(app.ed->gameData()).get(), stardraft::kDrawPixels, picturesToDraw(), int(app.ed->units().size()), pr && pr->unlimiter(), pr && pr->ownScripts());
+    return stardraft::mapDrawPlan(set, stardraft::drawArt(app.ed->gameData()).get(), stardraft::kDrawPixels, picturesDotCount(), int(app.ed->units().size()), pr && pr->unlimiter(), pr && pr->ownScripts());
 }
 
 // What the triggers of a project draw, for the Project page: from its file when the Triggers workspace has not read it

@@ -356,8 +356,7 @@ public:
         }
         if (some) add(tr(L"On the map, at most on one screen"), {}, false, total(plan.mapNeed)), slots += total(plan.mapNeed);
         add(tr(L"The button under the mouse"), {}, false, plan.needed() - slots);
-        for (const auto& p : projectMedia().pictures)
-            if (!plan.fixedPictures.count(p.name)) add(widen(p.name), p.file, true, pictureSprites(p));
+        for (const auto& p : projectMedia().pictures) add(widen(p.name), p.file, true, pictureSprites(p));
         for (const EffectAt& e : effectNodes(gTE.set)) add(widen(e.node->name), e.node->name, false, effectSpritesOf(*e.node));
         const AppState& app = appState();
         add(tr(L"Units on the map"), {}, false, app.ed && app.ed->isOpen() ? int(app.ed->units().size()) : 0);
@@ -597,7 +596,7 @@ private:
         const int uw = c.measure(used), rw = c.measure(rest);
         c.text({x0, 0, x0 + uw, h}, used, kText, draw::kMiddle);
         c.text({right - rw, 0, right, h}, rest, tone, draw::kMiddle);
-        surface_.add({{right - rw, scale(4), right, h - scale(4)}, nullptr, nullptr, more ? numbersIn(L"These elements never change, so they use no sprites. A player can see %1 pixels at the same time.", {stardraft::kDrawInView}) : tr(L"Units, shots and explosions use these sprites. With none left, they do not show."), draw::Cursor::Arrow});
+        surface_.add({{right - rw, scale(4), right, h - scale(4)}, nullptr, nullptr, more ? numbersIn(L"These pixels never change, so they use no sprites. A player can see %1 pixels at the same time.", {stardraft::kDrawInView}) : tr(L"Units, shots and explosions use these sprites. With none left, they do not show."), draw::Cursor::Arrow});
         const draw::Rect bar{x0 + uw + scale(14), h / 2 - scale(5), right - rw - scale(14), h / 2 + scale(5)};
         if (bar.width() < scale(40)) return;
         kitpaint::drawBox(c, bar, kCtlDown, kBorder, 2);

@@ -330,7 +330,6 @@ struct TriggerMapInfo {
     std::vector<std::string> musicTracks;  // the project's music tracks, dot images and effect pictures, by name, in their order (media.h)
     std::vector<std::string> dotImages, pictures;
     int pictureDots = 0;  // the sprites that the pictures take, all together
-    std::vector<DrawMapPicture> drawPictures;  // and each one (drawing.h)
     struct PlacedUnit {
         uint32_t serial = 0;
         int type = 0, owner = 0, x = 0, y = 0;

@@ -1165,7 +1165,7 @@ static void effectTests(const fs::path& dir) {
         const std::string code = s.generate(map, is);
         const size_t loop = code.find("sd_pictures.sd_pcOwns(cu1.ptr) == 0"), show = code.find("sd_pictures.sd_pictureShow(");
         check(loop != std::string::npos && show != std::string::npos && loop < show, "For each unit passes over the pictures' units before Show picture");
-        check(has8() && hasIssue(is, "The elements take 1300 of the game's 2500 sprites", TriggerIssue::Level::Warning), "pictures alone: the warnings for 8 players and for the sprites");
+        check(has8() && !hasIssue(is, "of the game's 2500 sprites", TriggerIssue::Level::Warning) && has(code, "function sd_moreCycle()"), "pictures alone: the warning for 8 players, and sprites of their own for the units");
         check(!hasIssue(is, "EUD Turbo"), "a picture with EUD Turbo");
         is.clear(), s.generate(map, is, slow);
         check(hasIssue(is, "Show a picture needs EUD Turbo"), "a picture without EUD Turbo is an error");
@@ -1366,7 +1366,7 @@ static void effectTests(const fs::path& dir) {
                 for (TriggerNode& n : t.roots[0].children) if (n.isDrawing()) n.variable.place.on = true, n.variable.place.x = 100 + 1000 * x++, n.variable.place.y = 100;
                 return t;
             };
-            const auto plan = [&](const TriggerSet& t, int units, bool option = false, std::vector<DrawMapPicture> pics = {}) { return mapDrawPlan(t, art.get(), 1200, pics, units, option); };
+            const auto plan = [&](const TriggerSet& t, int units, bool option = false) { return mapDrawPlan(t, art.get(), 1200, 0, units, option); };
             const TriggerSet t = at({{"Sign", {text("AA", "thin")}}, {"Score", {text("{1 + 1}", "off")}}, {"Shown", {text("A", "off")}}}, {block("act.drawhide", {"Shown", "P1"})});
             check(!plan(t, 100).more && plan(t, 100).fixed == 0 && plan(t, 100).pool == drawPlan(t.roots, art.get(), 1200, {}).pool, "few sprites: as before");
             const DrawPlan p = plan(t, 1300);
@@ -1374,21 +1374,41 @@ static void effectTests(const fs::path& dir) {
             check(plan(t, 0, true).more, "More units and sprites: always");
             const auto dots = drawFixed(p, *art, {});
             const auto look = [](const EffectPictureFixed& f) { return f.dot.look; };
-            check(int(dots.size()) == p.fixed && look(dots.front()) == 17 && look(dots.back()) == 10 && dots.front().x >= 100 && dots.front().y >= 100 && dots.front().x < 140, "its pixels at its place, the outline behind");
+            check(int(dots.size()) == p.fixed && look(dots.front()) == 17 && look(dots.back()) == 10 && dots.front().x > 108 && dots.front().x < 148 && dots.front().y > 140 - 28 && dots.front().y < 160 - 28, "its pixels at its place, the outline behind");
             TriggerSet give = at({{"Sign", {text("AA", "off")}}}, {});
             TriggerNode g;
             g.name = "Give", g.actions = {block("act.unitgive", {"hero", "P1"})};
             give.roots[1].children.push_back(g);
             check(!plan(give, 1300).more && plan(give, 1300, true).more, "a block that needs a unit's sprite: not by itself");
-            check(!mapDrawPlan(t, art.get(), 1200, {}, 1300, false, true).more && mapDrawPlan(t, art.get(), 1200, {}, 1300, true, true).more, "own scripts can use a unit's sprite: not by itself");
+            check(!mapDrawPlan(t, art.get(), 1200, 0, 1300, false, true).more && mapDrawPlan(t, art.get(), 1200, 0, 1300, true, true).more && mapDrawPlan(t, art.get(), 1200, 1300, 0, false).more, "own scripts can use a unit's sprite: not by itself");
             TriggerSet corners = at({{"White", {text("AA", "off")}}, {"Shade", {text("AA", "off")}}}, {});
             for (TriggerNode& n : corners.roots[0].children)
                 if (n.isDrawing() && n.name == "Shade") n.variable.place.x = 3000, n.actions[0].args[size_t(TriggerDef::find("act.drawtext")->param("color"))] = "green";
             check(plan(corners, 1300).fixed == 2 * plan(corners, 1300).fixedInView, "signs far from each other are not in one view, also in two colors");
-            TriggerSet pic = t;
-            pic.picturePlaces = {{"Logo", {true, 700, 800, true, 1}}, {"Fox", {true, 700, 800, true, 1}}, {"Once", {true, 1, 2, true, 3}}};
-            const DrawPlan q = plan(pic, 1300, false, {{"Logo", 30, 20, 20, true}, {"Fox", 40, 20, 20, false}, {"Once", 50, 20, 20, true}});
-            check(q.fixedPictures == std::set<std::string>{"Logo"} && q.fixed == p.fixed + 30, "a picture of one frame that stays is fixed");
+            {  // in an element with a value, only what changes takes the pool's pixels
+                TriggerCall named = text("AA", "off"), last = text("A", "off");
+                named.args[0] = "Label";
+                const TriggerSet s = at({{"Board", {text("AA A {1 + 1}", "off"), text("A", "off"), named}}}, {block("act.drawsettext", {"Board/Label", "A", "P1"})});
+                const DrawPlan b = plan(s, 1300);
+                const DrawPlan value = plan(at({{"Board", {text("{1 + 1}", "off"), named}}}, {block("act.drawsettext", {"Board/Label", "A", "P1"})}), 1300);
+                check(!b.drawings[0].fixed && b.still.size() == 3 && b.still[0].words == "AA A " && !b.still[0].all && b.still[1].all && !b.still[2].all && b.still[2].words.empty(), "what never changes of each part");
+                check(b.pool == value.pool && !drawFixed(b, *art, {}).empty() && b.fixed >= int(drawFixed(b, *art, {}).size()), "the words before a value, and the parts that no block names, are fixed");
+                // The value is where the whole text has it.
+                const DrawFont& f = art->fonts.at(10);
+                check(b.still[0].shift == drawTextShape(drawLetters("AA A ", &f), f).width, "the value begins after the words");
+                TriggerMapInfo many = map;
+                many.units.resize(1300);
+                is.clear();
+                const std::string code = s.generate(many, is);
+                check(code.find("sprintf(sd_drawNew, \"{}\", ") != std::string::npos && code.find("sd_draw.sd_drawText(0, sd_drawNew, 0, 0, " + std::to_string(8 + b.still[0].shift) + ", 40, 0);") != std::string::npos, "the map writes only the value");
+                check(code.find("sd_draw.sd_drawText(1,") == std::string::npos && code.find("sd_draw.sd_drawText(2,") != std::string::npos, "and not the part that never changes");
+            }
+            {  // the game gives the fixed pixels no order: of two at one place, only the one of the later part is made
+                const TriggerSet two = at({{"Twice", {text("AA", "thin"), text("AA", "thin", "green")}}}, {}), one = at({{"Once", {text("AA", "thin")}}}, {});
+                const auto both = drawFixed(plan(two, 1300), *art, {}), once = drawFixed(plan(one, 1300), *art, {});
+                const auto lit = [&](const std::vector<EffectPictureFixed>& d) { return std::count_if(d.begin(), d.end(), [&](const auto& f) { return look(f) != 10; }); };
+                check(lit(both) == lit(once) && look(both.front()) != look(once.front()), "a pixel under another one is left out");
+            }
             TriggerMapInfo full = map;
             full.units.resize(1300);
             is.clear();

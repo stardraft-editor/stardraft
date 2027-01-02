@@ -1177,8 +1177,10 @@ struct Gen {
     // A part of a drawing, in the drawing's function (every computer makes the text; the player's own computer draws it).
     std::string drawPart(const TriggerCall& c, const TriggerDef& d, int number, const std::string& ref) {  // `ref`: drawing/part
         const DrawUse u = drawUse(c, d, art, vars);
+        // (what never changes of it is made at map start: DrawPlan::Still)
+        const DrawPlan::Still still = size_t(number) < drawings.still.size() ? drawings.still[size_t(number)] : DrawPlan::Still{};
         const std::string at = std::to_string(number) + ", ",
-                          end = arg(c, d, "x") + ", " + arg(c, d, "y") + ", " + std::to_string(u.picture.outline) + ");\n";
+                          end = (still.words.empty() ? arg(c, d, "x") : std::to_string(std::atoi(raw(c, d, "x").c_str()) + still.shift)) + ", " + arg(c, d, "y") + ", " + std::to_string(u.picture.outline) + ");\n";
         const auto size = [&](const char* message) {  // (the shape is made when the map is built)
             for (const auto& [name, most] : {std::pair{"w", 200}, std::pair{"h", 100}})
                 if (const int i = d.param(name); i >= 0) {
@@ -1197,6 +1199,7 @@ struct Gen {
         auto words = triggerTextParts(text);
         if (std::any_of(words.begin(), words.end(), [](const auto& p) { return p.kind == TriggerTextPart::Kind::Words && std::any_of(p.text.begin(), p.text.end(), [](char ch) { return ch < 0 || ch > 126 || ch == '\n'; }); }))
             issue(TriggerIssue::Level::Warning, &c, d.param("text"), "Drawn text is one line of English letters, digits and signs. The other characters do not show");
+        if (!still.words.empty()) words[0].text.erase(0, still.words.size());
         // The words as the game gets them: letters that fit together are nearer.
         const DrawFont* font = art && art->fonts.count(u.font) ? &art->fonts.at(u.font) : nullptr;
         std::string plain;
