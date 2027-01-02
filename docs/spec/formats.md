@@ -501,7 +501,7 @@ again just before each release, so that it has the blocks that are new.
 - Projects: `src/eud_project.cpp`, `include/stardraft/eud_project.h`, `src/euddraft.cpp`, `include/stardraft/euddraft.h`,
   `src/project_import.cpp`, `src/msqc.cpp`, `include/stardraft/msqc.h`
 - Readers: `src/nrbf.cpp`, `include/stardraft/nrbf.h`, `src/smacker.cpp`, `src/portraits.cpp`,
-  `include/stardraft/portraits.h`, `src/png_writer.cpp`, `include/stardraft/png_writer.h`
+  `include/stardraft/portraits.h`, `src/png_writer.cpp`, `include/stardraft/png_writer.h`, `include/stardraft/webp_image.h`, `src/webp_image.cpp`
 - Shared helpers: `src/crc32.h` (CRC-32 of PNG files and trigger fingerprints), `src/text_util.h` (ASCII text)
 - Stamps: `src/terrain_stamp.cpp`, `include/stardraft/terrain_stamp.h`
 - Sources of each format: `docs/dev/FORMATS.md`
