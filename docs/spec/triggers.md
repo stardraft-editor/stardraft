@@ -1109,8 +1109,8 @@ An effect is images of the game, blended in layers and shown at a place. What th
   with the script 193 (flat colors) or 203 (the other looks), its sprite is taken, and the unit dies with a spare sprite. One
   invisible Scourge moves the pictures: For each unit passes over it, and it is made again when a trigger removes it. Each .dat
   value that a picture needs is put back before the triggers go on, and the two locations used for the moves too. The
-  units are made for the last player slot that nobody plays (Player 8 when all play), and the Scourge that stays is given to Player 12: no
-  trigger for the units of Players 1 to 8 counts or removes it. When a trigger gives it to another player, it comes back in the next frame. The other units count as units of their player for the few frames that they are on the map. After each move it gets no order again: Move Unit gives a computer's unit
+  units are made for the last player slot that nobody plays (Player 8 when all play), and each one is given to Player 12 in the same cycle, also the Scourge that stays: no
+  trigger for the units of Players 1 to 8 counts or removes it. When a trigger gives it to another player, it comes back in the next frame. The pictures keep the color of the player slot. After each move it gets no order again: Move Unit gives a computer's unit
   an order that stops the game. Hidden pictures wait in the map's bottom left corner, behind the minimap
   panel: a very large one shows its edge there.
 - TRG-260: Errors: an effect without EUD Turbo; a frame that the image does not have; a flat color with a frame past 16 (the frame

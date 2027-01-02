@@ -113,6 +113,7 @@ void withoutGame() {
     check(code.find("function sd_pcTally(") < code.find("    sd_pcTally("), "the counts of the units go with it");
     check(code.find("CreateUnit(1, 47, 255, 7);") != std::string::npos && code.find("GiveUnits(1, 33, owner, 254, 11);") != std::string::npos && code.find("MoveUnit(1, 33, 11, 254, 255);") != std::string::npos,
           "the units' player, and Player 12 for the one that stays");
+    check(code.find("GiveUnits(1, 47, 7, 255, 11);") != std::string::npos, "the units that make the dots go to Player 12 at once");
     check(code.find("bwrite(ptr + 0x4D, 23);") != std::string::npos && code.find("sd_pcWas[i] = dwread_epd(c + 3 + i);") != std::string::npos, "no order, also after a move");
     {  // TRG-381: the dots that never move are made at their places, after the longer lists
         EffectPicture still;

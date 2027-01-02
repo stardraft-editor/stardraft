@@ -227,6 +227,7 @@ Looked at in Remastered 1.23.10.13515, a map with one player: Installation and J
 | E45 | F5 by four players, 24 times, with about 650 units in one fight | 1,046 pixels: 3 runs OK; up to 2,600: 10 runs OK; about 2,900: 2 of 8 runs stopped |
 | E46 | The unit that moves the pixels belongs to Player 12 (given to it after Create Unit), and triggers remove or give away all units of Player 8 or 12 | passed 2027-01-02 in the game test tool and in Remastered with four players: Player 8 has no units, supply or Scourge count from it. Give Units from All players gives nothing: it needs the owner |
 | E47 | More pixels that change: 2,480 in a map with 7 units, in place of 2,400 | 2027-01-02, four players, 24 F5 presses: all pixels show, no desync. But until the units get sprites of their own (about 4 seconds), the game refused 40 units of a trigger ("Unable to create unit"); with 2,400 it made them all. So 2,400 stays |
+| E48 | The units that make the images belong to Player 12 too, from the cycle that creates them | passed 2027-01-02 in the game test tool: Player 8, also as a computer, never has one, and the picture and the game's random numbers are the same as before. In Remastered: open |
 | E11 | What the corner with the hidden pictures looks like | the minimap panel covers it; an explosion of 200 pixels shows its edge |
 
 What stops the game, so the code avoids it: a unit that dies with no sprite (it gets a spare one, which is taken away 3 frames

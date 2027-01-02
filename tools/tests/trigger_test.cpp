@@ -1628,6 +1628,8 @@ static void effectTests(const fs::path& dir) {
         map.known = true;
         for (bool& p : map.playerActive) p = true;
         check(!has(problems(s, map), "8 players"), "a map with 8 players has no warning: Player 12 owns the unit that moves the images");
+        std::vector<TriggerIssue> none;
+        check(has(s.generate(map, none), "GiveUnits(1, 47, 7, 255, 11);"), "the units that make the images go to Player 12 at once");
         s.roots[0].children.clear();
         TriggerCall local = make("act.local");
         local.lists[0] = {block("act.effectshow", {"blast", "1"})};

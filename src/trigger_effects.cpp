@@ -305,6 +305,10 @@ function sd_fxMake(p) {
     bwrite(0x66061F, turn0);
     bwrite(0x66317F, height0);
     if (dwread_epd(EPD(0x628438)) == ptr) return 0;  // no unit was made
+    // To Player 12 at once, before a trigger can count it or remove it with a player's units.
+    const at = dwread_epd(EPD(ptr) + 0x28 / 4);
+    sd_fxBox(EPD(0x58F038), at & 65535, at >> 16, 0);
+    GiveUnits(1, 47, )" + std::to_string(player) + R"(, 255, 11);
     bwrite(ptr + 0x4D, 23);  // it has no order and does nothing
     bwrite(ptr + 0x4E, 0);
     bwrite(ptr + 0x22, 0);  // it never turns: a flat color's frame is the unit's direction
@@ -315,6 +319,7 @@ function sd_fxMake(p) {
 function sd_fxTake(p) {
     const ptr = sd_fxUnit[p];
     const sprite = dwread_epd(EPD(ptr) + 0x0C / 4);
+    bwrite(sprite + 0x0A, )" + std::to_string(player) + R"();  // the player whose color it has
     dwwrite_epd(EPD(ptr) + 0x0C / 4, sd_fxSpare);
     bwrite(ptr + 0x4D, 0);
     bwrite(ptr + 0x4E, 0);

@@ -227,6 +227,10 @@ function sd_pcMake(image, draw, script, frame, turn) {
     bwrite(0x66061F, turn0);
     bwrite(0x66317F, height0);
     if (dwread_epd(EPD(0x628438)) == ptr) return 0;  // no unit was made
+    // To Player 12 at once, before a trigger can count it or remove it with a player's units.
+    const at = dwread_epd(EPD(ptr) + 0x28 / 4);
+    sd_pcTo(at & 65535, at >> 16);
+    GiveUnits(1, 47, )" + P + R"(, 255, 11);
     bwrite(ptr + 0x4D, 23);  // it has no order and does nothing
     bwrite(ptr + 0x4E, 0);
     bwrite(ptr + 0x22, 0);  // it never turns
@@ -503,6 +507,7 @@ function sd_xxTally(p, was, type) {
 function sd_xxGive() {
     const c = EPD(sd_xxCarrier);
     const owner = bread(sd_xxCarrier + 0x4C);
+    if (owner == 11) return;  // (as it was made)
     for (var i = 0; i < 17; i++) { sd_xxWas[i] = dwread_epd(c + 3 + i); }
     sd_xxFlags = dwread_epd(c + 0xDC / 4);
     const group = bread(0x6637A0 + 33); const supply = bread(0x663CE8 + 33);
