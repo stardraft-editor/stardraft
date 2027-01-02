@@ -12085,3 +12085,7 @@ Calculates an address	Calcula una dirección
 Calculates the number of a list item	Calcula el número de un elemento de lista
 Calculates a player, a type or an entry	Calcula un jugador, un tipo o una entrada
 StarCraft: Remastered does not permit address 0x<1>. The map stops there with an EUD error	StarCraft: Remastered no permite la dirección 0x<1>. El mapa se detiene ahí con un error EUD
+StarCraft stopped with an EUD error	StarCraft se detuvo con un error EUD
+StarCraft stopped in the middle of the triggers	StarCraft se detuvo en medio de los disparadores
+StarDraft found the map in StarCraft. If an EUD error stops the game, StarDraft shows the block.	StarDraft encontró el mapa en StarCraft. Si un error EUD detiene el juego, StarDraft muestra el bloque.
+Windows does not permit StarDraft to read StarCraft's memory. Start StarDraft as administrator	Windows no permite que StarDraft lea la memoria de StarCraft. Inicia StarDraft como administrador

@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -17,6 +18,7 @@
 #include "stardraft/drawing.h"
 #include "stardraft/editor.h"
 #include "stardraft/eptrace.h"
+#include "stardraft/game_watch.h"
 #include "stardraft/eud_project.h"
 #include "stardraft/game_data.h"
 #include "stardraft/msqc.h"
@@ -3718,6 +3720,60 @@ int main(int argc, char** argv) {
         check(std::count_if(warned.begin(), warned.end(), [&](const TriggerIssue& i) { return i.message.find("does not permit address 0x90FCC698") != std::string::npos && i.call == &acts[7]; }) == 1 &&
                   std::none_of(warned.begin(), warned.end(), [](const TriggerIssue& i) { return i.message.find("0x58A364") != std::string::npos; }),
               "the checker warns about a typed address that the game refuses");
+    }
+
+    // The line where a running game stopped (PRJ-132), with a pretend game.
+    {
+        namespace gw = gamewatch;
+        struct Game final : gw::Memory {
+            std::vector<uint8_t> bytes = std::vector<uint8_t>(3 << 20);
+            bool on = true;
+            bool read(uint64_t at, void* out, size_t n) override {
+                if (at < 0x10000 || at + n > 0x10000 + bytes.size()) return false;
+                return std::memcpy(out, bytes.data() + (at - 0x10000), n), true;
+            }
+            std::vector<std::pair<uint64_t, uint64_t>> regions() override { return {{0x10000, bytes.size()}}; }
+            bool running() override { return on; }
+            void text(size_t at, const std::string& t, size_t step) {
+                for (size_t i = 0; i < t.size(); ++i) bytes[at + step * i] = uint8_t(t[i]), step == 2 ? void(bytes[at + 2 * i + 1] = 0) : void();
+            }
+            void stack(size_t at, std::vector<uint32_t> ids) {
+                ids.resize(8);
+                std::memcpy(bytes.data() + at + 16, ids.data(), 32);
+            }
+        } game;
+        const gw::TraceMap tm = gw::parseTraceMap(
+            "H0: 00000000000000000000000000000000\r\nH1: ca8c5952136124938e4c0e3946cfdac8\r\n - 084725BF : C:\\p\\generated\\triggers.eps|afterTriggerExec|54\r\n"
+            " - 867960A0 : C:\\p\\generated\\triggers.eps|f_t_Bonus|42\r\n");
+        check(tm.header.size() == 16 && tm.header[0] == 0xCA && tm.lines.size() == 2 && tm.lines.at(0x867960A0).line == 42 && tm.lines.at(0x867960A0).function == "t_Bonus" &&
+                  tm.lines.at(0x867960A0).file.filename() == "triggers.eps",
+              "a trace file's table and lines");
+        gw::Watch watch(tm);
+        check(!watch.find(game), "no map in the game");
+        const size_t table = (1 << 20) - 8;  // (over the edge of two parts)
+        std::memcpy(game.bytes.data() + table, tm.header.data(), 16);
+        game.text(100, "EUD ERROR: 0xE6649AEB", 1);  // (of an earlier game)
+        auto t = gw::Watch::Clock::time_point{} + std::chrono::hours(1);
+        gw::Watch::Stop stop;
+        auto after = [&](int ms) { return watch.poll(game, t += std::chrono::milliseconds(ms), stop); };
+        using S = gw::Watch::State;
+        check(watch.find(game) && after(5) == S::Plays && after(5000) == S::Plays && stop.lines.empty(), "a pause between the trigger cycles is not a stop");
+        game.stack(table, {0x084725BF, 0x867960A0});
+        check(after(5) == S::Plays && after(500) == S::Plays, "a line that runs is not a stop");
+        game.text((2 << 20) - 6, "EUD ERROR: 0x6F03395B", 2);
+        check(after(600) == S::Stopped && stop.code == 0x6F03395Bu && stop.lines.size() == 2 && stop.lines[0].line == 42 && stop.lines[1].line == 54,
+              "the line where the game stopped, the line that called it, and the new error's code");
+        stop = {};
+        check(after(5000) == S::Plays && stop.lines.empty(), "it is told one time");
+        check(gw::errorCodes(game) == std::set<uint32_t>{0x6F03395B, 0xE6649AEB}, "the codes in the game's memory");
+        // The game lets the map go at once.
+        gw::Watch second(tm);
+        check(second.find(game), "the map is found again");
+        second.poll(game, t, stop);
+        game.text(5000, "EUD ERROR: 0x00000001", 1);
+        game.bytes[table] = 0;
+        stop = {};
+        check(second.poll(game, t, stop) == S::Gone && stop.code == 1u && stop.lines.size() == 2 && !second.found(), "an error that ends the map");
     }
 
     // T.11: the editor offers "the unit", counter and the current player inside a block by the block's effects (theunit,

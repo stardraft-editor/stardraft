@@ -192,6 +192,14 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
   the Triggers workspace, when that line of `generated/triggers.eps` has the same text now, else opens the script.
 - PRJ-63: Paths in epTrace's files are Windows paths. They compare equal whatever the letter case and separators.
 - PRJ-64: The bug button beside Build shows when Debug build or Trace build is on.
+- PRJ-132: After a build with Trace build on, StarDraft waits for StarCraft.exe and looks for the map in its memory. It only
+  reads the memory, and only then. The table with the running line starts with the 16 bytes H1 of the `.epmap`. It is
+  read each 5 ms: an entry for each function that is called, 0 between the trigger cycles. When the same entries, not 0,
+  stay for 1 second, or the map goes and a new "EUD ERROR: 0x…" text is in the memory, the game stopped there. The
+  Log then has the error's code and the block as a link, and the Triggers workspace shows the block: the nearest line of
+  `generated/triggers.eps` that called the line that stopped the game. A new build ends the watch before it. When Windows
+  does not permit the read, the Log says it one time.
+- PRJ-133: Find EUD error (TRG-380) has the code filled in when a running StarCraft shows one error now.
 
 ### Running other programs and euddraft copies
 
@@ -329,6 +337,7 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - `include/stardraft/player_colors.h`, `src/player_colors.cpp`: the player colors of an EUD map and their code.
 - `include/stardraft/project_build.h`, `src/project_build.cpp`: the steps before euddraft (`prepareBuild`, `compileBuild`).
 - `include/stardraft/eptrace.h`, `src/eptrace.cpp`: epTrace's report.
+- `include/stardraft/game_watch.h`, `src/game_watch.cpp`, `apps/editor/core/game_watch.inc`: the map in a running StarCraft.
 - `include/stardraft/process.h`, `src/process.cpp`: `runProcess`.
 - `include/stardraft/project_import.h`, `src/project_import.cpp`, `src/nrbf.cpp`, `src/import_ee2_triggers.cpp`, `src/import_ee3_*.cpp`,
   `apps/editor/core/views_import_project.inc`.

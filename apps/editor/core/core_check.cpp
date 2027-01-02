@@ -107,6 +107,7 @@
 #include "stardraft/process.h"
 #include "stardraft/project_build.h"  // the build's steps (core/project_build.inc, core/triggers_model.inc)
 #include "stardraft/eptrace.h"  // epTrace's report (core/project_page.inc)
+#include "stardraft/game_watch.h"  // the map in a running StarCraft (core/game_watch.inc)
 #include "stardraft/game_data.h"
 #include "stardraft/mods/cmbw.h"
 #include "stardraft/mods/cmbw_table_edit.h"

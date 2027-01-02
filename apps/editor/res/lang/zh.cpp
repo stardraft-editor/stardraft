@@ -12081,6 +12081,10 @@ constexpr UiText kRows[] = {
     {L"Calculates the number of a list item", L"\u8BA1\u7B97\u5217\u8868\u9879\u7684\u7F16\u53F7"},
     {L"Calculates a player, a type or an entry", L"\u8BA1\u7B97\u73A9\u5BB6\u3001\u7C7B\u578B\u6216\u6761\u76EE"},
     {L"StarCraft: Remastered does not permit address 0x<1>. The map stops there with an EUD error", L"StarCraft: Remastered \u4E0D\u5141\u8BB8\u5730\u5740 0x<1>\u3002\u5730\u56FE\u4F1A\u5728\u90A3\u91CC\u56E0 EUD \u9519\u8BEF\u800C\u505C\u6B62"},
+    {L"StarCraft stopped with an EUD error", L"StarCraft \u56E0 EUD \u9519\u8BEF\u800C\u505C\u6B62"},
+    {L"StarCraft stopped in the middle of the triggers", L"StarCraft \u5728\u6267\u884C\u89E6\u53D1\u5668\u65F6\u505C\u6B62"},
+    {L"StarDraft found the map in StarCraft. If an EUD error stops the game, StarDraft shows the block.", L"StarDraft \u5DF2\u5728 StarCraft \u4E2D\u627E\u5230\u5730\u56FE\u3002\u5982\u679C EUD \u9519\u8BEF\u4F7F\u6E38\u620F\u505C\u6B62\uFF0CStarDraft \u4F1A\u663E\u793A\u76F8\u5E94\u7684\u65B9\u5757\u3002"},
+    {L"Windows does not permit StarDraft to read StarCraft's memory. Start StarDraft as administrator", L"Windows \u4E0D\u5141\u8BB8 StarDraft \u8BFB\u53D6 StarCraft \u7684\u5185\u5B58\u3002\u8BF7\u4EE5\u7BA1\u7406\u5458\u8EAB\u4EFD\u542F\u52A8 StarDraft"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

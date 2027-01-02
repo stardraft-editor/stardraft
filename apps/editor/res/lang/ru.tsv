@@ -12085,3 +12085,7 @@ Calculates an address	Вычисляет адрес
 Calculates the number of a list item	Вычисляет номер элемента списка
 Calculates a player, a type or an entry	Вычисляет игрока, тип или запись
 StarCraft: Remastered does not permit address 0x<1>. The map stops there with an EUD error	StarCraft: Remastered не разрешает адрес 0x<1>. Карта останавливается там с ошибкой EUD
+StarCraft stopped with an EUD error	StarCraft остановился с ошибкой EUD
+StarCraft stopped in the middle of the triggers	StarCraft остановился во время работы триггеров
+StarDraft found the map in StarCraft. If an EUD error stops the game, StarDraft shows the block.	StarDraft нашёл карту в StarCraft. Если ошибка EUD остановит игру, StarDraft покажет блок.
+Windows does not permit StarDraft to read StarCraft's memory. Start StarDraft as administrator	Windows не разрешает StarDraft читать память StarCraft. Запустите StarDraft от имени администратора

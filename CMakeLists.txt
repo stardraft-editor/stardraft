@@ -284,6 +284,7 @@ add_library(stardraft
     src/previews.cpp
     src/euddraft.cpp
     src/eptrace.cpp
+    src/game_watch.cpp
     src/eud_project.cpp
     src/project_build.cpp
     src/dat_edit.cpp

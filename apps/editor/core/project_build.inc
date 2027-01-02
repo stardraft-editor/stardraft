@@ -137,6 +137,8 @@ void buildStatus(const std::wstring& m) {
     updateStatus();
 }
 
+void gameWatchStart(const EudProject& pr);  // (core/game_watch.inc)
+void gameWatchStop();
 void buildFinished(euddraft::BuildResult* r) {
     gBuilding = false;
     gBuildResult = r->ok ? 1 : 0;
@@ -147,6 +149,7 @@ void buildFinished(euddraft::BuildResult* r) {
     if (r->ok) {
         shellLogLine(tr(L"Built ") + out);
         setMessage(tr(L"Built ") + fs::path(out).filename().wstring());
+        if (pr) gameWatchStart(*pr);
     } else {
         shellLogError(tr(L"Could not build the map") + (r->errors.empty() ? L"" : L": " + widen(r->errors.front())));
         buildStatus(L"Could not build the map (see the log)");
@@ -258,6 +261,7 @@ void compileProject() {
     buildLogAppend(L"Compiling " + pr->file().wstring());
     gTrigBuildError.clear();
     gBuilding = true;
+    gameWatchStop();  // (the build replaces the map and its trace file)
     shellMenusChanged();  // Build grays, and the top tool bar's Build says "Building"
     setMessage(L"Building the map\x2026");
     EudProject copy = *pr;

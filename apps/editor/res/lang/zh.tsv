@@ -12085,3 +12085,7 @@ Calculates an address	计算地址
 Calculates the number of a list item	计算列表项的编号
 Calculates a player, a type or an entry	计算玩家、类型或条目
 StarCraft: Remastered does not permit address 0x<1>. The map stops there with an EUD error	StarCraft: Remastered 不允许地址 0x<1>。地图会在那里因 EUD 错误而停止
+StarCraft stopped with an EUD error	StarCraft 因 EUD 错误而停止
+StarCraft stopped in the middle of the triggers	StarCraft 在执行触发器时停止
+StarDraft found the map in StarCraft. If an EUD error stops the game, StarDraft shows the block.	StarDraft 已在 StarCraft 中找到地图。如果 EUD 错误使游戏停止，StarDraft 会显示相应的方块。
+Windows does not permit StarDraft to read StarCraft's memory. Start StarDraft as administrator	Windows 不允许 StarDraft 读取 StarCraft 的内存。请以管理员身份启动 StarDraft

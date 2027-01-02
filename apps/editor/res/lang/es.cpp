@@ -12081,6 +12081,10 @@ constexpr UiText kRows[] = {
     {L"Calculates the number of a list item", L"Calcula el n\u00FAmero de un elemento de lista"},
     {L"Calculates a player, a type or an entry", L"Calcula un jugador, un tipo o una entrada"},
     {L"StarCraft: Remastered does not permit address 0x<1>. The map stops there with an EUD error", L"StarCraft: Remastered no permite la direcci\u00F3n 0x<1>. El mapa se detiene ah\u00ED con un error EUD"},
+    {L"StarCraft stopped with an EUD error", L"StarCraft se detuvo con un error EUD"},
+    {L"StarCraft stopped in the middle of the triggers", L"StarCraft se detuvo en medio de los disparadores"},
+    {L"StarDraft found the map in StarCraft. If an EUD error stops the game, StarDraft shows the block.", L"StarDraft encontr\u00F3 el mapa en StarCraft. Si un error EUD detiene el juego, StarDraft muestra el bloque."},
+    {L"Windows does not permit StarDraft to read StarCraft's memory. Start StarDraft as administrator", L"Windows no permite que StarDraft lea la memoria de StarCraft. Inicia StarDraft como administrador"},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

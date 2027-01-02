@@ -7041,6 +7041,8 @@ CASES += [("typed-form", TIMERS + ["--trig", "0:0", "{typed}"], "map"),
           # TRG-380: the blocks behind the code in the game's EUD error message, and a pick.
           ("typed-euderror", TIMERS + ["--trig", "0:0", "--key", "Ctrl+P", "--type", "EUD error", "--key", "Enter", "--wait", "100", "--type", "EUD ERROR: 0x6F033967", "--key", "Enter", "--wait", "200", "{typed}"], "map"),
           ("typed-euderror-pick", TIMERS + ["--trig", "0:0", "--key", "Ctrl+P", "--type", "EUD error", "--key", "Enter", "--wait", "100", "--type", "0xE6649AEB", "--key", "Enter", "--wait", "200", "--key", "Down", "--key", "Enter", "--wait", "200", "--check", "trigblocks", "{typed}"], "map"),
+          # PRJ-132: the game stopped with an EUD error: the Log has the block as a link, and it is selected.
+          ("typed-gamestop", TIMERS + ["--trig", "0:0", "--gamestop", "sd_techAddr(,6F03395B", "--log", "--check", "trigblocks", "{typed}"], "map"),
           ("typed-local-type", TIMERS + ["--trig", "2:0", "--trigsel", "2", "--trigpop", "0", "{typed}"], "map"),
           ("typed-text-item", TIMERS + ["--trig", "2:0", "--trigsel", "5", "--trigpop", "0", "{typed}"], "map"),
           ("typed-menu", TIMERS + ["--trig", "0:0", "--rclick", "200,110", "{typed}"], "map"),
@@ -10388,6 +10390,7 @@ CHECKS.update({
     **dict.fromkeys(["typed-item-list"], lambda o: None if re.search(r"value pop: Item of scores[^\n]*: Players \| current player \|[^\n]* waveType \|", o) else "Change a list item does not ask as Change a variable"),
     **{name: (lambda now: lambda o: None if f"list pop: Which player of gold: 10 items, now {now}: the current player | Player 1 |" in o else "the block does not ask which player as the others")(now)
        for name, now in [("typed-item-players", "1"), ("typed-item-players-set", "current player"), ("typed-item-players-text", "1")]},
+    "typed-gamestop": lambda o: None if "StarCraft stopped with an EUD error (0x6F03395B): Bonus, Set a technology" in o and "blocks: act.listset act.setmemory act.tech*" in o else "the block where the game stopped is not named and selected",
     "typed-euderror-pick": lambda o: None if "blocks: act.listset act.setmemory* act.tech" in o else "the second cause in the list is not the selected block",
     "typed-list-item-set": lambda o: None if re.search(r"value pop: Item of scores[^\n]*: Players \| current player \|[^\n]* waveType \|", o) else "the item's pop-out does not suggest the current player and the variables",
     "map-check-starts": lambda o: None if "StarCraft can start this map" in o else "Check map did not accept the StarCraft map",

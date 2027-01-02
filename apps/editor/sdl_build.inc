@@ -43,6 +43,24 @@ void buildTriggersReloaded() { trigRefreshTree({1}); }
 
 // --build in a snapshot: Build (Ctrl+B) when this computer has euddraft (a test run never downloads it), then frames
 // until the build ends; the output says the result (a failed build: "(WRONG)"), and the Log has euddraft's lines.
+// --gamestop <text>,<code>: StarCraft stopped with the EUD error <code> at the first line of the triggers' code with <text>.
+void sdlGameStopShot(const std::string& arg) {
+    EudProject* pr = activeProject();
+    const size_t comma = arg.rfind(',');
+    if (!pr || comma == std::string::npos) return;
+    trigLoadSet();
+    std::vector<TriggerIssue> issues;
+    std::vector<TriggerCodeLine> lines;
+    const std::string code = trigGeneratedCode(issues, &lines);
+    trigKeepCodeMap(*pr, gTE.set, lines);
+    const size_t at = code.find(arg.substr(0, comma));
+    if (at == std::string::npos) return void(std::printf("gamestop: no such line (WRONG)\n"));
+    stardraft::gamewatch::Watch::Stop stop;
+    stop.code = uint32_t(std::strtoul(arg.c_str() + comma + 1, nullptr, 16));
+    const fs::path folder = pr->folder() / "generated";
+    stop.lines = {{folder / "sdlib.eps", "sd_tech", 12}, {folder / "triggers.eps", "t_x", 1 + int(std::count(code.begin(), code.begin() + std::ptrdiff_t(at), '\n'))}};
+    gameWatchShow(stop, pr->folder());
+}
 void sdlBuildShot() {
     if (!euddraft::find({})) return void(std::printf("build: skipped (no euddraft on this computer)\n"));
     gBuildResult = -1;

@@ -308,9 +308,10 @@ inline std::vector<PaletteUnit> trigEudErrorRows(uint32_t address) {
     }
     return out;
 }
+std::wstring gameErrorCode();  // (core/game_watch.inc)
 void trigFindEudError() {
     if (!activeProject()) return;
-    std::wstring text;
+    std::wstring text = gSelfTest ? L"" : gameErrorCode();  // (StarCraft shows it now: no need to type it)
     std::optional<uint32_t> address;
     if (!shellPromptText(tr(L"Code in StarCraft's message (EUD ERROR: 0x\x2026)"), text) || text.empty()) return;
     address = stardraft::eudErrorAddress(narrow(text));

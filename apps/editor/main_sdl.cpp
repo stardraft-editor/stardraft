@@ -157,6 +157,7 @@
 #include "stardraft/mod_loader.h"
 #include "stardraft/project_build.h"
 #include "stardraft/eptrace.h"  // epTrace's report (core/project_page.inc)
+#include "stardraft/game_watch.h"  // the map in a running StarCraft (core/game_watch.inc)
 #include "stardraft/game_data.h"
 #include "stardraft/game_time.h"  // frames and seconds (core/views_ai_scripts.inc, core/views_data_pictures.inc, core/views_value_pop.inc)
 #include "stardraft/mods/cmbw.h"
@@ -807,6 +808,7 @@ int main(int argc, char** argv) {
     std::vector<std::string> commandArgs;  // --command: menu commands run before the snapshot (sdl_menus.inc: sdlCommandShot)
     std::string saveAsArg;  // --saveas: the save round-trip (core/map_commands.inc: mapSaveRoundTrip)
     std::string importArg;      // --importproject <file>|<folder>: File > Import a project with the recommended choices (core/views_import_project.inc)
+    std::string gameStopArg;    // --gamestop (sdl_build.inc)
     std::string newProjectArg;  // --newproject: a new project in that folder (core/project_page.inc: createProject)
     std::string mapModArg, gameModArg, exportModArg;  // --gamemod: File > Mod > New mod in that empty folder (a mod is there: Open mod); --exportmod: Export mod into that folder
     std::string newProjectMapArg;  // --newprojectmap: the open map becomes a project in that folder (its values move)
@@ -866,6 +868,7 @@ int main(int argc, char** argv) {
         else if (a == "--solid") solidArg = true;  // Terrain mode's Solid (the terrain list, Rectangle's tools), for a snapshot
         else if (a == "--scriptpreview") previewArg = true;  // the Project page's script preview on (not saved), for a snapshot
         else if (a == "--log") logArg = true;  // the Log open (View > Panels > Log), for a snapshot
+        else if (a == "--gamestop") gameStopArg = next();  // <line>,<code>: as if StarCraft stopped with that EUD error at that line of the triggers' code, for a snapshot
         else if (a == "--build") buildArg = true;  // Build (Ctrl+B) runs first: its lines go to the Log; a snapshot waits for its end
         else if (a == "--importproject") importArg = next();
         else if (a == "--newprojectmap") newProjectMapArg = next();  // a folder: File > Project > Convert map to project makes the project Sample from the open map in it, and its unit values move (PRJ-85), for a snapshot
@@ -1303,6 +1306,7 @@ int main(int argc, char** argv) {
         if (newPageArg == "classic" || newPageArg == "eud" || newPageArg == "cosmonarchy" || newPageArg == "mod") openNewPageSdl(newPageArg == "mod" ? 3 : newPageArg == "eud" ? 1 : newPageArg == "cosmonarchy" ? 2 : 0);
         if (newPageArg == "generate") openNewPageGenerateSdl();
         if (buildArg) snapshot.empty() ? command(ID_PROJ_COMPILE) : sdlBuildShot();  // (a snapshot: until the build ends, sdl_build.inc)
+        if (!gameStopArg.empty()) sdlGameStopShot(gameStopArg);
         if (logArg) gLogPane.setExpanded(true);
         if (!gDataOk) setMessage(trMessage(gDataError));
         std::printf("stardraft_editor: GPU %s, %s\n", renderer.driver(), gDataOk ? "game data" : gDataError.c_str());
