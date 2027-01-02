@@ -14,7 +14,7 @@
 //   /api/uiv2/search/{query}?offset=N  {"total_results": n, "maps": [{id, scenario_name, filename, last_modified,
 //                                       uploaded_time}]}, 300 rows from offset N (one row per map and file name)
 //   /api/uiv2/search?sort=timeuploadednew  the same without a query: the newest maps
-//   /api/uiv2/minimap/{id}             the minimap (PNG)
+//   /api/uiv2/minimap/{id}             the minimap (WebP, or PNG for some older maps)
 //   /api/uiv2/map_info/{id}            {"meta": {mpq_hash, mpq_size, ...}, "properties": {width, height, tileset},
 //                                       "player_owners": [...], ...}
 //   /api/maps/{mpq_hash}               the map file
@@ -99,6 +99,9 @@ inline std::string userAgent() {
     if (test) a += " norecord";
     return a;
 }
+
+// What a minimap may be: shellDecodeImage reads both, by the file's content.
+constexpr const char* kPictureTypes = "image/webp, image/png;q=0.5";
 
 struct Reply {
     int status = 0;  // 0: no answer (no network)
@@ -729,7 +732,7 @@ private:
         if (p.state == 0) {
             p.state = 1;
             for (const std::string& k : scmscx::pool().push("m" + id, [id] {
-                     const scmscx::Reply r = scmscx::get(scmscx::site() + "/api/uiv2/minimap/" + id, "image/png");
+                     const scmscx::Reply r = scmscx::get(scmscx::site() + "/api/uiv2/minimap/" + id, scmscx::kPictureTypes);
                      int w = 0, h = 0;
                      std::vector<uint8_t> rgba;
                      const bool ok = r.ok && shellDecodeImage(std::vector<uint8_t>(r.body.begin(), r.body.end()), w, h, rgba) && w > 0 && h > 0;
@@ -1006,7 +1009,7 @@ const draw::Bitmap* scmscxStartMinimap(const std::string& id) {
     if (m.state != 0) return nullptr;
     m.state = 1;
     std::thread([id] {
-        const scmscx::Reply r = scmscx::get(scmscx::site() + "/api/uiv2/minimap/" + id, "image/png");
+        const scmscx::Reply r = scmscx::get(scmscx::site() + "/api/uiv2/minimap/" + id, scmscx::kPictureTypes);
         int w = 0, h = 0;
         std::vector<uint8_t> rgba;
         const bool ok = r.ok && shellDecodeImage(std::vector<uint8_t>(r.body.begin(), r.body.end()), w, h, rgba) && w > 0 && h > 0;

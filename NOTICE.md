@@ -14,6 +14,7 @@ the documents and data are linked.
 | SDL3 | The window and the GPU renderer | zlib | https://github.com/libsdl-org/SDL |
 | stb (stb_image, stb_vorbis) | Images and OGG Vorbis sounds | MIT or public domain | https://github.com/nothings/stb |
 | libvpx | Decodes the game's WebM portraits | BSD-3-Clause | https://github.com/webmproject/libvpx |
+| libwebp | Decodes the minimaps of scmscx.com (WebP; `src/webp_image.cpp`) | BSD-3-Clause, Copyright (c) 2010 Google Inc. | https://github.com/webmproject/libwebp |
 | libogg, libvorbis | Encode the music tracks that are WAV or MP3 files to Ogg Vorbis (Build; `src/media.cpp`) | BSD-3-Clause, Copyright (c) Xiph.Org Foundation | https://github.com/xiph/ogg, https://github.com/xiph/vorbis |
 | Lua 5.1.5 | Runs EUD Editor 3's Lua macros in File > Import a project, in a sandbox (`src/import_ee3_macros.cpp`; `lstrlib.c` changed at build time, CMakeLists.txt) | MIT, Copyright (c) 1994-2012 Lua.org, PUC-Rio | https://www.lua.org |
 | dr_wav, dr_mp3 (dr_libs) | Decode the music tracks that are WAV or MP3 files | Public domain (Unlicense) or MIT No Attribution, David Reid | https://github.com/mackron/dr_libs |

@@ -2,7 +2,7 @@
 //
 // usage: media_test <dir> [<install> <map.scx>]
 //
-// Without game data: the lists saved and loaded; a short WAV (written here) decoded, encoded to Ogg Vorbis (the same
+// Without game data: a small WebP picture read (webp_image.h); the lists saved and loaded; a short WAV (written here) decoded, encoded to Ogg Vorbis (the same
 // bytes each time) and cut into EUD Editor 3's parts of 2.28 seconds; the dot colors of a PNG (written here) and the
 // limit of 1000 pixels; the generated modules of a project (BGMFlexible.eps, the parts, sdmusic.eps, dotData.eps,
 // sddots.eps, the copies for EUD Editor 3's module names), kept while the source is the same; the blocks' code (Play music
@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <cstddef>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -26,6 +27,7 @@
 #include "stardraft/msqc.h"
 #include "stardraft/project_build.h"
 #include "stardraft/triggers.h"
+#include "stardraft/webp_image.h"
 
 using namespace stardraft;
 namespace fs = std::filesystem;
@@ -110,6 +112,29 @@ int main(int argc, char** argv) {
     }
     check(cmbw::establishingShotPicture({'n', 'o'}).empty(), "a file that is no picture is refused");
     std::string err;
+
+    // 0. A WebP picture (lossless, as scmscx.com's minimaps: 4 x 2 pixels), whole, cut, damaged, too large; a PNG is not one.
+    {
+        const std::vector<uint8_t> webp = {
+            0x52, 0x49, 0x46, 0x46, 0x4a, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x4c, 0x3e, 0x00, 0x00, 0x00,
+            0x2f, 0x03, 0x40, 0x00, 0x00, 0x3f, 0xa0, 0x90, 0x6d, 0x04, 0xe8, 0x1e, 0x91, 0x63, 0x39, 0x7f, 0xa7, 0x69, 0x90, 0x49,
+            0xdb, 0x84, 0xbd, 0xf3, 0xef, 0x66, 0xde, 0xa6, 0xa0, 0x6d, 0x1b, 0xa6, 0x67, 0x94, 0xc6, 0x9f, 0xd7, 0x9f, 0xff, 0x10,
+            0x94, 0x07, 0xf2, 0x01, 0xaf, 0x09, 0x6b, 0xfa, 0x0a, 0x84, 0x02, 0x68, 0x0c, 0x26, 0x92, 0x28, 0xba, 0x45, 0xf4, 0x3f,
+            0xf0, 0x00};
+        const std::vector<uint8_t> pixels = {255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255,
+                                             0, 0, 0, 255, 12, 34, 56, 255, 200, 100, 50, 255, 1, 2, 3, 255};
+        int w = 0, h = 0;
+        std::vector<uint8_t> px;
+        check(isWebp(webp) && decodeWebp(webp, w, h, px) && w == 4 && h == 2 && px == pixels, "a lossless WebP picture has its exact pixels");
+        bool cutRefused = true;
+        for (size_t n = 0; n < 60; ++n) cutRefused = cutRefused && !decodeWebp(std::vector<uint8_t>(webp.begin(), webp.begin() + std::ptrdiff_t(n)), w, h, px);
+        check(cutRefused, "a WebP file that is cut is refused");
+        std::vector<uint8_t> large = webp;
+        large[21] = 0xFF, large[22] = 0xFF, large[23] = 0xFF, large[24] = 0x0F;  // (16384 x 16384)
+        check(!decodeWebp(large, w, h, px), "a WebP file that says a very large size is refused");
+        const std::vector<uint8_t> png = {0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 'I', 'H', 'D', 'R'};
+        check(!isWebp(png) && !decodeWebp(png, w, h, px), "a PNG is not read as WebP");
+    }
 
     // 1. The lists: saved and loaded; empty lists remove the file.
     {

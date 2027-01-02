@@ -254,9 +254,9 @@ bool shellEditValue(stardraft::draw::View& v, stardraft::draw::Rect field, const
 // and Raw) under `field`. False: Cancel, or the same text. `typedTags`: a "<04>" that `text` has typed out opens as the
 // color code (OK then changes the text).
 bool shellEditGameText(stardraft::draw::View& v, stardraft::draw::Rect field, const std::wstring& title, std::string& text, bool typedTags = false);
-// A PNG, JPEG or BMP file's picture as RGBA (rows from the top). False: not a picture it reads.
-// Its size alone, from the file's start.
+// The size of a picture, from the file's start. Not of a WebP file: the files that the user can add are of the other types.
 bool shellImageSize(const std::vector<uint8_t>& file, int& width, int& height);
+// A PNG, JPEG, BMP or WebP file's picture as RGBA (rows from the top). False: not a picture it reads.
 bool shellDecodeImage(const std::vector<uint8_t>& file, int& width, int& height, std::vector<uint8_t>& rgba);
 // Writes an error line to the log (the Windows log shows it in the error color).
 void shellLogError(const std::wstring& line);

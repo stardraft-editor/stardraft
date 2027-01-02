@@ -847,6 +847,7 @@ bool shellImageSize(const std::vector<uint8_t>& file, int& width, int& height) {
     return stbi_info_from_memory(file.data(), int(file.size()), &width, &height, &n) != 0;
 }
 bool shellDecodeImage(const std::vector<uint8_t>& file, int& width, int& height, std::vector<uint8_t>& rgba) {
+    if (stardraft::isWebp(file)) return stardraft::decodeWebp(file, width, height, rgba);  // (stb_image does not read WebP)
     int n = 0;
     unsigned char* px = stbi_load_from_memory(file.data(), int(file.size()), &width, &height, &n, 4);
     if (!px) return false;

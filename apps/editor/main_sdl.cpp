@@ -200,6 +200,7 @@
 #include "stardraft/process.h"  // the agents' programs (sdl_options.inc)
 #include "stardraft/triggers.h"  // the Triggers workspace's model (core/views_triggers_tree.inc)
 #include "stardraft/units.h"
+#include "stardraft/webp_image.h"
 #include "stardraft/wireframes.h"  // the Display section's wireframes (core/views_data_display.inc)
 
 using namespace stardraft;

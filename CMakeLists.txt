@@ -104,6 +104,24 @@ else()
     target_compile_options(vpx PRIVATE -w)
 endif()
 
+# libwebp (BSD-3-Clause): reads WebP pictures, for scmscx.com's minimaps (src/webp_image.cpp). Only the decoder's C sources
+# (SOURCE_SUBDIR: its own CMakeLists are not used). A file for an instruction set that the compiler does not target is empty.
+FetchContent_Declare(libwebp
+    URL https://github.com/webmproject/libwebp/archive/refs/tags/v1.6.0.tar.gz
+    URL_HASH SHA256=93a852c2b3efafee3723efd4636de855b46f9fe1efddd607e1f42f60fc8f2136
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    SOURCE_SUBDIR none)
+FetchContent_MakeAvailable(libwebp)
+file(GLOB webpSources ${libwebp_SOURCE_DIR}/src/dec/*.c ${libwebp_SOURCE_DIR}/src/dsp/*.c ${libwebp_SOURCE_DIR}/src/utils/*.c)
+list(FILTER webpSources EXCLUDE REGEX "/(cost|enc|ssim|lossless_enc)(_[a-z0-9_]+)?\\.c$|/(bit_writer|huffman_encode|quant_levels)_utils\\.c$")  # (the encoder's)
+add_library(webp_decoder STATIC ${webpSources})
+target_include_directories(webp_decoder PUBLIC ${libwebp_SOURCE_DIR}/src PRIVATE ${libwebp_SOURCE_DIR})
+if(MSVC)
+    target_compile_options(webp_decoder PRIVATE /W0)
+else()
+    target_compile_options(webp_decoder PRIVATE -w)
+endif()
+
 # Lua 5.1.5 (MIT): runs EUD Editor 3's Lua macros in File > Import a project (src/import_ee3_macros.cpp). EUD Editor 3
 # runs them with KopiLua, a port of Lua 5.1, and its macro files use 5.1's `arg` table in vararg functions. Built as
 # C++ (Lua's errors are then C++ exceptions, and the C++ functions that the Lua calls unwind cleanly), from the core
@@ -323,6 +341,7 @@ add_library(stardraft
     src/import_ee3_media.cpp
     src/import_blocks.cpp
     src/media.cpp
+    src/webp_image.cpp
     src/effect_picture.cpp src/effect_picture_kit.cpp src/effect_picture_pixels.cpp src/effect_picture_code.cpp
     src/map_gen.cpp
     src/map_gen_image.cpp
@@ -352,7 +371,7 @@ find_package(Threads REQUIRED)  # std::async; older glibc needs -pthread for it
 if(MSVC)
     target_link_options(stardraft PUBLIC /STACK:16777216)
 endif()
-target_link_libraries(stardraft PRIVATE storm casc_static vpx ogg_vorbis lua51 monocypher zstd_static_lib langums PUBLIC Threads::Threads)
+target_link_libraries(stardraft PRIVATE storm casc_static vpx webp_decoder ogg_vorbis lua51 monocypher zstd_static_lib langums PUBLIC Threads::Threads)
 if(WIN32)
     target_link_libraries(stardraft PRIVATE bcrypt mfuuid ole32)  # (src/collab.cpp: BCryptGenRandom; src/video_writer.cpp)
 endif()
