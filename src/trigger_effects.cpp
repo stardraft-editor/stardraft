@@ -256,7 +256,7 @@ function sd_fxBox(epd, x, y, r) {
 }
 // Whether a unit is one that the effects made.
 function sd_fxOwns(ptr) {
-    return wread(ptr + 0x64) == 47 && bread(ptr + 0x4C) == )" + std::to_string(player) + R"( && (dwread_epd(EPD(ptr) + 0xDC / 4) & 0x4A00000) == 0x4A00000;
+    return wread(ptr + 0x64) == 47 && (bread(ptr + 0x4C) == )" + std::to_string(player) + R"( || bread(ptr + 0x4C) == 11) && (dwread_epd(EPD(ptr) + 0xDC / 4) & 0x4A00000) == 0x4A00000;
 }
 // Whether a unit is still the one that was made: a trigger can have removed it.
 function sd_fxLives(ptr, age) {
@@ -331,7 +331,7 @@ function sd_fxCarry(x, y) {
     dwwrite_epd(EPD(0x58F02C), wread(0x57F1D4) * 32); dwwrite_epd(EPD(0x58F030), wread(0x57F1D6) * 32);
     sd_fxBox(EPD(0x58F038), x, y, 0);
     wwrite(sd_fxCarrier + 0x64, 33);
-    MoveUnit(1, 33, )" + std::to_string(player) + R"(, 254, 255);
+    MoveUnit(1, 33, 11, 254, 255);
     wwrite(sd_fxCarrier + 0x64, 47);
 }
 // Moves a picture: the carrier has its sprite for a moment.
@@ -355,7 +355,7 @@ function sd_fxBack() {
     for (var i = 0; i < 17; i++) { dwwrite_epd(u + i, sd_fxWas[i]); }
     dwwrite_epd(EPD(sd_fxCarrier) + 0xDC / 4, sd_fxFlags);
 }
-function sd_fxPlace(e, loc) {
+)" + carrierCode("fx") + R"(function sd_fxPlace(e, loc) {
     const l = EPD(0x58DC60) + 5 * (loc - 1);
     sd_fxPlaceX[e] = (dwread_epd(l) + dwread_epd(l + 2)) / 2;
     sd_fxPlaceY[e] = (dwread_epd(l + 1) + dwread_epd(l + 3)) / 2;
@@ -523,10 +523,10 @@ function sd_fxPart(way, t, n) {
              "        if (sd_fxReady == " + P + ") { sd_fxFreeUnit(sd_fxSpareUnit); }\n"
              "    }\n";
         if (more) c += "    if (sd_fxMore == 0 && sd_fxReady >= " + P + " && sd_fxSpare != 0) { sd_fxSaveSome(now); }\n";
-        c += "    if (sd_fxLives(sd_fxCarrier, sd_fxCarrierAge) == 0) {\n"
+        c += "    const there = sd_fxThere();\n    if (there == 2) { sd_fxGive(); }\n    if (there == 0) {\n"
              "        " + std::string(more ? "if (sd_fxMore == 1 && sd_fxSaved == 0) { sd_fxCarrier = 0; }\n        else " : "") + "{ sd_fxCarrier = sd_fxMake(" + P + "); }\n"
              "        if (sd_fxCarrier != 0) {\n"
-             "            sd_fxCarrierAge = bread(sd_fxCarrier + 0xA5);\n"
+             "            sd_fxCarrierAge = bread(sd_fxCarrier + 0xA5);\n            sd_fxGive();\n"
              + std::string(more ? "            if (sd_fxMore == 1) { sd_fxSaved -= 1; dwwrite_epd(EPD(sd_fxCarrier) + 0x0C / 4, sd_fxSaveSprite[sd_fxSaved]); }\n" : "") +
              "        }\n"
              "    }\n"

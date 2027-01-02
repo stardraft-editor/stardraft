@@ -39,7 +39,9 @@ inline constexpr int kDrawPixels = 2400;  // the most pixels that the drawings o
 // Remastered stops at F5 (HD or SD) with about 5,000 images on the screen; with 4,000 of these it goes on.
 inline constexpr int kDrawInView = 4000;
 // In a fight the units need room too: 3,264 went on with 120 units that fight in the view, and about 3,800 did not with 40.
-inline constexpr int kDrawInFight = 3000;
+inline constexpr int kDrawStayInView = 3000;
+// With about 650 units of four players in one fight, 2,900 stopped at F5 in 2 of 8 runs, and 2,600 in none of 5: more than that is a warning.
+inline constexpr int kDrawInFight = 2600;
 // And it stops with more than about 13,400 of them on the whole map (units and shots count too).
 inline constexpr int kDrawFixed = 10000;
 

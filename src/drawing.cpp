@@ -1265,6 +1265,7 @@ function sd_drawCycle() {
     if (sd_dwStepY + 40 <= 80) py += sd_dwStepY;
     sd_dwOx = sx; sd_dwOy = sy;
     var force = 0;
+    if (sd_pictures.sd_pcStill() == 0) return;
     if (sd_dwAll == 0) { force = 1; if (sd_pictures.sd_pcReady >= )SD" + N + R"SD() { sd_dwAll = 1; )SD" + room + R"SD(} }
     while (sd_dwTyped < sd_pictures.sd_pcReady && sd_dwTyped < )SD" + N + R"SD() { const sp = sd_pictures.sd_pcSprite[sd_dwTyped]; if (sp != 0) { wwrite(sp + 8, 0); } sd_dwTyped += 1; }
     if (sd_pictures.sd_pcCarrier == 0) return;
@@ -1302,7 +1303,8 @@ function sd_drawCycle() {
             d = sd_dwNext[i];
         }
     }
-    sd_pictures.sd_pcPutDone();
+    // Also when no dot moved here: another flying unit can push the carrier, and it goes back on all computers in the same frame.
+    sd_pictures.sd_pcLift(); sd_pictures.sd_pcPutDone();
     const fl = EPD(sd_pictures.sd_pcCarrier) + 0xDC / 4; dwwrite_epd(fl, dwread_epd(fl) & 0xFFFBFFFF);
     bwrite(0x663238 + 33, see);
     sd_pictures.sd_pcGiveBack();

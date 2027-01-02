@@ -131,8 +131,8 @@ std::vector<size_t> effectPictureOrder(const std::vector<EffectPictureUse>& pict
 // Gives colors to players: for each color its player. More colors than players: a color gets the player with the most
 // similar one. `used`: the colors that `players` get, in their order.
 std::vector<int> effectPictureColorSlots(const std::vector<uint32_t>& colors, const std::vector<int>& players, std::vector<uint32_t>& used);
-// generated/sdpictures.eps. `player`: 0 to 7, who owns the units that make and
-// move the dots (triggerEffectPlayer; on some maps the game makes no units for player 12). `pool`: dots that the map makes
+// generated/sdpictures.eps. `player`: 0 to 7, who owns the units that make the
+// dots (triggerEffectPlayer; on some maps the game makes no units for player 12). The one that moves them is given to player 12. `pool`: dots that the map makes
 // before the pictures' dots, for the drawings (drawing.h). `fixed`: the drawings' dots that never move (drawFixed), made when
 // sd_pcMoreNow ran; `more`: the map has longer lists (moreSpritesCode); `width`, `height`: the map in pixels (a fixed dot outside it is left out); `stay`: the room for
 // fixed dots that blocks add in the game (sd_pcStayBegin, sd_pcStayDot, sd_pcStayEnd).
@@ -140,6 +140,8 @@ std::string effectPictureCode(const std::vector<EffectPictureUse>& pictures, int
                               int width = 8192, int height = 8192, bool more = false, int stay = 0);
 // With longer lists, a trigger cannot read the sprite of a unit that is made again (the one that moves the dots, when a trigger removed it). So
 // the map keeps up to 40 sprites from before, one for each time: sd_<name>SaveSome(now), sd_<name>SaveDone(how many), sd_<name>Saved. `make`: the call that makes the unit.
+// The unit that moves the dots (`name` pc) or the images of the effects (fx): its owner, and whether it is there.
+std::string carrierCode(const std::string& name);
 std::string savedSpritesCode(const std::string& name, const std::string& make);
 // The triggers' code that gives the game longer lists of free sprites and images, as euddraft's unlimiter does, but after the map has made
 // the pixels that it moves: a trigger finds a unit's sprite only in the game's own list. sd_moreCycle() runs in each frame; `ready`

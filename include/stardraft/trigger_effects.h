@@ -121,7 +121,7 @@ struct EffectCode {
     std::string declarations;  // empty without effects
     std::string cycle;         // in afterTriggerExec
 };
-// `player`: who owns the carrier, 0 to 7 (Create Unit makes no unit for Player 12).
+// `player`: who the units are made for, 0 to 7 (Create Unit makes no unit for Player 12; the carrier is then given to Player 12).
 EffectCode effectCode(const std::vector<EffectDecl>& effects, int player, const EffectTurns& turns = {}, bool more = false);  // (more: moreSpritesCode)
 
 struct EffectTemplate {

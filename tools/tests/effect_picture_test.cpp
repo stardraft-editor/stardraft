@@ -110,7 +110,9 @@ void withoutGame() {
         const size_t spare = f.find("0x0C / 4, sd_pcSpare)"), move = f.find("MoveUnit("), back = f.find("sd_pcWas[i])");
         check(spare != std::string::npos && spare < move && move < back && back != std::string::npos, "the moving unit's own sprite never moves");
     }
-    check(code.find("CreateUnit(1, 47, 255, 7);") != std::string::npos && code.find("MoveUnit(1, 33, 7, 254, 255);") != std::string::npos, "the units' player");
+    check(code.find("function sd_pcTally(") < code.find("    sd_pcTally("), "the counts of the units go with it");
+    check(code.find("CreateUnit(1, 47, 255, 7);") != std::string::npos && code.find("GiveUnits(1, 33, owner, 254, 11);") != std::string::npos && code.find("MoveUnit(1, 33, 11, 254, 255);") != std::string::npos,
+          "the units' player, and Player 12 for the one that stays");
     check(code.find("bwrite(ptr + 0x4D, 23);") != std::string::npos && code.find("sd_pcWas[i] = dwread_epd(c + 3 + i);") != std::string::npos, "no order, also after a move");
     {  // TRG-381: the dots that never move are made at their places, after the longer lists
         EffectPicture still;
@@ -121,7 +123,7 @@ void withoutGame() {
         // (what is outside the map is left out)
         const auto at = [](int x, int y) { return std::to_string(x | y << 16); };
         check(fixed.find("const sd_pcFixedAt = EUDArray(list(" + at(40, 50) + ", " + at(900, 50) + "));") != std::string::npos, "the places of the fixed dots");
-        check(fixed.find("        if (y > low) y = low;\n        sd_pcAt = x + y * 65536;\n        sd_pcHigh = 13;") != std::string::npos && fixed.find("if (sd_pcMade >= 7) {") != std::string::npos && fixed.find("if (sd_pcReady >= 7 && sd_pcCarrier != 0) return 1;") != std::string::npos, "they wait for the units' sprites");
+        check(fixed.find("        if (y > low) y = low;\n        sd_pcAt = x + y * 65536;\n        sd_pcHigh = 13;") != std::string::npos && fixed.find("if (sd_pcMade >= 7) {") != std::string::npos && fixed.find("if (sd_pcReady >= 7 && sd_pcCarrier != 0) { sd_pcMadeAll = 1; return 1; }") != std::string::npos, "they wait for the units' sprites");
         check(fixed.find("if (i < 7) sd_pcSprite[i] =") != std::string::npos && fixed.find("if (d >= 7) return;") != std::string::npos, "and no code reads their sprites");
         check(code.find("sd_pcFixedAt") == std::string::npos && code.find("sd_pcBackTo") == std::string::npos, "a map without them has none of it");
         const std::string more = moreSpritesCode(100, "ready() == 1", "go();", false), all = moreSpritesCode(0, "1 == 1", "", true);

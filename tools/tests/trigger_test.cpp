@@ -1151,7 +1151,6 @@ static void effectTests(const fs::path& dir) {
         map.pictures = {"Logo"}, map.pictureDots = 1300;
         TriggerBuildOptions slow;
         slow.turbo = false;
-        const auto has8 = [&] { return hasIssue(is, "The map has 8 players", TriggerIssue::Level::Warning); };
         is.clear();
         check(!has(s.generate(map, is, slow), "sd_pcOwns") && !hasIssue(is, "EUD Turbo") && !hasIssue(is, "sprites", TriggerIssue::Level::Warning), "pictures that no trigger shows add nothing");
         TriggerSet later = project({block("act.pictureshow", {"Logo", "1", "1"})});
@@ -1165,7 +1164,7 @@ static void effectTests(const fs::path& dir) {
         const std::string code = s.generate(map, is);
         const size_t loop = code.find("sd_pictures.sd_pcOwns(cu1.ptr) == 0"), show = code.find("sd_pictures.sd_pictureShow(");
         check(loop != std::string::npos && show != std::string::npos && loop < show, "For each unit passes over the pictures' units before Show picture");
-        check(has8() && !hasIssue(is, "of the game's 2500 sprites", TriggerIssue::Level::Warning) && has(code, "function sd_moreCycle()"), "pictures alone: the warning for 8 players, and sprites of their own for the units");
+        check(!hasIssue(is, "8 players", TriggerIssue::Level::Warning) && !hasIssue(is, "of the game's 2500 sprites", TriggerIssue::Level::Warning) && has(code, "function sd_moreCycle()"), "pictures alone: no warning for 8 players, and sprites of their own for the units");
         check(!hasIssue(is, "EUD Turbo"), "a picture with EUD Turbo");
         is.clear(), s.generate(map, is, slow);
         check(hasIssue(is, "Show a picture needs EUD Turbo"), "a picture without EUD Turbo is an error");
@@ -1217,8 +1216,11 @@ static void effectTests(const fs::path& dir) {
         check(has(code, "sd_draw.sd_drawShow(0, 0, 2, 8, 40);") || has(code, "sd_draw.sd_drawShow(getcurpl(), 0, 2, 8, 40);"), "show a drawing on the screen");
         check(has(code, "sd_draw.sd_drawShow(255, 2, 1, 64, 0);") && has(code, "sd_draw.sd_drawHide(getcurpl(), 1);"), "show a drawing on the map, and hide one");
         check(has(code, "function drawing_Two() {") && has(code, "sd_draw.sd_drawBitmap(1, 1, 8, 40, 0);") && has(code, "sd_draw.sd_drawText(3, sd_drawNew, 0, 0, 8, 40, 0);") &&
-                  has(code, "drawing_Both();\n    }\n    setcurpl(sd_drawCp);\n    sd_draw.sd_drawCycle();\n}"), "each drawing draws its parts in each frame");
+                  has(code, "drawing_Both();\n    }\n    setcurpl(sd_drawCp);\n") && has(code, "    sd_draw.sd_drawCycle();\n}"), "each drawing draws its parts in each frame");
         const std::string made = drawCode(plan, *art, false), loud = drawCode(plan, *art, true);
+        // One computer moves its dots alone: only while no units of the elements push each other, and the carrier moves on all computers.
+        check(made.find("sd_pcStill() == 0) return;") < made.find("sd_pcPut(") && has(made, "sd_pictures.sd_pcLift(); sd_pictures.sd_pcPutDone();"), "players who look at different places stay together");
+        check(has(code, "sd_pictures.sd_pcOthers = 1;\n    sd_draw.sd_drawCycle();"), "and the units of the effects are ready first");
         check(!has(made, "sd_dwSay") && has(loud, "sprites needed") && !has(loud, "eprint") && !has(made, "@"), "the drawing errors only with the option");
         TriggerBuildOptions few;
         few.drawPixels = 10;
@@ -1625,9 +1627,8 @@ static void effectTests(const fs::path& dir) {
         s.roots[0].children[0].variable.layers = {b};
         map.known = true;
         for (bool& p : map.playerActive) p = true;
-        check(has(problems(s, map), "warning: The map has 8 players"), "a map with 8 players is a warning");
+        check(!has(problems(s, map), "8 players"), "a map with 8 players has no warning: Player 12 owns the unit that moves the images");
         s.roots[0].children.clear();
-        check(!has(problems(s, map), "8 players"), "a map with 8 players and no effects has no warning");
         TriggerCall local = make("act.local");
         local.lists[0] = {block("act.effectshow", {"blast", "1"})};
         check(has(problems(project({local}), {}), "error: "), "an effect in Run local is an error (a desync)");

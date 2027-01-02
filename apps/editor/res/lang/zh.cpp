@@ -11377,7 +11377,6 @@ constexpr UiText kRows[] = {
     {L"pictures need the game files of StarCraft: Remastered", L"\u56FE\u7247\u9700\u8981\u300A\u661F\u9645\u4E89\u9738\uFF1A\u91CD\u5236\u7248\u300B\u7684\u6E38\u620F\u6587\u4EF6"},
     {L"Painted", L"\u7ED8\u753B"},
     {L"Pixelated", L"\u50CF\u7D20"},
-    {L"The map has 8 players, so Player 8 owns the invisible Scourge that moves the effects and pictures. It counts as a unit in Command and Bring", L"\u5730\u56FE\u6709 8 \u540D\u73A9\u5BB6\uFF0C\u56E0\u6B64\u79FB\u52A8\u6548\u679C\u548C\u56FE\u7247\u7684\u9690\u5F62 Scourge \u5C5E\u4E8E\u73A9\u5BB6 8\u3002\u5B83\u5728 Command \u548C Bring \u4E2D\u7B97\u4F5C\u4E00\u4E2A\u5355\u4F4D"},
     {L"Hide &border variants", L"\u9690\u85CF\u8FB9\u754C\u53D8\u4F53(&B)"},
     {L"Select a command card first", L"\u8BF7\u5148\u9009\u62E9\u4E00\u4E2A\u6307\u4EE4\u5361"},
     {L"A command card has at most 9 buttons", L"\u6307\u4EE4\u5361\u6700\u591A\u6709 9 \u4E2A\u6309\u94AE"},

@@ -80,11 +80,6 @@ ActionUse firstUse(const std::vector<TriggerNode>& nodes, const std::vector<std:
 // effect, or the trigger that shows the first picture.
 void effectTotalIssues(const TriggerNode* at, int pieces, const TriggerMapInfo& map, bool more, std::vector<TriggerIssue>& issues) {
     if (!pieces || !at) return;
-    bool all = true;
-    for (int p = 0; p < 8; ++p) all &= map.playerActive[p];
-    if (all && map.known)
-        issues.push_back({TriggerIssue::Level::Warning, at, nullptr, -1,
-                          "The map has 8 players, so Player 8 owns the invisible Scourge that moves the effects and pictures. It counts as a unit in Command and Bring"});
     const int sprites = pieces + int(map.units.size());
     const bool over = sprites > kEffectSprites;
     if (!over && (more || sprites <= kEffectSprites / 2)) return;  // (more: units get sprites of their own)
@@ -1899,9 +1894,11 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     if (!clickedParts.empty() && g.drawings.buttons)
         clicks = "    for (var sd_clickP = 0; sd_clickP < 8; sd_clickP++) {\n        var sd_clickN = msqc_draw_recv[sd_clickP];\n        if (sd_clickN == -1 || playerexist(sd_clickP) == 0) sd_clickN = 0;\n        sd_draw.sd_drawClick(sd_clickP, sd_clickN);\n    }\n";
     const std::string send = clicks.empty() ? "" : "    msqc_draw_local = sd_draw.sd_drawPicked();\n    msqc_draw_send = 0;\n    if (msqc_draw_local != 0) msqc_draw_send = 1;\n";
+    // While the units of the effects are made, no computer moves its dots alone (sd_pcStill).
+    const std::string others = !fxPieces ? std::string() : "    sd_pictures.sd_pcOthers = 0;\n    if (sd_fxReady < sd_fxAll || sd_fxSpare == 0" + std::string(more ? " || sd_fxSaveDone(" + keep + ") == 0" : "") + ") sd_pictures.sd_pcOthers = 1;\n";
     if (!drawingCycle.empty())
         drawingCycle = "    // Drawings\n    const sd_drawCp = getcurpl();\n" + std::string(g.drawings.buttons ? "    sd_draw.sd_drawMouse();\n" : "") + "    for (var p = 0; p < 8; p++) {\n        if (playerexist(p) == 0) continue;\n        setcurpl(p);\n" + drawingCycle +
-                       "    }\n    setcurpl(sd_drawCp);\n" + send + "    sd_draw.sd_drawCycle();\n";
+                       "    }\n    setcurpl(sd_drawCp);\n" + send + others + "    sd_draw.sd_drawCycle();\n";
     // The command cards: each button's text, its conditions, and a function with its actions, for the player that sees it.
     std::vector<CardDecl> cards;
     int cardRoom = 0;

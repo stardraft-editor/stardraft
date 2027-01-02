@@ -1108,14 +1108,14 @@ An effect is images of the game, blended in layers and shown at a place. What th
   Each picture is a sprite with no unit, so Kill, Remove, Bring and the unit loops never reach it. At map start a unit is made
   with the script 193 (flat colors) or 203 (the other looks), its sprite is taken, and the unit dies with a spare sprite. One
   invisible Scourge moves the pictures: For each unit passes over it, and it is made again when a trigger removes it. Each .dat
-  value that a picture needs is put back before the triggers go on, and the two locations used for the moves too. The Scourge
-  belongs to the last player slot that nobody plays. After each move it gets no order again: Move Unit gives a computer's unit
+  value that a picture needs is put back before the triggers go on, and the two locations used for the moves too. The
+  units are made for the last player slot that nobody plays (Player 8 when all play), and the Scourge that stays is given to Player 12: no
+  trigger for the units of Players 1 to 8 counts or removes it. When a trigger gives it to another player, it comes back in the next frame. The other units count as units of their player for the few frames that they are on the map. After each move it gets no order again: Move Unit gives a computer's unit
   an order that stops the game. Hidden pictures wait in the map's bottom left corner, behind the minimap
   panel: a very large one shows its edge there.
 - TRG-260: Errors: an effect without EUD Turbo; a frame that the image does not have; a flat color with a frame past 16 (the frame
   is the unit's direction); all effects and the map's units together over 2500 sprites; an effect block in Run local block
-  (a desync). Warnings: an effect with no image; more than half of the 2500 sprites (not when units have sprites of their own: TRG-381); a map with 8 players (Player 8 then owns
-  the Scourge). The totals and the warning for 8 players are for the pictures too (TRG-321), also with no effects. The frames are those of the project's images.dat.
+  (a desync). Warnings: an effect with no image; more than half of the 2500 sprites (not when units have sprites of their own: TRG-381). The totals are for the pictures too (TRG-321), also with no effects. The frames are those of the project's images.dat.
 - TRG-261: An effect has its own page in the Elements workspace (TRG-340). The stage shows it on the map's terrain, in the map view's
   graphics (SD, HD2, HD or Carbot), as it plays; an effect that does not repeat plays again after a short pause. A click selects the top
   layer there, a drag moves the selected layer (or, when it is not under the mouse, the top layer there), and the handle sets where it moves. A drag is one undo step, and Esc cancels it. Other keys do nothing during a drag.
@@ -1187,6 +1187,9 @@ In the code and the files, an element of these kinds is a "drawing". The program
 - TRG-333: The map makes exactly the pixels that its slots need at the same time (TRG-338), and at most 2400. When they need more, it is a warning.
   A part on the map that is more than 48 map pixels outside the view of this computer's player has no pixels, and gets them again when the view comes near. So slots whose
   drawings all stay at their places on the map count with the most that one view (853 x 480, and the 48 on each side) can show. A drawing that a trigger shows on the screen or at a location counts in full, also one that has a part with a variable as its X or Y.
+  At map start, while units that make pixels or the images of effects are on the map, and for 2 frames after, no computer moves its pixels: the game moves these
+  units apart with random numbers, and the players would lose each other. The unit that moves the pixels goes back to its place in each frame on all
+  computers, also on one that moved no pixel.
   Of each color, a slot needs what its largest drawing needs. A number in a text counts with the digits of its sample, each as the digit with the most pixels. A drawing that
   gets too few pixels loses its outline first, then its last pixels. When others give pixels back, the game draws it again in full.
 - TRG-334: "Show element errors" (`drawerrors: 1`) shows a message in the game for a part of a drawing with too few pixels: the drawing's name, the
@@ -1229,7 +1232,7 @@ In the code and the files, an element of these kinds is a "drawing". The program
   that shows from map start, has no slot, and that no block names: each icon, box and text, but not a button, a part that a block names, or a value in a text. Of a text with a value, the words before
   the value are fixed (up to the last space). The map makes these pixels at their place, once, and they take none of the 2400 (TRG-333). Of two fixed pixels at one place, only the one of the later part is made (as the page shows it), and the
   pixels that change are over them: the game gives the units' sprites no order. So a picture is never fixed (its dots lie over each other). Everything else works as before, also in a map with fewer sprites. It does not come on by itself when the project has own epScript files, when code in a block names a sprite, or when the map uses Survive deadly hit, Give this unit, Set unit color or Custom unit color:
-  no trigger can use a unit's own sprite. A map can have 10,000 fixed pixels (StarCraft: Remastered stops at about 13,400), and a player can see 4000 pixels at once (at about 5,000, F5 stops the game; with units that fight in the view, at less than 3,800, so more than 3000 with the pictures and effects is a warning):
+  no trigger can use a unit's own sprite. A map can have 10,000 fixed pixels (StarCraft: Remastered stops at about 13,400), and a player can see 4000 pixels at once (at about 5,000, F5 stops the game; with 40 units that fight in the view, at less than 3,800, and with 650 units at 2,900, so more than 2600 with the pictures and effects is a warning):
   more is an error, and with the pictures and effects a warning. A pixel less than 64 pixels from the map's edge is made inside and moved there (a unit made at the edge can stop the game). When a trigger removes the unit that moves the pixels or effects, a new one gets a sprite that the map kept from before: there are up to 40, fewer in a map that is nearly full (100 stay free), and after that the elements no longer change. `sd_moreCycle` gives the game the longer lists of sprites and images after the movable pixels and effects are made, and with the option also bullets and orders: euddraft's `[unlimiter]` does it
   at the start, which stops a map with elements, so the `.eds` leaves it out and `generated/sdmore.py` sets its flag only.
 - TRG-382: Show an element permanently (`act.drawstay`) and Show an element permanently at its place (`act.drawstayhere`) make the pixels of an element fixed (TRG-381) when they run: for all players, with the values of that moment, in the

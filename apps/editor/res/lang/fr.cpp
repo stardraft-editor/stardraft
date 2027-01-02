@@ -11376,7 +11376,6 @@ constexpr UiText kRows[] = {
     {L"pictures need the game files of StarCraft: Remastered", L"les images ont besoin des fichiers de StarCraft: Remastered"},
     {L"Painted", L"Peint"},
     {L"Pixelated", L"Pix\u00E9lis\u00E9"},
-    {L"The map has 8 players, so Player 8 owns the invisible Scourge that moves the effects and pictures. It counts as a unit in Command and Bring", L"La carte a 8 joueurs, donc le Scourge invisible qui d\u00E9place les effets et les images appartient au Joueur 8. Il compte comme une unit\u00E9 dans Command et Bring"},
     {L"Hide &border variants", L"Masquer les variantes de &bordure"},
     {L"Select a command card first", L"S\u00E9lectionnez d'abord un panneau de commandes"},
     {L"A command card has at most 9 buttons", L"Un panneau de commandes a au plus 9 boutons"},
