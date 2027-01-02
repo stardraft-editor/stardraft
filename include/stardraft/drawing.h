@@ -30,12 +30,18 @@ struct EffectPictureFixed;
 // The colors that a pixel can have on each terrain.
 enum class DrawLook : int8_t { None = -1, White, Gray, Green, Blue, Shadow };
 inline constexpr int kDrawLooks = 5;
+// What the pool has: a pixel of each look, then two pixels in one sprite, one over the other (DrawPlan::pairs): both of one look, or a shadow
+// under one of the other four.
+inline constexpr int kDrawKinds = kDrawLooks * 2 + 4;
+using DrawCounts = std::array<int, kDrawKinds>;
+int drawImages(const DrawCounts& n);  // the pixels: two for a pair
 inline constexpr int kDrawShadow = 3;  // an outline that is only a shadow, as the letters of StarCraft have
 inline constexpr int kDrawSaid = 96;  // the bytes of a text that a trigger gives a label
 // A part of a drawing that is this far outside the player's view has no pixels (sd_dwAway), so parts on the map count together
 // only when one view can show them. The view is 853 map pixels wide on a wide screen with HD graphics.
 inline constexpr int kDrawViewWidth = 853, kDrawViewHeight = 480, kDrawViewEdge = 48;
-inline constexpr int kDrawPixels = 2400;  // the most pixels that the drawings of a map have
+inline constexpr int kDrawPixels = 2400;  // the most sprites that the drawings of a map have
+inline constexpr int kDrawImages = 4800;  // the game's own 5,000 images, less what it needs in the first seconds (a pixel has one)
 // Remastered stops at F5 (HD or SD) with about 5,000 images on the screen; with 4,000 of these it goes on.
 inline constexpr int kDrawInView = 4000;
 // In a fight the units need room too: 3,264 went on with 120 units that fight in the view, and about 3,800 did not with 40.
@@ -71,7 +77,7 @@ struct DrawPicture {
     DrawShape shape;
     std::array<DrawLook, 3> looks{};
     int outline = 0;
-    std::array<int, kDrawLooks> count() const;  // its pixels of each color
+    DrawCounts count(bool pairs = false) const;  // its pixels of each color
     int pixels() const;
     // As the game shows it, with 1 pixel around it, 4 bytes a pixel (straight alpha).
     std::vector<uint8_t> rgba(int& width, int& height) const;
@@ -132,12 +138,16 @@ struct DrawPlan {
     std::map<std::string, std::vector<std::string>> says;  // the texts that triggers give a label (drawing/part)
     std::set<std::string> turned;         // the buttons that triggers turn off
     int slots = 0;
-    std::vector<std::array<int, kDrawLooks>> slotNeed;  // of each color, the most that one drawing of the slot needs
+    std::vector<DrawCounts> slotNeed;  // of each color, the most that one drawing of the slot needs
     std::vector<bool> slotOnMap;            // all its drawings stay at their places on the map
-    std::array<int, kDrawLooks> mapNeed{};  // of each color, the most that those slots need in one view
+    DrawCounts mapNeed{};  // of each color, the most that those slots need in one view
     int saidOf(const std::string& part) const { const auto it = says.find(part); return it == says.end() ? -1 : int(std::distance(says.begin(), it)); }
     std::set<char> keys;                  // the buttons' hotkeys
-    std::array<int, kDrawLooks> need{}, pool{};
+    DrawCounts need{}, pool{};
+    // Two pixels in one sprite: only when one pixel in each is not enough (mapDrawPlan): a pair takes longer to make.
+    bool pairs = false;
+    int most = kDrawInView;  // the most pixels
+    std::vector<bool> single;  // of each part (by its number): it has a value, so its pixels are not known and it takes no pairs
     // Units get sprites of their own after the pixels are made (moreSpritesCode), and what never changes of the elements that
     // show from map start takes those too (mapDrawPlan). Not a picture: its dots lie over each other, and the game gives these sprites no order.
     bool more = false;
@@ -158,8 +168,8 @@ struct DrawPlan {
     int iconOf(const DrawUse& u) const;
     int badgeOf(const DrawUse& u) const;  // the icon of a button, from 1 (0: none)
     int fontOf(int size) const;
-    int needed() const;  // the pixels that can show at the same time
-    int pixels() const;  // the pool
+    int needed() const;  // the sprites of the pixels that can show at the same time
+    int pixels() const;  // the sprites of the pool
 };
 DrawPlan drawPlan(const std::vector<TriggerNode>& roots, const DrawArt* art, int budget, const std::map<std::string, const TriggerNode*>& vars);
 // The plan of a whole map. `option`: the project has More units and sprites. Without it, `more` comes on by itself when the pixels and

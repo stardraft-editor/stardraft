@@ -1184,7 +1184,7 @@ In the code and the files, an element of these kinds is a "drawing". The program
   in use, and where, can differ between the computers. These things keep the game the same on all of them: the unit that moves the
   pixels has no sight and a negative size while it moves, its path flag (0x40000) is cleared after the moves, and the pixels' sprite type is 0.
   After the moves, the unit goes back with a spare sprite of type 0, never with its own, and its flags, order, place and movement are as before the moves. So a player can press F5 (HD or SD) at any time.
-- TRG-333: The map makes exactly the pixels that its slots need at the same time (TRG-338), and at most 2400. When they need more, it is a warning.
+- TRG-333: The map makes exactly the pixels that its slots need at the same time (TRG-338), with at most 2400 sprites. When one pixel in each sprite is not enough, some sprites have two (TRG-383). When that is not enough, it is a warning.
   A part on the map that is more than 48 map pixels outside the view of this computer's player has no pixels, and gets them again when the view comes near. So slots whose
   drawings all stay at their places on the map count with the most that one view (853 x 480, and the 48 on each side) can show. A drawing that a trigger shows on the screen or at a location counts in full, also one that has a part with a variable as its X or Y.
   At map start, while units that make pixels or the images of effects are on the map, and for 2 frames after, no computer moves its pixels: the game moves these
@@ -1241,6 +1241,12 @@ In the code and the files, an element of these kinds is a "drawing". The program
   A block, code or an own script file of the project, which can work with the sprite that a unit had (TRG-381), gives a warning.
   The pixels of all fixed elements together are 10,000 at most, and with the element, no view may have more than 3000 (with the pool, the dots of all pictures and the sprites of all effects, wherever they are): an element with no room does not show at all, and Show drawing errors in the game says so. Where its parts are over each other, the later part shows. Its buttons do not show (a warning). An element that only
   these blocks show takes no pixels of the pool. The order: sddraw.eps draws the parts as always, and each pixel goes to the list of fixed ones (`sd_pcStayDot`). Format version 18.
+- TRG-383: When the pixels that the slots need and the dots of the pictures are more than 2400, a pixel takes the one right below it into its sprite, when both have one color or the lower one is a shadow.
+  A part with a value takes single ones only, because its digits are not known. The pool has the pixels of each color and the pairs of each kind. When a part finds no free pair (only when the plan does not fit), it takes two
+  single pixels. At most 4000 pixels can be in the pool (fewer on a map with more than about 260 units or with pictures: the game has 5000 images before TRG-381; and with the fixed pixels of one view), and with more than 2600 in view there is the warning of TRG-381. A map with Show an element permanently (TRG-382) has no pairs: its blocks need room in the view. A map whose
+  pixels all fit has none of this. A pair is made by three orders (185, 186, 181) that its unit gets in three frames in a row, behind the minimap, and never in the frames where the game
+  spreads the orders of all units (8, 158, and so on). The .dat values for it are there from the end of the triggers of a frame to the start of those of the next. All computers make them in the same frames, before one of them moves a pixel alone. In such a map the 4 pixels at the left edge of the map stay empty.
+  No trigger can give those units orders. When one of them is removed or its order is left out, the pair is made again (500 times at most).
 - TRG-341: Over the page, a bar shows the game's 2500 sprites: a part for each slot, picture and effect, for the largest extra of a button under the mouse,
   one for all drawings that stay on the map when one screen cannot show them all (TRG-333; a click on it does nothing),
   and for the units on the map. A click on a part opens its element. The text at its right says how many are left for the game. It is amber when half are used, and red when none are left.

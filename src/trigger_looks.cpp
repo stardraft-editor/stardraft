@@ -394,6 +394,8 @@ function sd_ulDo(best, stage, frame, now) {
 // There is one tileset's number, one animation for the order and one image for a sprite. So in a game frame, one group of
 // units with the same picture gets it, and one group plays the same animation. An animation that shows a frame has another one
 // after it that holds it, exactly one game frame later: the two come first, and nothing starts that could be in their way.
+// (A map whose elements have two pixels in one sprite uses this order and the tileset's number too, until its pixels are made. No block
+// makes a look yet. One that does must wait for sd_pcReady.)
 function sd_ulCycle() {
     const now = dwread_epd(EPD(0x57F23C));
     var color = )" + N + R"(;  // its number counts: the animation has to play when `due` comes

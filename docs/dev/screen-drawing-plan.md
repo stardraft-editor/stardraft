@@ -88,10 +88,17 @@ the game, and StarDraft cannot know it before.
   change use them. Found in Remastered, two players: 11,000 on the map and F5 are fine, also 13,300; 13,700 stop the game. In one view 4,000 are fine, and
   with 5,000 F5 stops the game. The pixel must be taken from its unit in the frame that makes it: air units push each other away by a pixel in the next one.
 - The sprite address of a unit with an extra sprite reads as 0 or as another address, and not the same on two computers. Following it stops the game.
-- Ruled out for more pixels: to move an extra sprite (no write reaches it); two or more pixels from one sprite (the scripts that add an image show a fixed
-  frame); pixels that end by themselves (no script); larger shapes, which differ in HD; images of their own (the array reads as 0).
+- Ruled out for more pixels: to move an extra sprite (no write reaches it); pixels that end by themselves (no script); larger shapes, which differ in HD; images of their own (the array reads as 0).
 - Built, 2027-01-02: a shadow in place of an outline. Counted with the game's fonts for one line of 45 letters, with a thin outline and with a shadow:
   size 8: 959 and 599, 10: 1,344 and 945, 12: 1,408 and 889, 14: 2,053 and 1,414, 16: 2,114 and 1,369. So the same pixels show 1.4 to 1.6 times the text.
+- Built, 2027-01-02 (TRG-383): two pixels from one sprite. Three animations of the game's scripts in three frames in a row (84, 140 and 25 on the scripts 358 and 361, by the
+  orders 185, 186 and 181) add a second image, give both the frame of a pixel and move one down. 3,600 pixels in filled boxes take 1,800 sprites. A text with a shadow
+  gets about 1.4 times as many pixels. What a view can show does not change: F5 counts images, and each pixel is one. Found on the way: the unit
+  must look one step to the right (straight ahead, white is darker, and with no fixed aim some pixels are 4 to the side); in every 150th frame, from 8, the game leaves orders out, and a script that
+  does not get its next order then goes on and can stop the game. Of 2,000 pairs side by side, none is out of place.
+- Not built: sprites that stay with a unit, for 500 to 1,000 pixels more. Each takes a unit of the map's limit and can only move on all computers at once, and
+  a view shows no more than the 4,000 that the pairs already reach.
+- Found, not built: large panels from one sprite (E51): 96 x 128 and 192 x 192, dark and see-through, behind the texts.
 - Not built: fewer than 100 free sprites after the 2,400. It can give 3 % at most, and a melee map's units and minerals (122 on Binary Burghs) need more than that.
 
 Pictures from files (Assets > Pictures) keep today's way. They take dots from the same limit.

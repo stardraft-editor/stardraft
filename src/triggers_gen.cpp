@@ -1566,6 +1566,10 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         issues.push_back({TriggerIssue::Level::Warning, drawn, nullptr, -1,
                           "The texts, icons and menus need " + std::to_string(need) + " sprites, and they can have " + std::to_string(options.drawPixels) +
                               ". Some can lose their outlines and letters. Let elements that do not show at the same time share their sprites"});
+    else if (const int all = drawImages(g.drawings.need); all > g.drawings.most)
+        issues.push_back({TriggerIssue::Level::Warning, drawn, nullptr, -1,
+                          "The texts, icons and menus need " + std::to_string(all) + " pixels, and they can have " + std::to_string(g.drawings.most) +
+                              ". Some can lose their outlines and letters. Let elements that do not show at the same time share their sprites"});
     for (size_t i = 0; i < g.drawings.drawings.size(); ++i)
         if (const ElementPlace& p = g.drawings.drawings[i].node->variable.place; p.on && p.atStart && !g.drawings.drawings[i].fixed)
             placedStarts += "    sd_draw.sd_drawShow(255, " + std::to_string(i) + (p.screen ? ", 2, " : ", 3, ") + std::to_string(p.x) + ", " + std::to_string(p.y) + ");\n";
@@ -1616,10 +1620,10 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         issues.push_back({TriggerIssue::Level::Warning, using_, nullptr, -1, "Give this unit, Set unit color, Custom unit color, Survive deadly hit and code that uses a unit's sprite do not work in a map that shows an element permanently"});
     if (g.drawings.fixed > kDrawFixed)
         issues.push_back({TriggerIssue::Level::Error, using_, nullptr, -1, "The elements that never change have " + std::to_string(g.drawings.fixed) + " pixels, and a map can have " + std::to_string(kDrawFixed) + ". Use fewer elements or smaller ones"});
-    if (const int seen = g.drawings.fixedInView + g.drawings.pixels(); g.drawings.fixedInView && seen > kDrawInView)
+    if (const int seen = g.drawings.fixedInView + drawImages(g.drawings.pool); g.drawings.fixedInView && seen > kDrawInView)
         issues.push_back({TriggerIssue::Level::Error, using_, nullptr, -1, "A player can see " + std::to_string(seen) + " pixels of elements at the same time, and StarCraft can show " + std::to_string(kDrawInView) +
                                                                                  ". Put the elements farther apart, or use fewer pixels"});
-    else if (const int all = g.drawings.fixedInView + pieces; g.drawings.fixedInView && all > kDrawInFight)
+    else if (const int all = g.drawings.fixedInView + pieces - g.drawings.pixels() + drawImages(g.drawings.pool); (g.drawings.fixedInView || g.drawings.pairs) && all > kDrawInFight)
         issues.push_back({TriggerIssue::Level::Warning, using_, nullptr, -1, "With the pictures and effects, a player can see up to " + std::to_string(all) + " sprites of elements at the same time. In a large fight, F5 can stop StarCraft with more than " + std::to_string(kDrawInFight)});
     for (size_t i = 0; i < timers.size(); ++i)
         if (timer.counter[i] >= 0) g.timerCounters[timerNodes[i]] = timer.counter[i];
@@ -2249,7 +2253,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     out += std::string(g.helpers.count("ownsprites") ? "    sd_ownSprites();\n" : "") + (g.musicTracks ? "    sd_music.sd_musicLoad();\n" : "") + unitStarts + timer.starts + cardParts.start + placedStarts + calls[1] + "}\n\n";
     const bool mouse = out.find("function msqc_measureMouse()") != std::string::npos;
     if (mouse || !calls[3].empty() || !g.drawings.empty())  // the mouse for MSQC, the drawings' view, then Before the map's triggers
-        out += std::string("function beforeTriggerExec() {\n") + (mouse ? "    msqc_measureMouse();\n" : "") + (g.drawings.empty() ? "" : "    sd_draw.sd_drawView();\n") + calls[3] + "}\n\n";
+        out += std::string("function beforeTriggerExec() {\n") + (g.drawings.pairs ? "    sd_pictures.sd_pcDatBack();\n" : "") + (mouse ? "    msqc_measureMouse();\n" : "") + (g.drawings.empty() ? "" : "    sd_draw.sd_drawView();\n") + calls[3] + "}\n\n";
     out += "function afterTriggerExec() {\n" + std::string(mouse ? "    msqc_keepMouse();\n" : "") + clicks + chatCycle + g.perCycle +
            (g.helpers.count("place") ? "    sd_placeDone();\n" : "") +
            (g.helpers.count("pass") ? "    sd_passAll();\n" : "") +
@@ -2257,7 +2261,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
            (g.helpers.count("unitspeed") ? "    sd_speedAll();\n" : "") +
            (g.helpers.count("unitblock") ? "    sd_blockAll();\n" : "") +
            (g.helpers.count("allianceown") ? "    sd_ownEnemiesAll();\n" : "") +
-           (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + (more ? "    sd_moreCycle();\n" : "") + (g.pictures ? "    sd_pictures.sd_pictureCycle();\n" : "") + timer.cycle + calls[2] + (g.textFx ? textFxCycle() : "") + menuParts.cycle + cardParts.cycle + effect.cycle + drawingCycle + "}\n";
+           (g.musicTracks ? "    sd_music.sd_musicCycle();\n" : "") + (more ? "    sd_moreCycle();\n" : "") + (g.pictures ? "    sd_pictures.sd_pictureCycle();\n" : "") + timer.cycle + calls[2] + (g.textFx ? textFxCycle() : "") + menuParts.cycle + cardParts.cycle + effect.cycle + drawingCycle + (g.drawings.pairs ? "    sd_pictures.sd_pcDatSet();\n" : "") + "}\n";
     if (!g.copies.empty()) {
         mergeCopyIssues(g);
         for (auto& m : g.marks) {

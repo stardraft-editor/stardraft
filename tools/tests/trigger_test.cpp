@@ -1195,7 +1195,7 @@ static void effectTests(const fs::path& dir) {
         check(plan.drawings.size() == 3 && plan.parts() == 4 && plan.drawings[1].first == 1 && plan.drawings[2].shown && plan.icons.size() == 2, "the drawings and their parts");
         // Player 2 has the most: the icon (gray, green, white), two letters A with an outline, and 4 digits.
         const int outline = DrawPicture{drawTextShape("AA", art->fonts[10]), {DrawLook::White, DrawLook::White, DrawLook::White}, 1}.count()[size_t(DrawLook::Shadow)];
-        check(plan.need == std::array<int, kDrawLooks>({1 + 1 + 6 + 16, 1, 2, 0, outline}), "the pixels of all drawings");
+        check(plan.need == DrawCounts({1 + 1 + 6 + 16, 1, 2, 0, outline}), "the pixels of all drawings");
         {  // a shadow is at the lower right of each pixel
             DrawPicture dot{{2, 1, {3, 3}}, {DrawLook::White, DrawLook::White, DrawLook::White}, 1};
             check(dot.pixels() == 2 + 6, "a thin outline is on all sides");
@@ -1369,6 +1369,40 @@ static void effectTests(const fs::path& dir) {
             const DrawPlan plan = drawPlan(at({{100, 100}, {3000, 100}}, "", {}).roots, art.get(), 1200, {});
             check(plan.slotOnMap == std::vector<bool>({true, true}) && plan.pixels() == one && drawPool(plan).size() == size_t(one), "the map makes only those");
             check(drawCode(plan, *art, false).find("bx >= vx + 901 ") != std::string::npos, "the map leaves out what is outside the view");
+        }
+        {  // TRG-383: two pixels in one sprite, only when one in each is not enough
+            const TriggerSet t = with({{"Bar", {box("filled", "20", "11")}}}, {show("Bar", "all")});
+            const DrawPlan single = mapDrawPlan(t, art.get(), 220, 0, 0, false), pairs = mapDrawPlan(t, art.get(), 219, 0, 0, false);
+            check(!single.pairs && single.pool[2] == 220 && drawCode(single, *art, false).find("sd_dwPairs") == std::string::npos, "room for all: a sprite for each pixel");
+            check(pairs.pairs && pairs.pool[5 + 2] == 100 && pairs.pool[2] == 20 && pairs.pixels() == 120 && drawImages(pairs.pool) == 220 && pairs.drawings[0].pixels == 220, "else a pixel takes the one below it");
+            check(mapDrawPlan(t, art.get(), 300, 100, 0, false).pairs, "the dots of the pictures count too");
+            const auto pool = drawPool(pairs);
+            check(pool.size() == 120 && !pool[0].below && pool[20].below == pool[20].look && pool[0].frame == pool[20].frame, "the pool has both kinds, with one frame");
+            const std::string code = drawCode(pairs, *art, false), dots = effectPictureCode({}, 7, pool), plain = effectPictureCode({}, 7, drawPool(single));
+            check(has(code, "sd_dwPairs(s, w, h, looks, outline);") && has(dots, "function sd_pcPairs(now)") && !has(plain, "sd_pcPairs") && !has(plain, "sd_pcDatSet"), "and the map has the code only then");
+            for (const int outline : {0, 1, 2, kDrawShadow}) {
+                const DrawPicture words{drawTextShape("A8", art->fonts[10]), {DrawLook::White, DrawLook::White, DrawLook::White}, outline};
+                check(drawImages(words.count(true)) == words.pixels() && words.count(true)[5] > 0 && (words.count(true)[10] > 0) == (outline == 1 || outline == kDrawShadow), "the same pixels, also with a shadow below");
+            }
+            {  // a part with a value takes none, in the plan and in the game: its digits can need more single pixels than others
+                TriggerSet v = with({{"Bar", {box("filled", "20", "11"), text("{1 + 1}", "off")}}}, {show("Bar", "all")});
+                const DrawPlan p = mapDrawPlan(v, art.get(), 200, 0, 0, false);
+                check(p.pairs && p.single == std::vector<bool>({false, true}) && p.pool[5] == 0 && p.pool[0] > 0 && has(drawCode(p, *art, false), "const sd_dwSingle = EUDArray(list(0, 1));"), "a part with a value takes single pixels");
+            }
+            {  // the fixed pixels of a view, and the blocks that add some, keep their room
+                TriggerSet v = with({{"Bar", {box("filled", "20", "11")}}, {"Wall", {box("filled", "60", "65")}}}, {show("Bar", "all")});
+                for (TriggerNode& n : v.roots[0].children) if (n.isDrawing() && n.name == "Wall") n.variable.place.on = true, n.variable.place.x = n.variable.place.y = 100;
+                const DrawPlan p = mapDrawPlan(v, art.get(), 200, 0, 0, true);
+                check(!p.pairs && p.more && p.fixedInView == 3900 && drawImages(p.pool) <= 200, "no pairs when the view has no room for them");
+                check(!mapDrawPlan(with({{"Bar", {box("filled", "20", "11")}}}, {show("Bar", "all"), block("act.drawstay", {"Bar", "64"})}), art.get(), 200, 0, 0, false).pairs, "nor when a block adds fixed ones");
+            }
+            TriggerBuildOptions little;
+            little.drawPixels = 200;
+            is.clear();
+            const std::string whole = t.generate(map, is, little);
+            check(has(whole, "function beforeTriggerExec() {\n    sd_pictures.sd_pcDatBack();") && has(whole, "    sd_pictures.sd_pcDatSet();\n}"), "the values for the pairs are never there while triggers run");
+            const DrawPlan few = mapDrawPlan(t, art.get(), 60, 0, 0, false);
+            check(few.pixels() <= 60 && few.needed() == 120, "too few sprites also then");
         }
         {  // TRG-381: the elements that never change have their own pixels, and the units their own sprites
             const auto at = [&](std::vector<std::pair<const char*, std::vector<TriggerCall>>> all, std::vector<TriggerCall> blocks) {
