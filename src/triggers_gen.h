@@ -1177,15 +1177,42 @@ struct Gen {
     // A part of a drawing, in the drawing's function (every computer makes the text; the player's own computer draws it).
     bool differed = false;                    // a value since this was set to false can be another one on each computer
     std::map<std::string, const TriggerCall*> differLabels;  // the labels that a trigger gives such a text
+    std::set<const TriggerNode*> localSet;                   // the variables that a Run local block changes
+    std::map<std::string, std::set<const TriggerNode*>> labelVars;  // the variables in the texts that triggers give each label
+    // The variables (also lists and timers) that code reads.
+    std::set<const TriggerNode*> varsIn(const std::string& code) const {
+        std::set<const TriggerNode*> out;
+        std::string word;
+        for (size_t i = 0; i <= code.size(); ++i) {
+            if (i < code.size() && identChar(code[i])) {
+                word += code[i];
+                continue;
+            }
+            if (word.rfind("v_", 0) == 0)
+                if (const auto it = vars.find(word.substr(2)); it != vars.end()) out.insert(it->second);
+            word.clear();
+        }
+        return out;
+    }
+    void localSets(const TriggerCall& c, const TriggerDef& d) {  // in a Run local block: what it changes
+        for (const char* target : {"var", "flag", "list", "timer"})
+            if (d.param(target) >= 0) {
+                const std::string v = raw(c, d, target);
+                if (const auto it = vars.find(v.substr(0, v.find('['))); it != vars.end()) localSet.insert(it->second);
+            }
+    }
     // Show an element permanently outside For each player: a value of the current player in the element.
     void stayPlayer(const TriggerCall& c, const TriggerDef& d, const TriggerNode& e) {
-        if (!noCurrentPlayer()) return;
+        if (playerLoops) return;
         const size_t told = issues.size();
+        std::string code;
+        const bool own = std::exchange(inDefinition, false);  // (an own block asks for For each player only when there is such a value)
         for (const TriggerCall& part : e.actions)
-            if (const TriggerDef* p = part.enabled && drawBlock(part.def) && part.def != "act.drawbutton" ? TriggerDef::find(part.def) : nullptr) drawPart(part, *p, 0, "", true);
-        const bool player = std::any_of(issues.begin() + std::ptrdiff_t(told), issues.end(), [](const TriggerIssue& i) { return i.message.find("the current player") != std::string::npos; });
+            if (const TriggerDef* p = part.enabled && drawBlock(part.def) && part.def != "act.drawbutton" ? TriggerDef::find(part.def) : nullptr) code += drawPart(part, *p, 0, "", true);
+        const bool player = std::any_of(issues.begin() + std::ptrdiff_t(told), issues.end(), [](const TriggerIssue& i) { return i.message.find("the current player") != std::string::npos; }) || code.find("getcurpl()") != std::string::npos;
         issues.resize(told);
-        if (player) issue(TriggerIssue::Level::Warning, &c, d.param("drawing"), e.name + " has a value of the current player, which there is only in For each player");
+        inDefinition = own;
+        if (player && noCurrentPlayer()) issue(TriggerIssue::Level::Warning, &c, d.param("drawing"), e.name + " has a value of the current player, which there is only in For each player");
     }
     std::string drawPart(const TriggerCall& c, const TriggerDef& d, int number, const std::string& ref, bool whole = false) {  // `ref`: drawing/part; `whole`: also what never changes
         const DrawUse u = drawUse(c, d, art, vars);
@@ -2031,6 +2058,7 @@ struct Gen {
             differed = false;
             formatText(c, *d, fmt, values, before, &ready);
             if (differed) differLabels[raw(c, *d, "label")] = &c;
+            labelVars[raw(c, *d, "label")].merge(varsIn(before + values));
             playerLoops -= all;
             fxRoom = std::max(fxRoom, textRoom(text));
             const std::string say = before + "sprintf(sd_drawNew, " + quote(fmt) + values + ");\nsd_draw.sd_drawSay(getcurpl(), " + std::to_string(drawings.saidOf(raw(c, *d, "label"))) + ", sd_drawNew);" + tag + "\n";
@@ -2578,13 +2606,16 @@ struct Gen {
                     else if (id2->has("local") || safe.count(id2->id) || id2->id.rfind("act.lb.", 0) == 0)
                         continue;  // only shows or plays something
                     else if (variables.count(id2->id) && (inside.count(raw(in, *id2, "var")) || inside.count(raw(in, *id2, "flag")))) continue;
-                    else if (variables.count(id2->id))
+                    else if (variables.count(id2->id)) {
+                        localSets(in, *id2);
                         issue(TriggerIssue::Level::Warning, &in, -1,
                               "Run local block: the value changes on this computer only. Use it only for what this player sees: if a trigger that changes the game reads it, the game desyncs");
-                    else if (id2->own || unknown.count(id2->id))
+                    }
+                    else if (id2->own || unknown.count(id2->id)) {
+                        ownHas(in, [&](const TriggerCall& y, const TriggerDef& yd) { return variables.count(yd.id) ? localSets(y, yd), false : false; });
                         issue(TriggerIssue::Level::Warning, &in, -1,
                               "Run local block: it is not known what " + id2->title + " changes. Change only what this player sees, or the game desyncs");
-                    else
+                    } else
                         issue(TriggerIssue::Level::Error, &in, -1,
                               "Run local block: " + id2->title + " changes the game on this computer only: the other computers do not do it, and the game desyncs. Put it outside");
                 }

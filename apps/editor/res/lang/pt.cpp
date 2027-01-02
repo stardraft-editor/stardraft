@@ -11512,6 +11512,7 @@ constexpr UiText kRows[] = {
     {L"(outline)", L"(contorno)"},
     {L"(no outline)", L"(sem contorno)"},
     {L"(a thin outline)", L"(contorno fino)"},
+    {L"(a shadow)", L"(sombra)"},
     {L"(a strong outline)", L"(contorno grosso)"},
     {L"(pixels)", L"(pixels)"},
     {L"(the bright pixels)", L"(os pixels claros)"},
@@ -12085,11 +12086,11 @@ constexpr UiText kRows[] = {
     {L"These pixels never change, so they use no sprites. A player can see %1 pixels at the same time.", L"Estes pixels nunca mudam, por isso n\u00E3o usam sprites. Um jogador pode ver %1 pixels ao mesmo tempo."},
     {L"The elements that never change have <1> pixels, and a map can have <2>. Use fewer elements or smaller ones", L"Os elementos que nunca mudam t\u00EAm <1> pixels, e um mapa pode ter <2>. Use menos elementos ou elementos menores"},
     {L"A player can see <1> pixels of elements at the same time, and StarCraft can show <2>. Put the elements farther apart, or use fewer pixels", L"Um jogador pode ver <1> pixels de elementos ao mesmo tempo, e o StarCraft pode mostrar <2>. Afaste mais os elementos ou use menos pixels"},
-    {L"With the pictures and effects, a player can see up to <1> sprites of elements at the same time. StarCraft can stop with more than <2>", L"Com as imagens e os efeitos, um jogador pode ver at\u00E9 <1> sprites de elementos ao mesmo tempo. O StarCraft pode parar com mais de <2>"},
+    {L"With the pictures and effects, a player can see up to <1> sprites of elements at the same time. In a large fight, F5 can stop StarCraft with more than <2>", L"Com as imagens e os efeitos, um jogador pode ver at\u00E9 <1> sprites de elementos ao mesmo tempo. Em um combate grande, F5 pode parar o StarCraft com mais de <2>"},
     {L"Show an element permanently", L"Mostrar um elemento permanentemente"},
     {L"show {drawing} permanently at {where}", L"mostrar {drawing} permanentemente em {where}"},
     {L"Shows an element in the middle of a location until the game ends, for all players. Its values stay as they are now. Triggers cannot change or hide it.", L"Mostra um elemento no meio de um local at\u00E9 o fim do jogo, para todos os jogadores. Os valores dele ficam como est\u00E3o agora. Os triggers n\u00E3o podem alter\u00E1-lo nem ocult\u00E1-lo."},
-    {L"It takes no sprites from the other elements. A map can have 10,000 pixels that never change, and a player can see 4000 at the same time. An element for which there is no room does not show. Buttons do not show.", L"Ele n\u00E3o tira sprites dos outros elementos. Um mapa pode ter 10.000 pixels que nunca mudam, e um jogador pode ver 4000 ao mesmo tempo. Um elemento para o qual n\u00E3o h\u00E1 espa\u00E7o n\u00E3o aparece. Os bot\u00F5es n\u00E3o aparecem."},
+    {L"It takes no sprites from the other elements. A map can have 10,000 pixels that never change, and a player can see 3000 at the same time. An element for which there is no room does not show. Buttons do not show.", L"Ele n\u00E3o tira sprites dos outros elementos. Um mapa pode ter 10.000 pixels que nunca mudam, e um jogador pode ver 3000 ao mesmo tempo. Um elemento para o qual n\u00E3o h\u00E1 espa\u00E7o n\u00E3o aparece. Os bot\u00F5es n\u00E3o aparecem."},
     {L"show grave permanently at Hero: a grave stays where the hero died.", L"mostrar grave permanentemente em Hero: um t\u00FAmulo fica onde o her\u00F3i morreu."},
     {L"Show an element permanently at its place", L"Mostrar um elemento permanentemente no seu lugar"},
     {L"show {drawing} permanently at its place", L"mostrar {drawing} permanentemente no seu lugar"},
@@ -12098,6 +12099,9 @@ constexpr UiText kRows[] = {
     {L"The location. The middle of the element is in the middle of it. When the location moves, the element stays.", L"O local. O meio do elemento fica no meio dele. Quando o local se move, o elemento fica."},
     {L"The text, icon or menu, from the Elements tab. It needs a place on the map.", L"O texto, \u00EDcone ou menu da aba Elementos. Ele precisa de um lugar no mapa."},
     {L"The buttons of <1> do not show when it is shown permanently", L"Os bot\u00F5es de <1> n\u00E3o aparecem quando ele \u00E9 mostrado permanentemente"},
+    {L"Give this unit, Set unit color, Custom unit color, Survive deadly hit and code that uses a unit's sprite do not work in a map that shows an element permanently", L"Dar esta unidade, Set unit color, Cor personalizada de uma unidade, Sobreviver a um golpe mortal e o c\u00F3digo que usa o sprite de uma unidade n\u00E3o funcionam em um mapa que mostra um elemento permanentemente"},
+    {L"<1> has a text variable or another value that can be different on each computer, so it cannot be shown permanently", L"<1> tem uma vari\u00E1vel de texto ou outro valor que pode ser diferente em cada computador, por isso n\u00E3o pode ser mostrado permanentemente"},
+    {L"<1> has a value of the current player, which there is only in For each player", L"<1> tem um valor do jogador atual, que s\u00F3 existe em Para cada jogador"},
 };
 }  // namespace
 std::span<const UiText> langTablePt() { return kRows; }

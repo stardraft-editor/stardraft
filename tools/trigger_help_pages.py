@@ -265,7 +265,7 @@ def eud_page(data, pdocs):
            '<li><strong>Add triggers</strong>: makes a trigger that shows the element at map start, and one for each button. Put your actions in them. Later, the button lists the triggers that use the element.</li>',
            '<li><strong>Buttons</strong>: a click or the hotkey makes the condition <a href="#cond-drawclick">Button clicked</a> true. <a href="#act-drawturn">Turn a button on or off</a> sets if players can click it.</li>',
            '<li><strong>Labels</strong>: a text can have values, which stay up to date. <a href="#act-drawsettext">Set the text of a label</a> changes the text.</li>',
-           "<li><strong>Sprites</strong>: the bar at the top shows how many of the game's 2500 sprites the elements take. Units and shots use the others. Outlines and filled boxes take the most.</li>",
+           "<li><strong>Sprites</strong>: the bar at the top shows how many of the game's 2500 sprites the elements take. Units and shots use the others. Outlines and filled boxes take the most. A shadow takes fewer than a thin outline.</li>",
            '<li><strong>Share sprites</strong>: drag a menu on another one in the list. Then a player sees one of them at a time, and only the larger one counts. Use it for submenus.</li>',
            '</ul>',
            '<p><strong>On the map</strong>: in the <a href="map-objects.html#elements">Elements mode of the map</a>, you put elements directly on the map. They show there at map start, or when <a href="#act-drawshowhere">Show an element at its place</a> shows them.</p>',

@@ -1826,6 +1826,13 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         eachCall(const_cast<TriggerNode&>(r), [&](TriggerCall& c) {  // (only looked at)
             if (c.enabled && c.def == "cond.drawclick") clickedParts.insert(Gen::raw(c, *TriggerDef::find(c.def), "button"));
         });
+    struct StayCheck {  // an element that a block shows permanently
+        const TriggerNode* node;
+        bool differs = false;
+        std::set<const TriggerNode*> vars;
+        std::vector<std::string> labels;
+    };
+    std::vector<StayCheck> stayChecks;
     for (size_t i = 0; i < g.drawings.drawings.size(); ++i) {
         const DrawPlan::Drawing& p = g.drawings.drawings[i];
         const TriggerNode& n = *p.node;
@@ -1837,6 +1844,7 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         std::string parts;
         std::vector<std::string> whole;  // (Show an element permanently: the later part first, as it is over the others)
         bool buttons = false, differs = false;
+        if (p.stays) stayChecks.push_back({&n});
         std::set<std::string> names;
         int number = p.first;
         for (const TriggerCall& c : n.actions) {
@@ -1860,7 +1868,9 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
                 g.differed = false;
                 whole.insert(whole.begin(), g.drawPart(c, *d, number, n.name + "/" + name, true));
                 issues.resize(told);
-                differs |= g.differed || (!name.empty() && g.differLabels.count(n.name + "/" + name));
+                differs |= g.differed;
+                stayChecks.back().vars.merge(g.varsIn(whole.front()));
+                if (!name.empty()) stayChecks.back().labels.push_back(n.name + "/" + name);
             }
             if (!g.drawings.still[size_t(number++)].all) parts += part;
         }
@@ -1868,11 +1878,10 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         if (!p.parts) issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, n.name + " has no parts"});
         if (p.stays) {
             if (buttons) issues.push_back({TriggerIssue::Level::Warning, &n, nullptr, -1, "The buttons of " + n.name + " do not show when it is shown permanently"});
-            // (the pixels are units and sprites of the game: another number of them on one computer is a desync)
-            if (differs) issues.push_back({TriggerIssue::Level::Error, &n, nullptr, -1, n.name + " has a text variable or another value that can be different on each computer, so it cannot be shown permanently"});
+            stayChecks.back().differs = differs;
             std::string all;
             for (const std::string& part : whole) all += part;
-            const bool random = p.covers && all.find("rand()") != std::string::npos;  // (the parts come twice, with the same numbers)
+            const bool random = p.covers && (all.find("rand()") != std::string::npos || all.find("val_") != std::string::npos);  // (the parts come twice, with the same numbers; an own value can have one)
             const std::string size = p.parts > 1 ? std::to_string(p.width) + ", " + std::to_string(p.height) : "0, 0", number_ = std::to_string(i);
             stays += "function stay_" + number_ + "(place, x, y);\n";
             functions += g.nodeMark(n) + "function stay_" + number_ + "(place, x, y) {  // " + n.name + ", permanently\n    if (sd_draw.sd_drawStay(" + number_ + ", place, x, y, " + size + ", " + (p.covers ? std::to_string(p.stayWidth) + ", " + std::to_string(p.stayHeight) : "0, 0") + ") == 0) return;\n" + (random ? "    const sd_staySeed = getseed();\n" : "") +
@@ -1982,6 +1991,17 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
         }
         if (card.buttons.empty()) issues.push_back({TriggerIssue::Level::Warning, m, nullptr, -1, m->name + " has no buttons"});
         cards.push_back(std::move(card));
+    }
+    // (the pixels of a permanent element are units and sprites of the game: another number of them on one computer is a desync. The cards'
+    // actions can give a label its text too.)
+    for (const StayCheck& s : stayChecks) {
+        const auto local = [&](const std::set<const TriggerNode*>& used) { return std::any_of(used.begin(), used.end(), [&](const TriggerNode* v) { return g.localSet.count(v) != 0; }); };
+        bool differs = s.differs || local(s.vars);
+        for (const std::string& label : s.labels) {
+            differs |= g.differLabels.count(label) != 0;
+            if (const auto it = g.labelVars.find(label); it != g.labelVars.end()) differs |= local(it->second);
+        }
+        if (differs) issues.push_back({TriggerIssue::Level::Error, s.node, nullptr, -1, s.node->name + " has a text variable or another value that can be different on each computer, so it cannot be shown permanently"});
     }
     g.cardBlocks |= functions.find("sd_cardTarget") != std::string::npos;
     const CardCode cardParts = g.cardBlocks || !cards.empty() ? cardCode(cards, cardRoom) : CardCode{};

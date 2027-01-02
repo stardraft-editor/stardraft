@@ -211,13 +211,19 @@ std::shared_ptr<const DrawArt> drawArt(const GameData& data) {
     return of = data.generation(), art = std::move(now);
 }
 
+// The shadow pixels at an empty place: a thin outline has one next to a pixel, a strong one two, and a shadow one at the lower right of it.
+static int edgeAt(const DrawShape& s, int x, int y, int outline) {
+    if (!outline || s.at(x, y)) return 0;
+    if (outline == kDrawShadow) return s.at(x - 1, y - 1) ? 1 : 0;
+    return s.at(x - 1, y) || s.at(x + 1, y) || s.at(x, y - 1) || s.at(x, y + 1) ? outline : 0;
+}
 std::array<int, kDrawLooks> DrawPicture::count() const {
     std::array<int, kDrawLooks> n{};
     const auto lit = [&](int x, int y) { const int l = shape.at(x, y); return l && looks[size_t(l - 1)] != DrawLook::None; };
     for (int y = -1; y <= shape.height; ++y)
         for (int x = -1; x <= shape.width; ++x) {
             if (lit(x, y)) ++n[size_t(looks[size_t(shape.at(x, y) - 1)])];
-            else if (!shape.at(x, y) && (shape.at(x - 1, y) || shape.at(x + 1, y) || shape.at(x, y - 1) || shape.at(x, y + 1))) n[size_t(DrawLook::Shadow)] += outline;
+            else n[size_t(DrawLook::Shadow)] += edgeAt(shape, x, y, outline);
         }
     return n;
 }
@@ -235,8 +241,8 @@ std::vector<uint8_t> DrawPicture::rgba(int& width, int& height) const {
             uint8_t* p = &out[(size_t(y + 1) * size_t(width) + size_t(x + 1)) * 4];
             const int l = shape.at(x, y);
             if (l && looks[size_t(l - 1)] != DrawLook::None) std::copy_n(kColors[size_t(looks[size_t(l - 1)])], 4, p);
-            else if (!l && outline && (shape.at(x - 1, y) || shape.at(x + 1, y) || shape.at(x, y - 1) || shape.at(x, y + 1)))
-                std::copy_n(kColors[size_t(DrawLook::Shadow)], 4, p), p[3] = outline > 1 ? 192 : 128;
+            else if (const int edge = edgeAt(shape, x, y, outline))
+                std::copy_n(kColors[size_t(DrawLook::Shadow)], 4, p), p[3] = edge > 1 ? 192 : 128;
         }
     return out;
 }
@@ -282,7 +288,7 @@ DrawUse drawUse(const TriggerCall& c, const TriggerDef& d, const DrawArt* art, c
     DrawUse u;
     u.x = std::atoi(value(c, d, "x").c_str()), u.y = std::atoi(value(c, d, "y").c_str());
     const std::string outline = value(c, d, "outline");
-    u.picture.outline = outline == "off" ? 0 : outline == "strong" ? 2 : 1;
+    u.picture.outline = outline == "off" ? 0 : outline == "strong" ? 2 : outline == "shadow" ? kDrawShadow : 1;
     const DrawLook look = lookOf(value(c, d, "color"));
     if (c.def == "act.drawbox") {
         u.boxWidth = std::clamp(std::atoi(value(c, d, "w").c_str()), 1, 200), u.boxHeight = std::clamp(std::atoi(value(c, d, "h").c_str()), 1, 100), u.filled = value(c, d, "fill") == "filled";
@@ -680,7 +686,7 @@ DrawPlan mapDrawPlan(const TriggerSet& set, const DrawArt* art, int budget, int 
     std::vector<PlacedPart> parts;
     plan = planOf(set.roots, art, budget, vars, &words, &parts);
     plan.more = true;
-    if (stays) plan.stay = std::max(1, kDrawFixed - plan.fixed), plan.spritesForced = needs && !option;
+    if (stays) plan.stay = std::max(1, kDrawFixed - plan.fixed), plan.spritesForced = (needs || scripts) && !option;
     // (all show, so each has a slot of its own, and its pixels count together)
     for (size_t i = 0; i < parts.size(); ++i) {
         PlacedPart& p = parts[i];
@@ -716,8 +722,7 @@ std::vector<EffectPictureFixed> drawFixed(const DrawPlan& plan, const DrawArt& a
                 for (int x = -1; x <= s.width; ++x) {
                     const int l = s.at(x, y);
                     if (l && u.picture.looks[size_t(l - 1)] != DrawLook::None) put(lit, x, y, u.picture.looks[size_t(l - 1)]);
-                    else if (!l && (s.at(x - 1, y) || s.at(x + 1, y) || s.at(x, y - 1) || s.at(x, y + 1)))
-                        for (int i = 0; i < u.picture.outline; ++i) put(edge, x, y, DrawLook::Shadow);
+                    else for (int i = edgeAt(s, x, y, u.picture.outline); i > 0; --i) put(edge, x, y, DrawLook::Shadow);
                 }
         }
     }
@@ -975,12 +980,25 @@ function sd_dwMake(s, w, h, looks, outline) {
         }
         x += 1; if (x == w) { x = 0; y += 1; }
     }
+    if (outline == 3) {  // a shadow: at the lower right of each pixel (from the end, so the pixels before it are still there)
+        x = w; y = h - 1;
+        for (var i = all; i > 0; i--) {
+            x -= 1;
+            const m = sd_dwMask[i - 1];
+            if (i > w + 1) {
+                if ((m & 7) == 0) { const before = sd_dwMask[i - w - 2] & 7; if (before != 0) sd_dwDot(s, 4, x, y); }
+            }
+            if (m != 0) sd_dwMask[i - 1] = 0;
+            if (x == 0) { x = w; y -= 1; }
+        }
+    } else {
     x = 0; y = 0;
     for (var i = 0; i < all; i++) {
         const m = sd_dwMask[i];
         if (m == 8 && outline > 0) { sd_dwDot(s, 4, x, y); if (outline > 1) { sd_dwDot(s, 4, x, y); } }
         if (m != 0) sd_dwMask[i] = 0;
         x += 1; if (x == w) { x = 0; y += 1; }
+    }
     }
 )SD" + std::string(plan.stay ? "    if (sd_dwStay != 0) return;\n" : "") + R"SD(    sd_dwWide[s] = w; sd_dwHigh[s] = h; sd_dwNew[s] = 1;
     if (sd_dwGot < sd_dwBack) sd_dwGive += 1;

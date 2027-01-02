@@ -30,6 +30,7 @@ struct EffectPictureFixed;
 // The colors that a pixel can have on each terrain.
 enum class DrawLook : int8_t { None = -1, White, Gray, Green, Blue, Shadow };
 inline constexpr int kDrawLooks = 5;
+inline constexpr int kDrawShadow = 3;  // an outline that is only a shadow, as the letters of StarCraft have
 inline constexpr int kDrawSaid = 96;  // the bytes of a text that a trigger gives a label
 // A part of a drawing that is this far outside the player's view has no pixels (sd_dwAway), so parts on the map count together
 // only when one view can show them. The view is 853 map pixels wide on a wide screen with HD graphics.
@@ -63,7 +64,7 @@ struct DrawArt {
 // Read once for each game data (empty lists: the game's files are not there).
 std::shared_ptr<const DrawArt> drawArt(const GameData& data);
 
-// What one drawing is: its shape, the color of each level and the outline (0 off, 1 thin, 2 strong).
+// What one drawing is: its shape, the color of each level and the outline (0 off, 1 thin, 2 strong, 3 a shadow).
 struct DrawPicture {
     DrawShape shape;
     std::array<DrawLook, 3> looks{};

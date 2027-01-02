@@ -1171,6 +1171,8 @@ In the code and the files, an element of these kinds is a "drawing". The program
 - TRG-330: A drawing is a kind of variable (`drawing`) of the trigger set. It is made in the Elements workspace (TRG-340). Its parts are blocks that only a drawing can have, in the order of
   the list: a text (`act.drawtext`), a command icon (`act.drawicon`), a frame or a filled box (`act.drawbox`), and a button (`act.drawbutton`). A text and a button have a name, which no other part of the drawing has: a new part, also a pasted one, gets a free one. Each part has its place
   in the drawing, its color and its outline. The game draws them with sprites of one map pixel.
+  The outline is off, a shadow (one dark pixel at the lower right of each pixel, as StarCraft's small letters have; the default of a new text or icon), thin (on all four sides) or strong (thin, twice as dark).
+  A text with a shadow needs about a third fewer pixels than one with a thin outline.
 - TRG-331: Show an element on the screen (`act.drawshow`), Show an element on the map (`act.drawshowat`) and Hide an element
   (`act.drawhide`) set which players see it. On the screen, X and Y are from the upper left corner of the game view, and the drawing
   stays there when the player scrolls. On the map, its middle is in the middle of the location, and it moves with the location. A
@@ -1232,8 +1234,8 @@ In the code and the files, an element of these kinds is a "drawing". The program
   at the start, which stops a map with elements, so the `.eds` leaves it out and `generated/sdmore.py` sets its flag only.
 - TRG-382: Show an element permanently (`act.drawstay`) and Show an element permanently at its place (`act.drawstayhere`) make the pixels of an element fixed (TRG-381) when they run: for all players, with the values of that moment, in the
   middle of a location or at the element's own place. Nothing can change or hide them, and they take none of the 2400. The blocks turn on TRG-381's sprites for the units. At one place, an element is made once, so the block can be in a loop (the map keeps up to 3500 places).
-  The pixels are units and sprites of the game, so each computer must make the same ones: a text variable or a value that can be different on each computer is an error in such an element, also in a text that a trigger gives one of its labels. A label's text is the one of the current player, or else of the first player that has one.
-  A block or code that works with the sprite that a unit had (TRG-381) gives a warning.
+  The pixels are units and sprites of the game, so each computer must make the same ones: a text variable or a value that can be different on each computer is an error in such an element, also in a text that a trigger or a button gives one of its labels. A variable, list or timer that a Run local block changes is such a value, in a text and as the place of a part. (A value that an own value block reads is not seen.) A label's text is the one of the current player, or else of the first player that has one.
+  A block, code or an own script file of the project, which can work with the sprite that a unit had (TRG-381), gives a warning.
   The pixels of all fixed elements together are 10,000 at most, and with the element, no view may have more than 3000 (with the pool, the dots of all pictures and the sprites of all effects, wherever they are): an element with no room does not show at all, and Show drawing errors in the game says so. Where its parts are over each other, the later part shows. Its buttons do not show (a warning). An element that only
   these blocks show takes no pixels of the pool. The order: sddraw.eps draws the parts as always, and each pixel goes to the list of fixed ones (`sd_pcStayDot`). Format version 18.
 - TRG-341: Over the page, a bar shows the game's 2500 sprites: a part for each slot, picture and effect, for the largest extra of a button under the mouse,

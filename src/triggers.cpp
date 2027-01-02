@@ -168,7 +168,7 @@ std::map<std::string, TriggerType> makeTypes() {
          {"P5", "Player 5"}, {"P6", "Player 6"}, {"P7", "Player 7"}, {"P8", "Player 8"}});
     add("DrawColor", "color", TriggerPicker::Choice, {{"white", "white"}, {"green", "green"}, {"blue", "blue"}}, "The colors that work on each terrain.");
     add("DrawFont", "font size", TriggerPicker::Choice, {{"8", "8"}, {"10", "10"}, {"12", "12"}, {"14", "14"}, {"16", "16"}}, "The fonts of the game. A larger one needs more pixels.");
-    add("DrawOutline", "outline", TriggerPicker::Choice, {{"off", "no outline"}, {"thin", "a thin outline"}, {"strong", "a strong outline"}},
+    add("DrawOutline", "outline", TriggerPicker::Choice, {{"off", "no outline"}, {"shadow", "a shadow"}, {"thin", "a thin outline"}, {"strong", "a strong outline"}},
         "A dark line around it. A strong one needs two times the sprites of a thin one.");
     add("DrawDetail", "pixels", TriggerPicker::Choice, {{"bright", "the bright pixels"}, {"all", "all pixels"}}, "With its dark pixels, an icon needs more sprites.");
     add("DrawFill", "box", TriggerPicker::Choice, {{"frame", "a frame"}, {"filled", "a filled box"}}, "A filled box needs many pixels.");

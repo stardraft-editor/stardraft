@@ -1197,6 +1197,15 @@ static void effectTests(const fs::path& dir) {
         // Player 2 has the most: the icon (gray, green, white), two letters A with an outline, and 4 digits.
         const int outline = DrawPicture{drawTextShape("AA", art->fonts[10]), {DrawLook::White, DrawLook::White, DrawLook::White}, 1}.count()[size_t(DrawLook::Shadow)];
         check(plan.need == std::array<int, kDrawLooks>({1 + 1 + 6 + 16, 1, 2, 0, outline}), "the pixels of all drawings");
+        {  // a shadow is at the lower right of each pixel
+            DrawPicture dot{{2, 1, {3, 3}}, {DrawLook::White, DrawLook::White, DrawLook::White}, 1};
+            check(dot.pixels() == 2 + 6, "a thin outline is on all sides");
+            dot.outline = kDrawShadow;
+            check(dot.pixels() == 2 + 2, "a shadow is on one");
+            int dw = 0, dh = 0;
+            const auto rgba = dot.rgba(dw, dh);
+            check(dw == 4 && dh == 3 && rgba[(2 * 4 + 2) * 4 + 3] == 128 && rgba[(2 * 4 + 3) * 4 + 3] == 128 && !rgba[(2 * 4 + 1) * 4 + 3] && !rgba[3], "and it shows there");
+        }
         check(plan.pool == plan.need && plan.drawings[0].pixels > 0 && plan.drawings[0].name == "One", "the map makes what its elements need, no more");
         const DrawPlan small = drawPlan(s.roots, art.get(), 28, s.variables());
         check(small.pixels() == 28 && small.pool[4] == 1 && small.pool[0] == plan.need[0], "too few pixels: the outline goes first");
@@ -1433,6 +1442,7 @@ static void effectTests(const fs::path& dir) {
                 check(f != std::string::npos && code.find("sd_draw.sd_drawText(1,", f) < code.find("sd_draw.sd_drawText(0,", f), "the later part comes first: of two pixels at one place, it is the one that shows");
                 check(drawCode(b, *art, false).find("function sd_drawStay(") != std::string::npos && drawCode(plan(t, 1300), *art, false).find("sd_drawStay") == std::string::npos, "and the map has the code only then");
                 check(!b.spritesForced, "no block of the map needs the sprites that units had");
+                check(mapDrawPlan(s, art.get(), 2400, 0, 0, false, true).spritesForced, "the project's own scripts can");
                 TriggerSet own = s;
                 TriggerNode g;
                 g.name = "Give", g.actions = {block("act.unitgive", {"hero", "P1"})};
@@ -1453,6 +1463,47 @@ static void effectTests(const fs::path& dir) {
                 is.clear();
                 says.generate(map, is);
                 check(hasIssue(is, "can be different on each computer, so it cannot be shown permanently"), "also one that a trigger gives a label");
+                // A number that one computer changed alone.
+                TriggerNode count = words;
+                count.name = "count", count.variable.kind = TriggerVariable::Kind::Number, count.variable.initial = "0";
+                TriggerCall local = block("act.local", {});
+                local.lists = {{block("act.setvar", {"SetTo", "5", "count"})}};
+                const auto differsWith = [&](const std::vector<TriggerCall>& parts, const std::vector<TriggerCall>& actions, const std::vector<TriggerCall>& other) {
+                    TriggerSet numbers = at({{"Grave", parts}}, actions);
+                    TriggerNode list = count, second;
+                    list.name = "scores", list.variable.kind = TriggerVariable::Kind::Array, list.variable.size = 4;
+                    second.name = "Second", second.actions = other;
+                    numbers.roots[0].children.push_back(count), numbers.roots[0].children.push_back(list);
+                    numbers.roots[1].children.push_back(second);
+                    is.clear();
+                    numbers.generate(map, is);
+                    return hasIssue(is, "can be different on each computer, so it cannot be shown permanently");
+                };
+                const TriggerCall stay = block("act.drawstay", {"Grave", "64"});
+                check(!differsWith({text("{count}", "off")}, {stay}, {}), "a number that all computers change is no error");
+                check(differsWith({text("{count}", "off")}, {local, stay}, {}), "one that Run local block changes is");
+                TriggerCall moved = text("A", "off"), localList = local, made = block("act.newvar", {"Number", "mine", "3"}), localMade = local;
+                moved.args[2] = "count";
+                check(differsWith({moved}, {local, stay}, {}), "also as the place of a part");
+                localList.lists = {{block("act.setvar", {"SetTo", "5", "scores[2]"})}};
+                check(differsWith({text("{scores[2]}", "off")}, {localList, stay}, {}), "also an item of a list");
+                localList.lists = {{block("act.listset", {"scores", "2", "SetTo", "5"})}};
+                check(differsWith({text("{scores[2]}", "off")}, {localList, stay}, {}), "also with Change a list item");
+                // Two triggers have a variable of their own with the same name: only the one that the local block changes differs.
+                localMade.lists = {{block("act.setvar", {"SetTo", "5", "mine"})}};
+                const TriggerCall say = block("act.drawsettext", {"Grave/Label", "{mine}", "P1"});
+                check(!differsWith({label}, {made, localMade}, {made, say, stay}), "another trigger's variable with the same name is no error");
+                check(differsWith({label}, {made, localMade, say, stay}, {}), "the trigger's own is");
+                // A command card's button gives the label its text: its actions are made after the elements.
+                TriggerSet carded = at({{"Grave", {label}}}, {block("act.drawstay", {"Grave", "64"})});
+                TriggerNode card, cardButton;
+                card.kind = TriggerNode::Kind::Variable, card.name = "Card", card.variable.kind = TriggerVariable::Kind::Card, card.variable.playerValues = {"0"};
+                cardButton.name = "B", cardButton.line = {block(TriggerNode::kCardButton, {})}, cardButton.actions = {block("act.drawsettext", {"Grave/Label", "{words}", "P1"})};
+                card.children = {cardButton};
+                carded.roots[0].children.push_back(words), carded.roots[0].children.push_back(card);
+                is.clear();
+                carded.generate(map, is);
+                check(hasIssue(is, "can be different on each computer, so it cannot be shown permanently"), "also when a command card does it");
                 // An own block that no trigger uses: its code is made, so the element has its function.
                 TriggerSet unused = at({{"Grave", {text("A", "off")}}}, {});
                 TriggerNode bury, param = words;
