@@ -70,7 +70,7 @@
 <p><strong>Variables</strong>: <a href="#cond-switch">Switch</a>, <a href="#cond-compare">Compare numbers</a>, <a href="#cond-flag">Flag on</a>, <a href="#cond-listitem">Check a list item</a>.</p>
 <p><strong>Logic and flow</strong>: <a href="#cond-always">Always</a>, <a href="#cond-never">Never</a>, <a href="#cond-anyof">Any of these</a>, <a href="#cond-not">None of these</a>, <a href="#cond-raw">epScript condition</a>, <a href="#cond-chance">Random chance</a>.</p>
 <p><strong>Time</strong>: <a href="#cond-timer">Timer</a>, <a href="#cond-elapsed">Game time</a>, <a href="#cond-countdown">Countdown timer</a>.</p>
-<p><strong>Keyboard and mouse</strong>: <a href="#cond-keydown">Key pressed</a>, <a href="#cond-keyup">Key released</a>, <a href="#cond-keyheld">Key held</a>, <a href="#cond-drawclick">Button clicked</a>, <a href="#cond-mousedown">Mouse button pressed</a>, <a href="#cond-mouseup">Mouse button released</a>, <a href="#cond-mouseheld">Mouse button held</a>, <a href="#cond-mousein">Mouse in location</a>, <a href="#cond-mousenear">Mouse near a unit</a>, <a href="#cond-herekey">Key held on this computer</a>, <a href="#cond-heremouse">Mouse button held on this computer</a>, <a href="#cond-chatstarts">Chat line starts with</a>, <a href="#cond-chatends">Chat line ends with</a>, <a href="#cond-chatcontains">Chat line contains</a>, <a href="#cond-chat">Chat command</a>, <a href="#cond-chatany">Any chat line</a>.</p>
+<p><strong>Keyboard and mouse</strong>: <a href="#cond-keydown">Key pressed</a>, <a href="#cond-keyup">Key released</a>, <a href="#cond-keyheld">Key held</a>, <a href="#cond-drawclick">Button clicked</a>, <a href="#cond-mousedown">Mouse button pressed</a>, <a href="#cond-mouseup">Mouse button released</a>, <a href="#cond-mouseheld">Mouse button held</a>, <a href="#cond-mousein">Mouse in location</a>, <a href="#cond-mousenear">Mouse near a unit</a>, <a href="#cond-herekey">Key held on this computer</a>, <a href="#cond-heremouse">Mouse button held on this computer</a>, <a href="#cond-chatstarts">Chat line starts with</a>, <a href="#cond-chatends">Chat line ends with</a>, <a href="#cond-chatcontains">Chat line contains</a>, <a href="#cond-chat">Chat command</a>, <a href="#cond-chatany">Any chat line</a>, <a href="#cond-chatopen">Chat open</a>, <a href="#cond-herechat">Chat open on this computer</a>.</p>
 <p><strong>Game</strong>: <a href="#cond-menuopen">Text menu open</a>, <a href="#cond-cardopen">Command card open</a>, <a href="#cond-tilestate">Tile state at a location</a>, <a href="#cond-tilestatexy">Tile state at a point</a>, <a href="#cond-memory">Memory value</a>, <a href="#cond-prop-unittype">Check a unit type's stats</a>, <a href="#cond-prop-weapon">Check a weapon's stats</a>, <a href="#cond-prop-upgrade">Check an upgrade's stats</a>, <a href="#cond-prop-tech">Check a technology's stats</a>, <a href="#cond-prop-flingy">Check a flingy's movement</a>, <a href="#cond-prop-sprite">Check a sprite's settings</a>, <a href="#cond-prop-image">Check an image's settings</a>, <a href="#cond-prop-order">Check an order's settings</a>, <a href="#cond-deathsx">Deaths (bits)</a>, <a href="#cond-memoryx">Memory (bits)</a>, <a href="#cond-memoryepd">Memory value (EPD)</a>, <a href="#cond-memoryxepd">Memory bits (EPD)</a>, <a href="#cond-multiplayer">Multiplayer game</a>.</p>
 <h3 id="cond-bring">Units at a location</h3>
 <p><em><em>[player]</em> has <em>[cmp]</em> <em>[n]</em> <em>[unit]</em> at <em>[where]</em></em></p>
@@ -792,6 +792,26 @@
 </ul>
 <p><strong>Example:</strong> a player types a chat line: the player is there, so start the count of the idle time again.</p>
 <p><strong>Watch out:</strong> Works only in multiplayer games. See Chat command.</p>
+<h3 id="cond-chatopen">Chat open</h3>
+<p><em><em>[player]</em>'s chat is <em>[state]</em></em></p>
+<p>True in each trigger cycle while the player's chat is open or not open, as you select. The chat is open while the player types a line. It uses the MSQC plugin, as Key pressed does.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[player]</strong> (player, default: the current player): The player whose chat to check. The current player is the default.</li>
+<li><strong>[state]</strong> (chat state, default: open): Open: the player types a chat line. Not open: the player does not type in the chat.</li>
+</ul>
+<p><strong>Example:</strong> the current player's chat is not open: the player does not type now. Let a click on the map shoot.</p>
+<p><strong>Watch out:</strong> What a player does reaches the triggers one trigger cycle later. See Key pressed.</p>
+<h3 id="cond-herechat">Chat open on this computer</h3>
+<p><em>This computer's chat is <em>[state]</em></em></p>
+<p>True while the chat on this computer is open or not open, as you select. Nothing is sent over the network.</p>
+<p><strong>Values</strong></p>
+<ul>
+<li><strong>[state]</strong> (chat state, default: open): Open: the player on this computer types a chat line. Not open: this player does not type in the chat.</li>
+</ul>
+<p>Its value is not the same on each computer. Use it only for what a player sees or hears.</p>
+<p><strong>Example:</strong> In Run local block: this computer's chat is not open: show the help text on this screen only while the player does not type.</p>
+<p><strong>Watch out:</strong> It is not the same on each computer. Use it only for what that player sees or hears, for example in Run local block.</p>
 <h3 id="cond-menuopen">Text menu open</h3>
 <p><em><em>[menu]</em> is open for <em>[player]</em></em></p>
 <p>True while the player sees the text menu.</p>

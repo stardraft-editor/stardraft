@@ -2251,10 +2251,10 @@ std::string TriggerSet::generate(const TriggerMapInfo& map, std::vector<TriggerI
     if (!textStarts.empty())  // StringBuffer changes only the current player's copy: as each player, on their own computer
         out += "    const sd_cp = getcurpl();\n    setcurpl(getuserplayerid());\n" + textStarts + "    setcurpl(sd_cp);\n";
     out += std::string(g.helpers.count("ownsprites") ? "    sd_ownSprites();\n" : "") + (g.musicTracks ? "    sd_music.sd_musicLoad();\n" : "") + unitStarts + timer.starts + cardParts.start + placedStarts + calls[1] + "}\n\n";
-    const bool mouse = out.find("function msqc_measureMouse()") != std::string::npos;
-    if (mouse || !calls[3].empty() || !g.drawings.empty())  // the mouse for MSQC, the drawings' view, then Before the map's triggers
-        out += std::string("function beforeTriggerExec() {\n") + (g.drawings.pairs ? "    sd_pictures.sd_pcDatBack();\n" : "") + (mouse ? "    msqc_measureMouse();\n" : "") + (g.drawings.empty() ? "" : "    sd_draw.sd_drawView();\n") + calls[3] + "}\n\n";
-    out += "function afterTriggerExec() {\n" + std::string(mouse ? "    msqc_keepMouse();\n" : "") + clicks + chatCycle + g.perCycle +
+    const bool mouse = out.find("function msqc_measureMouse()") != std::string::npos, chatOpen = out.find("function msqc_measureChat()") != std::string::npos;
+    if (mouse || chatOpen || !calls[3].empty() || !g.drawings.empty())  // the mouse and the chat for MSQC, the drawings' view, then Before the map's triggers
+        out += std::string("function beforeTriggerExec() {\n") + (g.drawings.pairs ? "    sd_pictures.sd_pcDatBack();\n" : "") + (mouse ? "    msqc_measureMouse();\n" : "") + (chatOpen ? "    msqc_measureChat();\n" : "") + (g.drawings.empty() ? "" : "    sd_draw.sd_drawView();\n") + calls[3] + "}\n\n";
+    out += "function afterTriggerExec() {\n" + std::string(mouse ? "    msqc_keepMouse();\n" : "") + (chatOpen ? "    msqc_keepChat();\n" : "") + clicks + chatCycle + g.perCycle +
            (g.helpers.count("place") ? "    sd_placeDone();\n" : "") +
            (g.helpers.count("pass") ? "    sd_passAll();\n" : "") +
            (g.helpers.count("unitpush") ? "    sd_pushAll();\n" : "") +

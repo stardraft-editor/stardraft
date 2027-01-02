@@ -27,6 +27,8 @@ std::vector<std::string> msqcLinesFor(const std::string& code);
 // that reads the game's input state; no [MSQC] line.
 // The mouse's place: msqc_MouseXNow / msqc_MouseYNow (per player) in the code make the declarations measure it
 // (beforeTriggerExec), msqc_keepMouse() keep it, and the lines send it when it moves.
+// Whether a player's chat is open: msqc_ChatOpenNow (per player) in the code does the same with msqc_measureChat() and
+// msqc_keepChat(). Each computer sends its state when it changes, until it has arrived.
 // Whether an [MSQC] line is one StarDraft writes (it fills an msqc_ variable).
 bool msqcGeneratedLine(const std::string& line);
 // The [MSQC] section of a build (TRG-174): the lines of `had` that StarDraft did not write, then those the code needs.

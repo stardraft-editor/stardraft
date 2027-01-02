@@ -12105,6 +12105,21 @@ constexpr UiText kRows[] = {
     {L"<1> has a value of the current player, which there is only in For each player", L"<1> tiene un valor del jugador actual, que solo existe en Para cada jugador"},
     {L"Find a block", L"Buscar un bloque"},
     {L"Find a block of this script and go to it (Ctrl+F)", L"Busca un bloque de este script y va a \u00E9l (Ctrl+F)"},
+    {L"Chat open", L"Chat abierto"},
+    {L"Chat open on this computer", L"Chat abierto en este equipo"},
+    {L"{player}'s chat is {state}", L"el chat de {player} est\u00E1 {state}"},
+    {L"this computer's chat is {state}", L"el chat de este equipo est\u00E1 {state}"},
+    {L"chat state", L"estado del chat"},
+    {L"open", L"abierto"},
+    {L"not open", L"no abierto"},
+    {L"True in each trigger cycle while the player's chat is open or not open, as you select. The chat is open while the player types a line. It uses the MSQC plugin, as Key pressed does.", L"Verdadera en cada ciclo de disparadores mientras el chat del jugador est\u00E1 abierto o no abierto, seg\u00FAn lo que selecciones. El chat est\u00E1 abierto mientras el jugador escribe una l\u00EDnea. Usa el plugin MSQC, como Tecla pulsada."},
+    {L"the current player's chat is not open: the player does not type now. Let a click on the map shoot.", L"el chat del jugador actual est\u00E1 no abierto: el jugador no escribe ahora. Permite que un clic en el mapa dispare."},
+    {L"True while the chat on this computer is open or not open, as you select. Nothing is sent over the network.", L"Verdadera mientras el chat de este equipo est\u00E1 abierto o no abierto, seg\u00FAn lo que selecciones. No se env\u00EDa nada por la red."},
+    {L"It is not the same on each computer. Use it only for what that player sees or hears, for example in Run local block.", L"No es igual en cada equipo. \u00DAsala solo para lo que ese jugador ve u oye, por ejemplo en Ejecutar bloque local."},
+    {L"In Run local block: this computer's chat is not open: show the help text on this screen only while the player does not type.", L"En un bloque local: el chat de este equipo est\u00E1 no abierto: muestra el texto de ayuda en esta pantalla solo mientras el jugador no escribe."},
+    {L"The player whose chat to check. The current player is the default.", L"El jugador cuyo chat se comprueba. El predeterminado es el jugador actual."},
+    {L"Open: the player types a chat line. Not open: the player does not type in the chat.", L"Abierto: el jugador escribe una l\u00EDnea de chat. No abierto: el jugador no escribe en el chat."},
+    {L"Open: the player on this computer types a chat line. Not open: this player does not type in the chat.", L"Abierto: el jugador de este equipo escribe una l\u00EDnea de chat. No abierto: este jugador no escribe en el chat."},
 };
 }  // namespace
 std::span<const UiText> langTableEs() { return kRows; }

@@ -1451,6 +1451,8 @@ struct Gen {
                 return "(msqc_Chat" + std::to_string(k) + "[" + player8(c, *d) + "] >= 1)";
             }
         }
+        if (d->id == "cond.chatopen") return "(msqc_ChatOpenNow[" + player8(c, *d) + "] == " + (raw(c, *d, "state") == "closed" ? "0" : "1") + ")";
+        if (d->id == "cond.herechat") return std::string("Memory(0x68C144, ") + (raw(c, *d, "state") == "closed" ? "Exactly, 0)" : "AtLeast, 1)");
         if (d->id == "cond.trains") return unitRef(c, d->param("unit"), raw(c, *d, "unit")) + ".check_buildq(" + arg(c, *d, "type") + ")";
         if (d->id == "cond.upgrade")
             return "(bread(" + upgradeAddr(playerNumber(c, d->param("player"), raw(c, *d, "player")), arg(c, *d, "upgrade")) + ") " + arg(c, *d, "cmp") + " " +

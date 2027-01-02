@@ -559,6 +559,13 @@
   "cond.chatany": {
     "player": "The player who types in the chat. The current player is the default."
   },
+  "cond.chatopen": {
+    "player": "The player whose chat to check. The current player is the default.",
+    "state": "Open: the player types a chat line. Not open: the player does not type in the chat."
+  },
+  "cond.herechat": {
+    "state": "Open: the player on this computer types a chat line. Not open: this player does not type in the chat."
+  },
   "cond.chatcontains": {
     "player": "The player who types in the chat. The current player is the default.",
     "text": "The text to find anywhere in the chat line. Short texts are also found inside longer words."

@@ -12109,3 +12109,18 @@ Give this unit, Set unit color, Custom unit color, Survive deadly hit and code t
 <1> has a value of the current player, which there is only in For each player	<1>에 현재 플레이어의 값이 있습니다. 이 값은 플레이어마다 반복 안에만 있습니다
 Find a block	블록 찾기
 Find a block of this script and go to it (Ctrl+F)	이 스크립트에서 블록을 찾아 이동합니다 (Ctrl+F)
+Chat open	채팅 열림
+Chat open on this computer	이 컴퓨터에서 채팅 열림
+{player}'s chat is {state}	{player}의 채팅이 {state}
+this computer's chat is {state}	이 컴퓨터의 채팅이 {state}
+chat state	채팅 상태
+open	열림
+not open	열리지 않음
+True in each trigger cycle while the player's chat is open or not open, as you select. The chat is open while the player types a line. It uses the MSQC plugin, as Key pressed does.	선택한 대로 플레이어의 채팅이 열려 있거나 열려 있지 않은 동안 매 트리거 주기마다 참입니다. 플레이어가 줄을 입력하는 동안 채팅이 열려 있습니다. 키 누름처럼 MSQC 플러그인을 씁니다.
+the current player's chat is not open: the player does not type now. Let a click on the map shoot.	현재 플레이어의 채팅이 열리지 않음: 플레이어가 지금 입력하지 않습니다. 맵을 클릭하면 쏘게 합니다.
+True while the chat on this computer is open or not open, as you select. Nothing is sent over the network.	선택한 대로 이 컴퓨터의 채팅이 열려 있거나 열려 있지 않은 동안 참입니다. 네트워크로 아무것도 보내지 않습니다.
+It is not the same on each computer. Use it only for what that player sees or hears, for example in Run local block.	컴퓨터마다 같지 않습니다. 그 플레이어가 보거나 듣는 것에만 쓰십시오(예: 로컬 블록 실행 안에서).
+In Run local block: this computer's chat is not open: show the help text on this screen only while the player does not type.	로컬 블록 실행 안에서: 이 컴퓨터의 채팅이 열리지 않음: 플레이어가 입력하지 않는 동안에만 이 화면에 도움말을 표시합니다.
+The player whose chat to check. The current player is the default.	채팅을 확인할 플레이어입니다. 기본값은 현재 플레이어입니다.
+Open: the player types a chat line. Not open: the player does not type in the chat.	열림: 플레이어가 채팅 줄을 입력하고 있습니다. 열리지 않음: 플레이어가 채팅을 입력하지 않습니다.
+Open: the player on this computer types a chat line. Not open: this player does not type in the chat.	열림: 이 컴퓨터의 플레이어가 채팅 줄을 입력하고 있습니다. 열리지 않음: 이 플레이어가 채팅을 입력하지 않습니다.

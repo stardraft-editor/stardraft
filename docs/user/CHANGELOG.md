@@ -37,6 +37,7 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - EUD triggers: Single victory ends the game for one player who wins, and the others play on, for example in a race.
 - EUD triggers: Computer target priority sets which unit type computer players attack first or last.
 - EUD triggers: Tile state, a new condition, checks if the ground at a location or a point is walkable or buildable.
+- EUD triggers: Chat open, a new condition, checks if a player's chat is open or not open. Chat open on this computer does the same for what one player sees, without the network.
 - EUD projects: many more player colors. In Map properties > Players and forces, select More colors at a player's color. The colors look the same on every tileset, in HD and SD.
 - EUD triggers: Change player color gives a player one of these colors during the game. Change a unit's color then shows one unit in any player's color.
 - Briefing: a sound of Play sound or Transmission has a play button, as in triggers.

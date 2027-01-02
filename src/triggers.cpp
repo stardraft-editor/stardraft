@@ -120,6 +120,7 @@ std::map<std::string, TriggerType> makeTypes() {
     add("VarName", "name", TriggerPicker::Text, {}, "The variable's name: letters, digits and _.");
     add("VarModifier", "change", TriggerPicker::Choice, {{"SetTo", "set to"}, {"Add", "add"}, {"Subtract", "subtract"}});
     add("TilePart", "tile part", TriggerPicker::Choice, {{"tile", "tile"}, {"group", "tile group"}});  // (val.tileat: roadmap R58)
+    add("ChatState", "chat state", TriggerPicker::Choice, {{"open", "open"}, {"closed", "not open"}});
     add("TileState", "tile state", TriggerPicker::Choice, {{"walk", "walkable"}, {"build", "buildable"}});
     add("Resource", "resource", TriggerPicker::Choice, {{"Ore", "minerals"}, {"Gas", "gas"}, {"OreAndGas", "minerals and gas"}});
     add("Score", "score", TriggerPicker::Choice,

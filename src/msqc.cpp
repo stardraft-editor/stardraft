@@ -90,6 +90,9 @@ std::set<UsedInput> usedInputs(const std::string& code) {
 namespace {
 bool usesMouse(const std::string& code) { return code.find("msqc_MouseXNow") != std::string::npos || code.find("msqc_MouseYNow") != std::string::npos; }
 
+// Whether each player has the chat open (msqc_ChatOpenNow).
+bool usesChatOpen(const std::string& code) { return code.find("msqc_ChatOpenNow") != std::string::npos; }
+
 // Keys and mouse buttons read on this computer only (msqc_Here_<token>, msqc_HereMouse_<L|R|M>): no network.
 std::set<UsedInput> usedHere(const std::string& code) { return usedNames(code, {"Here", "HereMouse"}, true); }
 }  // namespace
@@ -119,8 +122,8 @@ int msqcVirtualKey(const std::string& name) {
 std::string msqcDeclarations(const std::string& code) {
     const auto used = usedInputs(code);
     const auto here = usedHere(code);
-    const bool mouse = usesMouse(code);
-    if (used.empty() && !mouse && here.empty()) return {};
+    const bool mouse = usesMouse(code), chatOpen = usesChatOpen(code);
+    if (used.empty() && !mouse && !chatOpen && here.empty()) return {};
     std::string o;
     for (const auto& u : here) {
         // The game's key states (a byte per virtual key at 0x596A18, not while the player types in the chat: 0x68C144)
@@ -159,6 +162,24 @@ std::string msqcDeclarations(const std::string& code) {
              "        if (msqc_MouseX[p] != -1) { msqc_MouseXNow[p] = msqc_MouseX[p]; msqc_MouseYNow[p] = msqc_MouseY[p]; }\n"
              "    }\n}\n";
     }
+    if (chatOpen) {
+        // MSQC's arrays are empty in the cycles in which no command arrives, also while a key is held: with a line for each
+        // cycle, "not open" would be true for moments while the player types. So each player's last state is kept, and a
+        // computer sends its own (1 open, 0 not) until it has arrived.
+        o += "var msqc_chatOpenLocal = 0;\nvar msqc_chatOpenSend = 0;\nconst msqc_chatOpenRecv = EUDArray(8);\nconst msqc_ChatOpenNow = EUDArray(8);\n";
+        for (const char* n : {"msqc_chatOpenLocal", "msqc_chatOpenSend", "msqc_chatOpenRecv"})
+            o += std::string("const _ns_") + n + " = EUDRegisterObjectToNamespace(\"" + n + "\", " + n + ");\n";
+        o += "function msqc_measureChat() {  // before MSQC sends: is this player's chat open\n"
+             "    const p = getuserplayerid();\n"
+             "    msqc_chatOpenLocal = 0;\n    msqc_chatOpenSend = 0;\n"
+             "    if (Memory(0x68C144, AtLeast, 1)) msqc_chatOpenLocal = 1;\n"
+             "    if (p < 8) {  // (not an observer)\n        if (msqc_ChatOpenNow[p] != msqc_chatOpenLocal) msqc_chatOpenSend = 1;\n    }\n}\n"
+             "function msqc_keepChat() {  // what MSQC received this cycle (-1: nothing): each player's last state\n"
+             "    for (var p = 0; p < 8; p++) {\n"
+             "        if (playerexist(p)) {\n            if (msqc_chatOpenRecv[p] != -1) msqc_ChatOpenNow[p] = msqc_chatOpenRecv[p];\n"
+             "        } else {\n            msqc_ChatOpenNow[p] = 0;  // the player left\n        }\n"
+             "    }\n}\n";
+    }
     for (const auto& u : used) {
         const std::string v = "msqc_" + u.kind + "_" + u.token;
         o += "const " + v + " = EUDArray(8);\nconst _ns_" + v + " = EUDRegisterObjectToNamespace(\"" + v + "\", " + v + ");\n";
@@ -177,6 +198,7 @@ std::vector<std::string> msqcLinesFor(const std::string& code) {
         out.push_back(u.kind + "(" + name + ")" + (key ? "; NotTyping" : "") + " : msqc_" + u.kind + "_" + u.token + ", 1");
     }
     if (usesMouse(code)) out.push_back("msqc_moved.Exactly(1); xy, msqc_localMouseX, msqc_localMouseY : msqc_MouseX, msqc_MouseY");
+    if (usesChatOpen(code)) out.push_back("msqc_chatOpenSend.Exactly(1); val, msqc_chatOpenLocal : msqc_chatOpenRecv");
     // The chat blocks: which texts the line that this computer's player typed in the last cycle fits, and the numbers after
     // a text (a cycle with nothing new gives -1), to each player's place.
     for (int k = 1; code.find("var msqc_chatSent" + std::to_string(k) + " ") != std::string::npos; ++k)

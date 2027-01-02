@@ -12109,3 +12109,18 @@ Give this unit, Set unit color, Custom unit color, Survive deadly hit and code t
 <1> has a value of the current player, which there is only in For each player	<1> 有当前玩家的值，该值只在 对每个玩家 中存在
 Find a block	查找块
 Find a block of this script and go to it (Ctrl+F)	查找此脚本中的块并转到它 (Ctrl+F)
+Chat open	聊天已打开
+Chat open on this computer	此电脑上聊天已打开
+{player}'s chat is {state}	{player} 的聊天{state}
+this computer's chat is {state}	此电脑的聊天{state}
+chat state	聊天状态
+open	已打开
+not open	未打开
+True in each trigger cycle while the player's chat is open or not open, as you select. The chat is open while the player types a line. It uses the MSQC plugin, as Key pressed does.	根据您的选择，在玩家的聊天已打开或未打开期间，每个触发器周期均为真。玩家输入一行时，聊天处于打开状态。它与“按键按下”一样使用 MSQC 插件。
+the current player's chat is not open: the player does not type now. Let a click on the map shoot.	当前玩家的聊天未打开：玩家现在没有输入。让点击地图时射击。
+True while the chat on this computer is open or not open, as you select. Nothing is sent over the network.	根据您的选择，在此电脑的聊天已打开或未打开期间为真。不通过网络发送任何内容。
+It is not the same on each computer. Use it only for what that player sees or hears, for example in Run local block.	它在每台电脑上不一定相同。仅将其用于该玩家看到或听到的内容，例如在本地块中。
+In Run local block: this computer's chat is not open: show the help text on this screen only while the player does not type.	在本地块中：此电脑的聊天未打开：仅在玩家没有输入时在此屏幕上显示帮助文本。
+The player whose chat to check. The current player is the default.	要检查其聊天的玩家。默认为当前玩家。
+Open: the player types a chat line. Not open: the player does not type in the chat.	已打开：玩家正在输入聊天行。未打开：玩家没有在聊天中输入。
+Open: the player on this computer types a chat line. Not open: this player does not type in the chat.	已打开：此电脑的玩家正在输入聊天行。未打开：该玩家没有在聊天中输入。

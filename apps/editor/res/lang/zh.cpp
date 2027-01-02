@@ -12105,6 +12105,21 @@ constexpr UiText kRows[] = {
     {L"<1> has a value of the current player, which there is only in For each player", L"<1> \u6709\u5F53\u524D\u73A9\u5BB6\u7684\u503C\uFF0C\u8BE5\u503C\u53EA\u5728 \u5BF9\u6BCF\u4E2A\u73A9\u5BB6 \u4E2D\u5B58\u5728"},
     {L"Find a block", L"\u67E5\u627E\u5757"},
     {L"Find a block of this script and go to it (Ctrl+F)", L"\u67E5\u627E\u6B64\u811A\u672C\u4E2D\u7684\u5757\u5E76\u8F6C\u5230\u5B83 (Ctrl+F)"},
+    {L"Chat open", L"\u804A\u5929\u5DF2\u6253\u5F00"},
+    {L"Chat open on this computer", L"\u6B64\u7535\u8111\u4E0A\u804A\u5929\u5DF2\u6253\u5F00"},
+    {L"{player}'s chat is {state}", L"{player} \u7684\u804A\u5929{state}"},
+    {L"this computer's chat is {state}", L"\u6B64\u7535\u8111\u7684\u804A\u5929{state}"},
+    {L"chat state", L"\u804A\u5929\u72B6\u6001"},
+    {L"open", L"\u5DF2\u6253\u5F00"},
+    {L"not open", L"\u672A\u6253\u5F00"},
+    {L"True in each trigger cycle while the player's chat is open or not open, as you select. The chat is open while the player types a line. It uses the MSQC plugin, as Key pressed does.", L"\u6839\u636E\u60A8\u7684\u9009\u62E9\uFF0C\u5728\u73A9\u5BB6\u7684\u804A\u5929\u5DF2\u6253\u5F00\u6216\u672A\u6253\u5F00\u671F\u95F4\uFF0C\u6BCF\u4E2A\u89E6\u53D1\u5668\u5468\u671F\u5747\u4E3A\u771F\u3002\u73A9\u5BB6\u8F93\u5165\u4E00\u884C\u65F6\uFF0C\u804A\u5929\u5904\u4E8E\u6253\u5F00\u72B6\u6001\u3002\u5B83\u4E0E\u201C\u6309\u952E\u6309\u4E0B\u201D\u4E00\u6837\u4F7F\u7528 MSQC \u63D2\u4EF6\u3002"},
+    {L"the current player's chat is not open: the player does not type now. Let a click on the map shoot.", L"\u5F53\u524D\u73A9\u5BB6\u7684\u804A\u5929\u672A\u6253\u5F00\uFF1A\u73A9\u5BB6\u73B0\u5728\u6CA1\u6709\u8F93\u5165\u3002\u8BA9\u70B9\u51FB\u5730\u56FE\u65F6\u5C04\u51FB\u3002"},
+    {L"True while the chat on this computer is open or not open, as you select. Nothing is sent over the network.", L"\u6839\u636E\u60A8\u7684\u9009\u62E9\uFF0C\u5728\u6B64\u7535\u8111\u7684\u804A\u5929\u5DF2\u6253\u5F00\u6216\u672A\u6253\u5F00\u671F\u95F4\u4E3A\u771F\u3002\u4E0D\u901A\u8FC7\u7F51\u7EDC\u53D1\u9001\u4EFB\u4F55\u5185\u5BB9\u3002"},
+    {L"It is not the same on each computer. Use it only for what that player sees or hears, for example in Run local block.", L"\u5B83\u5728\u6BCF\u53F0\u7535\u8111\u4E0A\u4E0D\u4E00\u5B9A\u76F8\u540C\u3002\u4EC5\u5C06\u5176\u7528\u4E8E\u8BE5\u73A9\u5BB6\u770B\u5230\u6216\u542C\u5230\u7684\u5185\u5BB9\uFF0C\u4F8B\u5982\u5728\u672C\u5730\u5757\u4E2D\u3002"},
+    {L"In Run local block: this computer's chat is not open: show the help text on this screen only while the player does not type.", L"\u5728\u672C\u5730\u5757\u4E2D\uFF1A\u6B64\u7535\u8111\u7684\u804A\u5929\u672A\u6253\u5F00\uFF1A\u4EC5\u5728\u73A9\u5BB6\u6CA1\u6709\u8F93\u5165\u65F6\u5728\u6B64\u5C4F\u5E55\u4E0A\u663E\u793A\u5E2E\u52A9\u6587\u672C\u3002"},
+    {L"The player whose chat to check. The current player is the default.", L"\u8981\u68C0\u67E5\u5176\u804A\u5929\u7684\u73A9\u5BB6\u3002\u9ED8\u8BA4\u4E3A\u5F53\u524D\u73A9\u5BB6\u3002"},
+    {L"Open: the player types a chat line. Not open: the player does not type in the chat.", L"\u5DF2\u6253\u5F00\uFF1A\u73A9\u5BB6\u6B63\u5728\u8F93\u5165\u804A\u5929\u884C\u3002\u672A\u6253\u5F00\uFF1A\u73A9\u5BB6\u6CA1\u6709\u5728\u804A\u5929\u4E2D\u8F93\u5165\u3002"},
+    {L"Open: the player on this computer types a chat line. Not open: this player does not type in the chat.", L"\u5DF2\u6253\u5F00\uFF1A\u6B64\u7535\u8111\u7684\u73A9\u5BB6\u6B63\u5728\u8F93\u5165\u804A\u5929\u884C\u3002\u672A\u6253\u5F00\uFF1A\u8BE5\u73A9\u5BB6\u6CA1\u6709\u5728\u804A\u5929\u4E2D\u8F93\u5165\u3002"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

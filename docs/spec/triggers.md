@@ -579,6 +579,12 @@ Users:
 - TRG-173: A chat line can make more than one chat condition true (the whole line, its start, its end, anywhere, any
   line). A to Z and a to z are the same. A number counts when it starts right after the text or after a space; a block
   reads the first to the fifth. The game shows chat lines only in multiplayer, so the blocks do nothing in single player.
+- TRG-384: Chat open reads `msqc_ChatOpenNow` (per player, 1 to 8). The value at 0x68C144 (0: not open) is different on each
+  computer, so no synced condition reads it. MSQC's arrays are empty in a cycle in which no command arrives, so a line that
+  sends in each cycle would make "not open" true for moments while the player types. In place of that, each computer sends its
+  state when it is not the one that arrived last, until it arrives, and each player's last state is kept. A player who
+  left the game has no open chat. Chat open on this computer reads 0x68C144 directly, and is marked as different on
+  each computer (TRG-98).
 - TRG-174: A `[MSQC]` section has `QCDebug : false`, unless it has a `QCDebug` or `QCSafety` line written by hand. The
   plugin's default is on: it then shows "[QCDebug] Respawning QC Units..." to the players as the game starts. Off also
   means that the plugin does not make its hidden units again if they are lost. Remove unit for all players does not

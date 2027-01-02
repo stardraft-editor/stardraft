@@ -12109,3 +12109,18 @@ Give this unit, Set unit color, Custom unit color, Survive deadly hit and code t
 <1> has a value of the current player, which there is only in For each player	<1> hat einen Wert des aktuellen Spielers, den es nur in Für jeden Spieler gibt
 Find a block	Block suchen
 Find a block of this script and go to it (Ctrl+F)	Einen Block dieses Skripts suchen und zu ihm gehen (Ctrl+F)
+Chat open	Chat offen
+Chat open on this computer	Chat auf diesem Computer offen
+{player}'s chat is {state}	der Chat von {player} ist {state}
+this computer's chat is {state}	der Chat auf diesem Computer ist {state}
+chat state	Chatzustand
+open	offen
+not open	nicht offen
+True in each trigger cycle while the player's chat is open or not open, as you select. The chat is open while the player types a line. It uses the MSQC plugin, as Key pressed does.	Wahr in jedem Auslöserzyklus, solange der Chat des Spielers offen oder nicht offen ist, je nach Auswahl. Der Chat ist offen, während der Spieler eine Zeile tippt. Verwendet das MSQC-Plugin wie „Taste gedrückt“.
+the current player's chat is not open: the player does not type now. Let a click on the map shoot.	der Chat des aktuellen Spielers ist nicht offen: Der Spieler tippt gerade nicht. Lassen Sie einen Klick auf die Karte schießen.
+True while the chat on this computer is open or not open, as you select. Nothing is sent over the network.	Wahr, solange der Chat auf diesem Computer offen oder nicht offen ist, je nach Auswahl. Es wird nichts über das Netzwerk gesendet.
+It is not the same on each computer. Use it only for what that player sees or hears, for example in Run local block.	Sie ist nicht auf jedem Computer gleich. Verwenden Sie sie nur für das, was dieser Spieler sieht oder hört, zum Beispiel in einem lokalen Block.
+In Run local block: this computer's chat is not open: show the help text on this screen only while the player does not type.	In einem lokalen Block: der Chat auf diesem Computer ist nicht offen: Zeigen Sie den Hilfetext nur auf diesem Bildschirm, solange der Spieler nicht tippt.
+The player whose chat to check. The current player is the default.	Der Spieler, dessen Chat geprüft wird. Standard ist der aktuelle Spieler.
+Open: the player types a chat line. Not open: the player does not type in the chat.	Offen: Der Spieler tippt eine Chatzeile. Nicht offen: Der Spieler tippt nicht im Chat.
+Open: the player on this computer types a chat line. Not open: this player does not type in the chat.	Offen: Der Spieler dieses Computers tippt eine Chatzeile. Nicht offen: Dieser Spieler tippt nicht im Chat.

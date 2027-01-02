@@ -12109,3 +12109,18 @@ Give this unit, Set unit color, Custom unit color, Survive deadly hit and code t
 <1> has a value of the current player, which there is only in For each player	В <1> есть значение текущего игрока, которое существует только в Для каждого игрока
 Find a block	Найти блок
 Find a block of this script and go to it (Ctrl+F)	Найти блок этого скрипта и перейти к нему (Ctrl+F)
+Chat open	Чат открыт
+Chat open on this computer	Чат открыт на этом компьютере
+{player}'s chat is {state}	чат у {player}: {state}
+this computer's chat is {state}	чат на этом компьютере: {state}
+chat state	состояние чата
+open	открыт
+not open	не открыт
+True in each trigger cycle while the player's chat is open or not open, as you select. The chat is open while the player types a line. It uses the MSQC plugin, as Key pressed does.	Верно в каждом цикле триггеров, пока чат игрока открыт или не открыт, по вашему выбору. Чат открыт, пока игрок пишет строку. Использует плагин MSQC, как «Клавиша нажата».
+the current player's chat is not open: the player does not type now. Let a click on the map shoot.	чат у текущего игрока: не открыт. Игрок сейчас не пишет. Разрешите стрельбу щелчком по карте.
+True while the chat on this computer is open or not open, as you select. Nothing is sent over the network.	Верно, пока чат на этом компьютере открыт или не открыт, по вашему выбору. По сети ничего не отправляется.
+It is not the same on each computer. Use it only for what that player sees or hears, for example in Run local block.	На каждом компьютере значение своё. Используйте его только для того, что видит или слышит этот игрок, например в локальном блоке.
+In Run local block: this computer's chat is not open: show the help text on this screen only while the player does not type.	В локальном блоке: чат на этом компьютере: не открыт. Показывайте текст справки на этом экране, только пока игрок не пишет.
+The player whose chat to check. The current player is the default.	Игрок, чей чат проверяется. По умолчанию — текущий игрок.
+Open: the player types a chat line. Not open: the player does not type in the chat.	Открыт: игрок пишет строку чата. Не открыт: игрок не пишет в чат.
+Open: the player on this computer types a chat line. Not open: this player does not type in the chat.	Открыт: игрок этого компьютера пишет строку чата. Не открыт: этот игрок не пишет в чат.

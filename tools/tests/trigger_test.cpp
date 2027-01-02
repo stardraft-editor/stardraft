@@ -2121,12 +2121,14 @@ int main(int argc, char** argv) {
     // local block: nothing goes over the network).
     TriggerCall ifKey2 = make("act.if");
     ifKey2.lists[0] = {block("cond.keyup", {"P2", "SPACE"}), block("cond.keyheld", {"CurrentPlayer", "F1"}), block("cond.mousedown", {"CurrentPlayer", "R"}),
-                       block("cond.mouseup", {"CurrentPlayer", "M"}), block("cond.mousenear", {"CurrentPlayer", "64", "boss"})};
+                       block("cond.mouseup", {"CurrentPlayer", "M"}), block("cond.mousenear", {"CurrentPlayer", "64", "boss"}),
+                       block("cond.chatopen", {"getcurpl()", "closed"}), block("cond.chatopen", {"P2", "open"})};
     ifKey2.lists[1] = {block("act.playername", {"getcurpl()", "Keys"})};
     eachP3.lists[0].push_back(ifKey2);
     TriggerCall hereLocal = make("act.local");
     TriggerCall ifHere = make("act.if");
-    ifHere.lists[0] = {block("cond.herekey", {"TAB"}), block("cond.heremouse", {"L"}), block("cond.herekey", {"NUMPAD_ADD"})};
+    ifHere.lists[0] = {block("cond.herekey", {"TAB"}), block("cond.heremouse", {"L"}), block("cond.herekey", {"NUMPAD_ADD"}),
+                       block("cond.herechat", {"closed"}), block("cond.herechat", {"open"})};
     TriggerCall where = block("act.showtext", {"Mouse {#1} {#2}", "line3", "all"});
     *where.textValues(true) = {valueOf("val.heremousex", {}), valueOf("val.heremousey", {})};
     TriggerCall screen = block("act.showtext", {"Screen {#1} {#2}", "line4", "all"});
@@ -4214,6 +4216,7 @@ int main(int argc, char** argv) {
                                                 "KeyUp(SPACE); NotTyping : msqc_KeyUp_SPACE, 1", "MouseDown(R) : msqc_MouseDown_R, 1",
                                                 "MousePress(L) : msqc_MousePress_L, 1", "MouseUp(M) : msqc_MouseUp_M, 1",
                                                 "msqc_moved.Exactly(1); xy, msqc_localMouseX, msqc_localMouseY : msqc_MouseX, msqc_MouseY",
+                                                "msqc_chatOpenSend.Exactly(1); val, msqc_chatOpenLocal : msqc_chatOpenRecv",
                                                 "msqc_chatSent1.Exactly(1) : msqc_Chat1, 1",
                                                 "msqc_chatSent2.Exactly(1) : msqc_Chat2, 1",
                                                 "msqc_chatSent3.Exactly(1) : msqc_Chat3, 1",
@@ -4245,6 +4248,13 @@ int main(int argc, char** argv) {
               "chat: the texts in small letters, each compared its own way, and the second number after a text");
         check(code.find("msqc_keepMouse();") != std::string::npos && code.find("function beforeTriggerExec()") != std::string::npos,
               "the mouse's place: measured before MSQC sends, kept per player");
+        check(code.find("(msqc_ChatOpenNow[getcurpl()] == 0)") != std::string::npos && code.find("(msqc_ChatOpenNow[1] == 1)") != std::string::npos,
+              "chat open: each condition reads its player's kept state");
+        check(code.find("    msqc_measureMouse();\n    msqc_measureChat();\n") != std::string::npos && code.find("    msqc_keepMouse();\n    msqc_keepChat();\n") != std::string::npos &&
+                  code.find("if (msqc_ChatOpenNow[p] != msqc_chatOpenLocal) msqc_chatOpenSend = 1;") != std::string::npos,
+              "chat open: measured before MSQC sends, sent until it has arrived, kept per player");
+        check(code.find("Memory(0x68C144, Exactly, 0) && Memory(0x68C144, AtLeast, 1)") != std::string::npos, "chat open on this computer: read where it is");
+        check(msqcLinesFor("Memory(0x68C144, AtLeast, 1)").empty() && msqcDeclarations("Memory(0x68C144, AtLeast, 1)").empty(), "chat open on this computer: nothing over the network");
         {  // one beforeTriggerExec: the mouse first, then Before the map's triggers
             TriggerSet both = set;
             TriggerNode first = TriggerSet::newTrigger("First");
@@ -4283,7 +4293,10 @@ int main(int argc, char** argv) {
         TriggerCall ifTab = make("act.if");
         ifTab.lists[0] = {block("cond.herekey", {"TAB"})};
         ifTab.lists[1] = {block("act.setvar", {"SetTo", "1", "gold"})};
-        t.actions = {leak, ifTab};
+        TriggerCall ifChat = make("act.if");
+        ifChat.lists[0] = {block("cond.herechat", {"closed"})};
+        ifChat.lists[1] = {block("act.setvar", {"SetTo", "2", "gold"})};
+        t.actions = {leak, ifTab, ifChat};
         outside.roots[0].children.push_back(TriggerSet::newVariable("gold", TriggerVariable::Kind::Number));
         outside.roots[2].children.push_back(t);
         std::vector<TriggerIssue> oi;
@@ -4291,7 +4304,7 @@ int main(int argc, char** argv) {
         int differs = 0;
         for (const auto& i : oi)
             if (i.level == TriggerIssue::Level::Warning && i.message.find("not the same on each computer") != std::string::npos) ++differs;
-        check(differs == 2, "outside Run local block: the screen x and the key on this computer warn (" + std::to_string(differs) + " warnings)");
+        check(differs == 3, "outside Run local block: the screen x, the key and the chat on this computer warn (" + std::to_string(differs) + " warnings)");
     }
 
     {  // epTrace's report: the lines with samples, the most first, with the function from the .epmap
