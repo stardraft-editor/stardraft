@@ -116,6 +116,8 @@ if ($test -or $preview -or $env:RELEASE_LINUX -eq 'on') {
 if ($hasZip) { exit 0 }  # (its Discord post went with the first run, or is posted again by hand)
 if ($test) { Write-Output "Test release $tag (a draft) is made: not posted in Discord."; exit 0 }
 if ($preview) { Write-Output "Preview $tag is out (a pre-release): not posted in Discord."; exit 0 }
+$quiet = @('0.9.9.2')  # (the releases that are not posted in Discord)
+if ($quiet -contains $version) { Write-Output "Release $tag is out: not posted in Discord (the list `$quiet in tools/ci/release_make.ps1)."; exit 0 }
 if ($env:RELEASE_DISCORD -eq "off") { Write-Output "Release $tag is out: not posted in Discord (the repository variable RELEASE_DISCORD is off)."; exit 0 }
 # Discord: in each channel that has a webhook (a webhook posts in its own channel only), the release's name and link,
 # the version's changelog section as Discord text, then each screenshot of this version's changelog section as a message of its own with its text (at most 10): a link

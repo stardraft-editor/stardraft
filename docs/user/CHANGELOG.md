@@ -2,6 +2,19 @@
 
 StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, for Windows, macOS and Linux.
 
+## 0.9.9.2
+
+**Terrain on Cosmonarchy maps: one cliff can go from one ground into another, and edges are complete.**
+
+### Cosmonarchy maps
+
+- Isometric terrain list: terrains that differ only in the ground around them also have one entry for all of them, for example High Dirt (Dynamic). It takes the version for the ground beside it, so one cliff can go from Dirt into Jungle.
+- Isometric terrain list: right-click > Hide border variants leaves only the dynamic entry of each such terrain.
+- Alt+click on the map picks the dynamic terrain where there is one.
+- Isometric brush: the ground between two terrains now has complete edges, for example the Dirt between Asphalt and Snow. Before, the edges were cut off, black, or had pieces of another terrain's cliffs. Paint there again to correct a map that has them.
+- Mod terrain mapper: New terrain can use each template on each Border.
+- Mod terrain mapper: in Ash World, the High Dirt template has the 8 rects for a cliff beside Magma.
+
 ## 0.9.9.1
 
 **Better terrain painting, most of all on Cosmonarchy maps, and blocks that look and work the same everywhere.**
