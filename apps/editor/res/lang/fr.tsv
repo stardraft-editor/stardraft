@@ -12077,7 +12077,7 @@ Find EUD error	Trouver une erreur EUD
 Code in StarCraft's message (EUD ERROR: 0x…)	Code du message de StarCraft (EUD ERROR: 0x…)
 This is not an EUD error code. Type the code as StarCraft shows it, for example 0x6F033967.	Ce n'est pas un code d'erreur EUD. Saisissez le code comme StarCraft l'affiche, par exemple 0x6F033967.
 StarCraft refused address 	StarCraft a refusé l'adresse 
-No block of this map calculates an address, a list item or a player. Look for the cause in your own scripts. If the error does not come back after a new build, it was a rare error of the game.	Aucun bloc de cette carte ne calcule une adresse, un élément de liste ou un joueur. Cherchez la cause dans vos propres scripts. Si l'erreur ne revient pas après une nouvelle compilation, c'était une erreur rare du jeu.
+No block of this map calculates an address, a list item or a player. Look for the cause in your own scripts. An error that goes away after a new build can come back: each build puts the map's data in a different order.	Aucun bloc de cette carte ne calcule une adresse, un élément de liste ou un joueur. Cherchez la cause dans vos propres scripts. Une erreur qui disparaît après une nouvelle compilation peut revenir : chaque compilation range les données de la carte dans un ordre différent.
 , past the end of the map's data. Possible causes:	, après la fin des données de la carte. Causes possibles :
 . Possible causes:	. Causes possibles :
 Uses this address	Utilise cette adresse

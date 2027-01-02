@@ -12077,7 +12077,7 @@ Find EUD error	EUD 오류 찾기
 Code in StarCraft's message (EUD ERROR: 0x…)	스타크래프트 메시지의 코드(EUD ERROR: 0x…)
 This is not an EUD error code. Type the code as StarCraft shows it, for example 0x6F033967.	EUD 오류 코드가 아닙니다. 스타크래프트에 표시된 대로 입력하세요. 예: 0x6F033967
 StarCraft refused address 	스타크래프트가 거부한 주소: 
-No block of this map calculates an address, a list item or a player. Look for the cause in your own scripts. If the error does not come back after a new build, it was a rare error of the game.	이 맵에는 주소, 목록 항목 또는 플레이어를 계산하는 블록이 없습니다. 직접 만든 스크립트에서 원인을 찾으세요. 새로 빌드한 뒤 오류가 다시 나타나지 않으면 게임의 드문 오류였습니다.
+No block of this map calculates an address, a list item or a player. Look for the cause in your own scripts. An error that goes away after a new build can come back: each build puts the map's data in a different order.	이 맵에는 주소, 목록 항목 또는 플레이어를 계산하는 블록이 없습니다. 직접 만든 스크립트에서 원인을 찾으세요. 새로 빌드한 뒤 사라진 오류도 다시 나타날 수 있습니다. 빌드할 때마다 맵 데이터의 순서가 달라지기 때문입니다.
 , past the end of the map's data. Possible causes:	, 맵 데이터의 끝을 지난 위치입니다. 가능한 원인:
 . Possible causes:	. 가능한 원인:
 Uses this address	이 주소를 사용함

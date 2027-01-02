@@ -319,7 +319,7 @@ void trigFindEudError() {
     if (gWorkspace != Workspace::Triggers) setWorkspace(Workspace::Triggers);
     if (trigEudErrorRows(*address).empty())
         return shellInfoBox(trigEudErrorPlace(*address) + L".\n\n" +
-                                tr(L"No block of this map calculates an address, a list item or a player. Look for the cause in your own scripts. If the error does not come back after a new build, it was a rare error of the game."),
+                                tr(L"No block of this map calculates an address, a list item or a player. Look for the cause in your own scripts. An error that goes away after a new build can come back: each build puts the map's data in a different order."),
                             tr(L"Find EUD error"));
     gQuickCustom.cue = trigEudErrorPlace(*address) + tr(stardraft::eudMapMemory(*address) ? L", past the end of the map's data. Possible causes:" : L". Possible causes:");
     gQuickCustom.exact = false;

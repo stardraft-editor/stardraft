@@ -12077,7 +12077,7 @@ Find EUD error	查找 EUD 错误
 Code in StarCraft's message (EUD ERROR: 0x…)	StarCraft 消息中的代码（EUD ERROR: 0x…）
 This is not an EUD error code. Type the code as StarCraft shows it, for example 0x6F033967.	这不是 EUD 错误代码。请按 StarCraft 显示的样子输入代码，例如 0x6F033967。
 StarCraft refused address 	StarCraft 拒绝的地址：
-No block of this map calculates an address, a list item or a player. Look for the cause in your own scripts. If the error does not come back after a new build, it was a rare error of the game.	此地图中没有方块会计算地址、列表项或玩家。请在您自己的脚本中查找原因。如果重新构建后错误不再出现，则是游戏的罕见错误。
+No block of this map calculates an address, a list item or a player. Look for the cause in your own scripts. An error that goes away after a new build can come back: each build puts the map's data in a different order.	此地图中没有方块会计算地址、列表项或玩家。请在您自己的脚本中查找原因。重新构建后消失的错误可能会再次出现：每次构建都会以不同的顺序排列地图数据。
 , past the end of the map's data. Possible causes:	，位于地图数据末尾之后。可能的原因：
 . Possible causes:	。可能的原因：
 Uses this address	使用此地址

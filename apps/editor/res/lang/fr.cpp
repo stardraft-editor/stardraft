@@ -12073,7 +12073,7 @@ constexpr UiText kRows[] = {
     {L"Code in StarCraft's message (EUD ERROR: 0x\u2026)", L"Code du message de StarCraft (EUD ERROR: 0x\u2026)"},
     {L"This is not an EUD error code. Type the code as StarCraft shows it, for example 0x6F033967.", L"Ce n'est pas un code d'erreur EUD. Saisissez le code comme StarCraft l'affiche, par exemple 0x6F033967."},
     {L"StarCraft refused address ", L"StarCraft a refus\u00E9 l'adresse "},
-    {L"No block of this map calculates an address, a list item or a player. Look for the cause in your own scripts. If the error does not come back after a new build, it was a rare error of the game.", L"Aucun bloc de cette carte ne calcule une adresse, un \u00E9l\u00E9ment de liste ou un joueur. Cherchez la cause dans vos propres scripts. Si l'erreur ne revient pas apr\u00E8s une nouvelle compilation, c'\u00E9tait une erreur rare du jeu."},
+    {L"No block of this map calculates an address, a list item or a player. Look for the cause in your own scripts. An error that goes away after a new build can come back: each build puts the map's data in a different order.", L"Aucun bloc de cette carte ne calcule une adresse, un \u00E9l\u00E9ment de liste ou un joueur. Cherchez la cause dans vos propres scripts. Une erreur qui dispara\u00EEt apr\u00E8s une nouvelle compilation peut revenir : chaque compilation range les donn\u00E9es de la carte dans un ordre diff\u00E9rent."},
     {L", past the end of the map's data. Possible causes:", L", apr\u00E8s la fin des donn\u00E9es de la carte. Causes possibles :"},
     {L". Possible causes:", L". Causes possibles :"},
     {L"Uses this address", L"Utilise cette adresse"},
