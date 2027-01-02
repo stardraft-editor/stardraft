@@ -58,6 +58,7 @@ void aiModPluginsChanged() {
     gSdlAiScripts.invalidate();
 }
 bool aiScriptsCommand(int id) { return gSdlAiScripts.command(id); }
+void aiFindBlock() { gSdlAiScripts.findBlock(); }
 bool aiScriptsCanUndo(bool redo) {
     aiRefresh();
     return aiCanUndo(redo);

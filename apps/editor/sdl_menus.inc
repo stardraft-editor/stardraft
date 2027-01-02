@@ -773,10 +773,13 @@ bool undoHoldRepeat(const draw::KeyEvent& e) {
     return true;
 }
 
-// Ctrl+F on the trigger pages: the search box of the Classic triggers page, Find in triggers in the Triggers workspace
+void aiFindBlock();  // (sdl_ai_scripts.inc)
+// Ctrl+F in the AI Scripts workspace: Find a block. On the trigger pages: the search box of the Classic triggers page, Find in triggers in the Triggers workspace
 // (its list has no search box). A command that has the key in the keymap goes first.
 bool triggerSearchKey(const stardraft::KeyChord& c) {
-    if (c.key != "F" || !c.ctrl || c.shift || c.alt || !sdlEnabled(ID_TRIG_FIND)) return false;
+    if (c.key != "F" || !c.ctrl || c.shift || c.alt) return false;
+    if (gWorkspace == Workspace::AiScripts) return aiFindBlock(), true;
+    if (!sdlEnabled(ID_TRIG_FIND)) return false;
     if (gWorkspace == Workspace::ClassicTriggers) sdlClassicSearch();
     else command(ID_TRIG_FIND);
     return true;

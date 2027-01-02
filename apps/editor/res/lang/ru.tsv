@@ -12105,3 +12105,5 @@ The buttons of <1> do not show when it is shown permanently	Кнопки эле�
 Give this unit, Set unit color, Custom unit color, Survive deadly hit and code that uses a unit's sprite do not work in a map that shows an element permanently	Передать этот юнит, Set unit color, Особый цвет юнита, Пережить смертельный удар и код, который использует спрайт юнита, не работают на карте, которая показывает элемент навсегда
 <1> has a text variable or another value that can be different on each computer, so it cannot be shown permanently	В <1> есть текстовая переменная или другое значение, которое может отличаться на каждом компьютере, поэтому его нельзя показать навсегда
 <1> has a value of the current player, which there is only in For each player	В <1> есть значение текущего игрока, которое существует только в Для каждого игрока
+Find a block	Найти блок
+Find a block of this script and go to it (Ctrl+F)	Найти блок этого скрипта и перейти к нему (Ctrl+F)

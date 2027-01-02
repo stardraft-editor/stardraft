@@ -12105,3 +12105,5 @@ The buttons of <1> do not show when it is shown permanently	Os botões de <1> n�
 Give this unit, Set unit color, Custom unit color, Survive deadly hit and code that uses a unit's sprite do not work in a map that shows an element permanently	Dar esta unidade, Set unit color, Cor personalizada de uma unidade, Sobreviver a um golpe mortal e o código que usa o sprite de uma unidade não funcionam em um mapa que mostra um elemento permanentemente
 <1> has a text variable or another value that can be different on each computer, so it cannot be shown permanently	<1> tem uma variável de texto ou outro valor que pode ser diferente em cada computador, por isso não pode ser mostrado permanentemente
 <1> has a value of the current player, which there is only in For each player	<1> tem um valor do jogador atual, que só existe em Para cada jogador
+Find a block	Encontrar um bloco
+Find a block of this script and go to it (Ctrl+F)	Encontrar um bloco deste script e ir até ele (Ctrl+F)

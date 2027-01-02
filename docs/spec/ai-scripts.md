@@ -167,6 +167,9 @@ the workspace is only for a project.
   a label Go to label.
 - AIS-69: The list of scripts scrolls when it is longer than its room, and the rows that add a script stay under it. With more than 8 scripts it has a
   search box, which finds a script by its name or its ID.
+- AIS-70: Find a block (the button with the magnifying glass, or Ctrl+F) lists the script's labels, then its blocks as sentences, in the order
+  of the script, each with the label that it is under. The search finds a block by its words, its values, its label and its command's
+  name. A pick selects the block, and the page scrolls to it. Nothing in the script changes.
 - AIS-51: The block's Add row picks a block kind, a ready-made group of blocks or a command from a list. The ready-made groups
   (`templates`): for each race, attack waves in parallel every 90 seconds of units that its opening makes (Marines; Zerglings and Hydralisks; Zealots), and for each race the opening (one Build order: from the first Build order on, the way the script goes when no condition jumps, to the first Attack, expansion or block of another kind; AIS-58), an attack
   wave, the defense and the army limits of the game's melee AI (TMCx, ZMCx, PMCx, as blocks, from the game's files);

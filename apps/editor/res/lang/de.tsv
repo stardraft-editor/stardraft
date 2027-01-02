@@ -12105,3 +12105,5 @@ The buttons of <1> do not show when it is shown permanently	Die Schaltflächen v
 Give this unit, Set unit color, Custom unit color, Survive deadly hit and code that uses a unit's sprite do not work in a map that shows an element permanently	Diese Einheit übergeben, Set unit color, Eigene Einheitenfarbe, Tödlichen Treffer überleben und Code, der das Sprite einer Einheit benutzt, funktionieren nicht in einer Karte, die ein Element dauerhaft anzeigt
 <1> has a text variable or another value that can be different on each computer, so it cannot be shown permanently	<1> hat eine Textvariable oder einen anderen Wert, der auf jedem Computer anders sein kann, und kann deshalb nicht dauerhaft angezeigt werden
 <1> has a value of the current player, which there is only in For each player	<1> hat einen Wert des aktuellen Spielers, den es nur in Für jeden Spieler gibt
+Find a block	Block suchen
+Find a block of this script and go to it (Ctrl+F)	Einen Block dieses Skripts suchen und zu ihm gehen (Ctrl+F)

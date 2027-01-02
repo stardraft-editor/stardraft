@@ -12101,6 +12101,8 @@ constexpr UiText kRows[] = {
     {L"Give this unit, Set unit color, Custom unit color, Survive deadly hit and code that uses a unit's sprite do not work in a map that shows an element permanently", L"Donner cette unit\u00E9, Set unit color, Couleur d'unit\u00E9 personnalis\u00E9e, Survivre \u00E0 un coup mortel et le code qui utilise le sprite d'une unit\u00E9 ne fonctionnent pas dans une carte qui affiche un \u00E9l\u00E9ment de fa\u00E7on permanente"},
     {L"<1> has a text variable or another value that can be different on each computer, so it cannot be shown permanently", L"<1> a une variable de texte ou une autre valeur qui peut \u00EAtre diff\u00E9rente sur chaque ordinateur, il ne peut donc pas \u00EAtre affich\u00E9 de fa\u00E7on permanente"},
     {L"<1> has a value of the current player, which there is only in For each player", L"<1> a une valeur du joueur actuel, qui n'existe que dans Pour chaque joueur"},
+    {L"Find a block", L"Rechercher un bloc"},
+    {L"Find a block of this script and go to it (Ctrl+F)", L"Rechercher un bloc de ce script et y aller (Ctrl+F)"},
 };
 }  // namespace
 std::span<const UiText> langTableFr() { return kRows; }

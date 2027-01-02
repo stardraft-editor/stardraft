@@ -12105,3 +12105,5 @@ The buttons of <1> do not show when it is shown permanently	永久显示 <1> 时
 Give this unit, Set unit color, Custom unit color, Survive deadly hit and code that uses a unit's sprite do not work in a map that shows an element permanently	在永久显示元素的地图中，转让此单位、Set unit color、自定义单位颜色、致命一击后存活以及使用单位精灵的代码不起作用
 <1> has a text variable or another value that can be different on each computer, so it cannot be shown permanently	<1> 有文本变量或其他在每台电脑上可能不同的值，因此不能永久显示
 <1> has a value of the current player, which there is only in For each player	<1> 有当前玩家的值，该值只在 对每个玩家 中存在
+Find a block	查找块
+Find a block of this script and go to it (Ctrl+F)	查找此脚本中的块并转到它 (Ctrl+F)

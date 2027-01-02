@@ -2084,6 +2084,9 @@ CASES += [
     ("map-classictrig-keys", ["--workspace", "classictriggers", "--script", "{script:classickeys}", "{snapmap}"], "map"),
     ("map-briefing-keys", ["--workspace", "briefing", "--script", "{script:briefkeys}"], "map"),
     ("mod-ai-keys", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:2", "--script", "{script:aikeys}"], "data"),
+    # Find a block (AIS-70): Ctrl+F lists the labels and blocks; a label, a block in an If by its command's name, and Esc.
+    ("mod-ai-find", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:0", "--script", "{script:aifind}"], "data"),
+    ("mod-ai-find-list", ["--gamemod", "{newdir}", "--workspace", "aiscripts", "--aiscripts", "demo:2", "--popclick", "1410,167"], "data"),
     # Dynamic triggers, a repeat's actions: Add trigger, a For each with Create units in it, then Show text after
     # the repeat, dragged by its grip into the repeat (before Create units). --check dynamic: 8 x 2 generated actions.
     ("map-dyntrig-repeat", ["--workspace", "classictriggers", "--click", "240,114", "--click", "150,154", "--click", "480,520",
@@ -7244,6 +7247,17 @@ BLOCK_STEPS = {
         ("key Alt+Up", "order=0.6,7.0,0.6*,7.0*,1.106("),
         ("key Del", "order=0.6,7.0,1.106*("),
     ],
+    "aifind": [
+        ("key Ctrl+F", None),
+        ("type defend", None),
+        ("key Enter", ",8.0*,"),
+        ("key Ctrl+F", None),
+        ("type train", None),
+        ("key Enter", "(0.76*)"),
+        ("key Ctrl+F", None),
+        ("type wait", None),
+        ("key Esc", "(0.76*)"),
+    ],
 }
 for _name, _steps in BLOCK_STEPS.items():
     SCRIPTS[_name] = "wait 300\n" + "".join(line + ("\nwait 500\n" if line == "key Ctrl+Z" else "\nwait 100\n") for line, _ in _steps)  # (an Undo loads the page again)
@@ -9038,7 +9052,7 @@ CHECKS = {"map-terrain-fog": lambda o: None if "Fog of war: Player 3. Removed fo
           "map-undo-history": check_undo_history, "data-undo-history": check_data_undo_history,
           "data-triggers-undo-history": check_trigger_undo_history,
           "map-files-search": check_files_search, "map-briefing-add": check_briefing_add, "map-briefing-keys": check_block_steps("briefkeys"),
-          "map-dyntrig-keys": check_block_steps("dynkeys"), "map-classictrig-keys": check_block_steps("classickeys"), "mod-ai-keys": check_block_steps("aikeys"),
+          "map-dyntrig-keys": check_block_steps("dynkeys"), "map-classictrig-keys": check_block_steps("classickeys"), "mod-ai-keys": check_block_steps("aikeys"), "mod-ai-find": check_block_steps("aifind"),
           "map-image-quarter": check_map_image(1024, 1024), "map-image-region": check_map_image(1024, 768),
           "map-image-beacon": check_map_image_beacon, "map-image-parts": check_map_image_parts, "map-image-cancel": check_map_image_cancel,
           "map-dialog-mapimage-progress": check_map_image_progress,

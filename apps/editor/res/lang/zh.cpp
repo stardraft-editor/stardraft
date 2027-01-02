@@ -12101,6 +12101,8 @@ constexpr UiText kRows[] = {
     {L"Give this unit, Set unit color, Custom unit color, Survive deadly hit and code that uses a unit's sprite do not work in a map that shows an element permanently", L"\u5728\u6C38\u4E45\u663E\u793A\u5143\u7D20\u7684\u5730\u56FE\u4E2D\uFF0C\u8F6C\u8BA9\u6B64\u5355\u4F4D\u3001Set unit color\u3001\u81EA\u5B9A\u4E49\u5355\u4F4D\u989C\u8272\u3001\u81F4\u547D\u4E00\u51FB\u540E\u5B58\u6D3B\u4EE5\u53CA\u4F7F\u7528\u5355\u4F4D\u7CBE\u7075\u7684\u4EE3\u7801\u4E0D\u8D77\u4F5C\u7528"},
     {L"<1> has a text variable or another value that can be different on each computer, so it cannot be shown permanently", L"<1> \u6709\u6587\u672C\u53D8\u91CF\u6216\u5176\u4ED6\u5728\u6BCF\u53F0\u7535\u8111\u4E0A\u53EF\u80FD\u4E0D\u540C\u7684\u503C\uFF0C\u56E0\u6B64\u4E0D\u80FD\u6C38\u4E45\u663E\u793A"},
     {L"<1> has a value of the current player, which there is only in For each player", L"<1> \u6709\u5F53\u524D\u73A9\u5BB6\u7684\u503C\uFF0C\u8BE5\u503C\u53EA\u5728 \u5BF9\u6BCF\u4E2A\u73A9\u5BB6 \u4E2D\u5B58\u5728"},
+    {L"Find a block", L"\u67E5\u627E\u5757"},
+    {L"Find a block of this script and go to it (Ctrl+F)", L"\u67E5\u627E\u6B64\u811A\u672C\u4E2D\u7684\u5757\u5E76\u8F6C\u5230\u5B83 (Ctrl+F)"},
 };
 }  // namespace
 std::span<const UiText> langTableZh() { return kRows; }

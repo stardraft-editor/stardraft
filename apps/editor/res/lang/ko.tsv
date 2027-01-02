@@ -12105,3 +12105,5 @@ The buttons of <1> do not show when it is shown permanently	<1>을(를) 영구�
 Give this unit, Set unit color, Custom unit color, Survive deadly hit and code that uses a unit's sprite do not work in a map that shows an element permanently	요소를 영구적으로 표시하는 맵에서는 이 유닛 지급, Set unit color, 사용자 지정 유닛 색상, 치명적 공격에서 생존 및 유닛의 스프라이트를 쓰는 코드가 작동하지 않습니다
 <1> has a text variable or another value that can be different on each computer, so it cannot be shown permanently	<1>에 컴퓨터마다 다를 수 있는 텍스트 변수나 값이 있어 영구적으로 표시할 수 없습니다
 <1> has a value of the current player, which there is only in For each player	<1>에 현재 플레이어의 값이 있습니다. 이 값은 플레이어마다 반복 안에만 있습니다
+Find a block	블록 찾기
+Find a block of this script and go to it (Ctrl+F)	이 스크립트에서 블록을 찾아 이동합니다 (Ctrl+F)

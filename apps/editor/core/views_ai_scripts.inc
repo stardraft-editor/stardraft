@@ -743,6 +743,32 @@ public:
         return h ? h->tip : std::wstring();
     }
 
+    // Ctrl+F: the script's labels and blocks in a list with a search. A pick selects the block, and the page scrolls to it (AIS-70).
+    void findBlock() {
+        const ai::Doc* d = doc();
+        if (!d || d->body.empty()) return;
+        std::vector<Sel> all;
+        std::vector<ListPickItem> items, blocks;
+        std::wstring label;
+        std::string current;
+        blocksOf(d->body, {}, [&](const ai::Node& n, const Sel& at) {
+            const std::string value = std::to_string(all.size());
+            all.push_back(at);
+            if (at == sel_) current = value;
+            if (n.kind == ai::Node::Kind::Label) return label = widen(n.text), items.push_back({label, L"Labels of the script", value});
+            ListPickItem it{sentenceText(n), L"Blocks", value};
+            it.detail = label;  // (the label that it is under)
+            if (const ai::CommandInfo* ci = n.kind == ai::Node::Kind::Command ? ai::command(n.op) : nullptr) it.more = widen(ci->name);
+            blocks.push_back(std::move(it));
+        });
+        items.insert(items.end(), std::make_move_iterator(blocks.begin()), std::make_move_iterator(blocks.end()));
+        std::string picked;
+        if (!pick(L"Find a block", std::move(items), current, find_, picked) || picked.empty()) return;
+        selectBlock(all[size_t(std::atoi(picked.c_str()))]);
+        showSel_ = true;
+        focus(), invalidate();
+    }
+
     // For a snapshot: the selected script and block (by index in its body).
     void openIssues() { issuesOpen_ = true, invalidate(); }  // (Check for issues, for a snapshot)
     void select(int script, int block) {
@@ -821,6 +847,7 @@ private:
     int issuesPlayer_ = -1;    // (its player, 0 to 7; -1: the first computer player)
     std::vector<ai::Node> clip_;
     float wheelAcc_ = 0;
+    draw::Rect find_;             // the Find a block button
     int advance_ = 0;             // the last list: Tab (1) or Shift+Tab (-1) ended it
     bool showSel_ = false;        // the next paint scrolls to the selected block
     struct Next {  // the value that opens after the next paint
@@ -1671,22 +1698,53 @@ private:
             return;
         }
         std::vector<Sel> all;
-        const std::function<void(const std::vector<ai::Node>&, const ListPath&)> walk = [&](const std::vector<ai::Node>& l, const ListPath& path) {
-            for (size_t i = 0; i < l.size(); ++i) {
-                all.push_back({path, int(i)});
-                for (size_t k = 0; k < l[i].lists.size(); ++k) {
-                    ListPath sub = path;
-                    sub.push_back(int(i)), sub.push_back(int(k));
-                    walk(l[i].lists[k], sub);
-                }
-            }
-        };
-        walk(d->body, {});
+        blocksOf(d->body, {}, [&](const ai::Node&, const Sel& at) { all.push_back(at); });
         if (all.empty()) return;
         const auto it = std::find(all.begin(), all.end(), sel_);
         selectBlock(all[size_t(it == all.end() ? 0 : std::clamp(int(it - all.begin()) + delta, 0, int(all.size()) - 1))]);
         showSel_ = true;
         invalidate();
+    }
+    // All blocks of a list, in the order that they show.
+    static void blocksOf(const std::vector<ai::Node>& l, const ListPath& path, const std::function<void(const ai::Node&, const Sel&)>& f) {
+        for (size_t i = 0; i < l.size(); ++i) {
+            f(l[i], {path, int(i)});
+            for (size_t k = 0; k < l[i].lists.size(); ++k) {
+                ListPath sub = path;
+                sub.push_back(int(i)), sub.push_back(int(k));
+                blocksOf(l[i].lists[k], sub, f);
+            }
+        }
+    }
+    // A block's sentence as a text: what its row shows.
+    static std::wstring sentenceText(const ai::Node& n) {
+        const std::vector<ai::ParamInfo> params = ai::nodeParams(n);
+        const std::wstring s = aiText(ai::nodeSentence(n));
+        std::wstring out;
+        for (size_t i = 0; i < s.size(); ++i) {
+            const size_t e = s[i] == L'{' ? s.find(L'}', i) : std::wstring::npos;
+            if (e == std::wstring::npos) {
+                out += s[i];
+                continue;
+            }
+            const std::string name = narrow(s.substr(i + 1, e - i - 1));
+            i = e;
+            if (n.kind == ai::Node::Kind::Label) out += widen(n.text);
+            for (size_t p = 0; p < params.size() && n.kind != ai::Node::Kind::Label; ++p) {
+                if (name != params[p].name) continue;
+                static const stardraft::Bytes none;
+                if (params[p].type == ai::Param::Block) {
+                    const int k = aiJumpIndex(params, int(p));
+                    out += k < int(n.labels.size()) ? widen(n.labels[size_t(k)]) : tr(L"(a label)");
+                } else if (params[p].type == ai::Param::Text) {
+                    out += L"\"" + widen(n.text) + L"\"";
+                } else {
+                    out += aiValueText(params[p], p < n.args.size() ? n.args[p] : 0, p < n.more.size() ? n.more[p] : none);
+                }
+                break;
+            }
+        }
+        return out;
     }
     // The selected block's next value (by 1), the one before (-1), or the one that Tab is on (0) opens.
     bool editValue(int by) {
@@ -2091,6 +2149,10 @@ private:
             const draw::Rect cr{tr_.left - scale(8) - c.measure(cl) - scale(24), y, tr_.left - scale(8), y + scale(26)};
             kitpaint::drawButtonFace(c, cr, cl, kitpaint::Tone::Normal, issuesOpen_ ? kitpaint::ButtonState::Down : hot(cr) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
             hit(cr, [this] { issuesOpen_ = !issuesOpen_, invalidate(); }, tr(L"Show the blocks that can stop the computer"));
+            find_ = {cr.left - scale(36), y - scale(1), cr.left - scale(8), y + scale(27)};
+            kitpaint::drawButtonFace(c, find_, L"", kitpaint::Tone::Normal, hot(find_) ? kitpaint::ButtonState::Hot : kitpaint::ButtonState::Normal);
+            c.icon(find_, int(UiIcon::Search), kDim, scale(16));
+            hit(find_, [this] { findBlock(); }, tr(L"Find a block of this script and go to it (Ctrl+F)"));
             y += scale(36);
             if (issuesOpen_) paintIssues(c, *d, x0, w, y);
         }
