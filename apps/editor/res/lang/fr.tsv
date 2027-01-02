@@ -857,10 +857,10 @@ Report feedback	Envoyer un commentaire
 Report feedback: what works, what does not, ideas	Envoyer un commentaire: ce qui fonctionne, ce qui ne fonctionne pas, des idées
 Building	Compilation
 Build the project's map with euddraft (Ctrl+B)	Compiler la carte du projet avec euddraft (Ctrl+B)
-Debug mode off: Build does not add index checks or the trace for epTrace	Mode débogage désactivé: la compilation n'ajoute ni les vérifications d'index ni la trace pour epTrace
-Debug mode on: Build adds index checks and the trace for epTrace	Mode débogage activé: la compilation ajoute les vérifications d'index et la trace pour epTrace
+Debug mode off	Mode débogage désactivé
+Debug mode on: StarDraft shows the block when an EUD error stops the game	Mode débogage activé : StarDraft montre le bloc quand une erreur EUD arrête le jeu
 Debug mode is on. Turn it off for a release.	Le mode débogage est activé. Désactivez-le pour une publication.
-Debug mode: add index checks and the epTrace trace to the build	Mode débogage : ajoute à la compilation les vérifications d'index et la trace epTrace
+Debug mode: show the block when an EUD error stops the game	Mode débogage : montre le bloc quand une erreur EUD arrête le jeu
 &New EUD map\tCtrl+Shift+N	&Nouvelle carte EUD\tCtrl+Shift+N
 &Open project…	&Ouvrir un projet…
 Convert &map to project…	Convertir la &carte en projet…
@@ -1454,13 +1454,13 @@ epTrace closed without a report (see the log)	epTrace s'est fermé sans rapport 
 epTrace closed: no samples (see the log)	epTrace s'est fermé: aucun échantillon (voir le journal)
 epTrace closed: the report is on the Project page and in the log	epTrace s'est fermé: le rapport se trouve sur la page Projet et dans le journal
 epTrace.exe is not in the euddraft folder	epTrace.exe n'est pas dans le dossier d'euddraft
-No trace file: build the map with Trace build on	Aucun fichier de trace: compilez la carte avec la compilation de trace activée
+No trace file: build the map with Debug mode on	Aucun fichier de trace: compilez la carte avec le mode débogage activé
 epTrace did not start: it needs administrator rights	epTrace n'a pas démarré: il a besoin des droits d'administrateur
 Could not start epTrace (error 	Impossible de démarrer epTrace (erreur 
 epTrace is open. Play the map, then close the epTrace window to write the report.	epTrace est ouvert. Jouez la carte, puis fermez la fenêtre d'epTrace pour écrire le rapport.
 Trace file	Fichier de trace
 None yet: Build writes it	Aucun pour l'instant: Compiler l'écrit
-None: Trace build is off	Aucun: la compilation de trace est désactivée
+None: Debug mode is off	Aucun: le mode débogage est désactivé
 Start epTrace	Démarrer epTrace
 epTrace is open	epTrace est ouvert
 Start the map in StarCraft first. epTrace asks for administrator rights, shows the lines that run, and writes its report when you close its window	Lancez d'abord la carte dans StarCraft. epTrace demande les droits d'administrateur, affiche les lignes exécutées et écrit son rapport quand vous fermez sa fenêtre
@@ -1499,14 +1499,8 @@ Turned off More units and sprites	Plus d'unités et de sprites désactivé
 Air units do not push apart	Les unités aériennes ne s'écartent pas
 Let air units stay on top of each other (euddraft's noAirCollision)	Les unités aériennes peuvent se superposer (noAirCollision d'euddraft)
 Air units push apart	Les unités aériennes s'écartent
-Debug build	Compilation de débogage
-Turned off Debug build	Compilation de débogage désactivée
-Turned on Debug build	Compilation de débogage activée
-Show a message in the game when a list index is out of range. Turn it off for a release.	Affiche un message en jeu quand un index de liste est hors limites. Désactivez-le pour une publication.
-Trace build (epTrace)	Compilation de trace (epTrace)
-Turned off Trace build	Compilation de trace désactivée
-Turned on Trace build. Build the map to use epTrace.	Compilation de trace activée. Compilez la carte pour utiliser epTrace.
-Record which script lines use the most time, for epTrace. Turn it off for a release, because the map runs slower.	Enregistre les lignes de script les plus coûteuses, pour epTrace. Désactivez-le pour une publication, car la carte est plus lente.
+Debug mode	Mode débogage
+Show the block when an EUD error stops the game, and check list indexes. Turn it off for a release, because the map runs slower.	Montre le bloc quand une erreur EUD arrête le jeu et vérifie les index de liste. Désactivez-le pour une publication, car la carte est plus lente.
 Loop the music for every player (euddraft's bgmplayer)	Joue la musique en boucle pour tous les joueurs (bgmplayer d'euddraft)
 No background music	Pas de musique de fond
 Files in memory	Fichiers en mémoire
@@ -2858,7 +2852,7 @@ SCDB (its online save and load): StarDraft has no online service	SCDB (sa sauveg
 the sound player's sounds: add the sounds in the Files workspace	les sons du lecteur : ajoutez les sons dans l'espace de travail Fichiers
 build after save: build with Ctrl+B	compiler après l'enregistrement : compilez avec Ctrl+B
 custom stat_txt.tbl is off in EUD Editor 3: the texts come over and are used	le stat_txt.tbl personnalisé est désactivé dans EUD Editor 3 : les textes sont importés et utilisés
-epTrace debug: the project's Trace build is on	débogage epTrace : la compilation avec trace du projet est activée
+epTrace debug: the project's Debug mode is on	débogage epTrace : le mode débogage du projet est activé
 Parts	Parties
 Summary	Résumé
 The file to import	Le fichier à importer
@@ -12086,6 +12080,8 @@ Calculates the number of a list item	Calcule le numéro d'un élément de liste
 Calculates a player, a type or an entry	Calcule un joueur, un type ou une entrée
 StarCraft: Remastered does not permit address 0x<1>. The map stops there with an EUD error	StarCraft: Remastered n'autorise pas l'adresse 0x<1>. La carte s'y arrête avec une erreur EUD
 StarCraft stopped with an EUD error	StarCraft s'est arrêté avec une erreur EUD
+StarCraft stopped here: EUD error 0x<1>	StarCraft s'est arrêté ici : erreur EUD 0x<1>
+StarCraft stopped here	StarCraft s'est arrêté ici
 StarCraft stopped in the middle of the triggers	StarCraft s'est arrêté au milieu des déclencheurs
 StarDraft found the map in StarCraft. If an EUD error stops the game, StarDraft shows the block.	StarDraft a trouvé la carte dans StarCraft. Si une erreur EUD arrête le jeu, StarDraft montre le bloc.
 Windows does not permit StarDraft to read StarCraft's memory. Start StarDraft as administrator	Windows n'autorise pas StarDraft à lire la mémoire de StarCraft. Lancez StarDraft en tant qu'administrateur

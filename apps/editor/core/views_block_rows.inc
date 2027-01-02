@@ -39,9 +39,10 @@ struct Face {
     bool note = false;       // a comment: no box of its own, so that it reads as a note between the blocks
     COLORREF color = 0;      // the stripe at its left
     bool grip = true;        // it can be dragged
+    bool stop = false;       // the game stopped here: the error's line also when it is selected
 };
 inline void drawFace(draw::Canvas& c, RECT head, const Face& f) {
-    const COLORREF border = f.on ? kTrigBlue : f.error ? kTrigRed : kBorder;
+    const COLORREF border = f.stop ? kTrigRed : f.on ? kTrigBlue : f.error ? kTrigRed : kBorder;
     if (f.note && !f.on && !f.moving) roundRect(c, head, kBg, f.hot || f.error ? border : kBg);
     else roundRect(c, head, f.moving ? kCtlDown : f.on ? kSel : f.container ? trigContainerFill() : kCtl, f.container && !f.on && !f.error ? trigContainerLine() : border);
     // The drag handle: on the row under the mouse, centered on the first line of the sentence (12 px high).

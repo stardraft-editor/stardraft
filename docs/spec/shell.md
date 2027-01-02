@@ -303,8 +303,8 @@ is gray.
 In a mod's tab, Start mod (Ctrl+F5) and Build program (Ctrl+B) are at that place, and in the tab of a map with a mod Start mod. While a program is
 built, both are gray. Build program puts the file in the place of the last one; the first time, and with Build program as, a dialog asks.
 
-SHL-60: Debug mode is a toggle beside Build. It turns the Debug build and the Trace build of the project on or off
-together, and saves the project.
+SHL-60: Debug mode is a toggle beside Build. It is the same option as Debug mode on the Project page (PRJ-64), and
+saves the project.
 
 SHL-61: Report feedback is always at the right end. Update shows before it only while a release that is newer than this
 build is known. Invite (or Session, in a session) shows before Update when `collabUi()` is true or a session is open.

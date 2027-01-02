@@ -32,8 +32,7 @@
 <li>More units and sprites.</li>
 <li>Air units do not push apart.</li>
 <li>New graphics for preplaced units: the units that the map places at the start get the graphics of your .dat changes (see <a href="#new-graphics-for-preplaced-units">below</a>).</li>
-<li>Debug build: the triggers' code checks the list numbers that the game works out. A number out of range shows a message.</li>
-<li>Trace build: euddraft records each script line, so that epTrace can make a report (Windows only).</li>
+<li>Debug mode: StarDraft shows the block when an EUD error stops the game, and the triggers' code checks the list numbers that the game works out.</li>
 <li>Freeze protection (on in a new project; not on macOS).</li>
 <li>Background music, and a file to load into memory when the map starts.</li>
 </ul>
@@ -53,8 +52,8 @@
 <p>An EUD error can go away after a new build and come back later, because each build puts the map's data in a different order. Thus look for the cause also when the map works again.</p>
 <p>StarDraft can also find the block by itself (Windows). Turn on Debug mode, click Build, keep StarDraft open and play the map. When an EUD error stops the game, StarDraft reads the line that ran from StarCraft's memory, shows its block in the Triggers workspace and writes the error in the Log. If Windows does not permit this, the Log says so: start StarDraft as administrator.</p>
 <h3 id="debug-mode">Debug mode and epTrace</h3>
-<p>Debug mode, beside Build in the top bar, turns Debug build and Trace build on or off together. With Trace build, epTrace (Windows only, with administrator rights) reads the game while the map plays. When its window closes, the Log and the Project page show the script lines that took the most time. A click on a line goes to its trigger block or script.</p>
-<p>With Debug build, a message in the game names the trigger and the block that calculates a wrong address, player number or unit type. The block then does not use that value, so the game does not stop there. Each block shows its message one time.</p>
+<p>Debug mode is beside Build in the top bar and on the Project page. With it, epTrace (Windows only, with administrator rights) reads the game while the map plays. When its window closes, the Log and the Project page show the script lines that took the most time. A click on a line goes to its trigger block or script.</p>
+<p>With Debug mode, a message in the game names the trigger and the block that calculates a wrong address, player number or unit type. The block then does not use that value, so the game does not stop there. Each block shows its message one time.</p>
 <p>To find the line where the game stops with an EUD error, or the lines that take the most time:</p>
 <ol>
 <li>Turn on Debug mode and click Build.</li>

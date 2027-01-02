@@ -145,6 +145,7 @@ void shellShowHelp(const std::string& topic);  // the help window at a topic ("t
 inline std::string trigIssueTopic(const std::string& message) {
     auto has = [&](const char* w) { return message.find(w) != std::string::npos; };
     const char* part = "values";
+    if (has("StarCraft stopped here")) return "eud-projects#eud-error";
     if (has("Run local block") || has("desync")) part = "desync";
     else if (has("memory") || has("address")) part = "memory";
     else if (has("Slow") || has("actions each run")) part = "speed";
@@ -699,6 +700,34 @@ std::wstring trigCodeLines(const std::string& v) {
     return out;
 }
 
+
+// The block where an EUD error stopped the running game (PRJ-132; game_watch.inc), until the next build or a change of the
+// block: an error on it, as the checker's (trigRecheck), with its words under the sentence.
+struct TrigGameStop {
+    fs::path project;
+    std::vector<int> path;
+    TrigBlockRef ref;
+    TriggerCall call;     // as it was built
+    std::string message;  // "": none
+};
+TrigGameStop gGameStop;
+bool trigSameCall(const TriggerCall& a, const TriggerCall& b) {
+    const auto same = [](const auto& x, const auto& y) { return std::equal(x.begin(), x.end(), y.begin(), y.end(), trigSameCall); };
+    return a.def == b.def && a.args == b.args && a.enabled == b.enabled && std::equal(a.argBlocks.begin(), a.argBlocks.end(), b.argBlocks.begin(), b.argBlocks.end(), same);
+}
+void trigAddGameStop() {
+    if (gGameStop.message.empty() || !gTE.project || fs::path(gTE.project->folder()) != gGameStop.project) return;
+    TriggerNode* n = gTE.set.at(gGameStop.path);
+    const TriggerCall* c = n && gGameStop.ref.index >= 0 ? trigBlock(*n, gGameStop.ref) : nullptr;
+    if (!n || (gGameStop.ref.index >= 0 && (!c || !trigSameCall(*c, gGameStop.call)))) return gGameStop = {}, void();
+    gTE.issues.insert(gTE.issues.begin(), {TriggerIssue::Level::Error, n, c, -1, gGameStop.message});
+}
+// The game's stop on this block itself ("" when it is not there).
+std::wstring trigGameStopOn(const TriggerCall* c) {
+    for (const auto& i : gTE.issues)
+        if (i.call == c && !gGameStop.message.empty() && i.message == gGameStop.message) return trMessage(i.message);
+    return L"";
+}
 
 // The issues of one block (and of one of its values).
 std::vector<const TriggerIssue*> trigIssuesOf(const TriggerCall* c, int param = -2) {
@@ -1651,6 +1680,8 @@ private:
             const auto issues = trigIssuesOf(&call);
             const int warnW = issues.empty() || dim ? 0 : scale(22);  // the sign of its problems, before those: the text stays off it
             if (d) hgt = sentence(c, *d, call, textX + own + (d->lists.empty() ? 0 : scale(18)), 0, w - scale(130) - notW - warnW - own - (d->lists.empty() ? 0 : scale(18)), me, true, false, false);
+            const std::wstring stop = trigGameStopOn(&call);  // (a line of its own under the sentence)
+            if (!stop.empty()) hgt += blockrows::lineH();
             const int padY = rowPad(), textH = hgt;
             // The selected block of a text with an effect: the effect plays under the sentence.
             TrigTextFx fx;
@@ -1664,7 +1695,7 @@ private:
             const bool container = d && !d->lists.empty();
             // A comment (roadmap R62) is a row with no box of its own: it reads as a note between the blocks.
             const bool note = d && d->id == "act.comment", rowHot = trigSameBlock(gTP.hoverRow, me);
-            blockrows::drawFace(c, head, {on, rowHot, moving, dim, hasError, container, note, trigCategoryColor(d)});
+            blockrows::drawFace(c, head, {on, rowHot, moving, dim, hasError, container, note, trigCategoryColor(d), true, !stop.empty()});
             // On the row under the mouse, or selected: on/off, duplicate, delete.
             if (((on && !trigIsMarked(me)) || trigSameBlock(gTP.hoverRow, me)) && !gTP.dragging) {
                 const kitpaint::Ico glyphs[3] = {UiIcon::Power, UiIcon::Duplicate, UiIcon::Delete};
@@ -1699,6 +1730,7 @@ private:
             if (own) c.icon({sx, y + padY + scale(3), sx + scale(16), y + padY + scale(19)}, int(trigOwnIcon(*d)), dim ? kFaint : kDim, scale(16)), sx += own;
             if (d) sentence(c, *d, call, sx, y + padY, w - (sx - x) - scale(100) - notW - warnW, me, dim, true, true);
             else text(c, {textX, y + padY, x + w, y + padY + scale(22)}, (call.def.rfind(TriggerDef::kOwnPrefix, 0) == 0 ? tr(L"Not in Definitions: ") + widen(call.def.substr(std::strlen(TriggerDef::kOwnPrefix))) : tr(L"Unknown block: ") + widen(call.def)), kTrigRed, draw::kMiddle);
+            if (!stop.empty()) text(c, {textX, y + padY + textH - blockrows::lineH(), x + w - scale(10), y + padY + textH}, stop, kTrigRed, draw::kMiddle | draw::kEllipsis);
             if (draws) paintDrawing(c, {textX, y + padY + textH + scale(6), x + w - scale(10), y + padY + textH + scale(6) + drawH}, drawing);
             if (plays) paintTextFx(c, {textX, y + padY + textH + scale(6), x + w - scale(10), y + padY + textH + scale(6) + scale(kFxH)}, fx);
             const size_t lineAt = gTP.lines.size();

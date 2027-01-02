@@ -823,9 +823,9 @@ Report feedback	Отправить отзыв
 Report feedback: what works, what does not, ideas	Отправить отзыв: что работает, что нет, идеи
 Building	Сборка
 Build the project's map with euddraft (Ctrl+B)	Собрать карту проекта с помощью euddraft (Ctrl+B)
-Debug mode on: Build adds index checks and the trace for epTrace	Режим отладки включён: «Собрать» добавляет проверки индексов и трассировку для epTrace
+Debug mode on: StarDraft shows the block when an EUD error stops the game	Режим отладки включён: StarDraft показывает блок, когда ошибка EUD останавливает игру
 Debug mode is on. Turn it off for a release.	Режим отладки включён. Выключите его для выпуска.
-Debug mode: add index checks and the epTrace trace to the build	Режим отладки: добавляет в сборку проверки индексов и трассировку epTrace
+Debug mode: show the block when an EUD error stops the game	Режим отладки: показывает блок, когда ошибка EUD останавливает игру
 &New EUD map\tCtrl+Shift+N	Новая карта &EUD\tCtrl+Shift+N
 &Open project…	&Открыть проект…
 Convert &map to project…	Преобразовать &карту в проект…
@@ -1365,13 +1365,13 @@ epTrace closed without a report (see the log)	epTrace закрыт без отч
 epTrace closed: no samples (see the log)	epTrace закрыт: нет выборок (см. журнал)
 epTrace closed: the report is on the Project page and in the log	epTrace закрыт: отчёт на странице «Проект» и в журнале
 epTrace.exe is not in the euddraft folder	epTrace.exe не находится в папке euddraft
-No trace file: build the map with Trace build on	Нет файла трассировки: соберите карту, когда включена сборка с трассировкой
+No trace file: build the map with Debug mode on	Нет файла трассировки: соберите карту с включённым режимом отладки
 epTrace did not start: it needs administrator rights	epTrace не запустился: ему нужны права администратора
 Could not start epTrace (error 	Не удалось запустить epTrace (ошибка 
 epTrace is open. Play the map, then close the epTrace window to write the report.	epTrace открыт. Сыграйте карту, затем закройте окно epTrace, чтобы записать отчёт.
 Trace file	Файл трассировки
 None yet: Build writes it	Пока нет: сборка его создаст
-None: Trace build is off	Нет: сборка с трассировкой выключена
+None: Debug mode is off	Нет: режим отладки выключен
 Start epTrace	Запустить epTrace
 epTrace is open	epTrace открыт
 Start the map in StarCraft first. epTrace asks for administrator rights, shows the lines that run, and writes its report when you close its window	Сначала запустите карту в StarCraft. epTrace запрашивает права администратора, показывает выполняемые строки и записывает отчёт, когда вы закрываете его окно
@@ -1408,14 +1408,8 @@ Turned off More units and sprites	Больше юнитов и спрайтов:
 Air units do not push apart	Воздушные юниты не отталкиваются друг от друга
 Let air units stay on top of each other (euddraft's noAirCollision)	Воздушные юниты могут стоять друг над другом (noAirCollision из euddraft)
 Air units push apart	Воздушные юниты отталкиваются друг от друга
-Debug build	Отладочная сборка
-Turned off Debug build	Отладочная сборка выключена
-Turned on Debug build	Отладочная сборка включена
-Show a message in the game when a list index is out of range. Turn it off for a release.	Показывать сообщение в игре, когда индекс списка вне диапазона. Выключите для выпуска.
-Trace build (epTrace)	Сборка с трассировкой (epTrace)
-Turned off Trace build	Сборка с трассировкой выключена
-Turned on Trace build. Build the map to use epTrace.	Сборка с трассировкой включена. Соберите карту, чтобы использовать epTrace.
-Record which script lines use the most time, for epTrace. Turn it off for a release, because the map runs slower.	Записывать, какие строки скриптов занимают больше всего времени, для epTrace. Выключите для выпуска: карта работает медленнее.
+Debug mode	Режим отладки
+Show the block when an EUD error stops the game, and check list indexes. Turn it off for a release, because the map runs slower.	Показывать блок, когда ошибка EUD останавливает игру, и проверять индексы списков. Выключите для выпуска: карта работает медленнее.
 Loop the music for every player (euddraft's bgmplayer)	Повторять музыку для всех игроков (bgmplayer из euddraft)
 No background music	Без фоновой музыки
 Files in memory	Файлы в памяти
@@ -1772,7 +1766,7 @@ Select: drag a shape of terrain to copy (Ctrl+C) or move. Esc returns to the Sel
 Select units: click or drag a box. Drag units to move them.	Выбор юнитов: щелкните или перетащите рамку. Перетащите юниты, чтобы переместить их.
 Select a doodad: click it. Drag it to move it.	Выбор декорации: щелкните её. Перетащите, чтобы переместить.
 Select a sprite: click it. Drag it to move it.	Выбор спрайта: щелкните его. Перетащите, чтобы переместить.
-Debug mode off: Build does not add index checks or the trace for epTrace	Режим отладки выключен: «Собрать» не добавляет проверки индексов и трассировку для epTrace
+Debug mode off	Режим отладки выключен
 &Quick picker (the mode's units, terrains, doodads, sprites or locations; in Data, any entry)…\tQ	&Быстрый выбор (юниты, местность, декорации, спрайты или локации текущего режима; в разделе «Данные» — любая запись)…\tQ
 Test	Тест
 Save changes to the map? This text is long, so that it wraps to a second line in the box.	Сохранить изменения карты? Этот текст длинный, поэтому он переносится на вторую строку в окне.
@@ -2858,7 +2852,7 @@ SCDB (its online save and load): StarDraft has no online service	SCDB (сохр�
 the sound player's sounds: add the sounds in the Files workspace	звуки проигрывателя: добавьте звуки в рабочей области «Файлы»
 build after save: build with Ctrl+B	сборка после сохранения: собирайте по Ctrl+B
 custom stat_txt.tbl is off in EUD Editor 3: the texts come over and are used	свой stat_txt.tbl выключен в EUD Editor 3: тексты переносятся и используются
-epTrace debug: the project's Trace build is on	отладка epTrace: сборка с трассировкой в проекте включена
+epTrace debug: the project's Debug mode is on	отладка epTrace: режим отладки проекта включён
 Parts	Части
 Summary	Сводка
 The file to import	Файл для импорта
@@ -12086,6 +12080,8 @@ Calculates the number of a list item	Вычисляет номер элемен�
 Calculates a player, a type or an entry	Вычисляет игрока, тип или запись
 StarCraft: Remastered does not permit address 0x<1>. The map stops there with an EUD error	StarCraft: Remastered не разрешает адрес 0x<1>. Карта останавливается там с ошибкой EUD
 StarCraft stopped with an EUD error	StarCraft остановился с ошибкой EUD
+StarCraft stopped here: EUD error 0x<1>	StarCraft остановился здесь: ошибка EUD 0x<1>
+StarCraft stopped here	StarCraft остановился здесь
 StarCraft stopped in the middle of the triggers	StarCraft остановился во время работы триггеров
 StarDraft found the map in StarCraft. If an EUD error stops the game, StarDraft shows the block.	StarDraft нашёл карту в StarCraft. Если ошибка EUD остановит игру, StarDraft покажет блок.
 Windows does not permit StarDraft to read StarCraft's memory. Start StarDraft as administrator	Windows не разрешает StarDraft читать память StarCraft. Запустите StarDraft от имени администратора

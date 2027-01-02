@@ -11,6 +11,7 @@ struct LogState {
     std::chrono::steady_clock::time_point latestAt{};  // then (an older line shows dim: not a message from now)
     bool latestError = false, expanded = false;
     int errors = 0;
+    std::vector<std::pair<std::wstring, int>> stops;  // the lines where the running game stopped (game_watch.inc), and their lines of generated/triggers.eps
     size_t buildAt = 0;  // where the newest build's lines start in `text` (an older build's line numbers are of other code)
     bool sizing = false;  // the mouse is down on its bar: a drag changes the height
     bool moved = false;   // the mouse moved after it went down (not a click)
@@ -74,8 +75,18 @@ std::vector<LogLink> logLinks(const LogState& s) {
         start = std::min(s.text.find_first_not_of(L' ', start), to);
         if (start < to) out.push_back({start, to - start, line});
     }
+    for (const auto& [text, line] : s.stops)
+        for (size_t at = s.buildAt; trigCodeLineKnown(line) && (at = s.text.find(text, at)) != std::wstring::npos; at += text.size()) out.push_back({at, text.size(), line});
+    std::sort(out.begin(), out.end(), [](const LogLink& a, const LogLink& b) { return a.start < b.start; });
     return out;
 }
+
+void logLinkStop(const std::wstring& text, int line) {
+    auto& stops = logState().stops;
+    std::erase_if(stops, [&](const auto& s) { return s.first == text; });
+    stops.push_back({text, line});
+}
+void logClearStops() { logState().stops.clear(); }
 
 // The Log's height in the window: the bar when it is closed; open, the height that the user dragged, but the workspace
 // keeps at least 200 pixels (with the top bar, the tabs and the status bar above and below it).

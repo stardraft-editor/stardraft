@@ -1,13 +1,17 @@
 // StarDraft looks at the map in a running StarCraft and finds the block behind an EUD error (PRJ-132): the library reads
-// the game (stardraft/game_watch.h), this file says when and shows the result. After a build with Trace build on (Debug
-// mode), a thread waits for StarCraft, finds the map in its memory, and reads the line that runs. When the game stops in the
+// the game (stardraft/game_watch.h), this file says when and shows the result. After a build with Debug mode on
+// (its trace), a thread waits for StarCraft, finds the map in its memory, and reads the line that runs. When the game stops in the
 // middle of a line, the Log says which one and with which error, and the Triggers workspace shows the block. Included by
 // core.inc after project_page.inc.
 
 inline std::atomic<unsigned> gGameWatch{0};  // the watch that is on: a new one, or a stop, ends the one before
 
+void logLinkStop(const std::wstring& text, int line);  // (views_log.inc: this text in the Log is a link to the line's block)
+void logClearStops();
+
 // Where the game stopped: the Log's line, and the block (a script of the user's own opens at the page's link only).
 void gameWatchShow(const stardraft::gamewatch::Watch::Stop& stop, const fs::path& folder) {
+    if (const EudProject* pr = activeProject(); pr && fs::path(pr->folder()) == folder && pr != gTE.project && trigLoadSet()) trigRefreshTree({1});  // (not loaded until the Triggers workspace opens)
     std::wstring text = tr(stop.code ? L"StarCraft stopped with an EUD error" : L"StarCraft stopped in the middle of the triggers");
     if (stop.code) {
         wchar_t at[64];
@@ -18,8 +22,12 @@ void gameWatchShow(const stardraft::gamewatch::Watch::Stop& stop, const fs::path
     const fs::path code = folder / "generated" / "triggers.eps";
     for (const auto& l : stop.lines) {
         if (!eptrace::sameFile(l.file, code) || trigCodeLineName(l.line).empty()) continue;
-        const std::wstring where = trigCodeLineName(l.line);
-        shellLogError(text + L": " + where + L"  (" + widen("Module \"triggers\" Line " + std::to_string(l.line)) + L")");  // (the Log makes a link of it: logLinks)
+        text += L": " + trigCodeLineName(l.line);
+        logLinkStop(text, l.line);
+        shellLogError(text);
+        char message[64] = "StarCraft stopped here";
+        if (stop.code) std::snprintf(message, sizeof message, "StarCraft stopped here: EUD error 0x%08X", unsigned(*stop.code));
+        trigMarkGameStop(l.line, message);
         trigShowCodeLine(l.line);
         return;
     }
@@ -31,7 +39,11 @@ void gameWatchShow(const stardraft::gamewatch::Watch::Stop& stop, const fs::path
     shellLogError(text);
 }
 
-void gameWatchStop() { ++gGameWatch; }
+void gameWatchStop() {
+    ++gGameWatch;
+    logClearStops();
+    trigClearGameStop();
+}
 
 // Starts after a build with the trace (buildFinished).
 void gameWatchStart(const EudProject& pr) {

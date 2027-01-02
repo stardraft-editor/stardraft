@@ -43,6 +43,14 @@ void projectSave(EudProject& pr, const std::wstring& done = L"") {
     gProjView.invalidate();
 }
 
+// Debug mode on or off (the Project page's option and the button beside Build): the trace, with which StarDraft finds the
+// block behind an EUD error (game_watch.inc) and epTrace reads the running line, and the index checks.
+void projectToggleDebugMode(EudProject& pr) {
+    const bool on = !pr.debugMode();
+    pr.setDebugBuild(on), pr.setTraceBuild(on);
+    projectSave(pr, on ? L"Debug mode on: StarDraft shows the block when an EUD error stops the game" : L"Debug mode off");
+}
+
 // The scripts in build order (the generated .dat code first; [main] is not a script).
 void projectListScripts() {
     gProj.sections.clear();
@@ -319,7 +327,7 @@ void projectStartEpTrace() {
     const fs::path exe = use ? eptrace::exe(use->exe) : fs::path{};
     std::error_code ec;
     if (exe.empty()) return shellLogError(L"epTrace did not start: epTrace.exe is not in the euddraft folder"), setMessage(L"epTrace.exe is not in the euddraft folder");
-    if (!fs::exists(pr->traceMap(), ec)) return setMessage(L"No trace file: build the map with Trace build on");
+    if (!fs::exists(pr->traceMap(), ec)) return setMessage(L"No trace file: build the map with Debug mode on");
     // epTrace reads StarCraft's memory: it is started with administrator rights (the seam asks for them).
     const std::wstring args = L"\"" + pr->traceMap().wstring() + L"\"", dir = pr->traceMap().parent_path().wstring();
     std::wstring why;
@@ -417,8 +425,7 @@ public:
         case BuildOption::MoreUnits: return p->plugin("unlimiter");
         case BuildOption::NoAirCollision: return p->plugin("noAirCollision");
         case BuildOption::RemakeUnits: return p->remakeUnits();
-        case BuildOption::DebugBuild: return p->debugBuild();
-        case BuildOption::TraceBuild: return p->traceBuild();
+        case BuildOption::DebugMode: return p->debugMode();
         case BuildOption::Freeze: return p->freeze();
         }
         return false;
@@ -444,21 +451,14 @@ public:
             p->setRemakeUnits(!set);
             projectSave(*p, set ? L"Turned off New graphics for preplaced units" : L"Turned on New graphics for preplaced units");
             break;
-        case BuildOption::DebugBuild:
-            p->setDebugBuild(!set);
-            projectSave(*p, set ? L"Turned off Debug build" : L"Turned on Debug build");
-            break;
-        case BuildOption::TraceBuild:
-            p->setTraceBuild(!set);
-            projectSave(*p, set ? L"Turned off Trace build" : L"Turned on Trace build. Build the map to use epTrace.");
-            break;
+        case BuildOption::DebugMode: projectToggleDebugMode(*p); break;
         case BuildOption::Freeze:
             p->setFreeze(!set);
             projectSave(*p, set ? L"Turned off Freeze protection" : L"Turned on Freeze protection");
             break;
         }
         projectFormRefresh();
-        if (o == BuildOption::DebugBuild || o == BuildOption::TraceBuild) shellMenusChanged();  // the bug button beside Build
+        if (o == BuildOption::DebugMode) shellMenusChanged();  // the bug button beside Build
     }
     Drawings drawings() override {
         EudProject* p = activeProject();

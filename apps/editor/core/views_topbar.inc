@@ -209,15 +209,12 @@ struct TopBarView final : stardraft::draw::View {
                          [this] {
                              EudProject* p = activeProject();
                              if (!p) return;
-                             const bool now = p->debugMode();  // now (the Project page can change it)
-                             p->setDebugBuild(!now), p->setTraceBuild(!now);
-                             projectSave(*p, now ? L"Debug mode off: Build does not add index checks or the trace for epTrace"
-                                                 : L"Debug mode on: Build adds index checks and the trace for epTrace");
+                             projectToggleDebugMode(*p);
                              projectFormRefresh();
                              invalidate();
                          },
                          on ? L"Debug mode is on. Turn it off for a release."
-                            : L"Debug mode: add index checks and the epTrace trace to the build",
+                            : L"Debug mode: show the block when an EUD error stops the game",
                          draw::Cursor::Hand});
         } else if (const auto mods = topBarModButtons(); !mods.empty()) {
             const Font of2 = c.setFont(ui);

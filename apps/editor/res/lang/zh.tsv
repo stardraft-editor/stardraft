@@ -825,9 +825,9 @@ Report feedback	提交反馈
 Report feedback: what works, what does not, ideas	提交反馈：哪些好用、哪些不好用、想法
 Building	生成中
 Build the project's map with euddraft (Ctrl+B)	使用 euddraft 生成项目地图 (Ctrl+B)
-Debug mode on: Build adds index checks and the trace for epTrace	调试模式开启：生成时添加索引检查和 epTrace 的跟踪信息
+Debug mode on: StarDraft shows the block when an EUD error stops the game	调试模式开启：EUD 错误使游戏停止时，StarDraft 会显示对应的方块
 Debug mode is on. Turn it off for a release.	调试模式已开启。发布时请关闭。
-Debug mode: add index checks and the epTrace trace to the build	调试模式：在构建中添加索引检查和 epTrace 跟踪
+Debug mode: show the block when an EUD error stops the game	调试模式：EUD 错误使游戏停止时显示对应的方块
 &New EUD map\tCtrl+Shift+N	新建 EUD 地图(&N)\tCtrl+Shift+N
 &Open project…	打开项目(&O)…
 Convert &map to project…	将地图转换为项目(&M)…
@@ -1365,13 +1365,13 @@ epTrace closed without a report (see the log)	epTrace 已关闭，未生成报�
 epTrace closed: no samples (see the log)	epTrace 已关闭：没有采样（见日志）
 epTrace closed: the report is on the Project page and in the log	epTrace 已关闭：报告在项目页和日志中
 epTrace.exe is not in the euddraft folder	epTrace.exe 不在 euddraft 文件夹中
-No trace file: build the map with Trace build on	没有跟踪文件：请在开启跟踪构建的情况下构建地图
+No trace file: build the map with Debug mode on	没有跟踪文件：请在开启调试模式的情况下构建地图
 epTrace did not start: it needs administrator rights	epTrace 未启动：需要管理员权限
 Could not start epTrace (error 	无法启动 epTrace（错误 
 epTrace is open. Play the map, then close the epTrace window to write the report.	epTrace 已打开。游玩地图，然后关闭 epTrace 窗口以写入报告。
 Trace file	跟踪文件
 None yet: Build writes it	尚无：构建时会生成
-None: Trace build is off	无：跟踪构建已关闭
+None: Debug mode is off	无：调试模式已关闭
 Start epTrace	启动 epTrace
 epTrace is open	epTrace 已打开
 Start the map in StarCraft first. epTrace asks for administrator rights, shows the lines that run, and writes its report when you close its window	请先在 StarCraft 中启动地图。epTrace 会请求管理员权限，显示正在运行的代码行，并在关闭其窗口时写入报告
@@ -1408,14 +1408,8 @@ Turned off More units and sprites	更多单位和精灵：已关闭
 Air units do not push apart	空中单位不会互相推开
 Let air units stay on top of each other (euddraft's noAirCollision)	空中单位可以相互重叠（euddraft 的 noAirCollision）
 Air units push apart	空中单位互相推开
-Debug build	调试构建
-Turned off Debug build	调试构建已关闭
-Turned on Debug build	调试构建已开启
-Show a message in the game when a list index is out of range. Turn it off for a release.	当列表索引超出范围时在游戏中显示消息。发布时请关闭。
-Trace build (epTrace)	跟踪构建（epTrace）
-Turned off Trace build	跟踪构建已关闭
-Turned on Trace build. Build the map to use epTrace.	已开启跟踪构建。请构建地图以使用 epTrace。
-Record which script lines use the most time, for epTrace. Turn it off for a release, because the map runs slower.	为 epTrace 记录最耗时的脚本行。地图会变慢，发布时请关闭。
+Debug mode	调试模式
+Show the block when an EUD error stops the game, and check list indexes. Turn it off for a release, because the map runs slower.	EUD 错误使游戏停止时显示对应的方块，并检查列表索引。地图会变慢，发布时请关闭。
 Loop the music for every player (euddraft's bgmplayer)	为所有玩家循环播放音乐（euddraft 的 bgmplayer）
 No background music	没有背景音乐
 Files in memory	内存中的文件
@@ -1770,7 +1764,7 @@ Select: drag a shape of terrain to copy (Ctrl+C) or move. Esc returns to the Sel
 Select units: click or drag a box. Drag units to move them.	选择单位：单击或拖出选框。拖动单位即可移动它们。
 Select a doodad: click it. Drag it to move it.	选择装饰物：单击它。拖动它即可移动。
 Select a sprite: click it. Drag it to move it.	选择精灵：单击它。拖动它即可移动。
-Debug mode off: Build does not add index checks or the trace for epTrace	调试模式关闭：构建时不添加索引检查和 epTrace 的跟踪信息
+Debug mode off	调试模式关闭
 &Quick picker (the mode's units, terrains, doodads, sprites or locations; in Data, any entry)…\tQ	快速选择(&Q) (当前模式的单位、地形、装饰物、精灵或位置；在数据中为任意条目)…\tQ
 Test	测试
 Save changes to the map? This text is long, so that it wraps to a second line in the box.	要保存对地图的更改吗？这段文字很长，因此会在框中换到第二行。
@@ -2858,7 +2852,7 @@ SCDB (its online save and load): StarDraft has no online service	SCDB（在线�
 the sound player's sounds: add the sounds in the Files workspace	声音播放器的声音：请在“文件”工作区中添加声音
 build after save: build with Ctrl+B	保存后构建：请用 Ctrl+B 构建
 custom stat_txt.tbl is off in EUD Editor 3: the texts come over and are used	EUD Editor 3 中的自定义 stat_txt.tbl 已关闭：文本会导入并使用
-epTrace debug: the project's Trace build is on	epTrace 调试：项目的跟踪构建已开启
+epTrace debug: the project's Debug mode is on	epTrace 调试：项目的调试模式已开启
 Parts	部分
 Summary	摘要
 The file to import	要导入的文件
@@ -12086,6 +12080,8 @@ Calculates the number of a list item	计算列表项的编号
 Calculates a player, a type or an entry	计算玩家、类型或条目
 StarCraft: Remastered does not permit address 0x<1>. The map stops there with an EUD error	StarCraft: Remastered 不允许地址 0x<1>。地图会在那里因 EUD 错误而停止
 StarCraft stopped with an EUD error	StarCraft 因 EUD 错误而停止
+StarCraft stopped here: EUD error 0x<1>	StarCraft 在此处停止：EUD 错误 0x<1>
+StarCraft stopped here	StarCraft 在此处停止
 StarCraft stopped in the middle of the triggers	StarCraft 在执行触发器时停止
 StarDraft found the map in StarCraft. If an EUD error stops the game, StarDraft shows the block.	StarDraft 已在 StarCraft 中找到地图。如果 EUD 错误使游戏停止，StarDraft 会显示相应的方块。
 Windows does not permit StarDraft to read StarCraft's memory. Start StarDraft as administrator	Windows 不允许 StarDraft 读取 StarCraft 的内存。请以管理员身份启动 StarDraft

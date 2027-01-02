@@ -218,6 +218,7 @@ void compileProject() {
     // (prepareBuild saves the project's map then)
     const bool saves = app.ed->modified() || app.ed->path() != pr->inputMap() || !app.ed->slotsSaved();
     if (saves && !confirmMapFileChanged()) return setMessage(tr(L"Did not build the map"));
+    if (pr->debugMode()) pr->setDebugBuild(true), pr->setTraceBuild(true);  // (a project from before Debug mode was one option can have one of the two)
     bool reread = false;
     const stardraft::BuildOpen open = buildOpenFor(*pr, reread);
     stardraft::BuildReport report;

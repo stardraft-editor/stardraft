@@ -134,7 +134,7 @@ public:
     virtual void pageResized() = 0;
     // The Build section: euddraft's options and debug builds (on now), and the click that turns one over (set: its state
     // when the page was painted).
-    enum class BuildOption { EudTurbo, MoreUnits, NoAirCollision, RemakeUnits, DebugBuild, TraceBuild, Freeze };
+    enum class BuildOption { EudTurbo, MoreUnits, NoAirCollision, RemakeUnits, DebugMode, Freeze };
     virtual bool buildOption(BuildOption o) = 0;
     virtual void toggleBuildOption(BuildOption o, bool set) = 0;
     // The drawings of the triggers (drawing.h): whether there are any, and whether the game shows their errors.
@@ -405,10 +405,8 @@ int ProjectPageView::paintBuild(draw::Canvas& c, int y, int x0, int labelW, int 
         {BO::NoAirCollision, L"Air units do not push apart", L"Let air units stay on top of each other (euddraft's noAirCollision)"},
         {BO::RemakeUnits, L"New graphics for preplaced units",
          L"Give preplaced units the graphics from your .dat edits. The map creates them again when it starts."},
-        {BO::DebugBuild, L"Debug build",
-         L"Show a message in the game when a list index is out of range. Turn it off for a release."},
-        {BO::TraceBuild, L"Trace build (epTrace)",
-         L"Record which script lines use the most time, for epTrace. Turn it off for a release, because the map runs slower."},
+        {BO::DebugMode, L"Debug mode",
+         L"Show the block when an EUD error stops the game, and check list indexes. Turn it off for a release, because the map runs slower."},
         {BO::Freeze, L"Freeze protection",
          L"Protect the built map from being opened in map editors"},
     };
@@ -570,7 +568,7 @@ int ProjectPageView::paintTrace(draw::Canvas& c, int y, int x0, int labelW, int 
     {
         const draw::Rect r{x0 + labelW, y, colRight - scale(170), y + rowH};
         if (t.built) c.text(r, t.traceFile, kDim, draw::kMiddle | draw::kEllipsis);
-        else c.text(r, t.traceBuild ? L"None yet: Build writes it" : L"None: Trace build is off", kDim, draw::kMiddle | draw::kEllipsis);
+        else c.text(r, t.traceBuild ? L"None yet: Build writes it" : L"None: Debug mode is off", kDim, draw::kMiddle | draw::kEllipsis);
         const int bx = colRight - c.measure(L"Start epTrace") - scale(20);
         if (t.open)
             c.text({bx, y, colRight, y + rowH}, L"epTrace is open", kAccent, draw::kMiddle | draw::kEllipsis | draw::kRight);

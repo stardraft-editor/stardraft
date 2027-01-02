@@ -987,7 +987,7 @@ bool readE2s(const fs::path& file, const GameData& data, Model& m, std::string& 
     if (used(2) && sec["BinEditSET"].size() > 2) m.unsupported.push_back("the dialog (.bin) edits: a feature of the original StarCraft, not of StarCraft: Remastered");
     if (sec["SoundPlayerSET"].size() > 1) m.unsupported.push_back("the sound player's sounds: add the sounds in the Files workspace");
     if (settings("SCDBSet")["SCDBUse"] == "True") m.unsupported.push_back("SCDB (its online save and load): StarDraft has no online service");
-    if (m.trace) m.settings.push_back("epTrace debug: the project's Trace build is on");
+    if (m.trace) m.settings.push_back("epTrace debug: the project's Debug mode is on");
     (void)data;
     return true;
 }

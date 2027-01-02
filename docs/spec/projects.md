@@ -129,8 +129,8 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
   failed build did (PRJ-26). A drag selects text. An older build's lines are no links: their line numbers are of other code.
 - PRJ-41: Build uses StarDraft's own copy of euddraft. When there is none, the first build downloads the newest release.
 - PRJ-42: A new project has EUD Turbo on (`[eudTurbo]`). The Project page shows it, More units and sprites
-  (`[unlimiter]`), Air units do not push apart (`[noAirCollision]`), New graphics for preplaced units, Debug build, Trace
-  build and Freeze protection as options.
+  (`[unlimiter]`), Air units do not push apart (`[noAirCollision]`), New graphics for preplaced units, Debug
+  mode and Freeze protection as options.
 - PRJ-43: Freeze protection is on unless `[freeze]` has a `freeze` line (`freeze : 0`). It is on in a new project. On
   macOS the option is off and disabled, and the `.eds` always has `freeze : 0`, because euddraft's freeze crashes there.
 - PRJ-44: Build writes the keys and buttons that the triggers read to `[MSQC]`, and the chat texts to `[chatEvent]`
@@ -175,14 +175,16 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-55: The map view's Edited graphics (VIEW-72) uses the same plan as Build to mark the units that keep the old
   graphics (VIEW-73).
 
-### Debug build, trace build and epTrace
+### Debug mode and epTrace
 
 - PRJ-105: Show element errors is on the Project page when the project has a text, an icon or a menu in Elements (TRG-334).
-- PRJ-56: Debug build (`debug: 1` in `[project]`) makes the triggers' code check list indexes that the game works out. An
-  index out of range shows a message, and the triggers use the first item. It also checks addresses (TRG-72). It is not written to the `.eds`.
-- PRJ-57: Trace build (`trace: 1` in `[project]`) is written to the `.eds` as euddraft's `debug: 1`, and only when it is on.
+- PRJ-64: Debug mode is one option on the Project page and the bug button beside Build (SHL-60). It turns the index checks
+  (PRJ-56) and the trace (PRJ-57) on or off together. It shows as on when a project has one of them, and Build then turns on both.
+- PRJ-56: The index checks (`debug: 1` in `[project]`) make the triggers' code check list indexes that the game works out. An
+  index out of range shows a message, and the triggers use the first item. They also check addresses (TRG-72). The key is not written to the `.eds`.
+- PRJ-57: The trace (`trace: 1` in `[project]`) is written to the `.eds` as euddraft's `debug: 1`, and only when it is on.
   euddraft then writes `<output>.epmap`, an id for each script line that the code records.
-- PRJ-58: A build with Trace build off removes an old `.epmap`, because it does not fit the new map.
+- PRJ-58: A build with the trace off removes an old `.epmap`, because it does not fit the new map.
 - PRJ-59: epTrace (`epTrace.exe` beside `euddraft.exe`) exists only on Windows. It reads StarCraft's memory, so it starts with
   administrator rights. It starts only when the `.epmap` exists.
 - PRJ-60: epTrace writes `<output>.epmap.prof` when its window closes. The program checks every 500 ms whether epTrace
@@ -191,13 +193,13 @@ itself stays a classic map. Modders use the same Build for their own .dat edits.
 - PRJ-62: The Project page shows the report's top 15 lines with their percentage. A click on a line selects its block in
   the Triggers workspace, when that line of `generated/triggers.eps` has the same text now, else opens the script.
 - PRJ-63: Paths in epTrace's files are Windows paths. They compare equal whatever the letter case and separators.
-- PRJ-64: The bug button beside Build shows when Debug build or Trace build is on.
-- PRJ-132: After a build with Trace build on, StarDraft waits for StarCraft.exe and looks for the map in its memory. It only
+- PRJ-132: After a build with Debug mode on, StarDraft waits for StarCraft.exe and looks for the map in its memory. It only
   reads the memory, and only then. The table with the running line starts with the 16 bytes H1 of the `.epmap`. It is
   read each 5 ms: an entry for each function that is called, 0 between the trigger cycles. When the same entries, not 0,
   stay for 1 second, or the map goes and a new "EUD ERROR: 0x…" text is in the memory, the game stopped there. The
-  Log then has the error's code and the block as a link, and the Triggers workspace shows the block: the nearest line of
-  `generated/triggers.eps` that called the line that stopped the game. A new build ends the watch before it. When Windows
+  Log then has the error's code and the block's name as a link, and the Triggers workspace shows the block: the nearest line of
+  `generated/triggers.eps` that called the line that stopped the game. The block has a red outline, the error sign and the
+  text "StarCraft stopped here: EUD error 0x…", until the next build or a change of the block. A new build ends the watch before it. When Windows
   does not permit the read, the Log says it one time. With more than one StarCraft.exe, StarDraft looks in each of them.
   When the game stopped and there is no new code, the only code in the memory is the error's (the same error came before).
 - PRJ-133: Find EUD error (TRG-380) has the code filled in when a running StarCraft shows one error now.

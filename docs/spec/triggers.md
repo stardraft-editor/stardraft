@@ -1189,7 +1189,7 @@ In the code and the files, an element of these kinds is a "drawing". The program
   gets too few pixels loses its outline first, then its last pixels. When others give pixels back, the game draws it again in full.
 - TRG-334: "Show element errors" (`drawerrors: 1`) shows a message in the game for a part of a drawing with too few pixels: the drawing's name, the
   pixels that it needs and the free ones, only on the screen of the player who should see the drawing. It is off in a new project. In debug
-  mode (PRJ-64: Debug build or Trace build) the messages always show, and the setting is on and cannot change. It shows on the Project page only when the
+  mode (PRJ-64) the messages always show, and the setting is on and cannot change. It shows on the Project page only when the
   project has a drawing, and it does not go into the .eds.
 - TRG-335: The icons and letters come from the game's files when the map is built, and the map has only the ones that it uses,
   packed: run lengths for an icon, one bit a pixel for a letter. An icon has its bright pixels, or all of them (the dark ones

@@ -52,8 +52,9 @@ StarDraft 2 is a combined map editor and EUD editor for StarCraft: Remastered, f
 - EUD triggers: Wait is no longer in the list, because the actions after it never waited in an EUD trigger. Use a timer. Maps with a Wait keep it, and Transmission has a warning about this.
 - Data, in an EUD project: a value that crashes the game together with others now says so, for example a bullet's animation script on a unit. Units that cannot move or attack, and images that do not show, have a warning. The text is under the value, and in the log of Build.
 - Classic triggers: Ctrl+click adds a trigger to the selection. Before, the first trigger was no longer selected.
-- EUD projects: StarDraft finds the cause of an EUD error. Click Edit > Triggers > Find EUD error and type the code from StarCraft's message. StarDraft lists the blocks that can cause it, the most probable first, and a click shows the block. With Debug mode on, StarDraft also finds the block by itself (Windows): keep StarDraft open and play the map, and when the game stops, StarDraft shows the block. The checker also warns about an address that the game does not permit.
+- EUD projects: StarDraft finds the cause of an EUD error. Click Edit > Triggers > Find EUD error and type the code from StarCraft's message. StarDraft lists the blocks that can cause it, the most probable first, and a click shows the block. With Debug mode on, StarDraft also finds the block by itself (Windows): keep StarDraft open and play the map, and when the game stops, StarDraft shows the block with the error on it. The checker also warns about an address that the game does not permit.
 - EUD projects: Debug mode also helps with EUD errors. When a block calculates a wrong address, player number or unit type, a message in the game names the trigger and the block, and the game does not stop there.
+- EUD projects: the Project page has one option, Debug mode, in place of Debug build and Trace build. It is the same as the bug button beside Build.
 
 ### Map
 

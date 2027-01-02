@@ -857,10 +857,10 @@ Report feedback	피드백 보내기
 Report feedback: what works, what does not, ideas	피드백 보내기: 잘 되는 것, 안 되는 것, 아이디어
 Building	빌드 중
 Build the project's map with euddraft (Ctrl+B)	euddraft로 프로젝트 맵을 빌드합니다 (Ctrl+B)
-Debug mode off: Build does not add index checks or the trace for epTrace	디버그 모드 끔: 빌드에 인덱스 검사나 epTrace용 추적이 추가되지 않습니다
-Debug mode on: Build adds index checks and the trace for epTrace	디버그 모드 켬: 빌드에 인덱스 검사와 epTrace용 추적이 추가됩니다
+Debug mode off	디버그 모드 끔
+Debug mode on: StarDraft shows the block when an EUD error stops the game	디버그 모드 켬: EUD 오류로 게임이 멈추면 StarDraft가 해당 블록을 보여 줍니다
 Debug mode is on. Turn it off for a release.	디버그 모드가 켜져 있습니다. 배포할 때는 끄세요.
-Debug mode: add index checks and the epTrace trace to the build	디버그 모드: 빌드에 인덱스 검사와 epTrace 추적을 추가합니다
+Debug mode: show the block when an EUD error stops the game	디버그 모드: EUD 오류로 게임이 멈추면 해당 블록을 보여 줍니다
 &New EUD map\tCtrl+Shift+N	새 EUD 맵(&N)\tCtrl+Shift+N
 &Open project…	프로젝트 열기(&O)…
 Convert &map to project…	맵을 프로젝트로 변환(&M)…
@@ -1455,13 +1455,13 @@ epTrace closed without a report (see the log)	epTrace가 보고서 없이 닫혔
 epTrace closed: no samples (see the log)	epTrace가 닫혔습니다: 샘플이 없습니다 (로그 참조)
 epTrace closed: the report is on the Project page and in the log	epTrace가 닫혔습니다: 보고서는 프로젝트 페이지와 로그에 있습니다
 epTrace.exe is not in the euddraft folder	epTrace.exe가 euddraft 폴더에 없습니다
-No trace file: build the map with Trace build on	추적 파일이 없습니다: 추적 빌드를 켜고 맵을 빌드하십시오
+No trace file: build the map with Debug mode on	추적 파일이 없습니다: 디버그 모드를 켜고 맵을 빌드하십시오
 epTrace did not start: it needs administrator rights	epTrace가 시작되지 않았습니다: 관리자 권한이 필요합니다
 Could not start epTrace (error 	epTrace를 시작할 수 없습니다 (오류 
 epTrace is open. Play the map, then close the epTrace window to write the report.	epTrace가 열려 있습니다. 맵을 플레이한 다음 epTrace 창을 닫아 보고서를 쓰세요.
 Trace file	추적 파일
 None yet: Build writes it	아직 없음: 빌드가 만듭니다
-None: Trace build is off	없음: 추적 빌드가 꺼져 있습니다
+None: Debug mode is off	없음: 디버그 모드가 꺼져 있습니다
 Start epTrace	epTrace 시작
 epTrace is open	epTrace가 열려 있습니다
 Start the map in StarCraft first. epTrace asks for administrator rights, shows the lines that run, and writes its report when you close its window	먼저 StarCraft에서 맵을 시작하십시오. epTrace는 관리자 권한을 요청하고, 실행되는 줄을 표시하며, 창을 닫으면 보고서를 씁니다
@@ -1500,14 +1500,8 @@ Turned off More units and sprites	더 많은 유닛과 스프라이트 꺼짐
 Air units do not push apart	공중 유닛이 서로 밀어내지 않음
 Let air units stay on top of each other (euddraft's noAirCollision)	공중 유닛이 서로 겹칠 수 있습니다 (euddraft의 noAirCollision)
 Air units push apart	공중 유닛이 서로 밀어냄
-Debug build	디버그 빌드
-Turned off Debug build	디버그 빌드 꺼짐
-Turned on Debug build	디버그 빌드 켜짐
-Show a message in the game when a list index is out of range. Turn it off for a release.	목록 인덱스가 범위를 벗어나면 게임에 메시지를 표시합니다. 배포할 때는 끄세요.
-Trace build (epTrace)	추적 빌드 (epTrace)
-Turned off Trace build	추적 빌드 꺼짐
-Turned on Trace build. Build the map to use epTrace.	추적 빌드를 켰습니다. epTrace를 쓰려면 맵을 빌드하세요.
-Record which script lines use the most time, for epTrace. Turn it off for a release, because the map runs slower.	epTrace용으로 시간을 많이 쓰는 스크립트 줄을 기록합니다. 맵이 느려지므로 배포할 때는 끄세요.
+Debug mode	디버그 모드
+Show the block when an EUD error stops the game, and check list indexes. Turn it off for a release, because the map runs slower.	EUD 오류로 게임이 멈추면 해당 블록을 보여 주고 목록 인덱스를 검사합니다. 맵이 느려지므로 배포할 때는 끄세요.
 Loop the music for every player (euddraft's bgmplayer)	모든 플레이어에게 음악을 반복 재생합니다 (euddraft의 bgmplayer)
 No background music	배경 음악 없음
 Files in memory	메모리에 올릴 파일
@@ -2888,7 +2882,7 @@ SCDB (its online save and load): StarDraft has no online service	SCDB (온라인
 the sound player's sounds: add the sounds in the Files workspace	사운드 플레이어의 사운드: 파일 작업 공간에서 사운드를 추가하십시오
 build after save: build with Ctrl+B	저장 후 빌드: Ctrl+B로 빌드하십시오
 custom stat_txt.tbl is off in EUD Editor 3: the texts come over and are used	EUD Editor 3에서 사용자 stat_txt.tbl이 꺼져 있습니다: 텍스트를 가져와서 사용합니다
-epTrace debug: the project's Trace build is on	epTrace 디버그: 프로젝트의 추적 빌드가 켜집니다
+epTrace debug: the project's Debug mode is on	epTrace 디버그: 프로젝트의 디버그 모드가 켜집니다
 Parts	부분
 Summary	요약
 The file to import	가져올 파일
@@ -12086,6 +12080,8 @@ Calculates the number of a list item	목록 항목의 번호를 계산함
 Calculates a player, a type or an entry	플레이어, 종류 또는 항목을 계산함
 StarCraft: Remastered does not permit address 0x<1>. The map stops there with an EUD error	스타크래프트: 리마스터는 주소 0x<1>을(를) 허용하지 않습니다. 맵이 그곳에서 EUD 오류로 멈춥니다
 StarCraft stopped with an EUD error	스타크래프트가 EUD 오류로 멈췄습니다
+StarCraft stopped here: EUD error 0x<1>	스타크래프트가 여기서 멈췄습니다: EUD 오류 0x<1>
+StarCraft stopped here	스타크래프트가 여기서 멈췄습니다
 StarCraft stopped in the middle of the triggers	스타크래프트가 트리거 실행 중에 멈췄습니다
 StarDraft found the map in StarCraft. If an EUD error stops the game, StarDraft shows the block.	StarDraft가 스타크래프트에서 맵을 찾았습니다. EUD 오류로 게임이 멈추면 StarDraft가 해당 블록을 보여 줍니다.
 Windows does not permit StarDraft to read StarCraft's memory. Start StarDraft as administrator	Windows가 StarDraft의 스타크래프트 메모리 읽기를 허용하지 않습니다. StarDraft를 관리자 권한으로 시작하세요

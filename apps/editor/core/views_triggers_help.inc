@@ -425,6 +425,25 @@ bool trigCodeLineKnown(int line) {
     return line >= 1 && line <= int(gTrigCodeMap.lines.size()) && pr && pr->folder() == gTrigCodeMap.project && !gTrigCodeMap.lines[size_t(line - 1)].first.empty();
 }
 
+// The game stopped in this line of the last generated/triggers.eps: its block says so, until the next build or its change.
+void trigMarkGameStop(int line, const std::string& message) {
+    if (!trigCodeLineKnown(line)) return;
+    const auto& [path, ref] = gTrigCodeMap.lines[size_t(line - 1)];
+    TriggerNode* n = gTE.set.at(path);
+    const TriggerCall* c = n && ref.index >= 0 ? trigBlock(*n, ref) : nullptr;
+    if (!n) return;
+    gGameStop = {gTrigCodeMap.project, path, ref, c ? *c : TriggerCall{}, message};
+    trigRefreshTree(path);
+}
+void trigClearGameStop() {
+    if (gGameStop.message.empty()) return;
+    gGameStop = {};
+    const TrigBlockRef sel = gTP.sel;
+    trigRefreshTree(gTE.sel);
+    gTP.sel = sel;
+    trigPaneRepaint();
+}
+
 // Shows the block that made a line of the last generated/triggers.eps in the Triggers workspace. True when it did.
 bool trigShowCodeLine(int line) {
     if (!trigCodeLineKnown(line)) return false;
